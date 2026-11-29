@@ -79,6 +79,10 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
       loadSearchIndex: runtime.loadSearchIndex,
       search: runtime.searchChats,
       selectSearchHit: runtime.selectSearchHit,
+      openFind: runtime.openChatFind,
+      closeFind: runtime.closeChatFind,
+      findNext: runtime.findNextInChat,
+      findPrevious: runtime.findPreviousInChat,
       /** Resolves `true` once the chat is deleted from storage. */
       removeSession: runtime.removeSession,
       setDraft: runtime.drafts.setDraftText,

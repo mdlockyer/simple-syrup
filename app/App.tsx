@@ -140,8 +140,13 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
           conversations.commands.openSearch()
           return
         case 'find-in-chat':
+          conversations.commands.openFind()
+          return
         case 'find-next':
+          conversations.commands.findNext()
+          return
         case 'find-previous':
+          conversations.commands.findPrevious()
           return
       }
     }

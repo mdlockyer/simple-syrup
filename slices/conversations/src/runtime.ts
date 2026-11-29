@@ -48,6 +48,7 @@ import {
 import {
   createReadingPositions,
   describeReply,
+  type ChatFindState,
   type ConversationsViewDeps,
   type ConversationsViewRuntime,
 } from '../cells/views/index.js'
@@ -197,6 +198,38 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
   const useChatSearch = create<{ open: boolean }>(() => ({ open: false }))
   const openChatSearch = () => useChatSearch.setState({ open: true })
   const closeChatSearch = () => useChatSearch.setState({ open: false })
+
+  const useChatFind = create<ChatFindState>(() => ({
+    open: false,
+    focusNonce: 0,
+    stepNonce: 0,
+    stepDirection: 1,
+  }))
+  const openChatFind = () => {
+    if (get().activeId === null) {
+      return
+    }
+    useChatFind.setState((state) => ({
+      ...state,
+      open: true,
+      focusNonce: state.focusNonce + 1,
+    }))
+  }
+  const closeChatFind = () => {
+    useChatFind.setState((state) => (state.open ? { ...state, open: false } : state))
+  }
+  const stepChatFind = (direction: 1 | -1) => {
+    if (get().activeId === null) {
+      return
+    }
+    useChatFind.setState((state) =>
+      state.open
+        ? { ...state, stepNonce: state.stepNonce + 1, stepDirection: direction }
+        : { ...state, open: true, focusNonce: state.focusNonce + 1 }
+    )
+  }
+  const findNextInChat = () => stepChatFind(1)
+  const findPreviousInChat = () => stepChatFind(-1)
 
   const useChatStore = create<ConversationsKernelState>(() => INITIAL_CONVERSATIONS_STATE)
   const { getState: get, setState } = useChatStore
@@ -633,6 +666,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       publishedFileSessions.clear()
       deps.log.publish<SessionHistoryReplaced>({ type: 'SessionHistoryReplaced' })
       reading.clear()
+      closeChatFind()
       pendingBlobs.clear()
       drafts.clearAllDrafts()
       dispatch({ type: 'commitHistoryReplace', summaries })
@@ -663,6 +697,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
   const newChat = () => {
     if (!isHistoryReplacing(get())) {
       cancelPendingReveal()
+      closeChatFind()
       dispatch({ type: 'setActiveSession', id: null })
       publishActiveSession(null)
       dispatch({ type: 'trimCache', limit: SESSION_CACHE_LIMIT })
@@ -673,6 +708,9 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     const state = get()
     if (!isHistoryReplacing(state) && state.sessions.some((session) => session.id === id)) {
       cancelPendingReveal()
+      if (state.activeId !== id) {
+        closeChatFind()
+      }
       dispatch({ type: 'setActiveSession', id })
       publishActiveSession(id)
       void ensureSessionLoaded(id)
@@ -1390,6 +1428,11 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     closeChatSearch,
     loadSearchIndex,
     selectSearchHit,
+    useChatFind,
+    openChatFind,
+    closeChatFind,
+    findNextInChat,
+    findPreviousInChat,
     showNotice,
     ensureApiKey,
     bindChatPersistence,

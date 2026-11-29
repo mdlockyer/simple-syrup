@@ -3,6 +3,7 @@ export {
   bindView,
   useConversations,
   type ActivityTargetRef,
+  type ChatFindState,
   type ConversationsViewRuntime,
 } from './context.js'
 export { describeReply } from './describe.js'

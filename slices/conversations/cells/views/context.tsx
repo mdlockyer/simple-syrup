@@ -13,6 +13,13 @@ import type {
 } from '../../kernel/index.js'
 import type { ConversationsViewDeps } from './views.js'
 
+export type ChatFindState = {
+  readonly open: boolean
+  readonly focusNonce: number
+  readonly stepNonce: number
+  readonly stepDirection: 1 | -1
+}
+
 export type ActivityTargetRef = {
   readonly sessionId: string
   readonly messageId: string
@@ -43,6 +50,11 @@ export type ConversationsViewRuntime = {
   readonly closeChatSearch: () => void
   readonly loadSearchIndex: () => Promise<ReadonlyMap<string, SessionSearchEntry>>
   readonly selectSearchHit: (sessionId: string, matchedTurnId?: string) => void
+  readonly useChatFind: <T>(selector: (state: ChatFindState) => T) => T
+  readonly openChatFind: () => void
+  readonly closeChatFind: () => void
+  readonly findNextInChat: () => void
+  readonly findPreviousInChat: () => void
   readonly showNotice: (notice: LinkedMessage) => void
   readonly ensureApiKey: () => boolean
   readonly bindChatPersistence: () => () => void

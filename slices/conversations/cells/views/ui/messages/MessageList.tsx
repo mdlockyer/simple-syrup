@@ -10,6 +10,7 @@ import {
 } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'
 import { AssistantMessage } from './AssistantMessage.js'
+import { ChatFindBar } from './ChatFindBar.js'
 import { CompactionDivider } from './CompactionDivider.js'
 import styles from './MessageList.module.css'
 import { ScrollFollowContext, ScrollToBottomContext, type ScrollFollow } from './scrollContext.js'
@@ -224,11 +225,31 @@ export const MessageList = ({
 
   const lastIndex = messages.length - 1
   const uploadRetryId = getUploadRetryId(messages, busy)
+  const contentVersion = useMemo(
+    () =>
+      messages
+        .map((message) =>
+          message.role === 'user'
+            ? `${message.id}:${message.content.length}`
+            : `${message.id}:${message.status}:${message.blocks.reduce(
+                (count, block) => count + (block.type === 'text' ? block.text.length : 1),
+                0
+              )}`
+        )
+        .join('|'),
+    [messages]
+  )
   return (
     <ScrollToBottomContext.Provider value={scrollToBottom}>
       <ScrollFollowContext.Provider value={follow}>
         <div className={styles.container}>
           <div className={styles.scrollArea}>
+            <ChatFindBar
+              sessionId={session.id}
+              contentVersion={contentVersion}
+              scrollRef={scrollRef}
+              contentRef={contentRef}
+            />
             <div ref={scrollRef} className={styles.scroll} data-message-scroll>
               <div ref={contentRef} className={styles.column} data-stage-enter="messages">
                 {messages.map((message, index) => {
