@@ -786,4 +786,93 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
     assert.equal(maxConcurrentOps, 1, 'backup queue must serialize all export/import/clear calls')
     slice.dispose()
   })
+
+  it('round-trips pinned chats in v3 ZIP archives and tolerates archives missing pinned', async () => {
+    let sessions: BackupSession[] = [
+      {
+        ...makeSession('s-pinned', 'Pinned Chat', [{ type: 'text', text: 'Keep on top' }]),
+        pinned: true,
+      },
+      makeSession('s-regular', 'Regular Chat', [{ type: 'text', text: 'Normal order' }]),
+    ]
+    const blobs = memoryBlobStore([
+      { id: 'img-1', blob: new Blob([pngHeader], { type: 'image/png' }) },
+    ])
+    const slice = createHistoryBackupSlice({
+      blobs,
+      sessions: {
+        snapshotForExport: () => ({
+          summaries: sessions.map(({ id, title, createdAt, updatedAt, pinned }) => ({
+            id,
+            title,
+            createdAt,
+            updatedAt,
+            ...(pinned ? { pinned: true } : {}),
+          })),
+          loadSession: async (id) => sessions.find((s) => s.id === id),
+        }),
+        replaceHistory: async (prepare) => {
+          const next = await prepare()
+          sessions = [...next.sessions]
+          return sessions.length
+        },
+        useState: () => ({ empty: sessions.length === 0, replacing: false }),
+        describeReplyNotice: () => null,
+      },
+      serializeToolBlock: () => null,
+      notify: memoryNoticePort(),
+      saveFile: async () => {},
+    })
+
+    const exported = await slice.exportHistory()
+    sessions = []
+    await slice.importHistory(new File([exported.blob], exported.name, { type: 'application/zip' }))
+
+    assert.equal(sessions.find((s) => s.id === 's-pinned')?.pinned, true)
+    assert.equal(Boolean(sessions.find((s) => s.id === 's-regular')?.pinned), false)
+
+    // Legacy v3 archive omitting `pinned` imports cleanly as unpinned
+    const legacyZip = buildTestZip([
+      { name: 'manifest.json', content: JSON.stringify({ export_format_version: 3 }) },
+      {
+        name: 'chat_sessions/legacy-1.json',
+        content: JSON.stringify({
+          id: 'legacy-1',
+          title: 'Legacy',
+          current_message_id: 1,
+          inserted_at: '2026-01-01T00:00:00.000Z',
+          updated_at: '2026-01-01T00:00:00.000Z',
+          messages: [
+            {
+              id: 1,
+              parent_id: null,
+              role: 'USER',
+              status: 'FINISHED',
+              thinking_enabled: false,
+              search_enabled: false,
+              accumulated_token_usage: 0,
+              inserted_at: '2026-01-01T00:00:00.000Z',
+              fragments: [{ type: 'REQUEST', content: 'hi' }],
+            },
+          ],
+        }),
+      },
+      {
+        name: 'chat_session_index.json',
+        content: JSON.stringify([
+          {
+            id: 'legacy-1',
+            title: 'Legacy',
+            message_count: 1,
+            inserted_at: '2026-01-01T00:00:00.000Z',
+            updated_at: '2026-01-01T00:00:00.000Z',
+          },
+        ]),
+      },
+    ])
+    await slice.importHistory(legacyZip)
+    assert.equal(sessions.length, 1)
+    assert.equal(Boolean(sessions[0]?.pinned), false)
+    slice.dispose()
+  })
 })

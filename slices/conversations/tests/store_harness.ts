@@ -158,6 +158,7 @@ export const createStoreEnv = (
     extraCapabilities?: readonly ToolCapability[]
     autoTitle?: boolean
     params?: Partial<ConversationsParams>
+    getCustomInstructions?: () => string
   } = {}
 ) => {
   const requests: ApiRequest[] = []
@@ -222,6 +223,7 @@ export const createStoreEnv = (
     tools,
     autoTitle: options.autoTitle ?? false,
     params: options.params,
+    getCustomInstructions: options.getCustomInstructions,
     onStreamTrace: (trace) => {
       traces.push(trace)
     },

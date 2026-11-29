@@ -27,14 +27,16 @@ const storedSummary = (session: Session): StoredSummary => ({
   title: session.title,
   createdAt: session.createdAt,
   updatedAt: session.updatedAt,
+  ...(session.pinned ? { pinned: true } : {}),
   fileIds: collectSessionFileIds(session),
 })
 
-const toSummary = ({ id, title, createdAt, updatedAt }: StoredSummary): SessionSummary => ({
+const toSummary = ({ id, title, createdAt, updatedAt, pinned }: StoredSummary): SessionSummary => ({
   id,
   title,
   createdAt,
   updatedAt,
+  ...(pinned ? { pinned: true } : {}),
 })
 
 /** Hermetic in-memory SessionStore fake for conversations boundary tests. */
@@ -67,6 +69,20 @@ export const memorySessionStore = (initial: readonly Session[] = []): SessionSto
         ...existing,
         title,
         ...(titleLocked !== undefined ? { titleLocked } : {}),
+      }
+      sessions.set(id, next)
+      summaries.set(id, storedSummary(next))
+    },
+    pinSession: async (id, pinned) => {
+      const existing = sessions.get(id)
+      if (!existing) {
+        return
+      }
+      const next: Session = { ...existing }
+      if (pinned) {
+        next.pinned = true
+      } else {
+        delete next.pinned
       }
       sessions.set(id, next)
       summaries.set(id, storedSummary(next))

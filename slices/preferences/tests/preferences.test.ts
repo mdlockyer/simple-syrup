@@ -8,6 +8,7 @@ import { createPreferencesSlice } from '@deepseek-chat/slice-preferences'
 const LOCALE = 'chat-demo:locale'
 const THEME = 'chat-demo:theme-preference'
 const LOCATION = 'chat-demo:location'
+const CUSTOM_INSTRUCTIONS = 'chat-demo:custom-instructions'
 
 // Fixture codes from the province/city table: 440000 广东省 contains 440100 广州市;
 // 110000 北京市 contains 110100, which is not in 广东省.
@@ -164,6 +165,40 @@ describe('preferences: location label', () => {
 
   it('is empty when no location is set', () => {
     assert.equal(slice().prefs.getLocationLabel('en-US'), '')
+  })
+})
+
+describe('preferences: custom instructions', () => {
+  it('loads normalized saved instructions and defaults to empty string', () => {
+    assert.equal(slice().prefs.getCustomInstructions(), '')
+    assert.equal(
+      slice({ [CUSTOM_INSTRUCTIONS]: '  Line 1\r\nLine 2  ' }).prefs.getCustomInstructions(),
+      'Line 1\nLine 2'
+    )
+  })
+
+  it('persists, clamps at 2000 characters, removes key on blank, notifies subscribers, and isolates instances', () => {
+    const { prefs, store } = slice()
+    const { prefs: other } = slice()
+    const seen: string[] = []
+    prefs.subscribe(() => seen.push(prefs.getCustomInstructions()))
+
+    const oversized = `  ${'a'.repeat(2_250)}  `
+    prefs.setCustomInstructions(oversized)
+    assert.equal(prefs.getCustomInstructions().length, 2_000)
+    assert.equal(store.get(CUSTOM_INSTRUCTIONS)?.length, 2_000)
+    assert.equal(other.getCustomInstructions(), '')
+    assert.equal(seen.length, 1)
+
+    // Saving identical normalized content does not emit duplicate notifications
+    prefs.setCustomInstructions('a'.repeat(2_000))
+    assert.equal(seen.length, 1)
+
+    // Whitespace-only clears both state and persisted key
+    prefs.setCustomInstructions('   \n\t  ')
+    assert.equal(prefs.getCustomInstructions(), '')
+    assert.equal(store.get(CUSTOM_INSTRUCTIONS), null)
+    assert.equal(seen.length, 2)
   })
 })
 
