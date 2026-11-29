@@ -3,6 +3,7 @@ import {
   Banner,
   Button,
   Chip,
+  ContextMenuHost,
   Dialog,
   EmptyState,
   FileGlyph,
@@ -46,6 +47,7 @@ import {
   ToastViewport,
   Tooltip,
   UiProvider,
+  createContextMenuCoordinator,
   createNoticeBus,
   createOverlayCoordinator,
   hoverGlideItem,
@@ -312,6 +314,7 @@ export const Workbench = () => {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [dialogSelect, setDialogSelect] = useState('opt-a')
+  const contextMenu = useMemo(() => createContextMenuCoordinator(), [])
   const [popoverOpen, setPopoverOpen] = useState(false)
   const [menuRadio, setMenuRadio] = useState<'fit' | 'actual'>('fit')
   const [panelView, setPanelView] = useState<'activity' | 'sources'>('activity')
@@ -362,7 +365,7 @@ export const Workbench = () => {
   )
 
   return (
-    <UiProvider notices={notices} overlay={overlays}>
+    <UiProvider notices={notices} overlay={overlays} contextMenu={contextMenu}>
       <div className={styles.root}>
         <header className={styles.header}>
           <div className={styles.brand}>
@@ -719,6 +722,41 @@ export const Workbench = () => {
                       ]}
                     />
 
+                    <Chip
+                      onContextMenu={(event) => {
+                        event.preventDefault()
+                        contextMenu.open({
+                          x: event.clientX,
+                          y: event.clientY,
+                          ariaLabel: 'Demo context menu',
+                          target: event.currentTarget,
+                          options: [
+                            {
+                              key: 'rename',
+                              label: 'Rename',
+                              icon: <IconEditOutline16 />,
+                              onSelect: () =>
+                                notices.show({ text: () => 'Renamed via context menu' }),
+                            },
+                            { type: 'separator', key: 'sep' },
+                            {
+                              key: 'delete',
+                              label: 'Delete',
+                              danger: true,
+                              icon: <IconTrashOutline16 />,
+                              onSelect: () =>
+                                notices.show({
+                                  text: () => 'Deleted via context menu',
+                                  tone: 'error',
+                                }),
+                            },
+                          ],
+                        })
+                      }}
+                    >
+                      Right-click me
+                    </Chip>
+
                     <HoverCard
                       renderTrigger={({ domRef, domProps }) => (
                         <span ref={domRef} {...domProps} tabIndex={0}>
@@ -1066,6 +1104,7 @@ export const Workbench = () => {
           </div>
         </Dialog>
 
+        <ContextMenuHost />
         <ToastViewport />
       </div>
     </UiProvider>
