@@ -12,6 +12,7 @@
     height: 100%;
     background-color: var(--ui-surface-sunken);
     overflow: hidden;
+    user-select: none;
     /* 开合：仅宽度沿面板曲线滑动，避免内边距/边框动画触发内容横移；
        visibility 在收起结束时才隐藏（期间保持可聚焦），展开时立即恢复 */
     transition:

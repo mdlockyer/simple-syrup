@@ -39,6 +39,10 @@
     transition: none !important;
   }
 
+  [data-tauri-drag-region] {
+    user-select: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

@@ -166,10 +166,33 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
       dispatchAction(matched)
     }
     window.addEventListener('keydown', onKeyDown)
+    // Tauri's macOS drag-region script returns early on double-click `mousedown` (deferring
+    // maximize to `mouseup`) without calling `preventDefault()`, which lets WebKit start a stray
+    // selection on nearby chrome. Cancelling `mousedown` here stops selection while preserving
+    // Tauri's `mouseup` maximize trigger.
+    const onDragRegionMouseDown = (event: MouseEvent) => {
+      if (event.button !== 0 || event.detail < 2 || !(event.target instanceof HTMLElement)) {
+        return
+      }
+      const dragRegion = event.target.closest<HTMLElement>('[data-tauri-drag-region]')
+      if (!dragRegion || dragRegion.getAttribute('data-tauri-drag-region') === 'false') {
+        return
+      }
+      if (
+        event.target.closest(
+          'a, button, input, select, textarea, label, summary, [contenteditable]:not([contenteditable="false"])'
+        )
+      ) {
+        return
+      }
+      event.preventDefault()
+    }
+    window.addEventListener('mousedown', onDragRegionMouseDown)
     return () => {
       unlistenSettings()
       unlistenMenu()
       window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('mousedown', onDragRegionMouseDown)
     }
   }, [browser, conversations, embedded, runtime, t])
 
