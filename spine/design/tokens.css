@@ -162,7 +162,7 @@
        turns brown. Coral sits opposite the blue accent, so the two can't be confused at any size. */
     --ui-marker-solid: var(--_p-coral-500);
     --ui-marker-subtle: light-dark(var(--_p-coral-50), var(--_p-neutral-850));
-    --ui-marker-border: light-dark(oklch(0.63 0.19 32 / 0), oklch(0.63 0.19 32 / 0.42));
+    --ui-marker-border: light-dark(oklch(0.82 0.1 32 / 0), oklch(0.82 0.1 32 / 0.5));
 
     /* Search & in-transcript find highlights (WCAG 2.2 AA verified in light and dark) */
     --ui-highlight-match: light-dark(var(--_p-amber-400), var(--_p-amber-900));
