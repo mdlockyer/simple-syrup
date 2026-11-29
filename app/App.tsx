@@ -12,6 +12,7 @@ import { useTranslate } from './i18n/index.js'
 import { RightPanel } from './rightPanel/RightPanel.js'
 import { useAppRuntime } from './RuntimeContext.js'
 import { SettingsDialog } from './settings/SettingsDialog.js'
+import { matchAppShortcut, type AppShortcutAction } from './shortcuts.js'
 import { SiderResizer } from './sider/SiderResizer.js'
 import { useRuntimeTheme } from './theme.js'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport.js'
@@ -68,27 +69,98 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
     if (embedded) {
       return
     }
-    const unlisten = runtime.onOpenSettingsShortcut
+    const dispatchAction = (action: AppShortcutAction) => {
+      const currentActiveId = conversations.getState().activeId
+      switch (action) {
+        case 'open-settings':
+          runtime.settingsDialog.openFromShortcut()
+          return
+        case 'new-chat':
+          conversations.commands.newChat()
+          return
+        case 'toggle-sidebar': {
+          const mode = runtime.layout.getState().mode
+          if (mode !== 'absent') {
+            runtime.layout.setSiderCollapsed(mode === 'expanded')
+          }
+          return
+        }
+        case 'toggle-activity':
+          if (currentActiveId) {
+            conversations.activity?.togglePanel(currentActiveId)
+          }
+          return
+        case 'toggle-files':
+          if (currentActiveId) {
+            runtime.slices.workspaceFiles?.togglePanel(currentActiveId)
+          }
+          return
+        case 'toggle-browser':
+          if (currentActiveId && browser?.available) {
+            void browser.togglePanel(currentActiveId)
+          }
+          return
+        case 'stop-reply':
+          if (currentActiveId) {
+            conversations.stopReply(currentActiveId)
+          }
+          return
+        case 'copy-last-response': {
+          if (!currentActiveId) {
+            return
+          }
+          const messages = conversations.getChatMessages(currentActiveId)
+          for (let i = messages.length - 1; i >= 0; i -= 1) {
+            const msg = messages[i]
+            if (msg?.role !== 'assistant') {
+              continue
+            }
+            const prose = msg.blocks
+              .flatMap((block) => (block.type === 'text' && !block.isTemplate ? [block.text] : []))
+              .join('\n\n')
+              .trim()
+            const text = prose || conversations.describeReplyNotice(msg) || ''
+            if (text) {
+              void runtime.copyText(text).then((ok) => {
+                runtime.notices.show({
+                  text: () => t(ok ? 'responseCopied' : 'copyFailed'),
+                })
+              })
+            }
+            break
+          }
+          return
+        }
+        case 'search-chats':
+        case 'export-markdown':
+        case 'find-in-chat':
+        case 'find-next':
+        case 'find-previous':
+          return
+      }
+    }
+
+    const unlistenSettings = runtime.onOpenSettingsShortcut
       ? runtime.onOpenSettingsShortcut(runtime.settingsDialog.openFromShortcut)
       : () => {}
+    const unlistenMenu = runtime.onMenuAction
+      ? runtime.onMenuAction((action) => dispatchAction(action))
+      : () => {}
     const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey &&
-        !event.shiftKey &&
-        event.key === ','
-      ) {
-        event.preventDefault()
-        runtime.settingsDialog.openFromShortcut()
+      const matched = matchAppShortcut(event, { platform: runtime.platform })
+      if (!matched) {
+        return
       }
+      event.preventDefault()
+      dispatchAction(matched)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
-      unlisten()
+      unlistenSettings()
+      unlistenMenu()
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [embedded, runtime])
+  }, [browser, conversations, embedded, runtime, t])
 
   useEffect(() => {
     const handler = createFallbackContextMenuHandler({

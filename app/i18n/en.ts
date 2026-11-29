@@ -24,5 +24,6 @@ export const en = {
   openLink: 'Open link',
   copyLinkAddress: 'Copy link address',
   linkCopied: 'Link copied',
+  responseCopied: 'Response copied',
   copyFailed: 'Copy failed',
 } satisfies Record<keyof typeof zh, string>

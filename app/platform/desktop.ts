@@ -104,6 +104,24 @@ export const desktopEditAction = (
   action: 'cut' | 'copy' | 'paste' | 'selectAll'
 ): Promise<boolean> => invoke<boolean>('edit_action', { action })
 
+export type DesktopMenuAction =
+  | 'new-chat'
+  | 'search-chats'
+  | 'export-markdown'
+  | 'find-in-chat'
+  | 'find-next'
+  | 'find-previous'
+  | 'toggle-sidebar'
+  | 'toggle-activity'
+  | 'toggle-files'
+  | 'toggle-browser'
+  | 'stop-reply'
+  | 'copy-last-response'
+
+/** 订阅桌面端原生菜单栏触发的应用级动作，返回取消订阅函数 */
+export const onMenuAction = (handler: (action: DesktopMenuAction) => void): (() => void) =>
+  listenEvent<DesktopMenuAction>('app://menu-action', handler)
+
 /** 订阅桌面端菜单栏触发的打开设置事件，返回取消订阅函数 */
 export const onOpenSettings = (handler: () => void): (() => void) => {
   if (!isDesktopApp) {

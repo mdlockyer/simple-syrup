@@ -61,6 +61,7 @@ import { EventLog } from '@deepseek-chat/spine/runtime'
 import type { ComponentType } from 'react'
 import { create } from 'zustand'
 import { createSiderLayoutController, type SiderLayoutController } from './layout.js'
+import type { DesktopMenuAction } from './platform/desktop.js'
 import { createRightPanelController, type RightPanelController } from './rightPanel/state.js'
 import { createId } from './utils/id.js'
 import { workspaceViews } from './workspaceViews.js'
@@ -90,6 +91,7 @@ export type DesktopHostAdapters = {
   readonly openExternal?: (url: string) => Promise<void>
   readonly editAction?: EditActionHandler | null
   readonly onOpenSettings?: (handler: () => void) => () => void
+  readonly onMenuAction?: (handler: (action: DesktopMenuAction) => void) => () => void
 }
 
 export type AppRuntimeConfig = {
@@ -488,6 +490,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     enabled,
     syncDocumentTheme: config.syncDocumentTheme ?? false,
     onOpenSettingsShortcut: desktop.onOpenSettings ?? null,
+    onMenuAction: desktop.onMenuAction ?? null,
     openExternal,
     editAction: desktop.editAction ?? null,
     copyText: copy,

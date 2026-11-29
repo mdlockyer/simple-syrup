@@ -48,6 +48,40 @@ const CHECK_FOR_UPDATES_MENU_ID: &str = "check-for-updates";
 const SETTINGS_MENU_ID: &str = "open-settings";
 #[cfg(target_os = "macos")]
 const OPEN_SETTINGS_EVENT: &str = "open-settings";
+#[cfg(target_os = "macos")]
+const MENU_ACTION_EVENT: &str = "app://menu-action";
+
+const MENU_NEW_CHAT_ID: &str = "new-chat";
+const MENU_SEARCH_CHATS_ID: &str = "search-chats";
+const MENU_EXPORT_MARKDOWN_ID: &str = "export-markdown";
+const MENU_FIND_IN_CHAT_ID: &str = "find-in-chat";
+const MENU_FIND_NEXT_ID: &str = "find-next";
+const MENU_FIND_PREVIOUS_ID: &str = "find-previous";
+const MENU_TOGGLE_SIDEBAR_ID: &str = "toggle-sidebar";
+const MENU_TOGGLE_ACTIVITY_ID: &str = "toggle-activity";
+const MENU_TOGGLE_FILES_ID: &str = "toggle-files";
+const MENU_TOGGLE_BROWSER_ID: &str = "toggle-browser";
+const MENU_STOP_REPLY_ID: &str = "stop-reply";
+const MENU_COPY_LAST_RESPONSE_ID: &str = "copy-last-response";
+
+/// Maps a native menu item ID to the typed frontend action payload, if any.
+fn parse_menu_action_id(id: &str) -> Option<&'static str> {
+    match id {
+        MENU_NEW_CHAT_ID => Some(MENU_NEW_CHAT_ID),
+        MENU_SEARCH_CHATS_ID => Some(MENU_SEARCH_CHATS_ID),
+        MENU_EXPORT_MARKDOWN_ID => Some(MENU_EXPORT_MARKDOWN_ID),
+        MENU_FIND_IN_CHAT_ID => Some(MENU_FIND_IN_CHAT_ID),
+        MENU_FIND_NEXT_ID => Some(MENU_FIND_NEXT_ID),
+        MENU_FIND_PREVIOUS_ID => Some(MENU_FIND_PREVIOUS_ID),
+        MENU_TOGGLE_SIDEBAR_ID => Some(MENU_TOGGLE_SIDEBAR_ID),
+        MENU_TOGGLE_ACTIVITY_ID => Some(MENU_TOGGLE_ACTIVITY_ID),
+        MENU_TOGGLE_FILES_ID => Some(MENU_TOGGLE_FILES_ID),
+        MENU_TOGGLE_BROWSER_ID => Some(MENU_TOGGLE_BROWSER_ID),
+        MENU_STOP_REPLY_ID => Some(MENU_STOP_REPLY_ID),
+        MENU_COPY_LAST_RESPONSE_ID => Some(MENU_COPY_LAST_RESPONSE_ID),
+        _ => None,
+    }
+}
 
 fn api_key_entry() -> Result<keyring::Entry, String> {
     keyring::Entry::new(KEYCHAIN_SERVICE, API_KEY_ACCOUNT).map_err(|e| e.to_string())
@@ -288,10 +322,12 @@ async fn save_file(
 
 #[cfg(target_os = "macos")]
 fn build_macos_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
-    use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem};
+    use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem, SubmenuBuilder};
 
     let menu = Menu::default(app)?;
-    if let Some(MenuItemKind::Submenu(app_submenu)) = menu.items()?.into_iter().next() {
+    let top_items = menu.items()?;
+
+    if let Some(MenuItemKind::Submenu(app_submenu)) = top_items.first() {
         let check_updates_item = MenuItem::with_id(
             app,
             CHECK_FOR_UPDATES_MENU_ID,
@@ -311,6 +347,133 @@ fn build_macos_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<t
         let separator = PredefinedMenuItem::separator(app)?;
         app_submenu.insert_items(&[&settings_item, &separator], 3)?;
     }
+
+    let find_submenu = |title: &str| {
+        top_items.iter().find_map(|item| match item {
+            MenuItemKind::Submenu(sub) if sub.text().ok().as_deref() == Some(title) => Some(sub),
+            _ => None,
+        })
+    };
+
+    if let Some(file_submenu) = find_submenu("File") {
+        let new_chat =
+            MenuItem::with_id(app, MENU_NEW_CHAT_ID, "New Chat", true, Some("CmdOrCtrl+N"))?;
+        let search_chats = MenuItem::with_id(
+            app,
+            MENU_SEARCH_CHATS_ID,
+            "Find Chats...",
+            true,
+            Some("CmdOrCtrl+K"),
+        )?;
+        let sep_a = PredefinedMenuItem::separator(app)?;
+        let export_md = MenuItem::with_id(
+            app,
+            MENU_EXPORT_MARKDOWN_ID,
+            "Export Chat as Markdown...",
+            true,
+            Some("CmdOrCtrl+Shift+E"),
+        )?;
+        let sep_b = PredefinedMenuItem::separator(app)?;
+        file_submenu.insert_items(&[&new_chat, &search_chats, &sep_a, &export_md, &sep_b], 0)?;
+    }
+
+    if let Some(edit_submenu) = find_submenu("Edit") {
+        let sep = PredefinedMenuItem::separator(app)?;
+        let find_in_chat = MenuItem::with_id(
+            app,
+            MENU_FIND_IN_CHAT_ID,
+            "Find in Chat...",
+            true,
+            Some("CmdOrCtrl+F"),
+        )?;
+        let find_next = MenuItem::with_id(
+            app,
+            MENU_FIND_NEXT_ID,
+            "Find Next",
+            true,
+            Some("CmdOrCtrl+G"),
+        )?;
+        let find_prev = MenuItem::with_id(
+            app,
+            MENU_FIND_PREVIOUS_ID,
+            "Find Previous",
+            true,
+            Some("CmdOrCtrl+Shift+G"),
+        )?;
+        edit_submenu.append_items(&[&sep, &find_in_chat, &find_next, &find_prev])?;
+    }
+
+    if let Some(view_submenu) = find_submenu("View") {
+        let toggle_sidebar = MenuItem::with_id(
+            app,
+            MENU_TOGGLE_SIDEBAR_ID,
+            "Toggle Sidebar",
+            true,
+            Some("CmdOrCtrl+Backslash"),
+        )?;
+        let sep_a = PredefinedMenuItem::separator(app)?;
+        let toggle_activity = MenuItem::with_id(
+            app,
+            MENU_TOGGLE_ACTIVITY_ID,
+            "Activity",
+            true,
+            Some("CmdOrCtrl+Alt+1"),
+        )?;
+        let toggle_files = MenuItem::with_id(
+            app,
+            MENU_TOGGLE_FILES_ID,
+            "Files",
+            true,
+            Some("CmdOrCtrl+Alt+2"),
+        )?;
+        let toggle_browser = MenuItem::with_id(
+            app,
+            MENU_TOGGLE_BROWSER_ID,
+            "Browser",
+            true,
+            Some("CmdOrCtrl+Alt+3"),
+        )?;
+        let sep_b = PredefinedMenuItem::separator(app)?;
+        view_submenu.insert_items(
+            &[
+                &toggle_sidebar,
+                &sep_a,
+                &toggle_activity,
+                &toggle_files,
+                &toggle_browser,
+                &sep_b,
+            ],
+            0,
+        )?;
+    }
+
+    let copy_last = MenuItem::with_id(
+        app,
+        MENU_COPY_LAST_RESPONSE_ID,
+        "Copy Last Response",
+        true,
+        Some("CmdOrCtrl+Shift+C"),
+    )?;
+    let stop_reply = MenuItem::with_id(
+        app,
+        MENU_STOP_REPLY_ID,
+        "Stop Generating",
+        true,
+        Some("CmdOrCtrl+."),
+    )?;
+    let chat_submenu = SubmenuBuilder::new(app, "Chat")
+        .item(&copy_last)
+        .separator()
+        .item(&stop_reply)
+        .build()?;
+    let window_pos = top_items
+        .iter()
+        .position(|item| {
+            matches!(item, MenuItemKind::Submenu(sub) if sub.text().ok().as_deref() == Some("Window"))
+        })
+        .unwrap_or(top_items.len());
+    menu.insert(&chat_submenu, window_pos)?;
+
     Ok(menu)
 }
 
@@ -364,10 +527,13 @@ pub fn run() {
 
     #[cfg(target_os = "macos")]
     let builder = builder.menu(build_macos_menu).on_menu_event(|app, event| {
-        if event.id() == SETTINGS_MENU_ID {
+        let id = event.id().as_ref();
+        if id == SETTINGS_MENU_ID {
             let _ = app.emit(OPEN_SETTINGS_EVENT, ());
-        } else if event.id() == CHECK_FOR_UPDATES_MENU_ID {
+        } else if id == CHECK_FOR_UPDATES_MENU_ID {
             updater::check_for_updates(app);
+        } else if let Some(action) = parse_menu_action_id(id) {
+            let _ = app.emit(MENU_ACTION_EVENT, action);
         }
     });
 
@@ -433,5 +599,26 @@ mod tests {
         assert_eq!(parse_edit_action("selectAll").unwrap(), "selectAll");
         assert!(parse_edit_action("delete").is_err());
         assert!(parse_edit_action("").is_err());
+    }
+
+    #[test]
+    fn maps_menu_item_ids_to_actions() {
+        for expected in [
+            MENU_NEW_CHAT_ID,
+            MENU_SEARCH_CHATS_ID,
+            MENU_EXPORT_MARKDOWN_ID,
+            MENU_FIND_IN_CHAT_ID,
+            MENU_FIND_NEXT_ID,
+            MENU_FIND_PREVIOUS_ID,
+            MENU_TOGGLE_SIDEBAR_ID,
+            MENU_TOGGLE_ACTIVITY_ID,
+            MENU_TOGGLE_FILES_ID,
+            MENU_TOGGLE_BROWSER_ID,
+            MENU_STOP_REPLY_ID,
+            MENU_COPY_LAST_RESPONSE_ID,
+        ] {
+            assert_eq!(parse_menu_action_id(expected), Some(expected));
+        }
+        assert_eq!(parse_menu_action_id("unknown-menu-id"), None);
     }
 }

@@ -22,5 +22,6 @@ export const zh = {
   openLink: '打开链接',
   copyLinkAddress: '复制链接地址',
   linkCopied: '已复制链接',
+  responseCopied: '已复制回复',
   copyFailed: '复制失败',
 } as const

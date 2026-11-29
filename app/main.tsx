@@ -15,6 +15,7 @@ import {
   isDesktopApp,
   loadFirecrawlApiKey,
   loadKeychainApiKey,
+  onMenuAction,
   onOpenSettings,
   onPythonPhase,
   openExternalLinksInBrowser,
@@ -79,6 +80,7 @@ if (__DEV__ && new URLSearchParams(window.location.search).get('workbench') === 
           openExternal: openExternalUrl,
           editAction: desktopEditAction,
           onOpenSettings,
+          onMenuAction,
         }
       : { openExternal: openExternalUrl },
     ...(__DEV__
