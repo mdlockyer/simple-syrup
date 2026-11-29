@@ -2,9 +2,15 @@ import type { DeliveredFileRef, LiveTrack } from '@deepseek-chat/lib-tools'
 import {
   Button,
   HoverGlide,
+  IconBrowseOutline16,
   IconCheckedOutline14,
   IconChevronRightOutline14,
+  IconCopyOutline16,
+  IconDownloadOutline16,
+  copyText,
   hoverGlideItem,
+  useContextMenu,
+  type MenuOption,
 } from '@deepseek-chat/lib-ui'
 import { useLocale } from '@deepseek-chat/spine/i18n'
 import clsx from 'clsx'
@@ -658,7 +664,8 @@ export const DeliveredFileCard = ({
   file: DeliveredFileRef
 }) => {
   const t = useTranslate()
-  const { blobs, deps } = useConversations()
+  const contextMenu = useContextMenu()
+  const { blobs, deps, showNotice } = useConversations()
   const [missing, setMissing] = useState(false)
   const shownFile = { kind: 'delivered', file } as const
   const useIsFileShown = deps.ui.useIsFileShown ?? useNotShown
@@ -695,6 +702,43 @@ export const DeliveredFileCard = ({
       active={isOpen}
       onOpen={deps.ui.openFile ? () => deps.ui.openFile?.(sessionId, shownFile) : triggerDownload}
       onDownload={triggerDownload}
+      onContextMenu={(event) => {
+        const options: MenuOption[] = [
+          ...(deps.ui.openFile && !missing
+            ? [
+                {
+                  key: 'open-preview',
+                  label: t('openPreview'),
+                  icon: <IconBrowseOutline16 />,
+                  onSelect: () => deps.ui.openFile?.(sessionId, shownFile),
+                },
+              ]
+            : []),
+          ...(!missing
+            ? [
+                {
+                  key: 'save-file',
+                  label: t('previewSaveFile'),
+                  icon: <IconDownloadOutline16 />,
+                  onSelect: triggerDownload,
+                },
+              ]
+            : []),
+          {
+            key: 'copy-file-name',
+            label: t('copyFileName'),
+            icon: <IconCopyOutline16 />,
+            onSelect: () => {
+              void copyText(file.name).then((ok) => {
+                if (!ok) {
+                  showNotice({ key: 'copyFailed' })
+                }
+              })
+            },
+          },
+        ]
+        contextMenu.open(event, options, { ariaLabel: file.title || file.name })
+      }}
     />
   )
 }

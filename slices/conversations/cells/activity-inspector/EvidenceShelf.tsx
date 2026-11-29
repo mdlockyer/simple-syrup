@@ -1,6 +1,16 @@
 import type { DeliveredFileRef } from '@deepseek-chat/lib-tools'
-import { IconBrowseOutline16 } from '@deepseek-chat/lib-ui'
+import {
+  IconBrowseOutline16,
+  IconCopyOutline16,
+  IconPhotoOutline14,
+  copyImageFromSrc,
+  copyText,
+  useContextMenu,
+  useUiNotice,
+  type MenuOption,
+} from '@deepseek-chat/lib-ui'
 import clsx from 'clsx'
+import type { MouseEvent } from 'react'
 import { activityInspectorMessages } from './messages.js'
 import type { ActivityFileItem, ActivityVisualItem } from './timeline.js'
 import styles from './ActivityPanel.module.css'
@@ -91,6 +101,8 @@ export const EvidenceShelf = ({
   onOpenVisual: (index: number) => void
 }) => {
   const t = activityInspectorMessages.useTranslate()
+  const contextMenu = useContextMenu()
+  const notice = useUiNotice()
   const totalCount = files.length + visuals.length
   if (totalCount === 0) {
     return null
@@ -126,6 +138,33 @@ export const EvidenceShelf = ({
                 <span className={styles.thumbCaption}>{caption}</span>
               </>
             )
+            const openFileContextMenu = (event: MouseEvent) => {
+              const options: MenuOption[] = [
+                ...(onOpenFile
+                  ? [
+                      {
+                        key: 'open-preview',
+                        label: t('openPreview'),
+                        icon: <IconBrowseOutline16 />,
+                        onSelect: () => onOpenFile(file),
+                      },
+                    ]
+                  : []),
+                {
+                  key: 'copy-file-name',
+                  label: t('copyFileName'),
+                  icon: <IconCopyOutline16 />,
+                  onSelect: () => {
+                    void copyText(file.name).then((ok) => {
+                      if (!ok) {
+                        notice.show({ text: activityInspectorMessages.lazy('copyFailed') })
+                      }
+                    })
+                  },
+                },
+              ]
+              contextMenu.open(event, options, { ariaLabel: label })
+            }
             return (
               <div key={item.key} role="listitem" className={styles.filmstripItem}>
                 {onOpenFile ? (
@@ -139,11 +178,16 @@ export const EvidenceShelf = ({
                     }
                     aria-label={t('inspectFileLabel', { label })}
                     onClick={() => onOpenFile(file)}
+                    onContextMenu={openFileContextMenu}
                   >
                     {cardInner}
                   </button>
                 ) : (
-                  <div className={styles.fileStatic} title={file.name}>
+                  <div
+                    className={styles.fileStatic}
+                    title={file.name}
+                    onContextMenu={openFileContextMenu}
+                  >
                     {cardInner}
                   </div>
                 )}
@@ -161,6 +205,34 @@ export const EvidenceShelf = ({
                   title={label}
                   aria-label={t('inspectVisualLabel', { label })}
                   onClick={() => onOpenVisual(index)}
+                  onContextMenu={(event) => {
+                    contextMenu.open(
+                      event,
+                      [
+                        {
+                          key: 'inspect-image',
+                          label: t('inspectImage'),
+                          icon: <IconPhotoOutline14 />,
+                          onSelect: () => onOpenVisual(index),
+                        },
+                        {
+                          key: 'copy-image',
+                          label: t('copyImage'),
+                          icon: <IconCopyOutline16 />,
+                          onSelect: () => {
+                            void copyImageFromSrc(visual.src).then((ok) => {
+                              notice.show({
+                                text: activityInspectorMessages.lazy(
+                                  ok ? 'imageCopied' : 'copyImageFailed'
+                                ),
+                              })
+                            })
+                          },
+                        },
+                      ],
+                      { ariaLabel: label }
+                    )
+                  }}
                 >
                   <img src={visual.src} alt="" className={styles.thumbImage} />
                   <span className={styles.thumbCaption}>{label}</span>

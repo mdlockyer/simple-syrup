@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import type { ReactNode } from 'react'
+import type { MouseEventHandler, ReactNode } from 'react'
 import { formatSize, getExtension, useTranslate } from '../../../../kernel/index.js'
 import {
   FileGlyph,
@@ -28,6 +28,7 @@ export const FileCard = ({
   onRemove,
   onOpen,
   onDownload,
+  onContextMenu,
 }: {
   name: string
   title?: string
@@ -41,6 +42,7 @@ export const FileCard = ({
   onRemove?: () => void
   onOpen?: () => void
   onDownload?: () => void
+  onContextMenu?: MouseEventHandler<HTMLDivElement>
 }) => {
   const t = useTranslate()
   const ext = getExtension(name)
@@ -78,6 +80,7 @@ export const FileCard = ({
           : label
       }
       onClick={onClick}
+      onContextMenu={onContextMenu}
       onKeyDown={
         onClick
           ? (event) => {

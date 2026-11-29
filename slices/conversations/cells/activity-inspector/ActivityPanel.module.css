@@ -188,6 +188,7 @@
     font: var(--ui-type-label);
     text-align: left;
     cursor: pointer;
+    user-select: none;
 
     @media (hover: hover) {
       &:hover .chapterTitle {
@@ -564,6 +565,7 @@
     color: var(--ui-text-primary);
     font: var(--ui-type-caption);
     text-align: left;
+    user-select: none;
   }
 
   .rowButtonOpen {
