@@ -194,6 +194,56 @@ async fn set_firecrawl_api_key(
     .map_err(|e| e.to_string())?
 }
 
+/// Validates the requested native clipboard/selection edit action.
+fn parse_edit_action(action: &str) -> Result<&'static str, String> {
+    match action {
+        "cut" => Ok("cut"),
+        "copy" => Ok("copy"),
+        "paste" => Ok("paste"),
+        "selectAll" => Ok("selectAll"),
+        _ => Err(format!("Unsupported edit action: {action}")),
+    }
+}
+
+/// Dispatches a standard native edit responder action (`cut`, `copy`, `paste`, `selectAll`)
+/// to the currently focused control in the main webview. Returns `true` when handled natively.
+#[tauri::command]
+fn edit_action(webview: tauri::Webview, action: String) -> Result<bool, String> {
+    browser::ensure_main_webview(&webview)?;
+    let action = parse_edit_action(&action)?;
+    #[cfg(target_os = "macos")]
+    {
+        use objc2::sel;
+        use objc2_app_kit::NSApplication;
+        use objc2_foundation::MainThreadMarker;
+
+        let selector = match action {
+            "cut" => sel!(cut:),
+            "copy" => sel!(copy:),
+            "paste" => sel!(paste:),
+            "selectAll" => sel!(selectAll:),
+            _ => return Ok(false),
+        };
+        webview
+            .with_webview(move |_platform| {
+                let Some(mtm) = MainThreadMarker::new() else {
+                    return;
+                };
+                let app = NSApplication::sharedApplication(mtm);
+                unsafe {
+                    let _ = app.sendAction_to_from(selector, None, None);
+                }
+            })
+            .map_err(|e| e.to_string())?;
+        Ok(true)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = action;
+        Ok(false)
+    }
+}
+
 /// Shows a save dialog and writes the request body to the chosen path.
 ///
 /// The body is the raw file bytes. The suggested file name arrives in the
@@ -280,6 +330,7 @@ pub fn run() {
             set_api_key,
             get_firecrawl_api_key,
             set_firecrawl_api_key,
+            edit_action,
             save_file,
             browser::browser_set_options,
             browser::browser_create_tab,
@@ -372,5 +423,15 @@ mod tests {
         assert_eq!(read_key_file(&path).unwrap().as_deref(), Some(""));
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn parses_allowed_edit_actions_only() {
+        assert_eq!(parse_edit_action("cut").unwrap(), "cut");
+        assert_eq!(parse_edit_action("copy").unwrap(), "copy");
+        assert_eq!(parse_edit_action("paste").unwrap(), "paste");
+        assert_eq!(parse_edit_action("selectAll").unwrap(), "selectAll");
+        assert!(parse_edit_action("delete").is_err());
+        assert!(parse_edit_action("").is_err());
     }
 }
