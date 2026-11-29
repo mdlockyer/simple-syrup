@@ -7,6 +7,7 @@ export type SessionStore = {
   loadSession(id: string): Promise<Session | undefined>
   saveSession(session: Session): Promise<void>
   renameSession(id: string, title: string, titleLocked?: boolean): Promise<void>
+  pinSession?(id: string, pinned: boolean): Promise<void>
   /** Deletes a session and returns blob IDs no longer referenced by any remaining session. */
   deleteSession(id: string): Promise<string[]>
   /** Atomically replaces every stored session and returns the new summaries. */
@@ -110,6 +111,31 @@ export const createIndexedDbSessionStore = (dbName = 'deepseek-sessions'): Sessi
               session.title = title
               if (titleLocked !== undefined) {
                 session.titleLocked = titleLocked
+              }
+              await sessions.put(session)
+              await tx.objectStore('sessionSummaries').put(storedSummary(session))
+            }
+          } catch (error) {
+            abortTransaction(tx)
+            throw error
+          }
+        })(),
+        tx.done,
+      ])
+    },
+
+    pinSession: async (id, pinned) => {
+      const tx = (await getDB()).transaction(['sessions', 'sessionSummaries'], 'readwrite')
+      await Promise.all([
+        (async () => {
+          try {
+            const sessions = tx.objectStore('sessions')
+            const session = await sessions.get(id)
+            if (session) {
+              if (pinned) {
+                session.pinned = true
+              } else {
+                delete session.pinned
               }
               await sessions.put(session)
               await tx.objectStore('sessionSummaries').put(storedSummary(session))

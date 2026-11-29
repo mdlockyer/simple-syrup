@@ -1,7 +1,9 @@
 import {
   IconButton,
+  IconDownloadOutline16,
   IconEditOutline16,
   IconEllipsisOutline16,
+  IconPinOutline16,
   IconTrashOutline16,
   Menu,
   hoverGlideItem,
@@ -34,9 +36,11 @@ export const SessionItem = memo(function SessionItem({
   const t = useTranslate()
   const locale = useLocale()
   const contextMenu = useContextMenu()
-  const { renameSession, selectSession, closeMobileSider } = useConversations()
+  const { renameSession, pinSession, exportSessionMarkdown, selectSession, closeMobileSider } =
+    useConversations()
   const [editing, setEditing] = useState(false)
   const untitled = !session.title
+  const pinned = Boolean(session.pinned)
   const displayTitle = sessionTitle(session, t('untitledChat'))
   const clock = untitled ? formatClock(session.updatedAt, locale) : null
 
@@ -70,10 +74,22 @@ export const SessionItem = memo(function SessionItem({
 
   const menuOptions: MenuOption[] = [
     {
+      key: 'pin',
+      label: t(pinned ? 'sessionItemMenuUnpinOption' : 'sessionItemMenuPinOption'),
+      icon: <IconPinOutline16 />,
+      onSelect: () => pinSession(session.id, !pinned),
+    },
+    {
       key: 'rename',
       label: t('sessionItemMenuRenameOption'),
       icon: <IconEditOutline16 />,
       onSelect: () => setEditing(true),
+    },
+    {
+      key: 'export-markdown',
+      label: t('sessionItemMenuExportMarkdownOption'),
+      icon: <IconDownloadOutline16 />,
+      onSelect: () => void exportSessionMarkdown(session.id),
     },
     { type: 'separator', key: 'session-sep' },
     {
@@ -87,7 +103,7 @@ export const SessionItem = memo(function SessionItem({
 
   return (
     <li
-      className={clsx(styles.item, active && styles.active)}
+      className={clsx(styles.item, active && styles.active, pinned && styles.pinned)}
       data-flip-key={session.id}
       style={enterDelay ? { animationDelay: `${enterDelay}ms` } : undefined}
       {...hoverGlideItem(active)}
@@ -106,7 +122,11 @@ export const SessionItem = memo(function SessionItem({
       >
         <span className={clsx(styles.title, untitled && styles.untitled)}>{displayTitle}</span>
       </button>
-      {clock ? (
+      {pinned ? (
+        <span className={styles.pinBadge} aria-hidden="true">
+          <IconPinOutline16 />
+        </span>
+      ) : clock ? (
         <span className={styles.time} aria-hidden="true">
           {clock}
         </span>

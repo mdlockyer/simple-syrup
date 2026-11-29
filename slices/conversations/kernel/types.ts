@@ -72,11 +72,12 @@ export type Session = Omit<ArchiveSession, 'messages'> & {
   checkpoints?: CompactionCheckpoint[]
 }
 
-export type SessionSummary = Pick<Session, 'id' | 'title' | 'createdAt' | 'updatedAt'>
+export type SessionSummary = Pick<Session, 'id' | 'title' | 'pinned' | 'createdAt' | 'updatedAt'>
 
 export const toSessionSummary = (session: SessionSummary): SessionSummary => ({
   id: session.id,
   title: session.title,
+  ...(session.pinned ? { pinned: true } : {}),
   createdAt: session.createdAt,
   updatedAt: session.updatedAt,
 })

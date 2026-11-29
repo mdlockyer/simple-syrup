@@ -211,6 +211,7 @@ export const toLocalSession = (file: SessionFile): LocalSession => {
   const session: BackupSession = {
     id: file.id,
     title: file.title ?? '',
+    ...(file.pinned ? { pinned: true } : {}),
     createdAt: time(file.inserted_at),
     updatedAt: time(file.updated_at),
     ...buildTree(file),

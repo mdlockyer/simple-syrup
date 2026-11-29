@@ -1220,3 +1220,23 @@ export const IconDeepResearchOutline14 = () => (
     />
   </svg>
 )
+
+export const IconPinOutline16 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M9.6 2.5L13.5 6.4L12.1 7.8L10.9 7.3L8.3 9.9L8.7 11.4L7.4 12.7L4.7 10L2.3 13.7L6 11.3L3.3 8.6L4.6 7.3L6.1 7.7L8.7 5.1L8.2 3.9L9.6 2.5Z"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)

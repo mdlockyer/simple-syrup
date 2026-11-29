@@ -119,13 +119,17 @@ export type ArchiveSession = {
   id: string
   title: string
   titleLocked?: boolean
+  pinned?: boolean
   createdAt: number
   updatedAt: number
   messages: ArchiveMessage[]
   rootMessageId?: string | null
 }
 
-export type ArchiveSessionSummary = Pick<ArchiveSession, 'id' | 'title' | 'createdAt' | 'updatedAt'>
+export type ArchiveSessionSummary = Pick<
+  ArchiveSession,
+  'id' | 'title' | 'pinned' | 'createdAt' | 'updatedAt'
+>
 
 /** Narrow bidirectional history port connecting `slices/conversations` and `slices/history-backup`. */
 export type ChatArchiveSessionsPort = {

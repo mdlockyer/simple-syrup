@@ -70,6 +70,8 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
       newChat: runtime.newChat,
       selectSession: runtime.selectSession,
       renameSession: runtime.renameSession,
+      pinSession: runtime.pinSession,
+      exportSessionMarkdown: runtime.exportSessionMarkdown,
       /** Resolves `true` once the chat is deleted from storage. */
       removeSession: runtime.removeSession,
       setDraft: runtime.drafts.setDraftText,

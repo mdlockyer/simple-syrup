@@ -131,8 +131,12 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
           }
           return
         }
-        case 'search-chats':
         case 'export-markdown':
+          if (currentActiveId) {
+            void conversations.commands.exportSessionMarkdown(currentActiveId)
+          }
+          return
+        case 'search-chats':
         case 'find-in-chat':
         case 'find-next':
         case 'find-previous':

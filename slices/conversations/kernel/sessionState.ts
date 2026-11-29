@@ -47,7 +47,10 @@ export const sortSessions = (sessions: readonly SessionSummary[]): SessionSummar
   [...sessions].sort((a, b) => b.updatedAt - a.updatedAt)
 
 export const sameSummary = (a: SessionSummary, b: SessionSummary): boolean =>
-  a.title === b.title && a.createdAt === b.createdAt && a.updatedAt === b.updatedAt
+  a.title === b.title &&
+  Boolean(a.pinned) === Boolean(b.pinned) &&
+  a.createdAt === b.createdAt &&
+  a.updatedAt === b.updatedAt
 
 export const isHistoryReady = (state: Pick<ConversationsKernelState, 'phase'>): boolean =>
   state.phase.kind === 'ready' ||
@@ -204,6 +207,7 @@ export type ConversationsKernelAction =
   | { readonly type: 'createSession'; readonly session: Session }
   | { readonly type: 'updateSession'; readonly id: string; readonly session: Session }
   | { readonly type: 'renameUnloadedSession'; readonly id: string; readonly title: string }
+  | { readonly type: 'pinUnloadedSession'; readonly id: string; readonly pinned: boolean }
   | { readonly type: 'markUnsaved'; readonly id: string }
   | { readonly type: 'markSaved'; readonly id: string; readonly savedSession: Session }
   | { readonly type: 'markSaveError'; readonly id: string }
@@ -344,6 +348,17 @@ export const reduceConversations = (
         sessions: state.sessions.map((session) =>
           session.id === action.id ? { ...session, title: action.title } : session
         ),
+      }
+
+    case 'pinUnloadedSession':
+      return {
+        ...state,
+        sessions: state.sessions.map((session) => {
+          if (session.id !== action.id) {
+            return session
+          }
+          return toSessionSummary({ ...session, pinned: action.pinned })
+        }),
       }
 
     case 'markUnsaved':

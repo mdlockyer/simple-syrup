@@ -38,7 +38,8 @@
           transition: opacity var(--ui-duration-normal) var(--ui-ease-standard);
         }
 
-        .time {
+        .time,
+        .pinBadge {
           opacity: 0;
         }
       }
@@ -111,6 +112,26 @@
     font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
     transition: opacity var(--ui-duration-normal) var(--ui-ease-standard);
+  }
+
+  .pinBadge {
+    position: absolute;
+    right: var(--ui-space-2-5);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    color: var(--ui-text-muted);
+    transition: opacity var(--ui-duration-normal) var(--ui-ease-standard);
+
+    > svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+
+  .pinned .row {
+    padding-right: calc(var(--ui-control-xs) + var(--ui-space-2));
   }
 
   .action {

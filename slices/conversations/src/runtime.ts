@@ -47,6 +47,7 @@ import {
 } from '../cells/turn-loop/index.js'
 import {
   createReadingPositions,
+  describeReply,
   type ConversationsViewDeps,
   type ConversationsViewRuntime,
 } from '../cells/views/index.js'
@@ -61,6 +62,7 @@ import {
   excerptOfPrompt,
   extractVisibleFileDescriptors,
   findActiveCheckpoint,
+  formatSessionAsMarkdown,
   getCachedSession,
   getContextRounds,
   getVisibleMessages,
@@ -72,6 +74,7 @@ import {
   isSessionOrAllIdle,
   isSessionStreaming,
   lazyTranslate,
+  markdownExportFilename,
   normalizeSession,
   parseWelcomeHistory,
   pickWelcomeGreeting,
@@ -80,8 +83,10 @@ import {
   sameSummary,
   selectVersion,
   serializeWelcomeHistory,
+  sessionTitle,
   settleReply,
   toHistoryPrefixMessages,
+  translate,
   trimAfterLastToolResult,
   type AssistantMessage,
   type CompactionCheckpoint,
@@ -675,6 +680,61 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     }
   }
 
+  const pinSession = (id: string, pinned: boolean) => {
+    const state = get()
+    if (isHistoryReplacing(state) || isSessionDeleting(state, id)) {
+      return
+    }
+    if (getSession(id)) {
+      updateSession(id, (session) => {
+        if (Boolean(session.pinned) === pinned) {
+          return session
+        }
+        const next = { ...session }
+        if (pinned) {
+          next.pinned = true
+        } else {
+          delete next.pinned
+        }
+        return next
+      })
+      persist(id)
+    } else {
+      dispatch({ type: 'pinUnloadedSession', id, pinned })
+      void sessionStore.pinSession?.(id, pinned).catch(reportStorageError('pin session'))
+    }
+  }
+
+  const exportSessionMarkdown = async (id: string): Promise<boolean> => {
+    const state = get()
+    if (isHistoryReplacing(state) || isSessionDeleting(state, id)) {
+      return false
+    }
+    try {
+      const loaded = getSession(id) ?? (await sessionStore.loadSession(id))
+      if (!loaded) {
+        return false
+      }
+      const currentLocale = localeStore.get()
+      const markdown = formatSessionAsMarkdown(loaded, {
+        locale: currentLocale,
+        resolveNotice: (message) => describeReply(message, currentLocale)?.text ?? null,
+      })
+      const filename = markdownExportFilename(
+        sessionTitle(loaded, translate(currentLocale, 'untitledChat'))
+      )
+      await deps.ui?.saveFile(
+        filename,
+        new Blob([markdown], { type: 'text/markdown;charset=utf-8' })
+      )
+      return true
+    } catch (error) {
+      reportStorageError('export markdown')(error)
+      showNotice({ key: 'exportMarkdownFailed', type: 'error' })
+      return false
+    }
+  }
+
   const removeSessionData = async (id: string): Promise<boolean> => {
     const state = get()
     if (
@@ -1265,6 +1325,8 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     newChat,
     selectSession,
     renameSession,
+    pinSession,
+    exportSessionMarkdown,
     removeSession,
     sendMessage,
     regenerateReply,
