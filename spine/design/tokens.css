@@ -68,7 +68,6 @@
     --_p-azure-500: oklch(0.62 0.16 252);
     --_p-coral-50: oklch(0.96 0.018 32);
     --_p-coral-500: oklch(0.63 0.19 32);
-    --_p-coral-900: oklch(0.275 0.032 32);
     --_p-teal-500: oklch(0.66 0.123 175);
     --_p-orange-500: oklch(0.72 0.16 58);
     --_p-purple-500: oklch(0.6 0.19 295);
@@ -158,11 +157,12 @@
     --ui-glyph-media: var(--_p-purple-500);
 
     /* Marker: the colour for what opens each section of a long document (in a chat, the reader's
-       own prompts), wherever it shows: solid on the minimap and in focus rings, subtle (at the
-       lightness of raised-1) as the surface of the marked element itself, so the two read as the
-       same thing. Coral sits opposite the blue accent, so the two can't be confused at any size. */
+       own prompts), wherever it shows: solid on the minimap and in focus rings, soft blush in
+       light mode and neutral charcoal with a coral hairline in dark mode so low-light coral never
+       turns brown. Coral sits opposite the blue accent, so the two can't be confused at any size. */
     --ui-marker-solid: var(--_p-coral-500);
-    --ui-marker-subtle: light-dark(var(--_p-coral-50), var(--_p-coral-900));
+    --ui-marker-subtle: light-dark(var(--_p-coral-50), var(--_p-neutral-850));
+    --ui-marker-border: light-dark(oklch(0.63 0.19 32 / 0), oklch(0.63 0.19 32 / 0.42));
 
     /* Search & in-transcript find highlights (WCAG 2.2 AA verified in light and dark) */
     --ui-highlight-match: light-dark(var(--_p-amber-400), var(--_p-amber-900));

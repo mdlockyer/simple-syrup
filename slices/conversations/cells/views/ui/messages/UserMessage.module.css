@@ -44,8 +44,10 @@
     font-size: var(--ui-font-size-lg);
     line-height: var(--ui-leading-md);
     color: var(--ui-text-primary);
-    /* Tinted with the minimap's marker colour, so the coral marks on the map are these bubbles. */
+    /* Tinted with the minimap's marker colour in light mode, and framed with a coral hairline in
+       dark mode, so the coral marks on the map are these bubbles. */
     background-color: var(--ui-marker-subtle);
+    box-shadow: inset 0 0 0 1px var(--ui-marker-border);
     word-break: break-word;
   }
 
@@ -126,13 +128,19 @@
 
   @keyframes turn-landing {
     0% {
-      box-shadow: 0 0 0 0 transparent;
+      box-shadow:
+        inset 0 0 0 1px var(--ui-marker-border),
+        0 0 0 0 transparent;
     }
     18% {
-      box-shadow: 0 0 0 3px color-mix(in oklch, var(--ui-marker-solid) 32%, transparent);
+      box-shadow:
+        inset 0 0 0 1px var(--ui-marker-border),
+        0 0 0 3px color-mix(in oklch, var(--ui-marker-solid) 32%, transparent);
     }
     100% {
-      box-shadow: 0 0 0 10px transparent;
+      box-shadow:
+        inset 0 0 0 1px var(--ui-marker-border),
+        0 0 0 10px transparent;
     }
   }
 
