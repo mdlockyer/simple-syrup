@@ -35,7 +35,7 @@
     pointer-events: none;
   }
 
-  /* 内部容器保持展开时的完整宽度（默认 261px = 12 左内边距 + 236 内容 + 13 右内边距含 1px 边线）：
+  /* 内部容器保持展开时的完整宽度（默认 261px = 12 左内边距 + 234 内容 + 15 右内边距含 14px 滚动条通道与 1px 边线）：
      开合过程中只做裁切而不发生任何水平位移。内容不淡入淡出：移动的面板边缘把它露出或盖住 */
   .siderInner {
     display: flex;
@@ -43,7 +43,7 @@
     box-sizing: border-box;
     width: var(--sider-width, 261px);
     height: 100%;
-    padding: 0 calc(var(--ui-space-3) + 1px) 0 var(--ui-space-3);
+    padding: 0 calc(var(--ui-space-3-5) + 1px) 0 var(--ui-space-3);
   }
 
   /* Closing runs a little faster than opening; visibility flips only once the edge has landed. */
@@ -180,10 +180,14 @@
     margin-top: 14px;
   }
 
+  /* Pull the scroller edge flush against the 1px divider and keep 14px padding inside, so
+     overlay and classic scrollbars ride in their own lane clear of session rows and aligned
+     with the top controls. */
   .list {
+    box-sizing: border-box;
     height: 100%;
-    margin: 0 calc(var(--ui-space-0-5) * -1);
-    padding: 0 var(--ui-space-0-5);
+    margin: 0 calc(var(--ui-space-3-5) * -1) 0 calc(var(--ui-space-0-5) * -1);
+    padding: 0 var(--ui-space-3-5) 0 var(--ui-space-0-5);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-color: var(--ui-scrollbar-thumb) transparent;
@@ -273,8 +277,8 @@
    */
   .toolbar {
     --toolbar-expanded-x: calc(
-      var(--sider-width, 261px) - 51px
-    ); /* right padding 13 + button 34 + pill padding 4 */
+      var(--sider-width, 261px) - 53px
+    ); /* right padding 15 + button 34 + pill padding 4 */
     position: absolute;
     top: 0;
     left: 0;
