@@ -60,6 +60,7 @@ import {
   computeCompactionPolicy,
   createId,
   excerptOfPrompt,
+  extractSessionSearchEntry,
   extractVisibleFileDescriptors,
   findActiveCheckpoint,
   formatSessionAsMarkdown,
@@ -81,6 +82,7 @@ import {
   prepareDraftMessage,
   reduceConversations,
   sameSummary,
+  searchSessions,
   selectVersion,
   serializeWelcomeHistory,
   sessionTitle,
@@ -96,6 +98,8 @@ import {
   type LinkedMessage,
   type Message,
   type Session,
+  type SessionSearchEntry,
+  type SessionSearchHit,
   type UserMessage,
   type WelcomeGreetingKey,
 } from '../kernel/index.js'
@@ -190,6 +194,10 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
   const openMobileSider = () => useMobileSider.setState({ open: true })
   const closeMobileSider = () => useMobileSider.setState({ open: false })
 
+  const useChatSearch = create<{ open: boolean }>(() => ({ open: false }))
+  const openChatSearch = () => useChatSearch.setState({ open: true })
+  const closeChatSearch = () => useChatSearch.setState({ open: false })
+
   const useChatStore = create<ConversationsKernelState>(() => INITIAL_CONVERSATIONS_STATE)
   const { getState: get, setState } = useChatStore
   const dispatch = (action: ConversationsKernelAction) => {
@@ -224,6 +232,14 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
   const sessionLoads = new Map<string, { promise: Promise<void> }>()
   let initTask: Promise<void> | undefined
   let lastPublishedActiveId: string | null | undefined
+  let pendingRevealFrame: number | null = null
+
+  const cancelPendingReveal = () => {
+    if (pendingRevealFrame !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(pendingRevealFrame)
+    }
+    pendingRevealFrame = null
+  }
 
   const notifyTurnListeners = () => {
     for (const listener of [...turnListeners]) {
@@ -646,6 +662,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
 
   const newChat = () => {
     if (!isHistoryReplacing(get())) {
+      cancelPendingReveal()
       dispatch({ type: 'setActiveSession', id: null })
       publishActiveSession(null)
       dispatch({ type: 'trimCache', limit: SESSION_CACHE_LIMIT })
@@ -655,11 +672,61 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
   const selectSession = (id: string) => {
     const state = get()
     if (!isHistoryReplacing(state) && state.sessions.some((session) => session.id === id)) {
+      cancelPendingReveal()
       dispatch({ type: 'setActiveSession', id })
       publishActiveSession(id)
       void ensureSessionLoaded(id)
       dispatch({ type: 'trimCache', limit: SESSION_CACHE_LIMIT })
     }
+  }
+
+  const loadSearchIndex = async (): Promise<ReadonlyMap<string, SessionSearchEntry>> => {
+    const entries = new Map<string, SessionSearchEntry>()
+    try {
+      const persisted = sessionStore.loadSearchIndex ? await sessionStore.loadSearchIndex() : []
+      for (const entry of persisted) {
+        entries.set(entry.id, entry)
+      }
+    } catch (error) {
+      reportStorageError('load search index')(error)
+    }
+    const { sessionCache } = get()
+    for (const session of Object.values(sessionCache)) {
+      entries.set(session.id, extractSessionSearchEntry(session))
+    }
+    return entries
+  }
+
+  const searchChats = async (query: string): Promise<SessionSearchHit[]> => {
+    const entries = await loadSearchIndex()
+    return searchSessions(get().sessions, entries, query)
+  }
+
+  const selectSearchHit = (sessionId: string, matchedTurnId?: string) => {
+    closeChatSearch()
+    closeMobileSider()
+    selectSession(sessionId)
+    if (!matchedTurnId) {
+      return
+    }
+    const epoch = get().historyEpoch
+    void ensureSessionLoaded(sessionId).then(() => {
+      if (epoch !== get().historyEpoch || get().activeId !== sessionId) {
+        return
+      }
+      if (typeof requestAnimationFrame === 'function') {
+        pendingRevealFrame = requestAnimationFrame(() => {
+          pendingRevealFrame = requestAnimationFrame(() => {
+            pendingRevealFrame = null
+            if (epoch === get().historyEpoch && get().activeId === sessionId) {
+              reading.revealTurn(sessionId, matchedTurnId)
+            }
+          })
+        })
+      } else {
+        reading.revealTurn(sessionId, matchedTurnId)
+      }
+    })
   }
 
   const renameSession = (id: string, title: string) => {
@@ -1281,6 +1348,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
   ]
 
   const dispose = () => {
+    cancelPendingReveal()
     activity?.dispose()
     autoTitleRunner.cancel()
     for (const controller of streamControllers.values()) {
@@ -1317,6 +1385,11 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     useMobileSider,
     openMobileSider,
     closeMobileSider,
+    useChatSearch,
+    openChatSearch,
+    closeChatSearch,
+    loadSearchIndex,
+    selectSearchHit,
     showNotice,
     ensureApiKey,
     bindChatPersistence,
@@ -1355,6 +1428,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     useChatMessages,
     useHistoryState,
     getTurnSnapshot,
+    searchChats,
     activity,
     dispose,
   }

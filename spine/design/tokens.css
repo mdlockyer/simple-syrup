@@ -164,6 +164,12 @@
     --ui-marker-solid: var(--_p-coral-500);
     --ui-marker-subtle: light-dark(var(--_p-coral-50), var(--_p-coral-900));
 
+    /* Search & in-transcript find highlights (WCAG 2.2 AA verified in light and dark) */
+    --ui-highlight-match: light-dark(var(--_p-amber-400), var(--_p-amber-900));
+    --ui-highlight-match-text: var(--ui-text-primary);
+    --ui-highlight-current: var(--ui-accent-solid);
+    --ui-highlight-current-text: var(--ui-accent-on-solid);
+
     /* ==========================================================================
      * Elevation — three levels. Each carries a 1px hairline ring, so elevated
      * elements need no separate border. Dark mode leans on the lighter surfaces.

@@ -1,5 +1,5 @@
 import { useIsMobile } from '@deepseek-chat/lib-ui'
-import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   buildMessageVersions,
   getVisibleMessages,
@@ -42,7 +42,7 @@ export const MessageList = ({
   /** Rendered under the scroll area; the session stage places the composer itself. */
   footer?: React.ReactNode
 }) => {
-  const { selectMessageVersion } = useConversations()
+  const { selectMessageVersion, reading } = useConversations()
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const stickyRef = useRef(true)
@@ -183,6 +183,44 @@ export const MessageList = ({
     [session]
   )
   const turnStarts = useMemo(() => turnStartIds(getVisibleMessages(session)), [session])
+  const hasChapters = turns.length >= 2 && !isMobile
+
+  // When TranscriptChapters is not mounted (1-turn chat or mobile), still honor revealTurn requests.
+  const reveal = reading.useReadingState((state) => state.reveal)
+  const handledRevealNonceRef = useRef(reveal?.nonce ?? 0)
+  useEffect(() => {
+    if (!reveal || reveal.nonce === handledRevealNonceRef.current) {
+      return
+    }
+    handledRevealNonceRef.current = reveal.nonce
+    if (hasChapters || reveal.sessionId !== session.id) {
+      return
+    }
+    const scroll = scrollRef.current
+    const content = contentRef.current
+    if (!scroll || !content) {
+      return
+    }
+    const anchor = content.querySelector<HTMLElement>(
+      `[data-turn-anchor="${CSS.escape(reveal.messageId)}"]`
+    )
+    if (!anchor) {
+      return
+    }
+    stickyRef.current = false
+    const top =
+      anchor.getBoundingClientRect().top -
+      scroll.getBoundingClientRect().top +
+      scroll.scrollTop -
+      24
+    scroll.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+    const bubble = anchor.nextElementSibling?.querySelector<HTMLElement>('[data-turn-bubble]')
+    if (bubble) {
+      bubble.removeAttribute('data-landing')
+      void bubble.offsetWidth
+      bubble.setAttribute('data-landing', '')
+    }
+  }, [hasChapters, reveal, session.id])
 
   const lastIndex = messages.length - 1
   const uploadRetryId = getUploadRetryId(messages, busy)
@@ -230,7 +268,7 @@ export const MessageList = ({
                 })}
               </div>
             </div>
-            {turns.length >= 2 && !isMobile ? (
+            {hasChapters ? (
               <TranscriptChapters
                 sessionId={session.id}
                 turns={turns}

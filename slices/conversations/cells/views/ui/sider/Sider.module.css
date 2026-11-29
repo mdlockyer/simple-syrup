@@ -71,14 +71,21 @@
     flex-shrink: 0;
   }
 
+  .primaryActions {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    flex-shrink: 0;
+  }
+
   .newChat {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
+    flex: 1;
+    min-width: 0;
     box-sizing: border-box;
-    width: 100%;
     height: var(--ui-control-lg);
     padding: 0 var(--ui-space-4);
     border-radius: var(--ui-radius-pill);
@@ -104,6 +111,53 @@
     &:focus-visible {
       outline: 2px solid var(--ui-focus-ring);
       outline-offset: 2px;
+    }
+  }
+
+  .newChatLabel {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .searchButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: var(--ui-control-lg);
+    height: var(--ui-control-lg);
+    padding: 0;
+    border-radius: var(--ui-radius-pill);
+    border: 1px solid transparent;
+    background: var(--ui-surface-overlay);
+    color: var(--ui-text-secondary);
+    cursor: pointer;
+    user-select: none;
+    box-shadow: var(--ui-elevation-1);
+    transition:
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      box-shadow var(--ui-duration-slow) ease,
+      transform var(--ui-duration-normal) var(--ui-ease-standard);
+
+    &:active {
+      transform: scale(0.96);
+    }
+
+    &:hover {
+      color: var(--ui-text-primary);
+      box-shadow: var(--ui-elevation-2);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: 2px;
+    }
+
+    > svg {
+      width: 15px;
+      height: 15px;
     }
   }
 
@@ -357,6 +411,15 @@
 
     .siderInner {
       width: 100%;
+    }
+
+    .newChat {
+      height: var(--ui-control-xl);
+    }
+
+    .searchButton {
+      width: var(--ui-control-xl);
+      height: var(--ui-control-xl);
     }
 
     .listWrap {

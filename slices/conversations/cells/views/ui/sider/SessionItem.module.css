@@ -57,7 +57,8 @@
         transition: opacity var(--ui-duration-normal) var(--ui-ease-standard);
       }
 
-      .time {
+      .time,
+      .pinBadge {
         opacity: 0;
       }
     }

@@ -236,6 +236,8 @@ const TEXT_CONTRAST_PAIRS = [
   ['--ui-danger-on-solid', '--ui-danger-solid-hover'],
   ['--ui-success-text', '--ui-success-subtle'],
   ['--ui-warning-text', '--ui-warning-subtle'],
+  ['--ui-highlight-match-text', '--ui-highlight-match'],
+  ['--ui-highlight-current-text', '--ui-highlight-current'],
   ['--ui-text-on-inverse', '--ui-surface-inverse'],
   ['--ui-text-on-inverse-link', '--ui-surface-inverse'],
 ]

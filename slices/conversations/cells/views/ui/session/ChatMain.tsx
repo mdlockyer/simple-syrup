@@ -13,6 +13,7 @@ import {
 } from '../../../../kernel/index.js'
 import { useConversations, type ConversationsViewRuntime } from '../../context.js'
 import type { SiderMode } from '../../views.js'
+import { ChatSearchDialog } from '../search/ChatSearchDialog.js'
 import styles from './ChatMain.module.css'
 import { ChatStage } from './ChatStage.js'
 import { MobileHeader } from './MobileHeader.js'
@@ -72,45 +73,51 @@ export const ChatMain = ({ siderMode }: { siderMode: SiderMode }) => {
   if (!ready || (activeId !== null && !session)) {
     const failed = !ready ? initError : sessionLoadError
     return (
-      <div className={styles.loadingView}>
-        {isMobile ? (
-          <MobileHeader />
-        ) : (
-          <div className={styles.loadingHeader} data-tauri-drag-region>
-            <SettingsHeaderButton />
+      <>
+        <div className={styles.loadingView}>
+          {isMobile ? (
+            <MobileHeader />
+          ) : (
+            <div className={styles.loadingHeader} data-tauri-drag-region>
+              <SettingsHeaderButton />
+            </div>
+          )}
+          <div className={styles.loadingState} role="status" aria-live="polite">
+            <span>
+              {failed
+                ? t(!ready ? 'sessionListLoadFailed' : 'sessionLoadFailed')
+                : t('sessionLoading')}
+            </span>
+            {failed ? (
+              <Button
+                variant="outlined"
+                size="m"
+                onClick={() => {
+                  if (!ready) {
+                    void initChat()
+                  } else if (activeId !== null) {
+                    selectSession(activeId)
+                  }
+                }}
+              >
+                {t('retry')}
+              </Button>
+            ) : null}
           </div>
-        )}
-        <div className={styles.loadingState} role="status" aria-live="polite">
-          <span>
-            {failed
-              ? t(!ready ? 'sessionListLoadFailed' : 'sessionLoadFailed')
-              : t('sessionLoading')}
-          </span>
-          {failed ? (
-            <Button
-              variant="outlined"
-              size="m"
-              onClick={() => {
-                if (!ready) {
-                  void initChat()
-                } else if (activeId !== null) {
-                  selectSession(activeId)
-                }
-              }}
-            >
-              {t('retry')}
-            </Button>
-          ) : null}
         </div>
-      </div>
+        <ChatSearchDialog />
+      </>
     )
   }
   return (
-    <ChatStage
-      session={session}
-      streaming={streaming}
-      compacting={compacting}
-      siderMode={siderMode}
-    />
+    <>
+      <ChatStage
+        session={session}
+        streaming={streaming}
+        compacting={compacting}
+        siderMode={siderMode}
+      />
+      <ChatSearchDialog />
+    </>
   )
 }

@@ -35,6 +35,8 @@ export type {
   CompactionCheckpoint,
   Message,
   Session,
+  SessionSearchEntry,
+  SessionSearchHit,
   SessionSummary,
   UserMessage,
 } from '../kernel/index.js'
@@ -72,6 +74,11 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
       renameSession: runtime.renameSession,
       pinSession: runtime.pinSession,
       exportSessionMarkdown: runtime.exportSessionMarkdown,
+      openSearch: runtime.openChatSearch,
+      closeSearch: runtime.closeChatSearch,
+      loadSearchIndex: runtime.loadSearchIndex,
+      search: runtime.searchChats,
+      selectSearchHit: runtime.selectSearchHit,
       /** Resolves `true` once the chat is deleted from storage. */
       removeSession: runtime.removeSession,
       setDraft: runtime.drafts.setDraftText,

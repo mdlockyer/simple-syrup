@@ -7,6 +7,7 @@ import type {
   DraftsPort,
   LinkedMessage,
   ReadingPositions,
+  SessionSearchEntry,
   UploadsPort,
   WelcomeGreetingKey,
 } from '../../kernel/index.js'
@@ -37,6 +38,11 @@ export type ConversationsViewRuntime = {
   readonly useMobileSider: <T>(selector: (state: { open: boolean }) => T) => T
   readonly openMobileSider: () => void
   readonly closeMobileSider: () => void
+  readonly useChatSearch: <T>(selector: (state: { open: boolean }) => T) => T
+  readonly openChatSearch: () => void
+  readonly closeChatSearch: () => void
+  readonly loadSearchIndex: () => Promise<ReadonlyMap<string, SessionSearchEntry>>
+  readonly selectSearchHit: (sessionId: string, matchedTurnId?: string) => void
   readonly showNotice: (notice: LinkedMessage) => void
   readonly ensureApiKey: () => boolean
   readonly bindChatPersistence: () => () => void

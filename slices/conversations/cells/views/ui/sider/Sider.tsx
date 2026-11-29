@@ -4,6 +4,8 @@ import {
   HoverGlide,
   IconButton,
   IconPanelLeftOutline16,
+  IconSearchOutline16,
+  Tooltip,
   useOverlayLock,
   usePresence,
 } from '@deepseek-chat/lib-ui'
@@ -38,7 +40,8 @@ export const Sider = ({
 }) => {
   const t = useTranslate()
   const tc = useConversationsTranslate()
-  const { useChatState, newChat, removeSession, closeMobileSider, showNotice } = useConversations()
+  const { useChatState, newChat, openChatSearch, removeSession, closeMobileSider, showNotice } =
+    useConversations()
   const sessions = useChatState((state) => state.sessions)
   const activeId = useChatState((state) => state.activeId)
   const [now, setNow] = useState(Date.now)
@@ -135,19 +138,34 @@ export const Sider = ({
             />
           ) : null}
         </div>
-        <button
-          type="button"
-          className={styles.newChat}
-          onClick={() => {
-            newChat()
-            closeMobileSider()
-          }}
-        >
-          <span className={styles.newChatIcon}>
-            <NewChatIcon />
-          </span>
-          {t('newChat')}
-        </button>
+        <div className={styles.primaryActions}>
+          <button
+            type="button"
+            className={styles.newChat}
+            onClick={() => {
+              newChat()
+              closeMobileSider()
+            }}
+          >
+            <span className={styles.newChatIcon}>
+              <NewChatIcon />
+            </span>
+            <span className={styles.newChatLabel}>{t('newChat')}</span>
+          </button>
+          <Tooltip content={t('searchChats')} placement="bottom">
+            <button
+              type="button"
+              className={styles.searchButton}
+              aria-label={t('searchChats')}
+              onClick={() => {
+                closeMobileSider()
+                openChatSearch()
+              }}
+            >
+              <IconSearchOutline16 />
+            </button>
+          </Tooltip>
+        </div>
         <div className={styles.listWrap}>
           <HoverGlide ref={listRef} className={styles.list} disabled={collapsed}>
             <ul className={styles.groups}>
