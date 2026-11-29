@@ -1,5 +1,5 @@
 import { MarkdownTheme } from '@deepseek-chat/lib-markdown'
-import { ToastViewport, UiProvider, usePresence } from '@deepseek-chat/lib-ui'
+import { ContextMenuHost, ToastViewport, UiProvider, usePresence } from '@deepseek-chat/lib-ui'
 import type { SiderMode } from '@deepseek-chat/slice-conversations'
 import { PANEL_DURATION_MS } from '@deepseek-chat/spine/design'
 import { useLocale } from '@deepseek-chat/spine/i18n'
@@ -7,6 +7,7 @@ import clsx from 'clsx'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AppErrorBoundary } from './AppErrorBoundary.js'
 import styles from './App.module.css'
+import { createFallbackContextMenuHandler } from './contextMenu.js'
 import { useTranslate } from './i18n/index.js'
 import { RightPanel } from './rightPanel/RightPanel.js'
 import { useAppRuntime } from './RuntimeContext.js'
@@ -42,6 +43,7 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
     lastToolbarModeRef.current = siderMode
   }
   const frameRef = useMobileViewport(isMobile)
+  const embeddedShellRef = useRef<HTMLDivElement>(null)
   const activeId = conversations.useActiveSessionId()
   const { mounted: showToolbar, exiting: toolbarExiting } = usePresence(
     siderMode !== 'absent',
@@ -88,11 +90,56 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
     }
   }, [embedded, runtime])
 
+  useEffect(() => {
+    const handler = createFallbackContextMenuHandler({
+      coordinator: runtime.contextMenu,
+      notices: runtime.notices,
+      editAction: runtime.editAction,
+      openInApp: browser?.available
+        ? (url) => {
+            void browser.openUrl(url, { initiator: 'user' })
+          }
+        : undefined,
+      openExternal: runtime.openExternal,
+      copy: runtime.copyText,
+      getLabels: () => ({
+        cut: t('cut'),
+        copy: t('copy'),
+        paste: t('paste'),
+        selectAll: t('selectAll'),
+        copySelection: t('copySelection'),
+        openInBuiltInBrowser: t('openInBuiltInBrowser'),
+        openInDefaultBrowser: t('openInDefaultBrowser'),
+        openLink: t('openLink'),
+        copyLinkAddress: t('copyLinkAddress'),
+        linkCopied: t('linkCopied'),
+        copyFailed: t('copyFailed'),
+      }),
+    })
+
+    if (embedded) {
+      const shell = embeddedShellRef.current
+      if (!shell) {
+        return
+      }
+      shell.addEventListener('contextmenu', handler)
+      return () => shell.removeEventListener('contextmenu', handler)
+    }
+
+    window.addEventListener('contextmenu', handler)
+    return () => window.removeEventListener('contextmenu', handler)
+  }, [browser, embedded, runtime, t])
+
   return (
-    <UiProvider notices={runtime.notices} overlay={runtime.overlays}>
+    <UiProvider
+      notices={runtime.notices}
+      overlay={runtime.overlays}
+      contextMenu={runtime.contextMenu}
+      editAction={runtime.editAction}
+    >
       <MarkdownTheme dark={dark}>
         <div
-          ref={embedded ? undefined : frameRef}
+          ref={embedded ? embeddedShellRef : frameRef}
           data-app-shell
           className={clsx(
             styles.frame,
@@ -139,6 +186,7 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
           <RightPanel />
         </div>
         <SettingsDialog />
+        <ContextMenuHost />
         {embedded ? null : <ToastViewport />}
       </MarkdownTheme>
     </UiProvider>

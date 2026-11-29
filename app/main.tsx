@@ -8,6 +8,7 @@ import { AppErrorBoundary } from './AppErrorBoundary.js'
 import './global.css'
 import {
   desktopBrowserHost,
+  desktopEditAction,
   desktopFetch,
   desktopPreviewHost,
   desktopScrape,
@@ -76,6 +77,7 @@ if (__DEV__ && new URLSearchParams(window.location.search).get('workbench') === 
           accountSecret: { load: loadKeychainApiKey, save: saveKeychainApiKey },
           firecrawlSecret: { load: loadFirecrawlApiKey, save: saveFirecrawlApiKey },
           openExternal: openExternalUrl,
+          editAction: desktopEditAction,
           onOpenSettings,
         }
       : { openExternal: openExternalUrl },
