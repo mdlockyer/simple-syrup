@@ -99,6 +99,11 @@ export const openExternalUrl = async (url: string): Promise<void> => {
   await openUrl(url)
 }
 
+/** 触发桌面端原生剪贴板/选区编辑命令（cut / copy / paste / selectAll），支持富文本与图片粘贴 */
+export const desktopEditAction = (
+  action: 'cut' | 'copy' | 'paste' | 'selectAll'
+): Promise<boolean> => invoke<boolean>('edit_action', { action })
+
 /** 订阅桌面端菜单栏触发的打开设置事件，返回取消订阅函数 */
 export const onOpenSettings = (handler: () => void): (() => void) => {
   if (!isDesktopApp) {
@@ -313,6 +318,14 @@ const listenEvent = <T>(eventName: string, handler: (payload: T) => void): (() =
   }
 }
 
+export type PreviewContextMenuPayload = {
+  x: number
+  y: number
+}
+
+export const onPreviewContextMenu = (handler: (payload: PreviewContextMenuPayload) => void) =>
+  listenEvent<PreviewContextMenuPayload>('preview://context-menu', handler)
+
 export const onBrowserState = (handler: (payload: BrowserTabStatePayload) => void) =>
   listenEvent<BrowserTabStatePayload>('browser://state', handler)
 
@@ -422,4 +435,5 @@ export const desktopPreviewHost = {
   reload: previewReload,
   takeSnapshot: previewTakeSnapshot,
   openDevtools: previewOpenDevtools,
+  onContextMenu: onPreviewContextMenu,
 }

@@ -1,4 +1,15 @@
-import { IconPhotoErrorFill20, IconRefreshOutline16, Tooltip } from '@deepseek-chat/lib-ui'
+import {
+  IconBrowseOutline16,
+  IconCopyOutline16,
+  IconDownloadOutline16,
+  IconPhotoErrorFill20,
+  IconRefreshOutline16,
+  Tooltip,
+  copyImageFromSrc,
+  copyText,
+  useContextMenu,
+  type MenuOption,
+} from '@deepseek-chat/lib-ui'
 import clsx from 'clsx'
 import { useEffect, useState } from 'react'
 import {
@@ -65,7 +76,8 @@ export const MessageFile = ({
 }) => {
   const t = useTranslate()
   const tc = useConversationsTranslate()
-  const { blobs, deps } = useConversations()
+  const contextMenu = useContextMenu()
+  const { blobs, deps, showNotice } = useConversations()
   const url = useFileUrl(file.id)
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const upload = useUploadState(file)
@@ -77,18 +89,22 @@ export const MessageFile = ({
   const useIsFileShown = deps.ui.useIsFileShown ?? useNotShown
   const isPreviewOpen = useIsFileShown(sessionId, shownFile)
 
+  const saveStoredFile = () => {
+    void blobs.get(file.id).then((blob) => {
+      if (blob) {
+        void deps.ui.saveFile(file.name, blob)
+      } else {
+        showNotice({ key: 'fileUnavailable', type: 'error' })
+      }
+    })
+  }
+
   const retry = retryable ? onRetry : null
   const openInPreview =
     url && !upload
       ? deps.ui.openFile
         ? () => deps.ui.openFile?.(sessionId, shownFile)
-        : () => {
-            void blobs.get(file.id).then((blob) => {
-              if (blob) {
-                void deps.ui.saveFile(file.name, blob)
-              }
-            })
-          }
+        : saveStoredFile
       : undefined
 
   if (file.isImage && url !== null) {
@@ -144,6 +160,16 @@ export const MessageFile = ({
             className={clsx(styles.image, styles.imageThumb, styles.retryImage)}
             aria-label={retryLabel}
             onClick={retry}
+            onContextMenu={(event) => {
+              contextMenu.open(event, [
+                {
+                  key: 'retry-upload',
+                  label: t('retryUpload'),
+                  icon: <IconRefreshOutline16 />,
+                  onSelect: retry,
+                },
+              ])
+            }}
           >
             {preview}
             <div className={clsx(styles.overlay, styles.retryOverlay)}>
@@ -162,6 +188,37 @@ export const MessageFile = ({
         title={file.name}
         aria-label={`${t('previewActionView')}: ${file.name}`}
         onClick={openInPreview}
+        onContextMenu={(event) => {
+          const options: MenuOption[] = [
+            ...(deps.ui.openFile
+              ? [
+                  {
+                    key: 'open-preview',
+                    label: t('openPreview'),
+                    icon: <IconBrowseOutline16 />,
+                    onSelect: () => deps.ui.openFile?.(sessionId, shownFile),
+                  },
+                ]
+              : []),
+            {
+              key: 'copy-image',
+              label: t('copyImage'),
+              icon: <IconCopyOutline16 />,
+              onSelect: () => {
+                void copyImageFromSrc(url).then((ok) => {
+                  showNotice({ key: ok ? 'imageCopied' : 'copyImageFailed' })
+                })
+              },
+            },
+            {
+              key: 'save-image',
+              label: t('saveImage'),
+              icon: <IconDownloadOutline16 />,
+              onSelect: saveStoredFile,
+            },
+          ]
+          contextMenu.open(event, options, { ariaLabel: file.name })
+        }}
       >
         {preview}
       </button>
@@ -179,6 +236,53 @@ export const MessageFile = ({
       active={isPreviewOpen}
       onRetry={retry ?? undefined}
       onOpen={openInPreview}
+      onContextMenu={(event) => {
+        const options: MenuOption[] = [
+          ...(failed && retry
+            ? [
+                {
+                  key: 'retry-upload',
+                  label: t('retryUpload'),
+                  icon: <IconRefreshOutline16 />,
+                  onSelect: retry,
+                },
+              ]
+            : []),
+          ...(url && !upload && deps.ui.openFile
+            ? [
+                {
+                  key: 'open-preview',
+                  label: t('openPreview'),
+                  icon: <IconBrowseOutline16 />,
+                  onSelect: () => deps.ui.openFile?.(sessionId, shownFile),
+                },
+              ]
+            : []),
+          ...(url && !upload
+            ? [
+                {
+                  key: 'save-file',
+                  label: t('previewSaveFile'),
+                  icon: <IconDownloadOutline16 />,
+                  onSelect: saveStoredFile,
+                },
+              ]
+            : []),
+          {
+            key: 'copy-file-name',
+            label: t('copyFileName'),
+            icon: <IconCopyOutline16 />,
+            onSelect: () => {
+              void copyText(file.name).then((ok) => {
+                if (!ok) {
+                  showNotice({ key: 'copyFailed' })
+                }
+              })
+            },
+          },
+        ]
+        contextMenu.open(event, options, { ariaLabel: file.name })
+      }}
     />
   )
 }

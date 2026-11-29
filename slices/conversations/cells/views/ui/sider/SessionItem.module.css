@@ -10,6 +10,7 @@
     font: var(--ui-type-label);
     color: var(--ui-text-primary);
     list-style: none;
+    user-select: none;
     transition:
       background-color var(--ui-duration-normal) var(--ui-ease-standard),
       color var(--ui-duration-normal) var(--ui-ease-standard);
@@ -137,6 +138,7 @@
     font: inherit;
     font-size: var(--ui-font-size-md);
     outline: none;
+    user-select: text;
   }
 
   @media (hover: none) {

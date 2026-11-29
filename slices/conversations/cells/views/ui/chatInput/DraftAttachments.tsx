@@ -1,6 +1,13 @@
-import { IconCloseFill14, IconRefreshOutline16, Tooltip } from '@deepseek-chat/lib-ui'
+import {
+  IconCloseFill14,
+  IconRefreshOutline16,
+  IconTrashOutline16,
+  Tooltip,
+  useContextMenu,
+  type MenuOption,
+} from '@deepseek-chat/lib-ui'
 import clsx from 'clsx'
-import { memo } from 'react'
+import { memo, type MouseEvent } from 'react'
 import {
   useTranslate,
   useTranslate as useConversationsTranslate,
@@ -51,6 +58,7 @@ const AttachmentItem = ({
 }) => {
   const t = useTranslate()
   const tc = useConversationsTranslate()
+  const contextMenu = useContextMenu()
   const { uploads } = useConversations()
   const task = uploads.useUploads((state) => state.tasks[item.id] ?? UPLOADING)
   const status = task.status
@@ -59,10 +67,33 @@ const AttachmentItem = ({
   const failed = status === 'error'
   const retryLabel = t('uploadRetry', { message: error ?? t('uploadFileStatusFailed') })
   const showReason = failed && error !== undefined && error !== t('uploadFileStatusFailed')
+  const openAttachmentMenu = (event: MouseEvent) => {
+    const options: MenuOption[] = [
+      ...(failed && retry
+        ? [
+            {
+              key: 'retry-upload',
+              label: t('retryUpload'),
+              icon: <IconRefreshOutline16 />,
+              onSelect: retry,
+            },
+          ]
+        : []),
+      {
+        key: 'remove-attachment',
+        label: t('removeAttachment'),
+        icon: <IconTrashOutline16 />,
+        danger: true,
+        onSelect: onRemove,
+      },
+    ]
+    contextMenu.open(event, options, { ariaLabel: item.file.name })
+  }
   return item.previewUrl ? (
     <div
       className={clsx(styles.attachment, failed && styles.attachmentFailed)}
       title={error ?? item.file.name}
+      onContextMenu={openAttachmentMenu}
     >
       <img src={item.previewUrl} alt={item.file.name} />
       {status === 'uploading' ? <div className={styles.uploading} /> : null}
@@ -96,6 +127,7 @@ const AttachmentItem = ({
       error={error}
       onRetry={retry}
       onRemove={onRemove}
+      onContextMenu={openAttachmentMenu}
     />
   )
 }

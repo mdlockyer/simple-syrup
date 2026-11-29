@@ -215,3 +215,146 @@ export const copyText = async (text: string): Promise<boolean> => {
     textarea.remove()
   }
 }
+
+/** Converts an image URL (blob:, data:, http(s):) to a PNG Blob and copies it to the clipboard. */
+export const copyImageFromSrc = async (src: string): Promise<boolean> => {
+  if (
+    !src ||
+    typeof document === 'undefined' ||
+    typeof navigator === 'undefined' ||
+    !navigator.clipboard?.write ||
+    typeof ClipboardItem === 'undefined'
+  ) {
+    return false
+  }
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image()
+      if (!src.startsWith('data:') && !src.startsWith('blob:')) {
+        el.crossOrigin = 'anonymous'
+      }
+      el.onload = () => resolve(el)
+      el.onerror = () => reject(new Error('Image load failed'))
+      el.src = src
+    })
+    const width = img.naturalWidth || img.width
+    const height = img.naturalHeight || img.height
+    if (width <= 0 || height <= 0) {
+      return false
+    }
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      return false
+    }
+    ctx.drawImage(img, 0, 0)
+    const pngBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+    if (!pngBlob) {
+      return false
+    }
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })])
+    return true
+  } catch (error) {
+    void error
+    return false
+  }
+}
+
+/**
+ * DOM/Clipboard API fallback for Cut / Copy / Paste / Select All when a native host responder
+ * (e.g. macOS Cocoa `edit_action`) is not available.
+ */
+export const runDomEditAction = async (
+  action: 'cut' | 'copy' | 'paste' | 'selectAll',
+  target: HTMLElement | null
+): Promise<boolean> => {
+  if (typeof document === 'undefined') {
+    return false
+  }
+  if (target && document.activeElement !== target) {
+    target.focus({ preventScroll: true })
+  }
+
+  const isTextControl = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+
+  if (action === 'selectAll') {
+    if (isTextControl) {
+      target.select()
+      return true
+    }
+    if (target?.isContentEditable) {
+      const selection = window.getSelection()
+      if (!selection) {
+        return false
+      }
+      const range = document.createRange()
+      range.selectNodeContents(target)
+      selection.removeAllRanges()
+      selection.addRange(range)
+      return true
+    }
+    return document.execCommand('selectAll')
+  }
+
+  const readSelectedText = (): string => {
+    if (isTextControl) {
+      const start = target.selectionStart
+      const end = target.selectionEnd
+      if (start === null || end === null || start === end) {
+        return ''
+      }
+      return target.value.slice(Math.min(start, end), Math.max(start, end))
+    }
+    return window.getSelection()?.toString() ?? ''
+  }
+
+  if (action === 'copy') {
+    const selected = readSelectedText()
+    return selected ? copyText(selected) : false
+  }
+
+  if (action === 'cut') {
+    const selected = readSelectedText()
+    if (!selected) {
+      return false
+    }
+    const copied = await copyText(selected)
+    if (!copied) {
+      return false
+    }
+    if (document.execCommand('delete')) {
+      return true
+    }
+    if (isTextControl && target.selectionStart !== null && target.selectionEnd !== null) {
+      target.setRangeText('', target.selectionStart, target.selectionEnd, 'start')
+      target.dispatchEvent(new Event('input', { bubbles: true }))
+      return true
+    }
+    return false
+  }
+
+  // paste
+  if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
+    return false
+  }
+  try {
+    const text = await navigator.clipboard.readText()
+    if (!text) {
+      return true
+    }
+    if (document.execCommand('insertText', false, text)) {
+      return true
+    }
+    if (isTextControl && target.selectionStart !== null && target.selectionEnd !== null) {
+      target.setRangeText(text, target.selectionStart, target.selectionEnd, 'end')
+      target.dispatchEvent(new Event('input', { bubbles: true }))
+      return true
+    }
+    return false
+  } catch (error) {
+    void error
+    return false
+  }
+}

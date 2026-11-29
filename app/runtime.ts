@@ -10,7 +10,13 @@ import {
   type CompositionPromptNote,
   type ToolCapability,
 } from '@deepseek-chat/lib-tools'
-import { copyText, createNoticeBus, createOverlayCoordinator } from '@deepseek-chat/lib-ui'
+import {
+  copyText,
+  createContextMenuCoordinator,
+  createNoticeBus,
+  createOverlayCoordinator,
+  type EditActionHandler,
+} from '@deepseek-chat/lib-ui'
 import { createAccountSlice, type AccountSlice } from '@deepseek-chat/slice-account'
 import { createAskUserSlice, type AskUserSlice } from '@deepseek-chat/slice-ask-user'
 import {
@@ -82,6 +88,7 @@ export type DesktopHostAdapters = {
   readonly accountSecret?: SecretSlot | null
   readonly firecrawlSecret?: SecretSlot | null
   readonly openExternal?: (url: string) => Promise<void>
+  readonly editAction?: EditActionHandler | null
   readonly onOpenSettings?: (handler: () => void) => () => void
 }
 
@@ -212,6 +219,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const locale: LocaleStore = config.locale ?? createLocaleStore()
   const notices = createNoticeBus()
   const overlays = createOverlayCoordinator()
+  const contextMenu = createContextMenuCoordinator()
   const rightPanel: RightPanelController = createRightPanelController(store, log)
 
   const useSettingsDialog = create<{ open: boolean; section: SettingsSection }>(() => ({
@@ -455,6 +463,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       return
     }
     disposed = true
+    contextMenu.close()
     unsubOverlays()
     releaseUiOverlay?.()
     releaseUiOverlay = null
@@ -479,10 +488,14 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     enabled,
     syncDocumentTheme: config.syncDocumentTheme ?? false,
     onOpenSettingsShortcut: desktop.onOpenSettings ?? null,
+    openExternal,
+    editAction: desktop.editAction ?? null,
+    copyText: copy,
     log,
     locale,
     notices,
     overlays,
+    contextMenu,
     blobs,
     provider,
     tools: toolRegistry,

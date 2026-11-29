@@ -6,7 +6,7 @@ import styles from '../PreviewPanel.module.css'
 import { NativePreviewSurface } from './NativePreviewSurface.js'
 
 const injectErrorBridge = (html: string, instanceId: string): string => {
-  const bridge = `<script>(function(){var id=${JSON.stringify(instanceId)};function report(msg){try{window.parent.postMessage({__dsPreviewError:String(msg||'Script error'),id:id},'*')}catch(e){}}window.addEventListener('error',function(e){report(e.message||(e.error&&e.error.message)||'Runtime error')});window.addEventListener('unhandledrejection',function(e){var r=e.reason;report(r&&r.message?r.message:String(r||'Unhandled rejection'))});})();</script>`
+  const bridge = `<script>(function(){var id=${JSON.stringify(instanceId)};function report(msg){try{window.parent.postMessage({__dsPreviewError:String(msg||'Script error'),id:id},'*')}catch(e){}}window.addEventListener('error',function(e){report(e.message||(e.error&&e.error.message)||'Runtime error')});window.addEventListener('unhandledrejection',function(e){var r=e.reason;report(r&&r.message?r.message:String(r||'Unhandled rejection'))});window.addEventListener('contextmenu',function(e){if(!e.defaultPrevented){e.preventDefault();}});})();</script>`
   if (/<head[\s>]/i.test(html)) {
     return html.replace(/<head(\s[^>]*)?>/i, (match) => `${match}${bridge}`)
   }

@@ -5,6 +5,8 @@ import {
   IconTrashOutline16,
   Menu,
   hoverGlideItem,
+  useContextMenu,
+  type MenuOption,
 } from '@deepseek-chat/lib-ui'
 import { useLocale } from '@deepseek-chat/spine/i18n'
 import clsx from 'clsx'
@@ -31,6 +33,7 @@ export const SessionItem = memo(function SessionItem({
 }) {
   const t = useTranslate()
   const locale = useLocale()
+  const contextMenu = useContextMenu()
   const { renameSession, selectSession, closeMobileSider } = useConversations()
   const [editing, setEditing] = useState(false)
   const untitled = !session.title
@@ -65,12 +68,32 @@ export const SessionItem = memo(function SessionItem({
     )
   }
 
+  const menuOptions: MenuOption[] = [
+    {
+      key: 'rename',
+      label: t('sessionItemMenuRenameOption'),
+      icon: <IconEditOutline16 />,
+      onSelect: () => setEditing(true),
+    },
+    { type: 'separator', key: 'session-sep' },
+    {
+      key: 'delete',
+      label: t('delete'),
+      icon: <IconTrashOutline16 />,
+      danger: true,
+      onSelect: onDelete,
+    },
+  ]
+
   return (
     <li
       className={clsx(styles.item, active && styles.active)}
       data-flip-key={session.id}
       style={enterDelay ? { animationDelay: `${enterDelay}ms` } : undefined}
       {...hoverGlideItem(active)}
+      onContextMenu={(event) => {
+        contextMenu.open(event, menuOptions, { ariaLabel: displayTitle })
+      }}
     >
       <button
         type="button"
@@ -89,23 +112,7 @@ export const SessionItem = memo(function SessionItem({
         </span>
       ) : null}
       <div className={styles.action} onClick={(event) => event.stopPropagation()}>
-        <Menu
-          options={[
-            {
-              key: 'rename',
-              label: t('sessionItemMenuRenameOption'),
-              icon: <IconEditOutline16 />,
-              onSelect: () => setEditing(true),
-            },
-            {
-              key: 'delete',
-              label: t('delete'),
-              icon: <IconTrashOutline16 />,
-              danger: true,
-              onSelect: onDelete,
-            },
-          ]}
-        >
+        <Menu options={menuOptions}>
           {({ triggerProps }) => (
             <IconButton icon={<IconEllipsisOutline16 />} aria-label={t('more')} {...triggerProps} />
           )}

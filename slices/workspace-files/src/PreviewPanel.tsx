@@ -6,12 +6,16 @@ import {
   IconButton,
   IconCheckOutline16,
   IconCloseOutline16,
+  IconCodeOutline14,
   IconCopyOutline16,
   IconDownloadOutline16,
   IconRefreshOutline16,
   PanelTitleMenu,
+  getSelectionWithin,
+  useContextMenu,
+  type MenuOption,
 } from '@deepseek-chat/lib-ui'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useWorkspace, WorkspaceProvider, type WorkspaceEnv } from './context.js'
 import { classifyPreviewKind, isTextPreviewKind, supportsPreviewToggle } from './fileKinds.js'
 import { FileSwitcherMenu, type PreviewFileItem } from './FileSwitcherMenu.js'
@@ -70,6 +74,7 @@ const PreviewPanelContent = ({
   topActions?: ReactNode
 }) => {
   const t = workspaceMessages.useTranslate()
+  const contextMenu = useContextMenu()
   const env = useWorkspace()
   const isDesktopApp = env.host !== null
   const {
@@ -252,6 +257,106 @@ const PreviewPanelContent = ({
 
   const activeLoaded = loaded && activeEntry && loaded.fileId === activeEntry.fileId ? loaded : null
 
+  const copyContent = useCallback(
+    (text: string, markHeaderCopied = false) => {
+      void env.copyText(text).then((ok) => {
+        if (!ok) {
+          env.notify.show({ text: workspaceMessages.lazy('copyFailed') })
+          return
+        }
+        if (markHeaderCopied) {
+          setCopied(true)
+          setTimeout(() => setCopied(false), 1500)
+        }
+      })
+    },
+    [env]
+  )
+
+  const saveActiveFile = useCallback(() => {
+    if (activeEntry && activeLoaded?.blob) {
+      void env.saveFile(activeEntry.name, activeLoaded.blob)
+    }
+  }, [activeEntry, activeLoaded?.blob, env])
+
+  const isNativeWebviewPreview =
+    isDesktopApp &&
+    effectiveMode === 'preview' &&
+    (activeKind === 'html' || activeKind === 'pdf') &&
+    activeLoaded !== null &&
+    !activeLoaded.missing
+
+  useEffect(() => {
+    if (!isNativeWebviewPreview || !env.host?.onContextMenu || !activeItem || !activeEntry) {
+      return
+    }
+    return env.host.onContextMenu(({ x, y }) => {
+      const options: MenuOption[] = [
+        ...(activeKind === 'html'
+          ? [
+              {
+                key: 'preview-reload',
+                label: t('previewReload'),
+                icon: <IconRefreshOutline16 />,
+                onSelect: () => {
+                  void env.host?.reload()
+                },
+              },
+            ]
+          : []),
+        ...(canToggleMode
+          ? [
+              {
+                key: 'preview-show-code',
+                label: t('showAsCode'),
+                icon: <IconCodeOutline14 />,
+                onSelect: () => {
+                  if (activeSessionId) {
+                    setPreviewViewMode(activeSessionId, activeItem.key, 'code')
+                  }
+                },
+              },
+            ]
+          : []),
+        ...(activeLoaded?.text !== null && activeLoaded?.text !== undefined
+          ? [
+              {
+                key: 'preview-copy-file',
+                label: t('copyFile'),
+                icon: <IconCopyOutline16 />,
+                onSelect: () => copyContent(activeLoaded.text ?? ''),
+              },
+            ]
+          : []),
+        ...(activeLoaded?.blob
+          ? [
+              {
+                key: 'preview-save-file',
+                label: t('previewSaveFile'),
+                icon: <IconDownloadOutline16 />,
+                onSelect: saveActiveFile,
+              },
+            ]
+          : []),
+      ]
+      contextMenu.openAt(x, y, options, { ariaLabel: activeItem.title })
+    })
+  }, [
+    activeEntry,
+    activeItem,
+    activeKind,
+    activeLoaded,
+    activeSessionId,
+    canToggleMode,
+    contextMenu,
+    copyContent,
+    env,
+    isNativeWebviewPreview,
+    saveActiveFile,
+    setPreviewViewMode,
+    t,
+  ])
+
   const renderContent = () => {
     if (!activeItem || !activeEntry || !activeKind) {
       return (
@@ -325,6 +430,7 @@ const PreviewPanelContent = ({
             size={activeEntry.size}
             actualSize={actualImageSize}
             onToggleActualSize={() => setActualImageSize((value) => !value)}
+            onSave={activeLoaded.blob ? saveActiveFile : undefined}
           />
         ) : null
       case 'pdf':
@@ -480,7 +586,79 @@ const PreviewPanelContent = ({
         </div>
       </div>
 
-      <div className={styles.body}>{renderContent()}</div>
+      <div
+        className={styles.body}
+        onContextMenu={(event) => {
+          if (
+            event.defaultPrevented ||
+            !activeItem ||
+            !activeEntry ||
+            !activeLoaded ||
+            activeLoaded.missing ||
+            (event.target instanceof Element &&
+              event.target.closest('a[href], [data-context-href], button, input, textarea'))
+          ) {
+            return
+          }
+          const selected = getSelectionWithin(event.currentTarget)
+          const options: MenuOption[] = [
+            ...(selected.trim()
+              ? [
+                  {
+                    key: 'copy-selection',
+                    label: t('copySelection'),
+                    icon: <IconCopyOutline16 />,
+                    onSelect: () => copyContent(selected),
+                  },
+                ]
+              : []),
+            ...(activeLoaded.text !== null && activeLoaded.text !== undefined
+              ? [
+                  {
+                    key: 'copy-file',
+                    label: t('copyFile'),
+                    icon: <IconCopyOutline16 />,
+                    onSelect: () => copyContent(activeLoaded.text ?? ''),
+                  },
+                ]
+              : []),
+            ...(activeLoaded.blob
+              ? [
+                  {
+                    key: 'save-file',
+                    label: t('previewSaveFile'),
+                    icon: <IconDownloadOutline16 />,
+                    onSelect: saveActiveFile,
+                  },
+                ]
+              : []),
+            ...(canToggleMode
+              ? [
+                  { type: 'separator' as const, key: 'preview-mode-sep' },
+                  {
+                    key: 'toggle-mode',
+                    label: t(effectiveMode === 'code' ? 'showAsPreview' : 'showAsCode'),
+                    icon: <IconCodeOutline14 />,
+                    onSelect: () => {
+                      if (activeSessionId) {
+                        setPreviewViewMode(
+                          activeSessionId,
+                          activeItem.key,
+                          effectiveMode === 'code' ? 'preview' : 'code'
+                        )
+                      }
+                    },
+                  },
+                ]
+              : []),
+          ]
+          if (options.length > 0) {
+            contextMenu.open(event, options, { ariaLabel: activeItem.title })
+          }
+        }}
+      >
+        {renderContent()}
+      </div>
     </>
   )
 }

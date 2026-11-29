@@ -7,14 +7,20 @@ import {
   IconChevronLeftOutline14,
   IconChevronRightOutline14,
   IconCloseOutline16,
+  IconCopyOutline16,
   IconEllipsisOutline16,
   IconGlobeLanguageOutline14,
   IconLockOutline12,
+  IconOpenExternalOutline14,
   IconPlusOutline14,
   IconRefreshOutline16,
   IconTrashOutline16,
   Menu,
   Spinner,
+  copyText,
+  useContextMenu,
+  useUiNotice,
+  type MenuOption,
 } from '@deepseek-chat/lib-ui'
 import type { PanelSlot } from '@deepseek-chat/spine/ports'
 import clsx from 'clsx'
@@ -78,6 +84,8 @@ export const createBrowserPanel = (controller: BrowserController, deps: BrowserP
 
   const BrowserPanel = ({ topActions }: { topActions?: ReactNode } = {}) => {
     const t = browserMessages.useTranslate()
+    const contextMenu = useContextMenu()
+    const notice = useUiNotice()
     const activeSessionId = useBrowserState((state) => state.activeSessionId)
     const sessionBrowser = useBrowserState((state) =>
       state.activeSessionId && Object.hasOwn(state.sessions, state.activeSessionId)
@@ -230,6 +238,7 @@ export const createBrowserPanel = (controller: BrowserController, deps: BrowserP
               {tabs.map((tab) => {
                 const active = tab.id === activeTab?.id
                 const title = displayTabTitle(tab.url, tab.title, t('browserNewTab'))
+                const tabHasUrl = isHttpUrl(tab.url)
                 return (
                   <div
                     key={tab.id}
@@ -239,6 +248,80 @@ export const createBrowserPanel = (controller: BrowserController, deps: BrowserP
                     tabIndex={0}
                     className={clsx(chrome.tab, active && chrome.tabActive)}
                     onClick={() => void switchBrowserTab(tab.id)}
+                    onContextMenu={(event) => {
+                      const options: MenuOption[] = [
+                        {
+                          key: 'tab-reload',
+                          label: tab.isLoading ? t('browserStopLoad') : t('browserReload'),
+                          icon: tab.isLoading ? <IconCloseOutline16 /> : <IconRefreshOutline16 />,
+                          disabled: !tabHasUrl,
+                          onSelect: () =>
+                            void runBrowserHistory(tab.id, tab.isLoading ? 'stop' : 'reload'),
+                        },
+                        {
+                          key: 'tab-duplicate',
+                          label: t('browserDuplicateTab'),
+                          icon: <IconPlusOutline14 />,
+                          disabled: !tabHasUrl || !activeSessionId,
+                          onSelect: () => {
+                            if (activeSessionId && tabHasUrl) {
+                              void createBrowserTab(tab.url, {
+                                sessionId: activeSessionId,
+                                activate: true,
+                              })
+                            }
+                          },
+                        },
+                        ...(tabHasUrl
+                          ? [
+                              {
+                                key: 'tab-copy-url',
+                                label: t('browserCopyUrl'),
+                                icon: <IconCopyOutline16 />,
+                                onSelect: () => {
+                                  void copyText(tab.url).then((ok) => {
+                                    notice.show({
+                                      text: browserMessages.lazy(
+                                        ok ? 'browserUrlCopied' : 'browserCopyFailed'
+                                      ),
+                                    })
+                                  })
+                                },
+                              },
+                              {
+                                key: 'tab-open-external',
+                                label: t('browserOpenExternal'),
+                                icon: <IconOpenExternalOutline14 />,
+                                onSelect: () => void deps.openExternal(tab.url),
+                              },
+                            ]
+                          : []),
+                        { type: 'separator', key: 'tab-close-sep' },
+                        {
+                          key: 'tab-close',
+                          label: t('browserCloseTab'),
+                          icon: <IconCloseOutline16 />,
+                          onSelect: () => void closeBrowserTab(tab.id),
+                        },
+                        ...(tabs.length > 1
+                          ? [
+                              {
+                                key: 'tab-close-others',
+                                label: t('browserCloseOtherTabs'),
+                                onSelect: () => {
+                                  const others = tabs.filter((other) => other.id !== tab.id)
+                                  void (async () => {
+                                    for (const other of others) {
+                                      await closeBrowserTab(other.id)
+                                    }
+                                  })()
+                                },
+                              },
+                            ]
+                          : []),
+                      ]
+                      contextMenu.open(event, options, { ariaLabel: title })
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault()

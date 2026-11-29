@@ -1,8 +1,16 @@
 import {
   Button,
+  IconActivityOutline16,
   IconButton,
+  IconCopyOutline16,
+  IconDownloadOutline16,
   IconGlobeLanguageOutline16,
   IconRefreshOutline16,
+  copyImageFromSrc,
+  copyText as writeClipboardText,
+  getSelectionWithin,
+  useContextMenu,
+  type MenuOption,
 } from '@deepseek-chat/lib-ui'
 import { useLocale } from '@deepseek-chat/spine/i18n'
 import clsx from 'clsx'
@@ -64,7 +72,8 @@ export const AssistantMessage = memo(function AssistantMessage({
 }) {
   const locale = useLocale()
   const t = useTranslate()
-  const { deps, activity, requestTurnInspection, regenerateReply, continueReply } =
+  const contextMenu = useContextMenu()
+  const { deps, activity, requestTurnInspection, regenerateReply, continueReply, showNotice } =
     useConversations()
   const ReadAloudButton = deps.ui.voice?.ReadAloudButton ?? null
   const view = useReplyView(message, streaming)
@@ -95,8 +104,109 @@ export const AssistantMessage = memo(function AssistantMessage({
     panelTarget.messageId === message.id &&
     panelTarget.tab === 'sources'
 
+  const hasActivity = !refused && view.steps.length > 0
+
+  const copyWithNotice = (text: string) => {
+    void writeClipboardText(text).then((ok) => {
+      if (!ok) {
+        showNotice({ key: 'copyFailed' })
+      }
+    })
+  }
+
+  const saveImageFromSrc = async (src: string, index: number) => {
+    try {
+      const response = await fetch(src)
+      const blob = await response.blob()
+      const ext = blob.type.split('/')[1]?.replace('jpeg', 'jpg').replace('svg+xml', 'svg') || 'png'
+      await deps.ui.saveFile(`chart-${index + 1}.${ext}`, blob)
+    } catch (error) {
+      void error
+      showNotice({ key: 'fileUnavailable', type: 'error' })
+    }
+  }
+
   return (
-    <div className={styles.message}>
+    <div
+      className={styles.message}
+      onContextMenu={(event) => {
+        if (
+          event.defaultPrevented ||
+          (event.target instanceof Element &&
+            event.target.closest('a[href], [data-context-href], button, input, textarea'))
+        ) {
+          return
+        }
+        const selected = getSelectionWithin(event.currentTarget)
+        const options: MenuOption[] = [
+          ...(selected.trim()
+            ? [
+                {
+                  key: 'copy-selection',
+                  label: t('copySelection'),
+                  icon: <IconCopyOutline16 />,
+                  onSelect: () => copyWithNotice(selected),
+                },
+              ]
+            : []),
+          ...(copyText
+            ? [
+                {
+                  key: 'copy-response',
+                  label: t('copyResponse'),
+                  icon: <IconCopyOutline16 />,
+                  onSelect: () => copyWithNotice(copyText),
+                },
+              ]
+            : []),
+          { type: 'separator', key: 'assistant-actions-sep' },
+          ...(!streaming && !refused
+            ? [
+                {
+                  key: 'regenerate',
+                  label: t('regenerate'),
+                  icon: <IconRefreshOutline16 />,
+                  disabled: busy,
+                  onSelect: () => regenerateReply(sessionId, message.id),
+                },
+              ]
+            : []),
+          ...(!streaming && isLast && canContinueReply(message)
+            ? [
+                {
+                  key: 'continue',
+                  label: t('continueGenerating'),
+                  disabled: busy,
+                  onSelect: () => continueReply(sessionId, message.id),
+                },
+              ]
+            : []),
+          ...(hasActivity
+            ? [
+                {
+                  key: 'view-activity',
+                  label: t('viewActivity'),
+                  icon: <IconActivityOutline16 />,
+                  onSelect: () => requestTurnInspection(sessionId, message.id, 'activity'),
+                },
+              ]
+            : []),
+          ...(!streaming && !refused && totalSources > 0
+            ? [
+                {
+                  key: 'view-sources',
+                  label: t('viewSources'),
+                  icon: <IconGlobeLanguageOutline16 />,
+                  onSelect: () => requestTurnInspection(sessionId, message.id, 'sources'),
+                },
+              ]
+            : []),
+        ]
+        if (options.length > 0) {
+          contextMenu.open(event, options)
+        }
+      }}
+    >
       {refused ? null : (
         <ReplyArea
           sessionId={sessionId}
@@ -126,6 +236,28 @@ export const AssistantMessage = memo(function AssistantMessage({
               src={src}
               alt={t('activityOutputImageAlt', { index: index + 1 })}
               className={styles.outputImage}
+              onContextMenu={(event) => {
+                contextMenu.open(event, [
+                  {
+                    key: 'copy-image',
+                    label: t('copyImage'),
+                    icon: <IconCopyOutline16 />,
+                    onSelect: () => {
+                      void copyImageFromSrc(src).then((ok) => {
+                        showNotice({ key: ok ? 'imageCopied' : 'copyImageFailed' })
+                      })
+                    },
+                  },
+                  {
+                    key: 'save-image',
+                    label: t('saveImage'),
+                    icon: <IconDownloadOutline16 />,
+                    onSelect: () => {
+                      void saveImageFromSrc(src, index)
+                    },
+                  },
+                ])
+              }}
             />
           ))}
         </div>

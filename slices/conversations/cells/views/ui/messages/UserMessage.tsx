@@ -1,4 +1,14 @@
-import { Button, IconButton, IconEditOutline16, useIsMobile } from '@deepseek-chat/lib-ui'
+import {
+  Button,
+  IconButton,
+  IconCopyOutline16,
+  IconEditOutline16,
+  copyText,
+  getSelectionWithin,
+  useContextMenu,
+  useIsMobile,
+  type MenuOption,
+} from '@deepseek-chat/lib-ui'
 import clsx from 'clsx'
 import { memo, useState } from 'react'
 import { useTranslate, type UserMessage as UserMessageType } from '../../../../kernel/index.js'
@@ -35,11 +45,20 @@ export const UserMessage = memo(function UserMessage({
   onSelectVersion: SelectMessageVersion
 }) {
   const t = useTranslate()
-  const { editMessage, retryUpload, ensureApiKey } = useConversations()
+  const contextMenu = useContextMenu()
+  const { editMessage, retryUpload, ensureApiKey, showNotice } = useConversations()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(message.content)
   const isMobile = useIsMobile()
   const canSend = !busy && (draft.trim() !== '' || message.files.length > 0)
+
+  const copyWithNotice = (text: string) => {
+    void copyText(text).then((ok) => {
+      if (!ok) {
+        showNotice({ key: 'copyFailed' })
+      }
+    })
+  }
 
   const sendEdit = () => {
     if (canSend && ensureApiKey() && editMessage(sessionId, message.id, draft.trim())) {
@@ -92,7 +111,50 @@ export const UserMessage = memo(function UserMessage({
       ) : (
         <>
           {message.content ? (
-            <div className={styles.bubble} data-turn-bubble="">
+            <div
+              className={styles.bubble}
+              data-turn-bubble=""
+              onContextMenu={(event) => {
+                if (
+                  event.defaultPrevented ||
+                  (event.target instanceof Element &&
+                    event.target.closest('a[href], [data-context-href], button'))
+                ) {
+                  return
+                }
+                const selected = getSelectionWithin(event.currentTarget)
+                const options: MenuOption[] = [
+                  ...(selected.trim()
+                    ? [
+                        {
+                          key: 'copy-selection',
+                          label: t('copySelection'),
+                          icon: <IconCopyOutline16 />,
+                          onSelect: () => copyWithNotice(selected),
+                        },
+                      ]
+                    : []),
+                  {
+                    key: 'copy-message',
+                    label: t('copyMessage'),
+                    icon: <IconCopyOutline16 />,
+                    onSelect: () => copyWithNotice(message.content),
+                  },
+                  { type: 'separator', key: 'user-msg-sep' },
+                  {
+                    key: 'edit-message',
+                    label: t('editMessage'),
+                    icon: <IconEditOutline16 />,
+                    disabled: busy,
+                    onSelect: () => {
+                      setDraft(message.content)
+                      setEditing(true)
+                    },
+                  },
+                ]
+                contextMenu.open(event, options)
+              }}
+            >
               <ChatMarkdown
                 className={styles.markdown}
                 content={message.content}

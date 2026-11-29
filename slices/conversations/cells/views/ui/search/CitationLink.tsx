@@ -22,7 +22,14 @@ export const CitationLink = ({ source }: { source: Source }) => {
     window.open(source.url, '_blank', 'noopener,noreferrer')
   }
   const renderTrigger: HoverCardTrigger = ({ domRef, domProps }) => (
-    <span ref={domRef} className="ds-markdown-cite" {...domProps} role="link" onClick={open}>
+    <span
+      ref={domRef}
+      className="ds-markdown-cite"
+      data-context-href={source.url}
+      {...domProps}
+      role="link"
+      onClick={open}
+    >
       {source.index}
     </span>
   )

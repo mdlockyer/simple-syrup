@@ -9,10 +9,12 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
+use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::webview::{DownloadEvent, NewWindowResponse, WebviewBuilder};
 use tauri::{
-    AppHandle, LogicalPosition, LogicalSize, Manager, UriSchemeContext, Webview, WebviewUrl,
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, UriSchemeContext, Webview,
+    WebviewUrl,
 };
 use url::Url;
 
@@ -28,6 +30,38 @@ const PREVIEW_SCHEME: &str = "ds-preview";
 const PREVIEW_DATA_STORE_ID: [u8; 16] = *b"ds-preview-v0001";
 
 const HTML_SANDBOX_CSP: &str = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https: data: blob:; style-src 'unsafe-inline' https: data: blob:; img-src * data: blob:; font-src https: data:; media-src * data: blob:; connect-src https: data: blob:; worker-src blob:; frame-src 'none'; object-src 'none';";
+const PREVIEW_CONTEXT_MENU_EVENT: &str = "preview://context-menu";
+const PREVIEW_INIT_SCRIPT: &str = "window.addEventListener('contextmenu', function(e) { if (!e.defaultPrevented) { e.preventDefault(); } });";
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct PreviewContextMenuEvent {
+    x: f64,
+    y: f64,
+}
+
+/// Converts a bottom-left AppKit window point into top-left logical coordinates
+/// if and only if the point falls inside the preview webview's logical bounds.
+fn preview_point_in_bounds(
+    loc_x: f64,
+    loc_y: f64,
+    content_height: f64,
+    bounds: BrowserBounds,
+) -> Option<(f64, f64)> {
+    if !loc_x.is_finite() || !loc_y.is_finite() || !content_height.is_finite() {
+        return None;
+    }
+    let y = content_height - loc_y;
+    if loc_x >= bounds.x
+        && loc_x <= bounds.x + bounds.width
+        && y >= bounds.y
+        && y <= bounds.y + bounds.height
+    {
+        Some((loc_x, y))
+    } else {
+        None
+    }
+}
 
 pub struct PreviewState {
     bytes: Mutex<Vec<u8>>,
@@ -36,6 +70,8 @@ pub struct PreviewState {
     bounds: Mutex<Option<BrowserBounds>>,
     zoom: Mutex<f64>,
     visible: AtomicBool,
+    #[cfg(target_os = "macos")]
+    context_menu_monitor_installed: AtomicBool,
 }
 
 impl Default for PreviewState {
@@ -47,6 +83,8 @@ impl Default for PreviewState {
             bounds: Mutex::new(None),
             zoom: Mutex::new(1.0),
             visible: AtomicBool::new(false),
+            #[cfg(target_os = "macos")]
+            context_menu_monitor_installed: AtomicBool::new(false),
         }
     }
 }
@@ -130,6 +168,7 @@ fn ensure_preview_webview(
     let sanitized = bounds.sanitized();
 
     let mut builder = WebviewBuilder::new(PREVIEW_WEBVIEW_LABEL, WebviewUrl::CustomProtocol(url))
+        .initialization_script(PREVIEW_INIT_SCRIPT)
         .disable_drag_drop_handler()
         .focused(false);
 
@@ -167,8 +206,91 @@ fn ensure_preview_webview(
     if !visible {
         let _ = created.hide();
     }
+    #[cfg(target_os = "macos")]
+    install_macos_context_menu_monitor(app, state, &created);
+    #[cfg(not(target_os = "macos"))]
     let _ = state;
     Ok(created)
+}
+
+#[cfg(target_os = "macos")]
+fn install_macos_context_menu_monitor(
+    app: &AppHandle,
+    state: &PreviewState,
+    preview_webview: &Webview,
+) {
+    use block2::RcBlock;
+    use objc2_app_kit::{NSEvent, NSEventMask, NSEventModifierFlags, NSEventType, NSWindow};
+    use objc2_foundation::MainThreadMarker;
+    use std::ptr::NonNull;
+
+    if state
+        .context_menu_monitor_installed
+        .swap(true, Ordering::AcqRel)
+    {
+        return;
+    }
+
+    let app_handle = app.clone();
+    let _ = preview_webview.with_webview(move |_platform| {
+        let block = RcBlock::new(move |event_ptr: NonNull<NSEvent>| -> *mut NSEvent {
+            let event = unsafe { event_ptr.as_ref() };
+            let event_type = event.r#type();
+            let is_context_click = event_type == NSEventType::RightMouseDown
+                || (event_type == NSEventType::LeftMouseDown
+                    && event
+                        .modifierFlags()
+                        .contains(NSEventModifierFlags::Control));
+            if !is_context_click {
+                return event_ptr.as_ptr();
+            }
+
+            let preview_state = app_handle.state::<PreviewState>();
+            if !preview_state.visible.load(Ordering::Relaxed) {
+                return event_ptr.as_ptr();
+            }
+            let Some(bounds) = preview_state.bounds.lock().ok().and_then(|guard| *guard) else {
+                return event_ptr.as_ptr();
+            };
+            let Some(main_window) = app_handle.get_window(MAIN_WEBVIEW_LABEL) else {
+                return event_ptr.as_ptr();
+            };
+            let Ok(main_ns_window_ptr) = main_window.ns_window() else {
+                return event_ptr.as_ptr();
+            };
+            let Some(mtm) = MainThreadMarker::new() else {
+                return event_ptr.as_ptr();
+            };
+            let Some(event_window) = event.window(mtm) else {
+                return event_ptr.as_ptr();
+            };
+            let event_ns_window_ptr: *const NSWindow = &*event_window;
+            if !std::ptr::eq(event_ns_window_ptr.cast(), main_ns_window_ptr) {
+                return event_ptr.as_ptr();
+            }
+            let Some(content_view) = event_window.contentView() else {
+                return event_ptr.as_ptr();
+            };
+            let loc = event.locationInWindow();
+            let content_height = content_view.frame().size.height;
+            let Some((x, y)) = preview_point_in_bounds(loc.x, loc.y, content_height, bounds) else {
+                return event_ptr.as_ptr();
+            };
+
+            let _ = app_handle.emit_to(
+                MAIN_WEBVIEW_LABEL,
+                PREVIEW_CONTEXT_MENU_EVENT,
+                PreviewContextMenuEvent { x, y },
+            );
+            std::ptr::null_mut()
+        });
+
+        let mask = NSEventMask::RightMouseDown | NSEventMask::LeftMouseDown;
+        let monitor =
+            unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(mask, &block) };
+        // Keep the single process-scoped monitor token retained for the lifetime of the app.
+        std::mem::forget(monitor);
+    });
 }
 
 #[tauri::command]
@@ -396,5 +518,29 @@ mod tests {
         assert!(is_allowed_preview_navigation(&pdf_url));
         assert!(html_url.as_str().ends_with("/7.html"));
         assert!(pdf_url.as_str().ends_with("/9.pdf"));
+    }
+
+    #[test]
+    fn maps_appkit_window_points_inside_preview_bounds_only() {
+        let bounds = BrowserBounds {
+            x: 600.0,
+            y: 80.0,
+            width: 500.0,
+            height: 700.0,
+        };
+        // Window height 900 -> AppKit y = 700 maps to top-left y = 200 (inside [80, 780]).
+        assert_eq!(
+            preview_point_in_bounds(750.0, 700.0, 900.0, bounds),
+            Some((750.0, 200.0))
+        );
+        // Click in the left/chat area must NOT be intercepted.
+        assert_eq!(preview_point_in_bounds(200.0, 700.0, 900.0, bounds), None);
+        // Click in the preview header above bounds.y must NOT be intercepted.
+        assert_eq!(preview_point_in_bounds(750.0, 860.0, 900.0, bounds), None);
+        // Non-finite coordinates are ignored.
+        assert_eq!(
+            preview_point_in_bounds(f64::NAN, 700.0, 900.0, bounds),
+            None
+        );
     }
 }

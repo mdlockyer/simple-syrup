@@ -1,14 +1,21 @@
 export {
   UiProvider,
+  useContextMenu,
+  useContextMenuCoordinator,
+  useEditAction,
   useNoticeBus,
   useOverlayLock,
   useOverlayPort,
   useUiNotice,
+  type ContextMenuEventLike,
+  type ContextMenuOpenMeta,
 } from './UiProvider.js'
 export {
+  copyImageFromSrc,
   copyText,
   createNoticeBus,
   createOverlayCoordinator,
+  runDomEditAction,
   useIsMobile,
   usePresence,
   type NoticeBus,
@@ -16,6 +23,25 @@ export {
   type NoticeSnapshot,
   type OverlayCoordinator,
 } from './runtime.js'
+export {
+  computeContextMenuPosition,
+  createContextMenuCoordinator,
+  describeEditableTarget,
+  findEditableTarget,
+  getSelectionWithin,
+  normalizeContextMenuOptions,
+  resolveEditableMenuState,
+  type ContextMenuCoordinator,
+  type ContextMenuOpenRequest,
+  type ContextMenuPoint,
+  type ContextMenuPosition,
+  type ContextMenuState,
+  type EditAction,
+  type EditActionHandler,
+  type EditableControlDescriptor,
+  type EditableMenuState,
+} from './contextMenu.js'
+export { ContextMenuHost } from './ContextMenuHost.js'
 export {
   VIEWPORT_PADDING,
   computeAnchoredPosition,

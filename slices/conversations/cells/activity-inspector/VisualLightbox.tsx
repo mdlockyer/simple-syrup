@@ -4,6 +4,10 @@ import {
   IconButton,
   IconChevronLeftOutline14,
   IconChevronRightOutline14,
+  IconCopyOutline16,
+  copyImageFromSrc,
+  useContextMenu,
+  useUiNotice,
 } from '@deepseek-chat/lib-ui'
 import { useEffect, type MouseEvent } from 'react'
 import { activityInspectorMessages } from './messages.js'
@@ -35,6 +39,8 @@ export const VisualLightbox = ({
   onOpenLink: (event: MouseEvent, url: string) => void
 }) => {
   const t = activityInspectorMessages.useTranslate()
+  const contextMenu = useContextMenu()
+  const notice = useUiNotice()
   const open = activeIndex !== null && activeIndex >= 0 && activeIndex < visuals.length
   const current = open ? visuals[activeIndex] : null
   const total = visuals.length
@@ -126,7 +132,29 @@ export const VisualLightbox = ({
     >
       {current ? (
         <div className={styles.lightboxStage}>
-          <img src={current.src} alt={current.alt} className={styles.lightboxImage} />
+          <img
+            src={current.src}
+            alt={current.alt}
+            className={styles.lightboxImage}
+            onContextMenu={(event) => {
+              contextMenu.open(event, [
+                {
+                  key: 'copy-image',
+                  label: t('copyImage'),
+                  icon: <IconCopyOutline16 />,
+                  onSelect: () => {
+                    void copyImageFromSrc(current.src).then((ok) => {
+                      notice.show({
+                        text: activityInspectorMessages.lazy(
+                          ok ? 'imageCopied' : 'copyImageFailed'
+                        ),
+                      })
+                    })
+                  },
+                },
+              ])
+            }}
+          />
         </div>
       ) : null}
     </Dialog>

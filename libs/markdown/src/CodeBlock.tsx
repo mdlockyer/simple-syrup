@@ -1,9 +1,13 @@
 import {
   IconCheckOutline16,
+  IconCodeOutline14,
   IconCopyOutline16,
   SegmentedControl,
   copyText,
+  getSelectionWithin,
+  useContextMenu,
   useUiNotice,
+  type MenuOption,
 } from '@deepseek-chat/lib-ui'
 import { memo, useState } from 'react'
 import { useHighlightedHtml } from './highlight.js'
@@ -72,11 +76,61 @@ export const CodeBlock = memo(function CodeBlock({
   infostring: string
   loading?: boolean
 }) {
+  const t = markdownMessages.useTranslate()
+  const notice = useUiNotice()
+  const contextMenu = useContextMenu()
   const isMermaid = infostring.toLowerCase() === 'mermaid'
   const [showDiagram, setShowDiagram] = useState(true)
   const renderedHtml = useHighlightedHtml(code, infostring) ?? ''
+
+  const copyWithNotice = (text: string) => {
+    void copyText(text).then((ok) => {
+      if (!ok) {
+        notice.show({ text: markdownMessages.lazy('copyFailed') })
+      }
+    })
+  }
+
   return (
-    <div className="md-code-block">
+    <div
+      className="md-code-block"
+      onContextMenu={(event) => {
+        if (event.target instanceof Element && event.target.closest('button')) {
+          return
+        }
+        const selected = getSelectionWithin(event.currentTarget)
+        const options: MenuOption[] = [
+          ...(selected.trim()
+            ? [
+                {
+                  key: 'copy-selection',
+                  label: t('copySelection'),
+                  icon: <IconCopyOutline16 />,
+                  onSelect: () => copyWithNotice(selected),
+                },
+              ]
+            : []),
+          {
+            key: 'copy-code',
+            label: t('copyCode'),
+            icon: <IconCopyOutline16 />,
+            onSelect: () => copyWithNotice(code),
+          },
+          ...(isMermaid
+            ? [
+                { type: 'separator' as const, key: 'mermaid-sep' },
+                {
+                  key: 'toggle-mermaid',
+                  label: t(showDiagram ? 'viewAsCode' : 'viewAsDiagram'),
+                  icon: <IconCodeOutline14 />,
+                  onSelect: () => setShowDiagram((show) => !show),
+                },
+              ]
+            : []),
+        ]
+        contextMenu.open(event, options)
+      }}
+    >
       <div className="md-code-block-banner">
         <CodeInfoRow
           code={code}
