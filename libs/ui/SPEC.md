@@ -11,10 +11,10 @@ singletons; designed for clean-slate regeneration from this `SPEC.md`, `spine/`,
 
 | Category                | Exports                                                                                                                                                                                                                                                        |
 | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Runtime & Provider**  | `UiProvider`, `createOverlayCoordinator`, `createNoticeBus`, `useOverlayPort`, `useOverlayLock`, `useUiNotice`, `useIsMobile`, `usePresence`, `copyText`, `computeAnchoredPosition`, `useAnchoredPosition`, `useDismiss`, `useDelayedOpen`, `VIEWPORT_PADDING` |
+| **Runtime & Provider**  | `UiProvider`, `createOverlayCoordinator`, `createNoticeBus`, `createContextMenuCoordinator`, `useOverlayPort`, `useOverlayLock`, `useUiNotice`, `useContextMenu`, `useContextMenuCoordinator`, `useEditAction`, `useIsMobile`, `usePresence`, `copyText`, `copyImageFromSrc`, `runDomEditAction`, `computeAnchoredPosition`, `computeContextMenuPosition`, `resolveEditableMenuState`, `findEditableTarget`, `describeEditableTarget`, `getSelectionWithin`, `normalizeContextMenuOptions`, `useAnchoredPosition`, `useDismiss`, `useDelayedOpen`, `VIEWPORT_PADDING` |
 | **Actions**             | `Button`, `LinkButton`, `IconButton`, `Chip`                                                                                                                                                                                                                   |
 | **Inputs & Selection**  | `TextField`, `PasswordField`, `Select`, `Switch`, `SegmentedControl`, `RadioCardGroup`                                                                                                                                                                         |
-| **Overlays & Floating** | `Dialog`, `Popover`, `MorphMenu`, `Menu`, `PanelTitleMenu`, `Tooltip`, `HoverCard`, `ToastViewport`                                                                                                                                                            |
+| **Overlays & Floating** | `Dialog`, `Popover`, `MorphMenu`, `Menu`, `ContextMenuHost`, `PanelTitleMenu`, `Tooltip`, `HoverCard`, `ToastViewport`                                                                                                                                         |
 | **Navigation & Motion** | `Minimap`, `readingLineY`, `sectionAt`, `measureSectionTops`, `sectionAtReadingLine`, `createReaderScroll`, `createScrollGlide`, `onScrollIntent`, `Tabs`, `TabList`, `Tab`, `TabPanel`, `HoverGlide`, `useHoverGlide`, `hoverGlideItem`                       |
 | **Feedback & Layout**   | `Badge`, `Banner`, `EmptyState`, `Spinner`, `SettingGroup`, `SettingRow`, `SettingInlineConfirm`, `PanelHeader`                                                                                                                                                |
 | **Icons & Glyphs**      | Domain-blind `Icon*` SVG components and `FileGlyph` (`document \| pdf \| spreadsheet \| presentation \| image`)                                                                                                                                                |
@@ -50,7 +50,12 @@ singletons; designed for clean-slate regeneration from this `SPEC.md`, `spine/`,
    `RadioCardGroup` (`role="radiogroup"`), and `Tabs` (`tablist`/roving arrows) use native buttons.
 7. **Hermetic coordinators.** `createOverlayCoordinator()` emits `true` only on `0 -> 1` and `false`
    only on `1 -> 0` with idempotent release; `createNoticeBus()` holds at most one active notice,
-   translates lazily in the current locale, cancels stale timers, and extends duration for links.
+   translates lazily in the current locale, cancels stale timers, and extends duration for links;
+   `createContextMenuCoordinator()` holds at most one active context menu, strips redundant or
+   dangling separators (closing on empty option lists), places via `computeContextMenuPosition` with
+   `VIEWPORT_PADDING` clamping and left/top edge flipping, preserves input focus on mouse right-click,
+   disables Cut/Copy on unrevealed `type="password"` inputs while allowing Paste (WCAG 3.3.8),
+   acquires `OverlayPort` while mounted, and portals into the nearest open `<dialog>`.
 8. **Hover glide.** Isolates stacking context, elevates `[data-hover-glide-item]` above the
    indicator, suppresses duplicate `:hover` backgrounds while active, snaps cold / glides warm,
    holds `cooling` across small gaps, tracks muted items invisibly, ignores disabled items, clamps
