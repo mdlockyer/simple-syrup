@@ -12,6 +12,7 @@
     container-type: inline-size;
     background-color: var(--ui-surface-canvas);
     border-bottom: 1px solid var(--ui-border-default);
+    user-select: none;
   }
 
   .headerLeft {

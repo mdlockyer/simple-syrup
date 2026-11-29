@@ -11,6 +11,11 @@ export const browserMessages = defineMessages({
     browserBack: '后退',
     browserClearSiteData: '清除网站数据',
     browserCloseTab: '关闭标签页',
+    browserCloseOtherTabs: '关闭其他标签页',
+    browserCopyUrl: '复制网址',
+    browserCopyFailed: '复制失败',
+    browserDuplicateTab: '复制标签页',
+    browserUrlCopied: '已复制网址',
     browserDownloadBlocked: '内置浏览器出于安全考虑已拦截自动下载',
     browserEmptyDescription:
       '在上方输入网址，或开启输入框中的「浏览器」开关让 DeepSeek 自动浏览网页。',
@@ -44,6 +49,11 @@ export const browserMessages = defineMessages({
     browserBack: 'Back',
     browserClearSiteData: 'Clear website data',
     browserCloseTab: 'Close tab',
+    browserCloseOtherTabs: 'Close other tabs',
+    browserCopyUrl: 'Copy URL',
+    browserCopyFailed: 'Copy failed',
+    browserDuplicateTab: 'Duplicate tab',
+    browserUrlCopied: 'URL copied',
     browserDownloadBlocked:
       'Automatic downloads inside the built-in browser are blocked for safety',
     browserEmptyDescription:

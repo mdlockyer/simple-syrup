@@ -16,6 +16,7 @@ export type PreviewHost = {
   reload(): Promise<void>
   takeSnapshot(maxWidth?: number): Promise<{ dataUrl: string; width: number; height: number }>
   openDevtools(): Promise<void>
+  onContextMenu?: (handler: (point: { x: number; y: number }) => void) => () => void
 }
 
 /** Renderers the app provides (Markdown, Mermaid and code highlighting live outside slices). */
