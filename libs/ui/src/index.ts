@@ -90,7 +90,14 @@ export { Select, type SelectOption, type SelectProps } from './Select.js'
 export { Tooltip, type TooltipPlacement, type TooltipProps } from './Tooltip.js'
 export { HoverCard, type HoverCardProps, type HoverCardTrigger } from './HoverCard.js'
 export { ToastViewport } from './ToastViewport.js'
-export { PasswordField, TextField, type PasswordFieldProps, type TextFieldProps } from './Field.js'
+export {
+  PasswordField,
+  TextAreaField,
+  TextField,
+  type PasswordFieldProps,
+  type TextAreaFieldProps,
+  type TextFieldProps,
+} from './Field.js'
 export { Switch, type SwitchProps } from './Switch.js'
 export {
   SegmentedControl,

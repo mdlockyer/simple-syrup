@@ -18,6 +18,7 @@ import type { Locale } from '@deepseek-chat/spine/i18n'
 import type { EventLog } from '@deepseek-chat/spine/runtime'
 import {
   applyEvent,
+  buildReplySystemPrompt,
   collectCitedUrls,
   computeCompactionPolicy,
   createEnvironmentContext,
@@ -136,6 +137,7 @@ export type TurnSessionGateway = {
   readonly platform: 'desktop' | 'web'
   readonly params: ReplyRunnerParams
   readonly getLocationLabel: (locale: Locale) => string
+  readonly getCustomInstructions?: () => string
   readonly onStreamTrace?: (trace: StreamTrace) => void
   readonly newId: () => string
   readonly session: {
@@ -897,11 +899,11 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
             enabledCapabilities,
           })
           const declaredClientNames = new Set(declaredTools.map((tool) => tool.name))
-          const systemParts = [
+          const system = buildReplySystemPrompt(
             SYSTEM_PROMPT,
-            ...host.tools.instructions(declaredClientNames, 'reply', enabledCapabilities),
-          ]
-          const system = systemParts.join('\n\n')
+            host.tools.instructions(declaredClientNames, 'reply', enabledCapabilities),
+            host.getCustomInstructions?.()
+          )
           const includeInProgressThinking =
             Boolean(initial.thinking) &&
             (reply.provider ?? host.provider.id) === host.provider.id &&

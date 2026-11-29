@@ -1,17 +1,26 @@
 import {
+  Button,
   IconDarkOutline16,
   IconFollowsystemOutline16,
   IconLightOutline16,
   RadioCardGroup,
   Select,
   SettingRow,
+  TextAreaField,
 } from '@deepseek-chat/lib-ui'
 import { useLocale } from '@deepseek-chat/spine/i18n'
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { getRegionName, provinces, regionCodes } from './location.js'
 import { preferencesMessages } from './messages.js'
-import type { Preferences, ThemePreference } from './preferences.js'
+import {
+  MAX_CUSTOM_INSTRUCTIONS_CHARS,
+  type Preferences,
+  type ThemePreference,
+} from './preferences.js'
 import styles from './preferences.module.css'
+
+const CHAR_COUNTER_THRESHOLD = 1_500
+const STATUS_DISMISS_MS = 2_500
 
 type MessageKey = Parameters<typeof preferencesMessages.translate>[1]
 
@@ -30,6 +39,12 @@ export const createViews = (preferences: Preferences) => {
     )
   const useLocation = () =>
     useSyncExternalStore(preferences.subscribe, preferences.getLocation, preferences.getLocation)
+  const useCustomInstructions = () =>
+    useSyncExternalStore(
+      preferences.subscribe,
+      preferences.getCustomInstructions,
+      preferences.getCustomInstructions
+    )
 
   const ThemeSetting = () => {
     const t = preferencesMessages.useTranslate()
@@ -141,5 +156,123 @@ export const createViews = (preferences: Preferences) => {
     )
   }
 
-  return { useThemePreference, useLocation, ThemeSetting, LocaleSetting, LocationSetting }
+  const CustomInstructionsSetting = () => {
+    const t = preferencesMessages.useTranslate()
+    const saved = useCustomInstructions()
+    const [draft, setDraft] = useState(saved)
+    const [status, setStatus] = useState<'saved' | 'cleared' | null>(null)
+    const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+    useEffect(() => {
+      setDraft(saved)
+    }, [saved])
+
+    useEffect(
+      () => () => {
+        if (statusTimerRef.current !== null) {
+          clearTimeout(statusTimerRef.current)
+        }
+      },
+      []
+    )
+
+    const announceStatus = (next: 'saved' | 'cleared') => {
+      if (statusTimerRef.current !== null) {
+        clearTimeout(statusTimerRef.current)
+      }
+      setStatus(next)
+      statusTimerRef.current = setTimeout(() => {
+        statusTimerRef.current = null
+        setStatus(null)
+      }, STATUS_DISMISS_MS)
+    }
+
+    const normalizedDraft = draft.replace(/\r\n?/g, '\n').trim()
+    const isDirty = normalizedDraft !== saved
+    const showCounter = draft.length >= CHAR_COUNTER_THRESHOLD
+    const atLimit = draft.length >= MAX_CUSTOM_INSTRUCTIONS_CHARS
+
+    const saveDraft = () => {
+      if (!isDirty) {
+        return
+      }
+      preferences.setCustomInstructions(draft)
+      setDraft(preferences.getCustomInstructions())
+      announceStatus(normalizedDraft ? 'saved' : 'cleared')
+    }
+
+    const clearDraft = () => {
+      setDraft('')
+      if (saved) {
+        preferences.setCustomInstructions('')
+        announceStatus('cleared')
+      } else {
+        setStatus(null)
+      }
+    }
+
+    return (
+      <SettingRow stack className={styles.instructionsRow}>
+        <TextAreaField
+          label={t('customInstructionsLabel')}
+          hint={t('customInstructionsHint')}
+          placeholder={t('customInstructionsPlaceholder')}
+          rows={4}
+          maxLength={MAX_CUSTOM_INSTRUCTIONS_CHARS}
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value)
+            if (status !== null) {
+              setStatus(null)
+            }
+          }}
+          onKeyDown={(event) => {
+            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && isDirty) {
+              event.preventDefault()
+              saveDraft()
+            }
+          }}
+        />
+        <div className={styles.instructionsFooter}>
+          <div className={styles.instructionsMeta}>
+            <span className={styles.instructionsStatus} role="status" aria-live="polite">
+              {status === 'saved'
+                ? t('customInstructionsSaved')
+                : status === 'cleared'
+                  ? t('customInstructionsCleared')
+                  : ''}
+            </span>
+            {showCounter ? (
+              <span className={styles.instructionsCount} data-limit={atLimit ? '' : undefined}>
+                {t('customInstructionsCount', {
+                  count: draft.length,
+                  limit: MAX_CUSTOM_INSTRUCTIONS_CHARS,
+                })}
+              </span>
+            ) : null}
+          </div>
+          <div className={styles.instructionsActions}>
+            {saved.length > 0 || draft.length > 0 ? (
+              <Button variant="outlined" size="m" onClick={clearDraft}>
+                {t('customInstructionsClear')}
+              </Button>
+            ) : null}
+            <Button variant="primary" size="m" disabled={!isDirty} onClick={saveDraft}>
+              {t('customInstructionsSave')}
+            </Button>
+          </div>
+        </div>
+      </SettingRow>
+    )
+  }
+
+  return {
+    useThemePreference,
+    useLocation,
+    useCustomInstructions,
+    ThemeSetting,
+    LocaleSetting,
+    LocationSetting,
+    CustomInstructionsSetting,
+  }
 }

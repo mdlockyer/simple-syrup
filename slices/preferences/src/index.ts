@@ -18,7 +18,10 @@ export const createPreferencesSlice = (deps: PreferencesDeps) => {
     getLocation: preferences.getLocation,
     setLocation: preferences.setLocation,
     useLocation: views.useLocation,
-    /** Notified when the theme or location changes. */
+    getCustomInstructions: preferences.getCustomInstructions,
+    setCustomInstructions: preferences.setCustomInstructions,
+    useCustomInstructions: views.useCustomInstructions,
+    /** Notified when theme, location, or custom instructions change. */
     subscribe: preferences.subscribe,
     /** The location in words for the model; `''` when unset. */
     getLocationLabel: (locale: Locale) => locationLabel(preferences.getLocation(), locale),
@@ -27,6 +30,7 @@ export const createPreferencesSlice = (deps: PreferencesDeps) => {
     ThemeSetting: views.ThemeSetting,
     LocaleSetting: views.LocaleSetting,
     LocationSetting: views.LocationSetting,
+    CustomInstructionsSetting: views.CustomInstructionsSetting,
     dispose: preferences.dispose,
   }
 }

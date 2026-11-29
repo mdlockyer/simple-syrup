@@ -56,6 +56,7 @@ import {
   INITIAL_CONVERSATIONS_STATE,
   appendBranch,
   appendWelcomeHistory,
+  buildReplySystemPrompt,
   canContinueReply,
   canResumeToolLoop,
   computeCompactionPolicy,
@@ -133,6 +134,7 @@ export type ConversationsDeps = {
   readonly activityPanel?: PanelSlot
   readonly platform?: 'desktop' | 'web'
   readonly getLocationLabel: (locale: Locale) => string
+  readonly getCustomInstructions?: () => string
   readonly onStreamTrace?: (trace: StreamTrace) => void
   readonly autoTitle?: boolean
   readonly params?: Partial<ConversationsParams>
@@ -458,6 +460,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     platform,
     params,
     getLocationLabel: deps.getLocationLabel,
+    getCustomInstructions: deps.getCustomInstructions,
     onStreamTrace: deps.onStreamTrace,
     newId,
     session: {
@@ -966,8 +969,10 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       const enabledCapabilities = tools.snapshotEnabled()
       const declaredTools = tools.declare({ questionText: '', enabledCapabilities })
       const declaredClientNames = new Set(declaredTools.map((tool) => tool.name))
-      const system = [SYSTEM_PROMPT, ...tools.instructions(declaredClientNames, 'reply')].join(
-        '\n\n'
+      const system = buildReplySystemPrompt(
+        SYSTEM_PROMPT,
+        tools.instructions(declaredClientNames, 'reply', enabledCapabilities),
+        deps.getCustomInstructions?.()
       )
       const priorCheckpoint = findActiveCheckpoint(visible, session.checkpoints)
       const prefixMessages = toHistoryPrefixMessages(visible, {

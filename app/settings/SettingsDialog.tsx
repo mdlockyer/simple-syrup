@@ -183,7 +183,12 @@ const SettingsContent = ({
             </>
           ) : null}
           {voice ? <voice.VoiceSetting /> : null}
-          {preferences ? <preferences.LocationSetting /> : null}
+          {preferences ? (
+            <>
+              <preferences.LocationSetting />
+              <preferences.CustomInstructionsSetting />
+            </>
+          ) : null}
           {subagents ? <subagents.SubagentsSetting /> : null}
           {platform === 'desktop' ? (
             <>

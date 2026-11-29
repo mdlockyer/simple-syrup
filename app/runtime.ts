@@ -386,6 +386,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     activityPanel: rightPanel.createSlot('activity'),
     platform,
     getLocationLabel: (locale) => preferences?.getLocationLabel(locale) ?? '',
+    getCustomInstructions: () => preferences?.getCustomInstructions() ?? '',
     onStreamTrace: config.onStreamTrace,
     autoTitle: config.autoTitle,
     notify: notices,

@@ -17,21 +17,21 @@ facts, Tier-`1c` `@deepseek-chat/lib-chat-archive-contract`, and optional view p
 
 `createConversationsSlice(deps)` creates an isolated multi-instance slice and returns:
 
-| Member                                                                 | Meaning                                                                                                                                                                                                                                     |
-| :--------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `stopReply(sessionId)`                                                 | Stops that chat's in-flight reply or manual compaction.                                                                                                                                                                                     |
-| `commands`                                                             | Headless commands: `init`, `newChat`, `selectSession`, `renameSession`, `removeSession`, `setDraft`, `attach`, `send`, `regenerate`, `continueReply`, `edit`, `selectVersion`, `compact`, `whenIdle`.                                       |
-| `getState()`, `subscribe(listener)`                                    | Session summaries (newest first), `activeId`, `ready`, `replying` session IDs, and change subscription.                                                                                                                                     |
-| `getThinking()`, `setThinking(enabled)`                                | Instance-scoped DeepThink toggle (`chat-demo:thinking`).                                                                                                                                                                                    |
-| `getChatMessages(id)`, `getChatCheckpoints(id)`, `useChatMessages(id)` | Loaded chat's visible branch and stored compaction checkpoints (empty while unloaded).                                                                                                                                                      |
-| `getTurnSnapshot(sid, mid)`                                            | Referentially stable read-only live turn snapshot for a loaded assistant reply.                                                                                                                                                             |
-| `activity`, `ActivityPanel({ topActions? })`                           | Built-in Activity & Sources inspector cell (non-null when `activityPanel` is provided): `togglePanel`, `inspectTurn`, `selectTurn`, `useActiveTarget`, `getSelection`, `getTarget`, `close`, reading position hooks, and right-hand drawer. |
-| `snapshotForExport()`, `replaceSessions(fn)`                           | Atomic storage ports consumed by `slices/history-backup` via Tier-`1c` contract.                                                                                                                                                            |
-| `useHistoryState()`, `describeReplyNotice(msg)`                        | History replacement/empty state and localized reply error/template text.                                                                                                                                                                    |
-| `useChatLifecycle()`, `useActiveSessionId()`                           | Lifecycle hooks for upload notices, persistence flush, mobile drawer, and init.                                                                                                                                                             |
-| `Sider`, `MobileSider`, `SiderToolbar`                                 | Session-list views. `SiderToolbar` is one element traveling with the desktop sidebar (`collapsed` \| `expanded`, showing `+` only while collapsed); the mobile drawer keeps its own toggle.                                                 |
-| `ChatMain({ siderMode })`, `ChatSaveBanner`                            | Main chat/welcome view (`siderMode`: `'absent' \| 'collapsed' \| 'expanded'`), top-right Settings trigger, and save-failure banner.                                                                                                         |
-| `dispose()`                                                            | Aborts active streams, cancels timers, unsubscribes from `EventLog`, closes owned DB handle.                                                                                                                                                |
+| Member                                                                 | Meaning                                                                                                                                                                                                                                                                                                                                                                        |
+| :--------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stopReply(sessionId)`                                                 | Stops that chat's in-flight reply or manual compaction.                                                                                                                                                                                                                                                                                                                        |
+| `commands`                                                             | Headless commands: `init`, `newChat`, `selectSession`, `renameSession`, `pinSession`, `exportSessionMarkdown`, `openSearch`, `closeSearch`, `loadSearchIndex`, `search`, `selectSearchHit`, `openFind`, `closeFind`, `findNext`, `findPrevious`, `removeSession`, `setDraft`, `attach`, `send`, `regenerate`, `continueReply`, `edit`, `selectVersion`, `compact`, `whenIdle`. |
+| `getState()`, `subscribe(listener)`                                    | Session summaries (newest first), `activeId`, `ready`, `replying` session IDs, and change subscription.                                                                                                                                                                                                                                                                        |
+| `getThinking()`, `setThinking(enabled)`                                | Instance-scoped DeepThink toggle (`chat-demo:thinking`).                                                                                                                                                                                                                                                                                                                       |
+| `getChatMessages(id)`, `getChatCheckpoints(id)`, `useChatMessages(id)` | Loaded chat's visible branch and stored compaction checkpoints (empty while unloaded).                                                                                                                                                                                                                                                                                         |
+| `getTurnSnapshot(sid, mid)`                                            | Referentially stable read-only live turn snapshot for a loaded assistant reply.                                                                                                                                                                                                                                                                                                |
+| `activity`, `ActivityPanel({ topActions? })`                           | Built-in Activity & Sources inspector cell (non-null when `activityPanel` is provided): `togglePanel`, `inspectTurn`, `selectTurn`, `useActiveTarget`, `getSelection`, `getTarget`, `close`, reading position hooks, and right-hand drawer.                                                                                                                                    |
+| `snapshotForExport()`, `replaceSessions(fn)`                           | Atomic storage ports consumed by `slices/history-backup` via Tier-`1c` contract.                                                                                                                                                                                                                                                                                               |
+| `useHistoryState()`, `describeReplyNotice(msg)`                        | History replacement/empty state and localized reply error/template text.                                                                                                                                                                                                                                                                                                       |
+| `useChatLifecycle()`, `useActiveSessionId()`                           | Lifecycle hooks for upload notices, persistence flush, mobile drawer, and init.                                                                                                                                                                                                                                                                                                |
+| `Sider`, `MobileSider`, `SiderToolbar`                                 | Session-list views. `SiderToolbar` is one element traveling with the desktop sidebar (`collapsed` \| `expanded`, showing `+` only while collapsed); the mobile drawer keeps its own toggle.                                                                                                                                                                                    |
+| `ChatMain({ siderMode })`, `ChatSaveBanner`                            | Main chat/welcome view (`siderMode`: `'absent' \| 'collapsed' \| 'expanded'`), top-right Settings trigger, and save-failure banner.                                                                                                                                                                                                                                            |
+| `dispose()`                                                            | Aborts active streams, cancels timers, unsubscribes from `EventLog`, closes owned DB handle.                                                                                                                                                                                                                                                                                   |
 
 Also exported for `app/main.tsx` storage wiring: `createIndexedDbSessionStore`.
 
@@ -40,8 +40,9 @@ Also exported for `app/main.tsx` storage wiring: `createIndexedDbSessionStore`.
 `log` (`EventLog`), `provider` (`ModelProvider`), `store` (`KeyValueStore` for
 `chat-demo:thinking`), `blobs` (`BlobStore`), optional `sessions` (`SessionStore`, defaults to
 IndexedDB `deepseek-sessions`), optional `tools` (`ToolRegistry`), optional `activityPanel`
-(`PanelSlot`), `platform` (`'desktop' | 'web'`), `getLocationLabel`, optional `onStreamTrace`,
-`autoTitle` (default `true`), optional `notify` (`NoticePort`), and optional `ui` view slots.
+(`PanelSlot`), `platform` (`'desktop' | 'web'`), `getLocationLabel`, optional
+`getCustomInstructions`, optional `onStreamTrace`, `autoTitle` (default `true`), optional `notify`
+(`NoticePort`), and optional `ui` view slots.
 
 ## Spine facts
 
@@ -69,8 +70,11 @@ IndexedDB `deepseek-sessions`), optional `tools` (`ToolRegistry`), optional `act
 4. **Turn lifecycle hooks.** `onTurnEndWithoutToolCalls` may inject a synthetic tool call (bounded
    by `toolRoundLimit`); `onTurnSettled` runs once per turn on `done`/`user`/`interrupted`/`roundLimit`
    with the turn's `enabledCapabilities`; `onReplyHydrated` normalizes persisted `capabilityState[id]`.
-5. **Static prompt.** `system` is the core assistant identity plus `tools.instructions(names, 'reply')`,
-   free of em dashes and identical across turns with the same declared tools for KV-cache reuse.
+5. **Static prompt.** `system` is assembled via `buildReplySystemPrompt` (core assistant identity +
+   `tools.instructions(names, 'reply', enabledCapabilities)` + optional static `User preferences`
+   tail from `getCustomInstructions()`), free of em dashes and byte-identical across reply turns,
+   auto-titling, and manual/automatic compaction with the same declared tools and instructions.
+   When `getCustomInstructions()` is empty/whitespace, `system` omits the tail entirely.
 6. **Composer & DeepThink.** DeepThink persists under `chat-demo:thinking`; sibling toggles come
    from `tools.toggles`. The composer holds only draft/attachments/send-stop; `+` (upload &
    compaction) and the tools pill open as corner-anchored `MorphMenu`s with no context meter.
@@ -122,6 +126,21 @@ IndexedDB `deepseek-sessions`), optional `tools` (`ToolRegistry`), optional `act
     re-open. `buildActivityTimeline` coalesces lanes, links multi-round thinking, promotes outputs
     to an `Outputs (N)` strip + lightbox, keeps failed steps quiet, keeps tabs mounted via `hidden`,
     and orders cited sources ahead of uncited ones.
+15. **Pinning, Markdown export, local search, & in-chat find.**
+    - `pinSession(id, pinned)` updates `pinned` without mutating `updatedAt`; pinned sessions appear
+      in a dedicated `Pinned` group above date groups (ordered by `updatedAt` desc).
+    - `exportSessionMarkdown(id)` exports only the active visible branch via `ui.saveFile` as
+      readable `.md`, converting `[citation:N]` / `[ref:N]` markers into Markdown links, listing
+      attachments/delivered files and Sources, and falling back to `describeReply` for notice-only
+      replies.
+    - IndexedDB v2 maintains a compact `searchIndex` object store atomically alongside `sessions`
+      and `sessionSummaries` (with one-time lazy backfill for pre-v2 chats) so `Cmd+K` search works
+      across titles, visible turns, and file names without hydrating the 5-session LRU cache;
+      selecting a message hit selects the chat and reveals the matched turn via `reading.revealTurn`.
+    - `Cmd+F` opens a floating in-chat find bar backed by instance-scoped CSS Custom Highlights
+      (`ui-find-match` / `ui-find-current`, never calling `CSS.highlights.clear()`), falling back to
+      a turn-bubble landing pulse where unsupported; closing, switching chats, or unmounting clears
+      highlights cleanly.
 
 ## Parameters
 

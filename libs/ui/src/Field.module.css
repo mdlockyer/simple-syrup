@@ -50,6 +50,20 @@
     }
   }
 
+  .textareaBox {
+    height: auto;
+    align-items: stretch;
+    padding: var(--ui-space-2-5) var(--ui-space-3-5);
+  }
+
+  .textarea {
+    height: auto;
+    min-height: 88px;
+    resize: vertical;
+    line-height: var(--ui-leading-sm);
+    scrollbar-color: var(--ui-scrollbar-thumb) transparent;
+  }
+
   .input {
     flex: 1;
     min-width: 0;
@@ -95,7 +109,7 @@
   }
 
   @media not all and (min-width: 768px) {
-    .box:not(.compact) {
+    .box:not(.compact):not(.textareaBox) {
       height: 52px;
     }
 

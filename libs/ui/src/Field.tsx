@@ -1,5 +1,12 @@
 import clsx from 'clsx'
-import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import {
+  forwardRef,
+  useId,
+  useState,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type TextareaHTMLAttributes,
+} from 'react'
 import { IconButton } from './IconButton.js'
 import { IconEyeOffOutline16, IconEyeOutline16 } from './icons.js'
 import { uiMessages } from './messages.js'
@@ -136,6 +143,82 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
         }
         {...props}
       />
+    )
+  }
+)
+
+export type TextAreaFieldProps = {
+  label?: string
+  hint?: string
+  error?: string | null
+  monospace?: boolean
+  containerClassName?: string
+  boxClassName?: string
+} & TextareaHTMLAttributes<HTMLTextAreaElement>
+
+/**
+ * Accessible multiline text field sharing `TextField`'s visible `<label htmlFor>`,
+ * persistent above-field hint (`aria-describedby`), focus ring, and `role="alert"` error.
+ */
+export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>(
+  function TextAreaField(
+    {
+      id,
+      label,
+      hint,
+      error,
+      monospace = false,
+      rows = 4,
+      containerClassName,
+      boxClassName,
+      className,
+      'aria-describedby': describedByProp,
+      ...props
+    },
+    ref
+  ) {
+    const generatedId = useId()
+    const inputId = id ?? generatedId
+    const hintId = hint ? `${inputId}-hint` : undefined
+    const errorId = error ? `${inputId}-error` : undefined
+    const describedBy = [describedByProp, hintId, errorId].filter(Boolean).join(' ') || undefined
+
+    return (
+      <div className={clsx(styles.field, containerClassName)}>
+        {label ? (
+          <label htmlFor={inputId} className={styles.label}>
+            {label}
+          </label>
+        ) : null}
+        {hint ? (
+          <div id={hintId} className={styles.hint}>
+            {hint}
+          </div>
+        ) : null}
+        <div
+          className={clsx(styles.box, styles.textareaBox, error && styles.boxError, boxClassName)}
+        >
+          <textarea
+            ref={ref}
+            id={inputId}
+            rows={rows}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className={clsx(
+              styles.input,
+              styles.textarea,
+              monospace && styles.monospace,
+              className
+            )}
+            {...props}
+          />
+        </div>
+        {error ? (
+          <div id={errorId} role="alert" className={styles.errorRow}>
+            <span>{error}</span>
+          </div>
+        ) : null}
+      </div>
     )
   }
 )

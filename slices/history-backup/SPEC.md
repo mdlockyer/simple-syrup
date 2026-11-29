@@ -30,8 +30,8 @@ delegates client tool-block serialization through `serializeToolBlock`.
    so a concurrent clear never corrupts an in-flight export or import.
 2. **Pre-flight manifest check.** `importHistory` validates ZIP magic and `manifest.json` version
    before calling `sessions.replaceHistory`, so an invalid file never aborts active replies.
-3. **Round-trip fidelity.** Exporting and re-importing restores every chat's title, message tree,
-   visible branch, and image attachments (with byte-sniffed MIME types).
+3. **Round-trip fidelity.** Exporting and re-importing restores every chat's title, `pinned` state,
+   message tree, visible branch, and image attachments (with byte-sniffed MIME types).
 4. **Open tool serialization & legacy import.** Client `tool_use` / `tool_result` blocks delegate to
    `serializeToolBlock` (from `ToolRegistry`); unrecognized tools gracefully serialize as fenced
    Markdown without requiring knowledge of sibling slices. Imported `TOOL_SEARCH` and `TOOL_OPEN`

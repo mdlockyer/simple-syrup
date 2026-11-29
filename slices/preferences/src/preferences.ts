@@ -7,7 +7,20 @@ const KEYS = {
   locale: 'chat-demo:locale',
   theme: 'chat-demo:theme-preference',
   location: 'chat-demo:location',
+  customInstructions: 'chat-demo:custom-instructions',
 } as const
+
+export const MAX_CUSTOM_INSTRUCTIONS_CHARS = 2_000
+
+const normalizeCustomInstructions = (raw: string | null | undefined): string => {
+  if (!raw) {
+    return ''
+  }
+  const normalized = raw.replace(/\r\n?/g, '\n').trim()
+  return normalized.length > MAX_CUSTOM_INSTRUCTIONS_CHARS
+    ? normalized.slice(0, MAX_CUSTOM_INSTRUCTIONS_CHARS).trimEnd()
+    : normalized
+}
 
 /** 主题偏好；默认跟随系统 */
 export type ThemePreference = 'light' | 'dark' | 'system'
@@ -54,6 +67,7 @@ export const createPreferences = ({ store, browserLanguage, locale }: Preference
     }
   }
   let location = loadLocation()
+  let customInstructions = normalizeCustomInstructions(store.get(KEYS.customInstructions))
 
   const listeners = new Set<() => void>()
   const notify = () => {
@@ -83,6 +97,15 @@ export const createPreferences = ({ store, browserLanguage, locale }: Preference
       location = normalizeLocation(value)
       store.set(KEYS.location, location ? JSON.stringify(location) : null)
       notify()
+    },
+    getCustomInstructions: () => customInstructions,
+    setCustomInstructions: (value: string) => {
+      const next = normalizeCustomInstructions(value)
+      store.set(KEYS.customInstructions, next || null)
+      if (next !== customInstructions) {
+        customInstructions = next
+        notify()
+      }
     },
     subscribe: (listener: () => void) => {
       listeners.add(listener)
