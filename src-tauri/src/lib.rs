@@ -20,6 +20,12 @@
 //!   default browser through `tauri-plugin-opener`; the webview ignores them.
 
 mod browser;
+mod mcp;
+mod mcp_http;
+mod mcp_oauth;
+mod mcp_secrets;
+mod mcp_stdio;
+mod mcp_types;
 mod preview;
 mod python;
 mod python_runtime;
@@ -628,7 +634,22 @@ pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
         python::python_runtime_status,
         python::python_runtime_reset,
         scraper::web_scrape_local,
-        scraper::web_scrape_cancel
+        scraper::web_scrape_cancel,
+        mcp::mcp_connect,
+        mcp::mcp_disconnect,
+        mcp::mcp_list_primitives,
+        mcp::mcp_call_tool,
+        mcp::mcp_cancel_request,
+        mcp::mcp_read_resource,
+        mcp::mcp_get_prompt,
+        mcp::mcp_complete,
+        mcp::mcp_task_action,
+        mcp::mcp_respond_legacy_elicitation,
+        mcp::mcp_set_secrets,
+        mcp::mcp_clear_secrets,
+        mcp::mcp_oauth_start,
+        mcp::mcp_oauth_cancel,
+        mcp::mcp_get_diagnostics
     ];
     handler(invoke)
 }
@@ -649,6 +670,7 @@ pub fn configure_app_builder(
 
     let builder = builder
         .manage(browser::BrowserState::default())
+        .manage(mcp::McpState::default())
         .manage(preview::PreviewState::default())
         .manage(python_state)
         .manage(scraper::ScraperState::default())
@@ -697,11 +719,16 @@ pub fn run_app_setup(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    configure_app_builder(tauri::Builder::default(), false)
+    let app = configure_app_builder(tauri::Builder::default(), false)
         .invoke_handler(handle_app_ipc)
         .setup(|app| run_app_setup(app, true))
-        .run(tauri::generate_context!())
-        .expect("error while running the DeepSeek app");
+        .build(tauri::generate_context!())
+        .expect("error while building the DeepSeek app");
+    app.run(|handle, event| {
+        if matches!(event, tauri::RunEvent::Exit) {
+            handle.state::<mcp::McpState>().shutdown_all();
+        }
+    });
 }
 
 #[cfg(test)]
@@ -861,6 +888,7 @@ mod ipc_tests {
     fn build_mock_app() -> tauri::App<tauri::test::MockRuntime> {
         mock_builder()
             .manage(python::PythonState::without_managed_download())
+            .manage(mcp::McpState::default())
             .invoke_handler(tauri::generate_handler![
                 get_api_key,
                 set_api_key,
@@ -872,7 +900,22 @@ mod ipc_tests {
                 python::python_reset,
                 python::python_stage_upload,
                 python::python_runtime_status,
-                python::python_runtime_reset
+                python::python_runtime_reset,
+                mcp::mcp_connect,
+                mcp::mcp_disconnect,
+                mcp::mcp_list_primitives,
+                mcp::mcp_call_tool,
+                mcp::mcp_cancel_request,
+                mcp::mcp_read_resource,
+                mcp::mcp_get_prompt,
+                mcp::mcp_complete,
+                mcp::mcp_task_action,
+                mcp::mcp_respond_legacy_elicitation,
+                mcp::mcp_set_secrets,
+                mcp::mcp_clear_secrets,
+                mcp::mcp_oauth_start,
+                mcp::mcp_oauth_cancel,
+                mcp::mcp_get_diagnostics
             ])
             .build(mock_context(noop_assets()))
             .expect("mock tauri app should build")
@@ -954,6 +997,111 @@ mod ipc_tests {
                 ),
                 json_request("python_interrupt", serde_json::json!({})),
                 json_request("python_reset", serde_json::json!({})),
+                json_request(
+                    "mcp_connect",
+                    serde_json::json!({
+                        "serverId": "srv_1",
+                        "config": { "transport": "http", "url": "https://example.com/mcp", "headers": {} }
+                    }),
+                ),
+                json_request("mcp_disconnect", serde_json::json!({ "serverId": "srv_1" })),
+                json_request(
+                    "mcp_list_primitives",
+                    serde_json::json!({
+                        "serverId": "srv_1",
+                        "config": { "transport": "http", "url": "https://example.com/mcp", "headers": {} },
+                        "includeTools": true,
+                        "includeResources": false,
+                        "includePrompts": false
+                    }),
+                ),
+                json_request(
+                    "mcp_call_tool",
+                    serde_json::json!({
+                        "serverId": "srv_1",
+                        "config": { "transport": "http", "url": "https://example.com/mcp", "headers": {} },
+                        "requestId": "req-1",
+                        "name": "ping",
+                        "arguments": {},
+                        "inputResponses": null,
+                        "requestState": null
+                    }),
+                ),
+                json_request(
+                    "mcp_cancel_request",
+                    serde_json::json!({ "serverId": "srv_1", "requestId": "req-1" }),
+                ),
+                json_request(
+                    "mcp_read_resource",
+                    serde_json::json!({
+                        "serverId": "srv_1",
+                        "config": { "transport": "http", "url": "https://example.com/mcp", "headers": {} },
+                        "uri": "file:///etc/passwd"
+                    }),
+                ),
+                json_request(
+                    "mcp_get_prompt",
+                    serde_json::json!({
+                        "serverId": "srv_1",
+                        "config": { "transport": "http", "url": "https://example.com/mcp", "headers": {} },
+                        "name": "p",
+                        "arguments": {}
+                    }),
+                ),
+                json_request(
+                    "mcp_complete",
+                    serde_json::json!({
+                        "serverId": "srv_1",
+                        "config": { "transport": "http", "url": "https://example.com/mcp", "headers": {} },
+                        "reference": { "type": "ref/prompt", "name": "p" },
+                        "argumentName": "a",
+                        "argumentValue": ""
+                    }),
+                ),
+                json_request(
+                    "mcp_task_action",
+                    serde_json::json!({
+                        "serverId": "srv_1",
+                        "config": { "transport": "http", "url": "https://example.com/mcp", "headers": {} },
+                        "action": "get",
+                        "taskId": "t1",
+                        "inputResponses": null
+                    }),
+                ),
+                json_request(
+                    "mcp_respond_legacy_elicitation",
+                    serde_json::json!({ "serverId": "srv_1", "rpcId": 1, "response": {} }),
+                ),
+                json_request(
+                    "mcp_set_secrets",
+                    serde_json::json!({
+                        "serverId": "srv_1",
+                        "patch": { "setEnv": {}, "removeEnv": [], "setHeaders": {}, "removeHeaders": [], "clearOauth": false }
+                    }),
+                ),
+                json_request(
+                    "mcp_clear_secrets",
+                    serde_json::json!({ "serverId": "srv_1" }),
+                ),
+                json_request(
+                    "mcp_oauth_start",
+                    serde_json::json!({
+                        "serverId": "srv_1",
+                        "serverUrl": "https://example.com/mcp",
+                        "resourceMetadataUrl": null,
+                        "clientId": null,
+                        "scopes": null,
+                        "cimdUrl": null
+                    }),
+                ),
+                json_request(
+                    "mcp_oauth_cancel",
+                    serde_json::json!({ "serverId": "srv_1" }),
+                ),
+                json_request(
+                    "mcp_get_diagnostics",
+                    serde_json::json!({ "serverId": "srv_1" }),
+                ),
             ] {
                 let err = get_ipc_response(webview, req)
                     .expect_err("non-main webview must be denied privileged IPC");

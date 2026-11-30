@@ -467,3 +467,367 @@ export const desktopPreviewHost = {
   openDevtools: previewOpenDevtools,
   onContextMenu: onPreviewContextMenu,
 }
+
+// ---------- 桌面端原生 MCP 客户端 IPC（2026-07-28 + 2025-* 双代兼容） ----------
+
+export type DesktopMcpProtocolEra = '2026-07-28' | '2025-11-25' | '2025-06-18' | '2025-03-26'
+
+export type DesktopMcpServerConfig =
+  | {
+      readonly transport: 'stdio'
+      readonly command: string
+      readonly args: readonly string[]
+      readonly env: Readonly<Record<string, string>>
+      readonly cwd?: string | null
+    }
+  | {
+      readonly transport: 'http'
+      readonly url: string
+      readonly headers: Readonly<Record<string, string>>
+    }
+
+export type DesktopMcpAuthChallenge = {
+  readonly resourceMetadataUrl?: string | null
+  readonly scope?: string | null
+  readonly error?: string | null
+  readonly errorDescription?: string | null
+}
+
+export type DesktopMcpServerCapabilities = {
+  readonly tools: boolean
+  readonly resources: boolean
+  readonly prompts: boolean
+  readonly completions: boolean
+  readonly tasks: boolean
+  readonly uiApps: boolean
+}
+
+export type DesktopMcpServerInfo = {
+  readonly name: string
+  readonly version?: string | null
+  readonly title?: string | null
+  readonly websiteUrl?: string | null
+}
+
+export type DesktopMcpConnectResult =
+  | {
+      readonly status: 'ready'
+      readonly era: DesktopMcpProtocolEra
+      readonly serverInfo: DesktopMcpServerInfo
+      readonly capabilities: DesktopMcpServerCapabilities
+      readonly instructions?: string | null
+      readonly ttlMs?: number | null
+    }
+  | {
+      readonly status: 'authRequired'
+      readonly challenge: DesktopMcpAuthChallenge
+    }
+
+export type DesktopMcpPrimitivesSnapshot = {
+  readonly tools: readonly Record<string, unknown>[]
+  readonly resources: readonly Record<string, unknown>[]
+  readonly resourceTemplates: readonly Record<string, unknown>[]
+  readonly prompts: readonly Record<string, unknown>[]
+  readonly ttlMs?: number | null
+  readonly cacheScope?: string | null
+}
+
+export type DesktopMcpCallOutcome =
+  | {
+      readonly kind: 'complete'
+      readonly content: readonly Record<string, unknown>[]
+      readonly structuredContent?: unknown
+      readonly isError: boolean
+      readonly meta?: Record<string, unknown> | null
+    }
+  | {
+      readonly kind: 'inputRequired'
+      readonly inputRequests: Record<string, unknown>
+      readonly requestState?: unknown
+    }
+  | {
+      readonly kind: 'taskCreated'
+      readonly taskId: string
+      readonly status: string
+      readonly statusMessage?: string | null
+      readonly pollIntervalMs?: number | null
+    }
+  | {
+      readonly kind: 'authRequired'
+      readonly challenge: DesktopMcpAuthChallenge
+    }
+
+export type DesktopMcpTaskOutcome =
+  | {
+      readonly kind: 'working'
+      readonly taskId: string
+      readonly status: string
+      readonly statusMessage?: string | null
+      readonly pollIntervalMs?: number | null
+    }
+  | {
+      readonly kind: 'inputRequired'
+      readonly taskId: string
+      readonly inputRequests: Record<string, unknown>
+      readonly statusMessage?: string | null
+    }
+  | {
+      readonly kind: 'completed'
+      readonly taskId: string
+      readonly result: DesktopMcpCallOutcome
+    }
+  | {
+      readonly kind: 'failed'
+      readonly taskId: string
+      readonly message: string
+    }
+  | {
+      readonly kind: 'cancelled'
+      readonly taskId: string
+    }
+
+export type DesktopMcpReadResourceResult = {
+  readonly contents: readonly Record<string, unknown>[]
+}
+
+export type DesktopMcpGetPromptResult = {
+  readonly description?: string | null
+  readonly messages: readonly Record<string, unknown>[]
+}
+
+export type DesktopMcpCompletionResult = {
+  readonly values: readonly string[]
+  readonly total?: number | null
+  readonly hasMore: boolean
+}
+
+export type DesktopMcpSecretPatch = {
+  readonly setEnv?: Readonly<Record<string, string>>
+  readonly removeEnv?: readonly string[]
+  readonly setHeaders?: Readonly<Record<string, string>>
+  readonly removeHeaders?: readonly string[]
+  readonly clearOauth?: boolean
+}
+
+export type DesktopMcpSecretSummary = {
+  readonly envKeys: readonly string[]
+  readonly headerKeys: readonly string[]
+  readonly hasOauthToken: boolean
+  readonly oauthExpiresAt?: number | null
+  readonly oauthScopes: readonly string[]
+}
+
+export type DesktopMcpOAuthStartResult = {
+  readonly summary: DesktopMcpSecretSummary
+  readonly issuer?: string | null
+}
+
+export type DesktopMcpDiagnostics = {
+  readonly era?: DesktopMcpProtocolEra | null
+  readonly stderr: string
+  readonly secrets: DesktopMcpSecretSummary
+}
+
+export type DesktopMcpProgressPayload = {
+  readonly serverId: string
+  readonly requestId?: string | null
+  readonly progressToken?: unknown
+  readonly progress?: number | null
+  readonly total?: number | null
+  readonly message?: string | null
+}
+
+export type DesktopMcpListChangedPayload = {
+  readonly serverId: string
+  readonly kind: 'tools' | 'resources' | 'prompts'
+}
+
+export type DesktopMcpLegacyElicitationPayload = {
+  readonly serverId: string
+  readonly rpcId: unknown
+  readonly mode: 'form' | 'url'
+  readonly message: string
+  readonly requestedSchema?: Record<string, unknown> | null
+  readonly url?: string | null
+  readonly elicitationId?: string | null
+}
+
+export const mcpConnect = (
+  serverId: string,
+  config: DesktopMcpServerConfig
+): Promise<DesktopMcpConnectResult> =>
+  invoke<DesktopMcpConnectResult>('mcp_connect', { serverId, config })
+
+export const mcpDisconnect = (serverId: string): Promise<void> =>
+  invoke<null>('mcp_disconnect', { serverId }).then(() => undefined)
+
+export const mcpListPrimitives = (
+  serverId: string,
+  config: DesktopMcpServerConfig,
+  options: {
+    readonly includeTools: boolean
+    readonly includeResources: boolean
+    readonly includePrompts: boolean
+  }
+): Promise<DesktopMcpPrimitivesSnapshot> =>
+  invoke<DesktopMcpPrimitivesSnapshot>('mcp_list_primitives', {
+    serverId,
+    config,
+    includeTools: options.includeTools,
+    includeResources: options.includeResources,
+    includePrompts: options.includePrompts,
+  })
+
+export const mcpCallTool = (params: {
+  readonly serverId: string
+  readonly config: DesktopMcpServerConfig
+  readonly requestId: string
+  readonly name: string
+  readonly arguments: Record<string, unknown>
+  readonly inputResponses?: Record<string, unknown> | null
+  readonly requestState?: unknown
+}): Promise<DesktopMcpCallOutcome> =>
+  invoke<DesktopMcpCallOutcome>('mcp_call_tool', {
+    serverId: params.serverId,
+    config: params.config,
+    requestId: params.requestId,
+    name: params.name,
+    arguments: params.arguments,
+    inputResponses: params.inputResponses ?? null,
+    requestState: params.requestState ?? null,
+  })
+
+export const mcpCancelRequest = (serverId: string, requestId: string): Promise<void> =>
+  invoke<null>('mcp_cancel_request', { serverId, requestId }).then(() => undefined)
+
+export const mcpReadResource = (
+  serverId: string,
+  config: DesktopMcpServerConfig,
+  uri: string
+): Promise<DesktopMcpReadResourceResult> =>
+  invoke<DesktopMcpReadResourceResult>('mcp_read_resource', { serverId, config, uri })
+
+export const mcpGetPrompt = (
+  serverId: string,
+  config: DesktopMcpServerConfig,
+  name: string,
+  args: Readonly<Record<string, string>>
+): Promise<DesktopMcpGetPromptResult> =>
+  invoke<DesktopMcpGetPromptResult>('mcp_get_prompt', {
+    serverId,
+    config,
+    name,
+    arguments: args,
+  })
+
+export const mcpComplete = (
+  serverId: string,
+  config: DesktopMcpServerConfig,
+  reference: Record<string, unknown>,
+  argumentName: string,
+  argumentValue: string
+): Promise<DesktopMcpCompletionResult> =>
+  invoke<DesktopMcpCompletionResult>('mcp_complete', {
+    serverId,
+    config,
+    reference,
+    argumentName,
+    argumentValue,
+  })
+
+export const mcpTaskAction = (params: {
+  readonly serverId: string
+  readonly config: DesktopMcpServerConfig
+  readonly action: 'get' | 'update' | 'cancel'
+  readonly taskId: string
+  readonly inputResponses?: Record<string, unknown> | null
+}): Promise<DesktopMcpTaskOutcome> =>
+  invoke<DesktopMcpTaskOutcome>('mcp_task_action', {
+    serverId: params.serverId,
+    config: params.config,
+    action: params.action,
+    taskId: params.taskId,
+    inputResponses: params.inputResponses ?? null,
+  })
+
+export const mcpRespondLegacyElicitation = (
+  serverId: string,
+  rpcId: unknown,
+  response: Record<string, unknown>
+): Promise<void> =>
+  invoke<null>('mcp_respond_legacy_elicitation', { serverId, rpcId, response }).then(
+    () => undefined
+  )
+
+export const mcpSetSecrets = (
+  serverId: string,
+  patch: DesktopMcpSecretPatch
+): Promise<DesktopMcpSecretSummary> =>
+  invoke<DesktopMcpSecretSummary>('mcp_set_secrets', {
+    serverId,
+    patch: {
+      setEnv: patch.setEnv ?? {},
+      removeEnv: patch.removeEnv ?? [],
+      setHeaders: patch.setHeaders ?? {},
+      removeHeaders: patch.removeHeaders ?? [],
+      clearOauth: patch.clearOauth ?? false,
+    },
+  })
+
+export const mcpClearSecrets = (serverId: string): Promise<void> =>
+  invoke<null>('mcp_clear_secrets', { serverId }).then(() => undefined)
+
+export const mcpOAuthStart = (params: {
+  readonly serverId: string
+  readonly serverUrl: string
+  readonly resourceMetadataUrl?: string | null
+  readonly clientId?: string | null
+  readonly scopes?: string | null
+  readonly cimdUrl?: string | null
+}): Promise<DesktopMcpOAuthStartResult> =>
+  invoke<DesktopMcpOAuthStartResult>('mcp_oauth_start', {
+    serverId: params.serverId,
+    serverUrl: params.serverUrl,
+    resourceMetadataUrl: params.resourceMetadataUrl ?? null,
+    clientId: params.clientId ?? null,
+    scopes: params.scopes ?? null,
+    cimdUrl: params.cimdUrl ?? null,
+  })
+
+export const mcpOAuthCancel = (serverId: string): Promise<void> =>
+  invoke<null>('mcp_oauth_cancel', { serverId }).then(() => undefined)
+
+export const mcpGetDiagnostics = (serverId: string): Promise<DesktopMcpDiagnostics> =>
+  invoke<DesktopMcpDiagnostics>('mcp_get_diagnostics', { serverId })
+
+export const onMcpProgress = (handler: (payload: DesktopMcpProgressPayload) => void) =>
+  listenEvent<DesktopMcpProgressPayload>('mcp://progress', handler)
+
+export const onMcpListChanged = (handler: (payload: DesktopMcpListChangedPayload) => void) =>
+  listenEvent<DesktopMcpListChangedPayload>('mcp://list-changed', handler)
+
+export const onMcpLegacyElicitation = (
+  handler: (payload: DesktopMcpLegacyElicitationPayload) => void
+) => listenEvent<DesktopMcpLegacyElicitationPayload>('mcp://legacy-elicitation', handler)
+
+export const desktopMcpHost = {
+  supportsStdio: true as const,
+  connect: mcpConnect,
+  disconnect: mcpDisconnect,
+  listPrimitives: mcpListPrimitives,
+  callTool: mcpCallTool,
+  cancelRequest: mcpCancelRequest,
+  readResource: mcpReadResource,
+  getPrompt: mcpGetPrompt,
+  complete: mcpComplete,
+  taskAction: mcpTaskAction,
+  respondLegacyElicitation: mcpRespondLegacyElicitation,
+  setSecrets: mcpSetSecrets,
+  clearSecrets: mcpClearSecrets,
+  startOAuth: mcpOAuthStart,
+  cancelOAuth: mcpOAuthCancel,
+  getDiagnostics: mcpGetDiagnostics,
+  onProgress: onMcpProgress,
+  onListChanged: onMcpListChanged,
+  onLegacyElicitation: onMcpLegacyElicitation,
+}
