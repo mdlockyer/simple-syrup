@@ -43,21 +43,32 @@
     border-radius: var(--ui-radius-xl);
     font-size: var(--ui-font-size-lg);
     line-height: var(--ui-leading-md);
-    color: var(--ui-text-primary);
-    /* Tinted with the minimap's marker colour in light mode, and framed with a coral hairline in
-       dark mode, so the coral marks on the map are these bubbles. */
+    color: var(--ui-marker-on-subtle);
+    /* Tinted with the minimap's marker colour so the blush marks on the map are these bubbles. */
     background-color: var(--ui-marker-subtle);
-    box-shadow: inset 0 0 0 1px var(--ui-marker-border);
     word-break: break-word;
   }
 
   .markdown {
     font-size: var(--ui-font-size-lg);
     line-height: var(--ui-leading-md);
-    color: var(--ui-text-primary);
+    color: var(--ui-marker-on-subtle);
 
     :global(.ds-markdown-paragraph) {
       margin: var(--ui-space-2) 0;
+    }
+
+    a:not(:global(.ds-a)) {
+      color: var(--ui-marker-on-subtle-link);
+
+      &:hover,
+      &:focus {
+        text-decoration-color: var(--ui-marker-on-subtle-link);
+      }
+
+      &:focus-visible {
+        outline-color: var(--ui-marker-on-subtle-link);
+      }
     }
 
     h1,
@@ -94,6 +105,11 @@
       margin-top: var(--ui-space-1);
     }
 
+    li::marker,
+    :global(.ds-markdown-task-checkbox) {
+      color: var(--ui-marker-on-subtle-secondary);
+    }
+
     li > :global(.ds-markdown-paragraph) {
       margin: var(--ui-space-1) 0;
     }
@@ -101,12 +117,12 @@
     blockquote {
       margin: var(--ui-space-2) 0;
       padding-left: var(--ui-space-3);
-      border-left: 2px solid var(--ui-border-strong);
-      color: var(--ui-text-secondary);
+      border-left: 2px solid var(--ui-marker-on-subtle-rule);
+      color: var(--ui-marker-on-subtle-secondary);
     }
 
-    code {
-      background-color: var(--ui-interactive-hover);
+    :not(pre) > code {
+      background-color: var(--ui-marker-on-subtle-code);
     }
 
     :global(.md-code-block) {
@@ -115,8 +131,14 @@
       border: 1px solid var(--ui-border-subtle);
     }
 
+    th,
+    td {
+      border-bottom-color: var(--ui-marker-on-subtle-rule);
+    }
+
     hr {
       margin: var(--ui-space-3) 0;
+      background-color: var(--ui-marker-on-subtle-rule);
     }
   }
 
@@ -128,19 +150,13 @@
 
   @keyframes turn-landing {
     0% {
-      box-shadow:
-        inset 0 0 0 1px var(--ui-marker-border),
-        0 0 0 0 transparent;
+      box-shadow: 0 0 0 0 transparent;
     }
     18% {
-      box-shadow:
-        inset 0 0 0 1px var(--ui-marker-border),
-        0 0 0 3px color-mix(in oklch, var(--ui-marker-solid) 32%, transparent);
+      box-shadow: 0 0 0 3px color-mix(in oklch, var(--ui-marker-solid) 32%, transparent);
     }
     100% {
-      box-shadow:
-        inset 0 0 0 1px var(--ui-marker-border),
-        0 0 0 10px transparent;
+      box-shadow: 0 0 0 10px transparent;
     }
   }
 

@@ -40,6 +40,7 @@
     --_p-blue-600: oklch(0.63 0.19 267);
     --_p-blue-700: oklch(0.57 0.233 267);
     --_p-blue-800: oklch(0.515 0.22 267);
+    --_p-blue-850: oklch(0.45 0.2 267);
     --_p-blue-900: oklch(0.3 0.09 267);
     --_p-blue-950: oklch(0.25 0.065 267);
 
@@ -67,6 +68,8 @@
 
     --_p-azure-500: oklch(0.62 0.16 252);
     --_p-coral-50: oklch(0.96 0.018 32);
+    --_p-coral-200: oklch(0.88 0.055 32);
+    --_p-coral-250: oklch(0.84 0.084 32);
     --_p-coral-500: oklch(0.63 0.19 32);
     --_p-teal-500: oklch(0.66 0.123 175);
     --_p-orange-500: oklch(0.72 0.16 58);
@@ -157,12 +160,17 @@
     --ui-glyph-media: var(--_p-purple-500);
 
     /* Marker: the colour for what opens each section of a long document (in a chat, the reader's
-       own prompts), wherever it shows: solid on the minimap and in focus rings, soft blush in
-       light mode and neutral charcoal with a coral hairline in dark mode so low-light coral never
-       turns brown. Coral sits opposite the blue accent, so the two can't be confused at any size. */
-    --ui-marker-solid: var(--_p-coral-500);
-    --ui-marker-subtle: light-dark(var(--_p-coral-50), var(--_p-neutral-850));
-    --ui-marker-border: light-dark(oklch(0.82 0.1 32 / 0), oklch(0.82 0.1 32 / 0.5));
+       own prompts), wherever it shows: solid on the minimap and in landing rings, soft blush as
+       the surface of the marked element (pale blush in light mode, pastel blush in dark mode).
+       Because the surface stays light in both themes, ink and chrome on it use fixed dark-polarity
+       tokens so text, links, quotes, and inline code clear AA in both themes. */
+    --ui-marker-solid: light-dark(var(--_p-coral-500), var(--_p-coral-250));
+    --ui-marker-subtle: light-dark(var(--_p-coral-50), var(--_p-coral-200));
+    --ui-marker-on-subtle: var(--_p-neutral-1000);
+    --ui-marker-on-subtle-secondary: light-dark(var(--_p-neutral-700), var(--_p-neutral-750));
+    --ui-marker-on-subtle-link: light-dark(var(--_p-blue-800), var(--_p-blue-850));
+    --ui-marker-on-subtle-code: oklch(0.15 0.006 267 / 0.08);
+    --ui-marker-on-subtle-rule: oklch(0.15 0.006 267 / 0.2);
 
     /* Search & in-transcript find highlights (WCAG 2.2 AA verified in light and dark) */
     --ui-highlight-match: light-dark(var(--_p-amber-400), var(--_p-amber-900));
