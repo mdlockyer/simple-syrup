@@ -34,7 +34,7 @@ export const evaluateToolApproval = (params: {
   if (params.policy === 'allow-all') {
     return { decision: 'allow', destructive }
   }
-  if (params.grantedForSession) {
+  if (params.grantedForSession && !destructive) {
     return { decision: 'allow', destructive }
   }
   if (params.policy === 'ask-changes' && isReadOnlyTool(params.annotations)) {
