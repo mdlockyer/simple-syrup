@@ -874,7 +874,7 @@ export const createMcpSettings = (client: McpClientPort) => {
 
     if (servers.length === 0) {
       return (
-        <div className={styles.root}>
+        <div className={styles.emptyWrap}>
           <EmptyState
             icon={<IconPlugOutline16 />}
             title={t('mcpEmptyTitle')}

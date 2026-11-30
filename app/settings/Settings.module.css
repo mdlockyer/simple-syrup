@@ -1,8 +1,7 @@
 @layer slice {
   .dialog {
     width: 760px;
-    /* 高度随分组内容变化：三个分组的内容长度差别很大，固定高度会留下大片空白 */
-    height: auto;
+    height: 600px;
     max-height: calc(100dvh - var(--ui-space-8));
     padding: var(--ui-space-5) var(--ui-space-6) var(--ui-space-6);
   }
@@ -79,11 +78,11 @@
       margin: 0;
       white-space: nowrap;
 
-      &:first-child {
+      &:first-of-type {
         margin-left: var(--ui-space-1);
       }
 
-      &:last-child {
+      &:last-of-type {
         margin-right: var(--ui-space-1);
       }
     }

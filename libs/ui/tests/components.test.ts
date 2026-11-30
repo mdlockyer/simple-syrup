@@ -1,4 +1,12 @@
-import { Banner, Button, SettingInlineConfirm, SettingRow } from '@deepseek-chat/lib-ui'
+import {
+  Banner,
+  Button,
+  SettingInlineConfirm,
+  SettingRow,
+  Tab,
+  TabList,
+  Tabs,
+} from '@deepseek-chat/lib-ui'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createElement } from 'react'
@@ -84,5 +92,55 @@ describe('libs/ui accessibility and slip-prevention invariants', () => {
     assert.ok(html.includes('Save'))
     assert.ok(html.includes('contentHidden'))
     assert.ok(html.includes('loadingOverlay'))
+  })
+
+  it('wires HoverGlide natively into pill TabList and mutes the selected tab', () => {
+    const pillHtml = renderToStaticMarkup(
+      createElement(
+        Tabs,
+        { value: 'mcp', orientation: 'vertical', onChange: () => undefined },
+        createElement(
+          TabList,
+          { ariaLabel: 'Settings' },
+          createElement(Tab, { value: 'general' }, 'General'),
+          createElement(Tab, { value: 'mcp' }, 'MCP')
+        )
+      )
+    )
+    assert.ok(pillHtml.includes('data-hover-glide-surface="active"'))
+    assert.ok(
+      pillHtml.includes('aria-hidden="true"'),
+      'pill TabList must render the HoverGlide indicator element'
+    )
+    const buttons = [...pillHtml.matchAll(/<button\b[^>]*>.*?<\/button>/g)].map((m) => m[0])
+    assert.equal(buttons.length, 2)
+    assert.ok(
+      buttons[0]?.includes('aria-selected="false"') &&
+        buttons[0]?.includes('data-hover-glide-item=""'),
+      'unselected pill Tab must be an active glide target'
+    )
+    assert.ok(
+      buttons[1]?.includes('aria-selected="true"') &&
+        buttons[1]?.includes('data-hover-glide-item="muted"'),
+      'selected pill Tab must mute the glider so its active surface stays unobstructed'
+    )
+
+    const underlineHtml = renderToStaticMarkup(
+      createElement(
+        Tabs,
+        { value: 'a', onChange: () => undefined },
+        createElement(
+          TabList,
+          { ariaLabel: 'Modes', variant: 'underline' },
+          createElement(Tab, { value: 'a' }, 'A'),
+          createElement(Tab, { value: 'b' }, 'B')
+        )
+      )
+    )
+    assert.ok(underlineHtml.includes('data-hover-glide-surface="disabled"'))
+    assert.ok(
+      !underlineHtml.includes('aria-hidden="true"'),
+      'underline TabList must not render a HoverGlide pill indicator'
+    )
   })
 })
