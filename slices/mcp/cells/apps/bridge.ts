@@ -243,7 +243,7 @@ export const createMcpAppBridge = (params: {
               toolName,
               toolTitle: spec.title || spec.annotations?.title || toolName,
               arguments: args,
-              destructive: check.destructive,
+              allowSessionGrant: check.allowSessionGrant,
               signal: controller.signal,
             })
             if (decision === 'deny' || decision === 'aborted') {

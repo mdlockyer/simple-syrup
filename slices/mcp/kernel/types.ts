@@ -369,7 +369,7 @@ export type McpPendingDock =
       readonly toolName: string
       readonly toolTitle: string
       readonly arguments: Record<string, unknown>
-      readonly destructive: boolean
+      readonly allowSessionGrant: boolean
       readonly resolve: (decision: McpApprovalDecision) => void
       readonly abort: () => void
     }
@@ -515,7 +515,7 @@ export type McpClientPort = {
     readonly toolName: string
     readonly toolTitle: string
     readonly arguments: Record<string, unknown>
-    readonly destructive: boolean
+    readonly allowSessionGrant: boolean
     readonly signal: AbortSignal
   }) => Promise<McpApprovalDecision | 'aborted'>
   readonly requestElicitationForm: (params: {

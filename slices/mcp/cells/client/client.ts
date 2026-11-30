@@ -325,7 +325,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
         if (useStore.getState().pendingDockBySession[params.sessionId]?.id === dock.id) {
           setPendingDock(params.sessionId, undefined)
         }
-        if (decision === 'allow-session' && !params.destructive) {
+        if (decision === 'allow-session' && params.allowSessionGrant) {
           let set = sessionGrants.get(params.sessionId)
           if (!set) {
             set = new Set()
@@ -345,7 +345,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
         toolName: params.toolName,
         toolTitle: params.toolTitle,
         arguments: params.arguments,
-        destructive: params.destructive,
+        allowSessionGrant: params.allowSessionGrant,
         resolve: finish,
         abort: onAbort,
       }

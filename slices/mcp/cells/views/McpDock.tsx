@@ -2,12 +2,14 @@ import {
   Banner,
   Button,
   IconOpenExternalOutline14,
+  IconPlugOutline14,
   Select,
   Switch,
   TextField,
 } from '@deepseek-chat/lib-ui'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
+  formatApprovalArguments,
   mcpMessages,
   parseElicitationSchema,
   validateElicitationValues,
@@ -24,7 +26,7 @@ const ApprovalDockCard = ({
   onStopReply: () => void
 }) => {
   const t = mcpMessages.useTranslate()
-  const hasArgs = Object.keys(dock.arguments).length > 0
+  const argRows = useMemo(() => formatApprovalArguments(dock.arguments), [dock.arguments])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -38,39 +40,44 @@ const ApprovalDockCard = ({
   }, [dock])
 
   return (
-    <div className={styles.card} role="region" aria-label={t('mcpDockApprovalBadge')}>
+    <div
+      className={styles.card}
+      role="region"
+      aria-label={t('mcpDockApprovalRegion', { server: dock.serverName, tool: dock.toolTitle })}
+    >
       <div className={styles.header}>
-        <span className={styles.badge}>{t('mcpDockApprovalBadge')}</span>
+        <div className={styles.serverMeta}>
+          <span className={styles.serverIcon} aria-hidden="true">
+            <IconPlugOutline14 />
+          </span>
+          <span className={styles.serverName}>{dock.serverName}</span>
+        </div>
         <button type="button" className={styles.stopLink} onClick={onStopReply}>
           {t('mcpDockStop')}
         </button>
       </div>
-      <p className={styles.headline}>
-        {t('mcpDockApprovalQuestion', { server: dock.serverName, tool: dock.toolTitle })}
-      </p>
-      {dock.destructive ? (
-        <Banner tone="warning" compact className={styles.banner}>
-          {t('mcpDockDestructiveWarning')}
-        </Banner>
-      ) : null}
-      {hasArgs ? (
-        <pre className={styles.argsPreview}>{JSON.stringify(dock.arguments, null, 2)}</pre>
+      <p className={styles.headline}>{t('mcpDockApprovalHeadline', { tool: dock.toolTitle })}</p>
+      {argRows.length > 0 ? (
+        <div className={styles.argsBox}>
+          {argRows.map((row) => (
+            <div key={row.key} className={styles.argRow}>
+              <span className={styles.argKey}>{row.key}</span>
+              <pre className={styles.argValue}>{row.value}</pre>
+            </div>
+          ))}
+        </div>
       ) : null}
       <div className={styles.actions}>
-        <Button
-          variant={dock.destructive ? 'danger' : 'primary'}
-          size="s"
-          onClick={() => dock.resolve('allow-once')}
-        >
-          {t('mcpDockAllowOnce')}
+        <Button variant="outlined" size="s" onClick={() => dock.resolve('deny')}>
+          {t('mcpDockDeny')}
         </Button>
-        {!dock.destructive ? (
+        {dock.allowSessionGrant ? (
           <Button variant="outlined" size="s" onClick={() => dock.resolve('allow-session')}>
             {t('mcpDockAllowChat')}
           </Button>
         ) : null}
-        <Button variant="outlined" size="s" onClick={() => dock.resolve('deny')}>
-          {t('mcpDockDeny')}
+        <Button variant="primary" size="s" onClick={() => dock.resolve('allow-once')}>
+          {t('mcpDockAllowOnce')}
         </Button>
       </div>
     </div>
@@ -120,9 +127,11 @@ const ElicitationFormCard = ({
   return (
     <div className={styles.card} role="region" aria-label={t('mcpDockFormBadge')}>
       <div className={styles.header}>
-        <div className={styles.headerLeft}>
-          <span className={styles.badge}>{t('mcpDockFormBadge')}</span>
-          <span className={styles.serverTag}>{dock.serverName}</span>
+        <div className={styles.serverMeta}>
+          <span className={styles.serverIcon} aria-hidden="true">
+            <IconPlugOutline14 />
+          </span>
+          <span className={styles.serverName}>{dock.serverName}</span>
         </div>
         <button type="button" className={styles.stopLink} onClick={onStopReply}>
           {t('mcpDockStop')}
@@ -274,11 +283,11 @@ const ElicitationFormCard = ({
           )
         })}
         <div className={styles.actions}>
-          <Button variant="primary" size="s" type="submit">
-            {t('mcpDockFormSubmit')}
-          </Button>
           <Button variant="outlined" size="s" onClick={() => dock.resolve({ action: 'decline' })}>
             {t('mcpDockFormDecline')}
+          </Button>
+          <Button variant="primary" size="s" type="submit">
+            {t('mcpDockFormSubmit')}
           </Button>
         </div>
       </form>
@@ -308,9 +317,11 @@ const ElicitationUrlCard = ({
   return (
     <div className={styles.card} role="region" aria-label={t('mcpDockUrlBadge')}>
       <div className={styles.header}>
-        <div className={styles.headerLeft}>
-          <span className={styles.badge}>{t('mcpDockUrlBadge')}</span>
-          <span className={styles.serverTag}>{dock.serverName}</span>
+        <div className={styles.serverMeta}>
+          <span className={styles.serverIcon} aria-hidden="true">
+            <IconPlugOutline14 />
+          </span>
+          <span className={styles.serverName}>{dock.serverName}</span>
         </div>
         <button type="button" className={styles.stopLink} onClick={onStopReply}>
           {t('mcpDockStop')}
@@ -322,6 +333,9 @@ const ElicitationUrlCard = ({
         <code className={styles.urlHost}>{hostLabel}</code>
       </div>
       <div className={styles.actions}>
+        <Button variant="outlined" size="s" onClick={() => dock.resolve({ action: 'decline' })}>
+          {t('mcpDockFormDecline')}
+        </Button>
         <Button
           variant={opened ? 'outlined' : 'primary'}
           size="s"
@@ -339,9 +353,6 @@ const ElicitationUrlCard = ({
           onClick={() => dock.resolve({ action: 'accept' })}
         >
           {t('mcpDockUrlDone')}
-        </Button>
-        <Button variant="outlined" size="s" onClick={() => dock.resolve({ action: 'decline' })}>
-          {t('mcpDockFormDecline')}
         </Button>
       </div>
     </div>

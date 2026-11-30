@@ -496,14 +496,14 @@ export const ServerEditorModal = ({ open, editing, client, onClose }: ServerEdit
         ) : null}
 
         <div className={styles.editorActions}>
+          <Button variant="outlined" size="m" disabled={saving} onClick={onClose}>
+            {t('mcpCancel')}
+          </Button>
           {showSubmit ? (
             <Button variant="primary" size="m" type="submit" loading={saving}>
               {t('mcpSaveServer')}
             </Button>
           ) : null}
-          <Button variant="outlined" size="m" disabled={saving} onClick={onClose}>
-            {t('mcpCancel')}
-          </Button>
         </div>
       </form>
     </Dialog>

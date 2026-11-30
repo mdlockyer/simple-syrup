@@ -1,13 +1,14 @@
 export {
   classifyMcpToolEffect,
   evaluateToolApproval,
-  isDestructiveTool,
+  formatApprovalArguments,
   isReadOnlyTool,
   parseElicitationSchema,
   validateElicitationValues,
   type ApprovalEvaluation,
   type ElicitationFieldSchema,
   type ElicitationValidationResult,
+  type FormattedApprovalArgument,
 } from './approval.js'
 export {
   deriveServerNameFromCommand,

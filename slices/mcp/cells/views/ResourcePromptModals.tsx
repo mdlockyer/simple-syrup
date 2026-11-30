@@ -164,11 +164,11 @@ const ResourcePickerBody = ({
             </div>
           ))}
           <div className={styles.actions}>
-            <Button variant="primary" size="m" type="submit" loading={busyKey !== null}>
-              {t('mcpPickerAttach')}
-            </Button>
             <Button variant="outlined" size="m" onClick={() => setSelectedTemplate(null)}>
               {t('mcpCancel')}
+            </Button>
+            <Button variant="primary" size="m" type="submit" loading={busyKey !== null}>
+              {t('mcpPickerAttach')}
             </Button>
           </div>
         </form>
@@ -393,14 +393,14 @@ const PromptPickerBody = ({
             )
           })}
           <div className={styles.actions}>
-            <Button variant="primary" size="m" type="submit" loading={busy}>
-              {t('mcpPickerInsert')}
-            </Button>
             {!preselected ? (
               <Button variant="outlined" size="m" onClick={() => setSelected(null)}>
                 {t('mcpCancel')}
               </Button>
             ) : null}
+            <Button variant="primary" size="m" type="submit" loading={busy}>
+              {t('mcpPickerInsert')}
+            </Button>
           </div>
         </form>
       </div>

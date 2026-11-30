@@ -39,9 +39,10 @@ Owns storage keys: `chat-demo:mcp-servers`, `chat-demo:mcp-enabled`, `chat-demo:
    `summary`, in which case it forwards `summary` intact.
 3. **Approval policy & subagent safety.** Default policy is `'ask-changes'`: tools with
    `readOnlyHint === true` run automatically (classified `'read'`, parallel-safe, and eligible for
-   read-only subagents); all other tools pause in `ComposerDock` (`'interactive'`) with _Allow once_,
-   _Allow for this chat_, and _Deny_. Tools with `destructiveHint === true` display a warning banner
-   and never auto-allow under `'ask-changes'`. Per-chat grants clear on `SessionDeleted` and
+   read-only subagents); all other tools pause calmly in `ComposerDock` (`'interactive'`) with
+   right-aligned _Deny_, _Allow for this chat_, and _Allow once_ controls and unescaped argument
+   previews. Under `'ask-always'`, every call pauses with _Deny_ and _Allow once_ only and never
+   honors or caches per-chat grants. Per-chat grants clear on `SessionDeleted` and
    `SessionHistoryReplaced`.
 4. **MRTR & Legacy Elicitation.** Handles `resultType: "input_required"` loops (echoing verbatim
    `requestState` with `inputResponses`, capped at `MAX_MRTR_ROUNDS`) and legacy `elicitation/create`

@@ -370,7 +370,7 @@ export const createMcpToolsCell = (params: {
           toolName: entry.tool.name,
           toolTitle,
           arguments: forwardedArgs,
-          destructive: approvalCheck.destructive,
+          allowSessionGrant: approvalCheck.allowSessionGrant,
           signal: ctx.signal,
         })
         if (decision === 'aborted') {

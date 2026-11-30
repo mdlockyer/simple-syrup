@@ -6,41 +6,68 @@ const SENSITIVE_FIELD_PATTERN =
 
 export type ApprovalEvaluation = {
   readonly decision: 'allow' | 'ask'
-  readonly destructive: boolean
+  readonly allowSessionGrant: boolean
 }
 
-export const isDestructiveTool = (annotations?: McpToolAnnotations): boolean => {
-  if (annotations?.readOnlyHint === true) {
-    return false
-  }
-  return annotations?.destructiveHint === true
+export type FormattedApprovalArgument = {
+  readonly key: string
+  readonly value: string
 }
 
 export const isReadOnlyTool = (annotations?: McpToolAnnotations): boolean =>
   annotations?.readOnlyHint === true
 
 /**
- * Evaluates whether a tool call may run automatically or must pause for user confirmation.
- * Under the default `'ask-changes'` policy, tools explicitly declaring `readOnlyHint: true`
- * run automatically; all mutating or unannotated tools require approval unless granted for
- * the current chat session.
+ * Evaluates whether a tool call may run automatically or must pause for user approval.
+ * - `'allow-all'`: runs automatically.
+ * - `'ask-always'`: always pauses with no per-chat caching (honoring "every time" strictly).
+ * - `'ask-changes'` (default): runs `readOnlyHint: true` tools and session-granted tools
+ *   automatically; pauses all other tools with per-chat grant available.
  */
 export const evaluateToolApproval = (params: {
   readonly policy: McpApprovalPolicy
   readonly annotations?: McpToolAnnotations
   readonly grantedForSession: boolean
 }): ApprovalEvaluation => {
-  const destructive = isDestructiveTool(params.annotations)
   if (params.policy === 'allow-all') {
-    return { decision: 'allow', destructive }
+    return { decision: 'allow', allowSessionGrant: false }
   }
-  if (params.grantedForSession && !destructive) {
-    return { decision: 'allow', destructive }
+  if (params.policy === 'ask-always') {
+    return { decision: 'ask', allowSessionGrant: false }
   }
-  if (params.policy === 'ask-changes' && isReadOnlyTool(params.annotations)) {
-    return { decision: 'allow', destructive: false }
+  if (isReadOnlyTool(params.annotations) || params.grantedForSession) {
+    return { decision: 'allow', allowSessionGrant: false }
   }
-  return { decision: 'ask', destructive }
+  return { decision: 'ask', allowSessionGrant: true }
+}
+
+/**
+ * Formats tool call arguments for direct human reading in the approval dock.
+ * String values render unescaped (preserving real quotes and newlines) instead of raw JSON.
+ */
+export const formatApprovalArguments = (
+  args: Readonly<Record<string, unknown>>
+): FormattedApprovalArgument[] => {
+  const rows: FormattedApprovalArgument[] = []
+  for (const [key, raw] of Object.entries(args)) {
+    if (raw === undefined) {
+      continue
+    }
+    let value: string
+    if (typeof raw === 'string') {
+      value = raw.length === 0 ? '""' : raw
+    } else if (typeof raw === 'number' || typeof raw === 'boolean' || raw === null) {
+      value = String(raw)
+    } else {
+      try {
+        value = JSON.stringify(raw, null, 2)
+      } catch {
+        value = String(raw)
+      }
+    }
+    rows.push({ key, value })
+  }
+  return rows
 }
 
 /**

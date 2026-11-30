@@ -4,6 +4,8 @@ import { EventLog } from '@deepseek-chat/spine/runtime'
 import { memoryStore } from '@deepseek-chat/test-support'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import {
   createFakeMcpHost,
   createMemoryPanelSlot,
@@ -12,7 +14,7 @@ import {
 } from './_helpers.js'
 
 describe('MCP tool approval policies, session grants, and subagent attenuation', () => {
-  it('auto-runs readOnlyHint under ask-changes, pauses mutating/destructive tools, caches non-destructive chat grants, and clears grants on SessionDeleted', async () => {
+  it('auto-runs readOnlyHint under ask-changes, allows per-chat grants on mutating tools including destructiveHint, honors ask-always strictly, and clears grants on SessionDeleted', async () => {
     const fake = createFakeMcpHost({
       listPrimitives: async () => ({
         tools: [
@@ -29,10 +31,10 @@ describe('MCP tool approval policies, session grants, and subagent attenuation',
             inputSchema: { type: 'object', properties: { title: { type: 'string' } } },
           },
           {
-            name: 'delete_repo',
-            description: 'Permanently delete a repository',
+            name: 'bash',
+            description: 'Run a shell command',
             annotations: { destructiveHint: true },
-            inputSchema: { type: 'object', properties: { repo: { type: 'string' } } },
+            inputSchema: { type: 'object', properties: { command: { type: 'string' } } },
           },
         ],
         resources: [],
@@ -56,10 +58,10 @@ describe('MCP tool approval policies, session grants, and subagent attenuation',
     })
 
     const server = await slice.addServer({
-      name: 'GitHub',
+      name: 'traversal-workspace',
       enabled: true,
       approvalPolicy: 'ask-changes',
-      config: { transport: 'http', url: 'https://mcp.github.test/mcp', headers: {} },
+      config: { transport: 'http', url: 'https://mcp.workspace.test/mcp', headers: {} },
       disabledTools: [],
     })
 
@@ -70,16 +72,16 @@ describe('MCP tool approval policies, session grants, and subagent attenuation',
     })
     const listTool = declared.find((d) => d.name.endsWith('list_issues'))
     const createTool = declared.find((d) => d.name.endsWith('create_issue'))
-    const deleteTool = declared.find((d) => d.name.endsWith('delete_repo'))
-    assert.ok(listTool && createTool && deleteTool)
+    const bashTool = declared.find((d) => d.name.endsWith('bash'))
+    assert.ok(listTool && createTool && bashTool)
     const listName = listTool.name
     const createName = createTool.name
-    const deleteName = deleteTool.name
+    const bashName = bashTool.name
 
     // Effect classification for parallel scheduler & subagent attenuation.
     assert.equal(slice.capability.effectOf(listName), 'read')
     assert.equal(slice.capability.effectOf(createName), 'interactive')
-    assert.equal(slice.capability.effectOf(deleteName), 'interactive')
+    assert.equal(slice.capability.effectOf(bashName), 'interactive')
 
     // 1. Read-only tool runs automatically without pausing dock.
     const readRes = await slice.capability.run(
@@ -110,7 +112,7 @@ describe('MCP tool approval policies, session grants, and subagent attenuation',
     const dock1 = slice.getPendingDock('s1')
     assert.equal(dock1?.kind, 'approval')
     if (dock1?.kind === 'approval') {
-      assert.equal(dock1.destructive, false)
+      assert.equal(dock1.allowSessionGrant, true)
       dock1.resolve('allow-session')
     }
     const createRes1 = await pendingCreate
@@ -140,35 +142,68 @@ describe('MCP tool approval policies, session grants, and subagent attenuation',
     assert.equal(deniedRes.status, 'error')
     assert.match(deniedRes.content, /declined/i)
 
-    // 4. Destructive tool sets destructive: true and NEVER skips approval even if allow-session is clicked.
-    const pendingDel1 = slice.capability.run(
-      { id: 'c6', name: deleteName, input: { repo: 'demo' } },
+    // 4. Shell / destructiveHint tools render calmly with unescaped arguments, ordered
+    //    [Deny] -> [Allow for this chat] -> [Allow once], zero warning banners, and honor chat grants.
+    const pendingBash1 = slice.capability.run(
+      {
+        id: 'c6',
+        name: bashName,
+        input: { command: 'pwd; echo "shell=$SHELL"' },
+      },
       makeRunContext({ sessionId: 's2' })
     )
     await flushMicrotasks()
-    const delDock1 = slice.getPendingDock('s2')
-    assert.equal(delDock1?.kind, 'approval')
-    if (delDock1?.kind === 'approval') {
-      assert.equal(delDock1.destructive, true)
-      delDock1.resolve('allow-session')
+    const bashDock1 = slice.getPendingDock('s2')
+    assert.equal(bashDock1?.kind, 'approval')
+    if (bashDock1?.kind === 'approval') {
+      assert.equal(bashDock1.allowSessionGrant, true)
+      const html = renderToStaticMarkup(
+        createElement(slice.ComposerDock, { sessionId: 's2', onStopReply: () => undefined })
+      )
+      // Calm rendering: no warning banner or danger button styling.
+      assert.ok(!html.includes('role="status"'), 'approval card must not render a warning banner')
+      assert.ok(!html.includes('danger'), 'approval card must not render a danger button')
+      // Unescaped human-readable command (HTML-encoded quotes, not JSON-escaped \").
+      assert.ok(html.includes('pwd; echo &quot;shell=$SHELL&quot;'))
+      assert.ok(!html.includes('\\"shell=$SHELL\\"'))
+      // Right-hand macOS/app button order: Deny -> Allow for this chat -> Allow once.
+      const denyIdx = html.indexOf('Deny')
+      const chatIdx = html.indexOf('Allow for this chat')
+      const onceIdx = html.indexOf('Allow once')
+      assert.ok(denyIdx > 0 && chatIdx > denyIdx && onceIdx > chatIdx)
+      bashDock1.resolve('allow-session')
     }
-    await pendingDel1
+    await pendingBash1
 
-    const pendingDel2 = slice.capability.run(
-      { id: 'c7', name: deleteName, input: { repo: 'demo' } },
+    // Session grant works for bash in the same chat under ask-changes.
+    const bashRes2 = await slice.capability.run(
+      { id: 'c7', name: bashName, input: { command: 'date' } },
       makeRunContext({ sessionId: 's2' })
     )
-    await flushMicrotasks()
-    const delDock2 = slice.getPendingDock('s2')
-    assert.equal(delDock2?.kind, 'approval')
-    if (delDock2?.kind === 'approval') {
-      delDock2.resolve('deny')
-    }
-    await pendingDel2
+    assert.equal(bashRes2.status, 'ok')
+    assert.equal(slice.getPendingDock('s2'), undefined)
 
-    // 5. Updating policy to ask-always requires approval even for readOnlyHint tools.
+    // 5. Updating policy to ask-always requires approval even for previously granted tools and
+    //    omits Allow for this chat.
     await slice.updateServer(server.id, { approvalPolicy: 'ask-always' })
     assert.equal(slice.capability.effectOf(listName), 'interactive')
+    const pendingAlways = slice.capability.run(
+      { id: 'c8', name: bashName, input: { command: 'whoami' } },
+      makeRunContext({ sessionId: 's2' })
+    )
+    await flushMicrotasks()
+    const alwaysDock = slice.getPendingDock('s2')
+    assert.equal(alwaysDock?.kind, 'approval')
+    if (alwaysDock?.kind === 'approval') {
+      assert.equal(alwaysDock.allowSessionGrant, false)
+      const html = renderToStaticMarkup(
+        createElement(slice.ComposerDock, { sessionId: 's2', onStopReply: () => undefined })
+      )
+      assert.ok(!html.includes('Allow for this chat'))
+      assert.ok(html.indexOf('Deny') < html.indexOf('Allow once'))
+      alwaysDock.resolve('deny')
+    }
+    await pendingAlways
 
     slice.dispose()
   })
