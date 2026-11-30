@@ -112,7 +112,7 @@ export const createNoticeBus = ({
             emit({ id: nextId, content: null })
           }
         },
-        content.link ? linkDurationMs : defaultDurationMs
+        content.link || content.action ? linkDurationMs : defaultDurationMs
       )
     },
     clear() {

@@ -27,6 +27,12 @@ export type ActivityTargetRef = {
   readonly callId?: string
 }
 
+export type ArchiveSessionOptions = {
+  readonly restorePinned?: boolean
+  readonly reselectOnUnarchive?: boolean
+  readonly silent?: boolean
+}
+
 /** Narrow runtime surface consumed by the conversations view cell (zero coupling to `src/runtime.ts`). */
 export type ConversationsViewRuntime = {
   readonly deps: { readonly ui: ConversationsViewDeps }
@@ -64,6 +70,11 @@ export type ConversationsViewRuntime = {
   readonly selectSession: (id: string) => void
   readonly renameSession: (id: string, title: string) => void
   readonly pinSession: (id: string, pinned: boolean) => void
+  readonly archiveSession: (
+    id: string,
+    archived: boolean,
+    options?: ArchiveSessionOptions
+  ) => Promise<boolean>
   readonly exportSessionMarkdown: (id: string) => Promise<boolean>
   readonly removeSession: (id: string) => Promise<boolean>
   readonly sendMessage: (sessionId: string | null) => boolean

@@ -1,18 +1,30 @@
-import { IconButton, IconMenuOutline20, IconNewChatOutline20 } from '@deepseek-chat/lib-ui'
+import {
+  Badge,
+  IconArchiveOutline16,
+  IconButton,
+  IconMenuOutline20,
+  IconNewChatOutline20,
+} from '@deepseek-chat/lib-ui'
 import { useTranslate } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'
 import { DeepSeekMark } from '../brand/DeepSeekMark.js'
 import styles from './MobileHeader.module.css'
 import { SettingsHeaderButton } from './SettingsHeaderButton.js'
 
-/** 移动端顶栏：无历史会话时隐藏空白抽屉菜单并展示品牌；右上角常驻设置按钮 */
-export const MobileHeader = ({ title }: { title?: string }) => {
+/** 移动端顶栏：无活跃历史会话时隐藏空白抽屉菜单并展示品牌；右上角常驻设置按钮 */
+export const MobileHeader = ({
+  title,
+  archived = false,
+}: {
+  title?: string
+  archived?: boolean
+}) => {
   const t = useTranslate()
   const { useChatState, newChat, openMobileSider } = useConversations()
-  const hasSessions = useChatState((state) => state.sessions.length > 0)
+  const hasActiveSessions = useChatState((state) => state.sessions.some((s) => !s.archived))
   return (
     <div className={styles.header} data-tauri-drag-region>
-      {hasSessions ? (
+      {hasActiveSessions ? (
         <IconButton
           size="xl"
           tone="primary"
@@ -29,8 +41,13 @@ export const MobileHeader = ({ title }: { title?: string }) => {
         </div>
       ) : null}
       {title === undefined ? null : (
-        <div className={styles.title} data-tauri-drag-region>
-          {title}
+        <div className={styles.titleWrap} data-tauri-drag-region>
+          <span className={styles.title}>{title}</span>
+          {archived ? (
+            <Badge tone="neutral" icon={<IconArchiveOutline16 />} className={styles.archivedBadge}>
+              {t('archivedBadge')}
+            </Badge>
+          ) : null}
         </div>
       )}
       <div className={styles.actions}>

@@ -45,12 +45,31 @@ export type Session = Omit<ArchiveSession, 'messages'> & {
   messages: Message[]
 }
 
-export type SessionSummary = Pick<Session, 'id' | 'title' | 'pinned' | 'createdAt' | 'updatedAt'>
+export type SessionSummary = Pick<
+  Session,
+  'id' | 'title' | 'pinned' | 'archived' | 'archivedAt' | 'createdAt' | 'updatedAt'
+>
+
+export const isSessionArchived = (
+  session: Pick<SessionSummary, 'archived'> | null | undefined
+): boolean => Boolean(session?.archived)
 
 export const toSessionSummary = (session: SessionSummary): SessionSummary => ({
   id: session.id,
   title: session.title,
-  ...(session.pinned ? { pinned: true } : {}),
+  ...(session.pinned && !session.archived ? { pinned: true } : {}),
+  ...(session.archived ? { archived: true } : {}),
+  ...(session.archived && session.archivedAt !== undefined
+    ? { archivedAt: session.archivedAt }
+    : {}),
   createdAt: session.createdAt,
   updatedAt: session.updatedAt,
 })
+
+export const sortArchivedSessions = (sessions: readonly SessionSummary[]): SessionSummary[] =>
+  sessions
+    .filter((session) => Boolean(session.archived))
+    .sort(
+      (a, b) =>
+        (b.archivedAt ?? b.updatedAt) - (a.archivedAt ?? a.updatedAt) || b.updatedAt - a.updatedAt
+    )

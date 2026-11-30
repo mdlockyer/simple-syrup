@@ -1309,4 +1309,142 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
     )
     slice.dispose()
   })
+
+  it('round-trips archived chats (v4 lossless archivedAt and v3 portable archived flag) while tolerating legacy archives', async () => {
+    const blobs = memoryBlobStore()
+    let sessions: BackupSession[] = [
+      {
+        ...makeSession('s-archived', 'Archived Chat', [{ type: 'text', text: 'Kept safely' }]),
+        archived: true,
+        archivedAt: 1_700_050_000_000,
+      },
+      makeSession('s-active', 'Active Chat', [{ type: 'text', text: 'Working now' }]),
+    ]
+    const slice = createHistoryBackupSlice({
+      blobs,
+      notify: memoryNoticePort(),
+      now: () => new Date(2026, 10, 30),
+      sessions: {
+        snapshotForExport: () => ({
+          summaries: sessions.map(
+            ({ id, title, createdAt, updatedAt, pinned, archived, archivedAt }) => ({
+              id,
+              title,
+              createdAt,
+              updatedAt,
+              ...(pinned ? { pinned: true } : {}),
+              ...(archived ? { archived: true } : {}),
+              ...(archived && archivedAt !== undefined ? { archivedAt } : {}),
+            })
+          ),
+          loadSession: async (id) => sessions.find((s) => s.id === id),
+        }),
+        replaceHistory: async (prepare) => {
+          const next = await prepare()
+          sessions = [...next.sessions]
+          return sessions.length
+        },
+        useState: () => ({ replacing: false, empty: sessions.length === 0 }),
+      },
+    })
+
+    // v4 export + import preserves both archived and archivedAt losslessly.
+    const exported = await slice.exportHistory()
+    const zipEntries = await readTestZipEntries(exported.blob)
+    const v3Session = JSON.parse(
+      new TextDecoder('utf-8').decode(zipEntries.get('chat_sessions/s-archived.json'))
+    ) as { archived?: boolean }
+    assert.equal(v3Session.archived, true)
+
+    await slice.clearHistory()
+    const count = await slice.importHistory(
+      new File([exported.blob], exported.name, { type: 'application/zip' })
+    )
+    assert.equal(count, 2)
+    const restoredArchived = sessions.find((s) => s.id === 's-archived')
+    const restoredActive = sessions.find((s) => s.id === 's-active')
+    assert.equal(restoredArchived?.archived, true)
+    assert.equal(restoredArchived?.archivedAt, 1_700_050_000_000)
+    assert.equal(Boolean(restoredActive?.archived), false)
+
+    // v3 archive with archived: true and legacy v3 archive omitting archived both import cleanly.
+    const v3Zip = buildTestZip([
+      { name: 'manifest.json', content: JSON.stringify({ export_format_version: 3 }) },
+      {
+        name: 'chat_sessions/v3-arch.json',
+        content: JSON.stringify({
+          id: 'v3-arch',
+          title: 'V3 Archived',
+          pinned: false,
+          archived: true,
+          current_message_id: 1,
+          inserted_at: '2026-11-01T00:00:00.000Z',
+          updated_at: '2026-11-01T00:00:00.000Z',
+          messages: [
+            {
+              id: 1,
+              parent_id: null,
+              role: 'USER',
+              status: 'FINISHED',
+              thinking_enabled: false,
+              search_enabled: false,
+              accumulated_token_usage: 0,
+              inserted_at: '2026-11-01T00:00:00.000Z',
+              fragments: [{ type: 'REQUEST', content: 'hi' }],
+            },
+          ],
+        }),
+      },
+      {
+        name: 'chat_sessions/v3-legacy.json',
+        content: JSON.stringify({
+          id: 'v3-legacy',
+          title: 'Legacy',
+          current_message_id: 1,
+          inserted_at: '2026-11-01T00:00:00.000Z',
+          updated_at: '2026-11-01T00:00:00.000Z',
+          messages: [
+            {
+              id: 1,
+              parent_id: null,
+              role: 'USER',
+              status: 'FINISHED',
+              thinking_enabled: false,
+              search_enabled: false,
+              accumulated_token_usage: 0,
+              inserted_at: '2026-11-01T00:00:00.000Z',
+              fragments: [{ type: 'REQUEST', content: 'hello' }],
+            },
+          ],
+        }),
+      },
+      {
+        name: 'chat_session_index.json',
+        content: JSON.stringify([
+          {
+            id: 'v3-arch',
+            title: 'V3 Archived',
+            pinned: false,
+            archived: true,
+            message_count: 1,
+            inserted_at: '2026-11-01T00:00:00.000Z',
+            updated_at: '2026-11-01T00:00:00.000Z',
+          },
+          {
+            id: 'v3-legacy',
+            title: 'Legacy',
+            message_count: 1,
+            inserted_at: '2026-11-01T00:00:00.000Z',
+            updated_at: '2026-11-01T00:00:00.000Z',
+          },
+        ]),
+      },
+    ])
+    const v3Count = await slice.importHistory(v3Zip)
+    assert.equal(v3Count, 2)
+    assert.equal(sessions.find((s) => s.id === 'v3-arch')?.archived, true)
+    assert.equal(Boolean(sessions.find((s) => s.id === 'v3-legacy')?.archived), false)
+
+    slice.dispose()
+  })
 })

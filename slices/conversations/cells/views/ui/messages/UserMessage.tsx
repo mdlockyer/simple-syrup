@@ -31,6 +31,7 @@ export const UserMessage = memo(function UserMessage({
   isFirst,
   isLast,
   busy,
+  archived = false,
   versions,
   onSelectVersion,
 }: {
@@ -41,6 +42,7 @@ export const UserMessage = memo(function UserMessage({
   isFirst: boolean
   isLast: boolean
   busy: boolean
+  archived?: boolean
   versions: MessageVersions
   onSelectVersion: SelectMessageVersion
 }) {
@@ -50,7 +52,7 @@ export const UserMessage = memo(function UserMessage({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(message.content)
   const isMobile = useIsMobile()
-  const canSend = !busy && (draft.trim() !== '' || message.files.length > 0)
+  const canSend = !busy && !archived && (draft.trim() !== '' || message.files.length > 0)
 
   const copyWithNotice = (text: string) => {
     void copyText(text).then((ok) => {
@@ -85,7 +87,7 @@ export const UserMessage = memo(function UserMessage({
           ))}
         </div>
       ) : null}
-      {editing ? (
+      {editing && !archived ? (
         <div className={styles.editor}>
           <MarkdownComposer
             value={draft}
@@ -140,17 +142,21 @@ export const UserMessage = memo(function UserMessage({
                     icon: <IconCopyOutline16 />,
                     onSelect: () => copyWithNotice(message.content),
                   },
-                  { type: 'separator', key: 'user-msg-sep' },
-                  {
-                    key: 'edit-message',
-                    label: t('editMessage'),
-                    icon: <IconEditOutline16 />,
-                    disabled: busy,
-                    onSelect: () => {
-                      setDraft(message.content)
-                      setEditing(true)
-                    },
-                  },
+                  ...(!archived
+                    ? [
+                        { type: 'separator' as const, key: 'user-msg-sep' },
+                        {
+                          key: 'edit-message',
+                          label: t('editMessage'),
+                          icon: <IconEditOutline16 />,
+                          disabled: busy,
+                          onSelect: () => {
+                            setDraft(message.content)
+                            setEditing(true)
+                          },
+                        },
+                      ]
+                    : []),
                 ]
                 contextMenu.open(event, options)
               }}
@@ -167,16 +173,18 @@ export const UserMessage = memo(function UserMessage({
           <div className={styles.bottom}>
             <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
               {message.content ? <CopyButton text={message.content} /> : null}
-              <IconButton
-                icon={<IconEditOutline16 />}
-                tooltip={t('editMessage')}
-                tooltipPlacement="bottom"
-                disabled={busy}
-                onClick={() => {
-                  setDraft(message.content)
-                  setEditing(true)
-                }}
-              />
+              {archived ? null : (
+                <IconButton
+                  icon={<IconEditOutline16 />}
+                  tooltip={t('editMessage')}
+                  tooltipPlacement="bottom"
+                  disabled={busy}
+                  onClick={() => {
+                    setDraft(message.content)
+                    setEditing(true)
+                  }}
+                />
+              )}
             </div>
             <BranchSwitcher versions={versions} disabled={busy} onSelect={onSelectVersion} />
           </div>

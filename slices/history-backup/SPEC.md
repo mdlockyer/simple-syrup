@@ -39,7 +39,8 @@ serialization through `serializeToolBlock`.
    - the lossless `snapshot/` layer (`snapshot/sessions/{id}.json`, `snapshot/index.json`, and
      `snapshot/blobs/...` for non-image user uploads and tool-delivered files, referencing existing
      user image paths in `chat_sessions/{id}_files/...` with zero duplicate image bytes).
-     Re-importing a `v4` archive restores every chat's `title`, `titleLocked`, `pinned`, message tree
+     Re-importing a `v4` archive restores every chat's `title`, `titleLocked`, `pinned`, `archived`,
+     `archivedAt`, message tree
      and branch selections, `checkpoints`, structured `tool_use` / `tool_result` blocks (including
      delivered file versions, inline images/previewImages, `sources`, `frontStageNote`, `payload`,
      `capabilityState`, `usage`, `model`, `provider`, and `[ref:N]` citations), and all local image,

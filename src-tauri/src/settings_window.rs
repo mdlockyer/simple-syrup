@@ -313,6 +313,21 @@ pub fn settings_bridge_send<R: tauri::Runtime>(
         .map_err(|e| e.to_string())
 }
 
+/// Brings `"main"` to the foreground (e.g. when opening an archived chat from Settings).
+#[tauri::command]
+pub fn focus_main_window<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    webview: Webview<R>,
+) -> Result<(), String> {
+    ensure_trusted_ui_webview(&webview)?;
+    if let Some(main) = app.get_webview_window(MAIN_WEBVIEW_LABEL) {
+        let _ = main.unminimize();
+        let _ = main.show();
+        let _ = main.set_focus();
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

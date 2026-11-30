@@ -156,6 +156,8 @@ export type ArchiveSession = {
   title: string
   titleLocked?: boolean
   pinned?: boolean
+  archived?: boolean
+  archivedAt?: number
   createdAt: number
   updatedAt: number
   messages: ArchiveMessage[]
@@ -165,7 +167,7 @@ export type ArchiveSession = {
 
 export type ArchiveSessionSummary = Pick<
   ArchiveSession,
-  'id' | 'title' | 'pinned' | 'createdAt' | 'updatedAt'
+  'id' | 'title' | 'pinned' | 'archived' | 'archivedAt' | 'createdAt' | 'updatedAt'
 >
 
 /** Narrow bidirectional history port connecting `slices/conversations` and `slices/history-backup`. */

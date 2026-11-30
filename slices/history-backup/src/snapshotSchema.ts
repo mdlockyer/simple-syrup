@@ -471,6 +471,8 @@ export const readSnapshotSession = (value: unknown): ArchiveSession => {
   const title = string(raw.title)
   const titleLocked = optional(boolean)(raw.titleLocked)
   const pinned = optional(boolean)(raw.pinned)
+  const archived = optional(boolean)(raw.archived)
+  const archivedAt = optional(finiteNumber)(raw.archivedAt)
   const createdAt = finiteNumber(raw.createdAt)
   const updatedAt = finiteNumber(raw.updatedAt)
   const messages = list(readMessage)(raw.messages)
@@ -493,7 +495,9 @@ export const readSnapshotSession = (value: unknown): ArchiveSession => {
     id,
     title,
     ...(titleLocked !== undefined ? { titleLocked } : {}),
-    ...(pinned ? { pinned: true } : {}),
+    ...(pinned && !archived ? { pinned: true } : {}),
+    ...(archived ? { archived: true } : {}),
+    ...(archived && archivedAt !== undefined ? { archivedAt } : {}),
     createdAt,
     updatedAt,
     messages,
@@ -552,7 +556,11 @@ export const sanitizeSessionForSnapshot = (session: BackupSession): BackupSessio
   id: session.id,
   title: session.title,
   ...(session.titleLocked !== undefined ? { titleLocked: session.titleLocked } : {}),
-  ...(session.pinned ? { pinned: true } : {}),
+  ...(session.pinned && !session.archived ? { pinned: true } : {}),
+  ...(session.archived ? { archived: true } : {}),
+  ...(session.archived && session.archivedAt !== undefined
+    ? { archivedAt: session.archivedAt }
+    : {}),
   createdAt: session.createdAt,
   updatedAt: session.updatedAt,
   ...(session.rootMessageId !== undefined ? { rootMessageId: session.rootMessageId } : {}),

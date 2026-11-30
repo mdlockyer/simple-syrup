@@ -2,6 +2,7 @@ import {
   Button,
   Dialog,
   EmptyState,
+  IconArchiveOutline16,
   IconCloseFill14,
   IconPaperclipOutline16,
   IconPinOutline16,
@@ -60,7 +61,7 @@ const HighlightedText = ({ text, terms }: { text: string; terms: readonly string
 }
 
 type HitSection = {
-  readonly key: 'pinned' | 'recent' | 'results'
+  readonly key: 'pinned' | 'recent' | 'results' | 'archived'
   readonly label: string
   readonly items: readonly { readonly hit: SessionSearchHit; readonly flatIndex: number }[]
 }
@@ -154,10 +155,13 @@ export const ChatSearchDialog = () => {
       if (key === 'recent') {
         return t('searchChatsRecentHeading')
       }
+      if (key === 'archived') {
+        return t('searchChatsArchivedHeading')
+      }
       return t('searchChatsResultsHeading')
     }
     const out: HitSection[] = []
-    for (const key of ['pinned', 'recent', 'results'] as const) {
+    for (const key of ['pinned', 'recent', 'results', 'archived'] as const) {
       const items = map.get(key)
       if (items && items.length > 0) {
         out.push({ key, label: labelFor(key), items })
@@ -267,7 +271,10 @@ export const ChatSearchDialog = () => {
             <div key={section.key} className={styles.section}>
               <div className={styles.sectionHeader}>
                 <span>{section.label}</span>
-                {section.key === 'results' && statusText ? (
+                {trimmedQuery &&
+                (section.key === 'results' ||
+                  (section.key === 'archived' && !sections.some((s) => s.key === 'results'))) &&
+                statusText ? (
                   <span className={styles.resultCount}>{statusText}</span>
                 ) : null}
               </div>
@@ -297,7 +304,11 @@ export const ChatSearchDialog = () => {
                   >
                     <div className={styles.hitHeader}>
                       <span className={styles.hitTitleWrap}>
-                        {hit.session.pinned ? (
+                        {hit.session.archived ? (
+                          <span className={styles.hitPin} aria-hidden="true">
+                            <IconArchiveOutline16 />
+                          </span>
+                        ) : hit.session.pinned ? (
                           <span className={styles.hitPin} aria-hidden="true">
                             <IconPinOutline16 />
                           </span>

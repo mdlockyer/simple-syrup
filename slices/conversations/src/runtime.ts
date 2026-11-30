@@ -48,6 +48,7 @@ import {
 import {
   createReadingPositions,
   describeReply,
+  type ArchiveSessionOptions,
   type ChatFindState,
   type ConversationsViewDeps,
   type ConversationsViewRuntime,
@@ -89,6 +90,7 @@ import {
   serializeWelcomeHistory,
   sessionTitle,
   settleReply,
+  sortArchivedSessions,
   toHistoryPrefixMessages,
   translate,
   trimAfterLastToolResult,
@@ -240,11 +242,14 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
   }
 
   const showNotice = (notice: LinkedMessage) => {
-    const { key, params: msgParams, type, link } = notice
+    const { key, params: msgParams, type, link, action } = notice
     notify.show({
       text: lazyTranslate(key, msgParams),
       ...(type === 'error' ? { tone: 'error' as const } : {}),
       ...(link ? { link: { text: lazyTranslate(link.key), href: link.href } } : {}),
+      ...(action
+        ? { action: { label: lazyTranslate(action.key), onAction: action.onAction } }
+        : {}),
     })
   }
 
@@ -794,6 +799,10 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     if (isHistoryReplacing(state) || isSessionDeleting(state, id)) {
       return
     }
+    const summary = state.sessions.find((session) => session.id === id)
+    if (!summary || (pinned && summary.archived)) {
+      return
+    }
     if (getSession(id)) {
       updateSession(id, (session) => {
         if (Boolean(session.pinned) === pinned) {
@@ -812,6 +821,231 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       dispatch({ type: 'pinUnloadedSession', id, pinned })
       void sessionStore.pinSession?.(id, pinned).catch(reportStorageError('pin session'))
     }
+  }
+
+  const archiveSession = async (
+    id: string,
+    archived: boolean,
+    options?: ArchiveSessionOptions
+  ): Promise<boolean> => {
+    const state = get()
+    if (isHistoryReplacing(state) || isSessionDeleting(state, id)) {
+      return false
+    }
+    const summary = state.sessions.find((session) => session.id === id)
+    if (!summary) {
+      return false
+    }
+    if (Boolean(summary.archived) === archived) {
+      return true
+    }
+
+    const epoch = state.historyEpoch
+    const wasPinned = Boolean(summary.pinned)
+    const wasActive = state.activeId === id
+    const archivedAt = archived ? Date.now() : undefined
+
+    if (archived) {
+      autoTitleRunner.cancel(id)
+      streamControllers.get(id)?.abort()
+      manualCompactions.get(id)?.abort()
+      if (isSessionBusy(get(), id)) {
+        await waitForIdle(id)
+      }
+      const latest = get()
+      if (
+        epoch !== latest.historyEpoch ||
+        isHistoryReplacing(latest) ||
+        isSessionDeleting(latest, id) ||
+        !latest.sessions.some((session) => session.id === id)
+      ) {
+        return false
+      }
+    }
+
+    const cached = getSession(id)
+    if (cached) {
+      updateSession(id, (session) => {
+        const next = { ...session }
+        if (archived) {
+          next.archived = true
+          next.archivedAt = archivedAt
+          delete next.pinned
+        } else {
+          delete next.archived
+          delete next.archivedAt
+          if (options?.restorePinned) {
+            next.pinned = true
+          }
+        }
+        return next
+      })
+      persist(id)
+    } else {
+      try {
+        if (sessionStore.archiveSession) {
+          await sessionStore.archiveSession(id, archived, {
+            ...(archivedAt !== undefined ? { archivedAt } : {}),
+            ...(options?.restorePinned ? { pinned: true } : {}),
+          })
+        } else {
+          const loaded = await sessionStore.loadSession(id)
+          if (loaded) {
+            const next = { ...loaded }
+            if (archived) {
+              next.archived = true
+              next.archivedAt = archivedAt
+              delete next.pinned
+            } else {
+              delete next.archived
+              delete next.archivedAt
+              if (options?.restorePinned) {
+                next.pinned = true
+              }
+            }
+            await sessionStore.saveSession(next)
+          }
+        }
+      } catch (error) {
+        reportStorageError('archive session')(error)
+        if (!options?.silent) {
+          showNotice({ key: 'sessionArchiveFailed', type: 'error' })
+        }
+        return false
+      }
+      const latest = get()
+      if (
+        epoch !== latest.historyEpoch ||
+        isHistoryReplacing(latest) ||
+        isSessionDeleting(latest, id)
+      ) {
+        return false
+      }
+      dispatch({
+        type: 'archiveUnloadedSession',
+        id,
+        archived,
+        ...(archivedAt !== undefined ? { archivedAt } : {}),
+        ...(options?.restorePinned ? { pinned: true } : {}),
+      })
+    }
+
+    if (archived && get().activeId === id) {
+      cancelPendingReveal()
+      closeChatFind()
+      dispatch({ type: 'setActiveSession', id: null })
+      publishActiveSession(null)
+      dispatch({ type: 'trimCache', limit: SESSION_CACHE_LIMIT })
+    } else if (!archived && options?.reselectOnUnarchive && get().activeId === null) {
+      selectSession(id)
+    }
+
+    if (archived && !options?.silent) {
+      showNotice({
+        key: 'sessionArchived',
+        action: {
+          key: 'undo',
+          onAction: () => {
+            void archiveSession(id, false, {
+              restorePinned: wasPinned,
+              reselectOnUnarchive: wasActive,
+              silent: true,
+            })
+          },
+        },
+      })
+    }
+    return true
+  }
+
+  const archiveAllActiveSessions = async (): Promise<number> => {
+    const initial = get()
+    if (isHistoryReplacing(initial)) {
+      return 0
+    }
+    const activeIds = initial.sessions
+      .filter((session) => !session.archived && !isSessionDeleting(initial, session.id))
+      .map((session) => session.id)
+    if (activeIds.length === 0) {
+      return 0
+    }
+
+    const epoch = initial.historyEpoch
+    for (const id of activeIds) {
+      autoTitleRunner.cancel(id)
+      streamControllers.get(id)?.abort()
+      manualCompactions.get(id)?.abort()
+    }
+    for (const id of activeIds) {
+      if (isSessionBusy(get(), id)) {
+        await waitForIdle(id)
+      }
+    }
+
+    const latest = get()
+    if (epoch !== latest.historyEpoch || isHistoryReplacing(latest)) {
+      return 0
+    }
+    const remainingIds = latest.sessions
+      .filter((session) => !session.archived && !isSessionDeleting(latest, session.id))
+      .map((session) => session.id)
+    if (remainingIds.length === 0) {
+      return 0
+    }
+
+    const archivedAt = Date.now()
+    const activeIdSet = new Set(remainingIds)
+
+    try {
+      // Flush any unsaved cached active sessions before bulk archiving so no edits are lost.
+      for (const id of remainingIds) {
+        const cached = getSession(id)
+        const blobsToWrite = pendingBlobs.get(id)
+        if (blobsToWrite && blobsToWrite.length > 0) {
+          await deps.blobs.put(blobsToWrite)
+          if (pendingBlobs.get(id) === blobsToWrite) {
+            pendingBlobs.delete(id)
+          }
+        }
+        if (cached && latest.unsavedIds[id]) {
+          await sessionStore.saveSession(cached)
+        }
+      }
+      if (sessionStore.archiveAllActive) {
+        await sessionStore.archiveAllActive(archivedAt)
+      } else {
+        for (const id of remainingIds) {
+          if (sessionStore.archiveSession) {
+            await sessionStore.archiveSession(id, true, { archivedAt })
+          } else {
+            const loaded = getSession(id) ?? (await sessionStore.loadSession(id))
+            if (loaded) {
+              const next: Session = { ...loaded, archived: true, archivedAt }
+              delete next.pinned
+              await sessionStore.saveSession(next)
+            }
+          }
+        }
+      }
+    } catch (error) {
+      reportStorageError('archive all sessions')(error)
+      throw error
+    }
+
+    if (epoch !== get().historyEpoch || isHistoryReplacing(get())) {
+      return 0
+    }
+    dispatch({ type: 'archiveAllActiveSessions', archivedAt })
+    const currentActiveId = get().activeId
+    if (currentActiveId !== null && activeIdSet.has(currentActiveId)) {
+      cancelPendingReveal()
+      closeChatFind()
+      dispatch({ type: 'setActiveSession', id: null })
+      publishActiveSession(null)
+    }
+    dispatch({ type: 'trimCache', limit: SESSION_CACHE_LIMIT })
+    notifyTurnListeners()
+    return remainingIds.length
   }
 
   const exportSessionMarkdown = async (id: string): Promise<boolean> => {
@@ -924,7 +1158,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       return 'failed'
     }
     const session = getSession(sessionId)
-    if (!session) {
+    if (!session || session.archived) {
       return 'failed'
     }
     const visible = getVisibleMessages(session)
@@ -1078,7 +1312,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       publishActiveSession(session.id)
     }
     const current = getSession(sessionId)
-    if (!current) {
+    if (!current || current.archived) {
       return false
     }
     const history = getVisibleMessages(current)
@@ -1122,7 +1356,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       return
     }
     const session = getSession(sessionId)
-    if (!session || isSessionBusy(state, sessionId)) {
+    if (!session || session.archived || isSessionBusy(state, sessionId)) {
       return
     }
     const path = getVisibleMessages(session)
@@ -1150,7 +1384,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       return false
     }
     const session = getSession(sessionId)
-    if (!session || isSessionBusy(state, sessionId)) {
+    if (!session || session.archived || isSessionBusy(state, sessionId)) {
       return false
     }
     const path = getVisibleMessages(session)
@@ -1200,7 +1434,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       return
     }
     const session = getSession(sessionId)
-    if (!session || isSessionBusy(state, sessionId)) {
+    if (!session || session.archived || isSessionBusy(state, sessionId)) {
       return
     }
     const path = getVisibleMessages(session)
@@ -1244,7 +1478,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       return
     }
     const session = getSession(sessionId)
-    if (!session || isSessionBusy(state, sessionId)) {
+    if (!session || session.archived || isSessionBusy(state, sessionId)) {
       return
     }
     const path = getVisibleMessages(session)
@@ -1284,6 +1518,27 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     replacing: useChatStore(isHistoryReplacing),
     empty: useChatStore((state) => state.sessions.length === 0),
   })
+
+  const getArchivedChatsState = () => {
+    const state = get()
+    const archived = sortArchivedSessions(state.sessions)
+    return {
+      replacing: isHistoryReplacing(state),
+      activeCount: state.sessions.length - archived.length,
+      archived,
+    }
+  }
+
+  const useArchivedChatsState = () => {
+    const replacing = useChatStore(isHistoryReplacing)
+    const sessions = useChatStore((state) => state.sessions)
+    const archived = useMemo(() => sortArchivedSessions(sessions), [sessions])
+    return {
+      replacing,
+      activeCount: sessions.length - archived.length,
+      archived,
+    }
+  }
 
   const turnSnapshotCache = new WeakMap<AssistantMessage, TurnSnapshot>()
   const sessionTurnsCache = new WeakMap<
@@ -1456,6 +1711,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     selectSession,
     renameSession,
     pinSession,
+    archiveSession,
     exportSessionMarkdown,
     removeSession,
     sendMessage,
@@ -1484,6 +1740,9 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     getChatCheckpoints,
     useChatMessages,
     useHistoryState,
+    getArchivedChatsState,
+    useArchivedChatsState,
+    archiveAllActiveSessions,
     getTurnSnapshot,
     searchChats,
     activity,

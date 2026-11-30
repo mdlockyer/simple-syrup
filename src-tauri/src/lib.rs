@@ -615,6 +615,7 @@ pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
         settings_window::open_settings_window,
         settings_window::show_settings_window,
         settings_window::settings_bridge_send,
+        settings_window::focus_main_window,
         browser::browser_set_options,
         browser::browser_create_tab,
         browser::browser_close_tab,
@@ -919,6 +920,7 @@ mod ipc_tests {
                 set_window_appearance,
                 settings_window::show_settings_window,
                 settings_window::settings_bridge_send,
+                settings_window::focus_main_window,
                 python::python_run,
                 python::python_interrupt,
                 python::python_reset,
@@ -1012,6 +1014,7 @@ mod ipc_tests {
                     "settings_bridge_send",
                     serde_json::json!({ "payload": { "kind": "hello" } }),
                 ),
+                json_request("focus_main_window", serde_json::json!({})),
                 json_request(
                     "python_run",
                     serde_json::json!({ "code": "1+1", "sessionId": "s1", "timeoutMs": 5000 }),
@@ -1306,6 +1309,10 @@ mod ipc_tests {
                 ),
             )
             .is_ok()
+        );
+        assert!(
+            get_ipc_response(&settings, json_request("focus_main_window", serde_json::json!({})))
+                .is_ok()
         );
 
         for req in [

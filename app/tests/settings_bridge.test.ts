@@ -90,6 +90,7 @@ describe('native settings window routing & cross-window bridge', () => {
     let savedDeepSeekKey: string | null = 'sk-initial-1234'
     let savedFirecrawlKey: string | null = null
     let pythonResets = 0
+    let mainFocused = 0
     const exportedFiles: { name: string; size: number }[] = []
 
     const mainStore = createSyncedKeyValueStore(mainBaseStore, (key, value) => {
@@ -154,6 +155,9 @@ describe('native settings window routing & cross-window bridge', () => {
       transport: transports.main,
       saveFile: async (name, blob) => {
         exportedFiles.push({ name, size: blob.size })
+      },
+      focusMainWindow: () => {
+        mainFocused += 1
       },
     })
 
@@ -242,7 +246,37 @@ describe('native settings window routing & cross-window bridge', () => {
     await new Promise((resolve) => setTimeout(resolve, 10))
     assert.equal(runtime.slices.mcp?.settingsPort.getCimdUrl(), 'https://example.com/client.json')
 
-    // 5. Data tab: export runs saveFile on main and clearHistory wipes main's sessions.
+    // 5. Data tab: archived chats bridge RPCs, export, and clearHistory drive main directly.
+    assert.equal(await client.archivedChatsPort.archiveAllActive(), 1)
+    assert.equal(runtime.slices.conversations.getArchivedChatsState().archived.length, 1)
+    assert.equal(runtime.slices.conversations.getArchivedChatsState().activeCount, 0)
+
+    await client.archivedChatsPort.openSession('session-1')
+    assert.equal(runtime.slices.conversations.getState().activeId, 'session-1')
+    assert.equal(mainFocused, 1)
+
+    assert.equal(await client.archivedChatsPort.unarchiveSession('session-1'), true)
+    assert.equal(runtime.slices.conversations.getArchivedChatsState().archived.length, 0)
+    assert.equal(runtime.slices.conversations.getArchivedChatsState().activeCount, 1)
+
+    assert.equal(await client.archivedChatsPort.archiveAllActive(), 1)
+    assert.equal(await client.archivedChatsPort.deleteSession('session-1'), true)
+    assert.equal(runtime.slices.conversations.getState().sessions.length, 0)
+
+    // Restore one session to test export & clearHistory over bridge.
+    await runtime.slices.conversations.replaceSessions(async () => ({
+      sessions: [
+        {
+          id: 'session-2',
+          title: 'Second chat',
+          createdAt: 1000,
+          updatedAt: 2000,
+          messages: [],
+        },
+      ],
+      blobs: [],
+    }))
+
     await client.dataSettingsActions.exportHistory()
     assert.equal(exportedFiles.length, 1)
     assert.ok(exportedFiles[0]?.name.endsWith('.zip'))

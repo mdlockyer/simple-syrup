@@ -1328,7 +1328,7 @@ export const IconAppWindowOutline14 = () => (
   </svg>
 )
 
-/** Windowed interactive view glyph (16px) for chat header toggles and panels. */
+/** Windowed interactive view glyph (16px) for headers and panels. */
 export const IconAppWindowOutline16 = () => (
   <svg
     aria-hidden="true"
@@ -1341,5 +1341,79 @@ export const IconAppWindowOutline16 = () => (
   >
     <rect x={2} y={2.5} width={12} height={11} rx={2.25} stroke="currentColor" strokeWidth={1.3} />
     <path d="M2 6H14" stroke="currentColor" strokeWidth={1.2} />
+  </svg>
+)
+
+/** Archive box glyph (16px) for moving items into cold storage. */
+export const IconArchiveOutline16 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <rect
+      x={1.75}
+      y={2.25}
+      width={12.5}
+      height={3}
+      rx={1}
+      stroke="currentColor"
+      strokeWidth={1.3}
+    />
+    <path
+      d="M2.75 5.25V12.25C2.75 13.078 3.422 13.75 4.25 13.75H11.75C12.578 13.75 13.25 13.078 13.25 12.25V5.25"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M6.25 8.5H9.75"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+/** Restore-from-archive box glyph (16px) with upward arrow cue. */
+export const IconUnarchiveOutline16 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <rect
+      x={1.75}
+      y={2.25}
+      width={12.5}
+      height={3}
+      rx={1}
+      stroke="currentColor"
+      strokeWidth={1.3}
+    />
+    <path
+      d="M2.75 5.25V12.25C2.75 13.078 3.422 13.75 4.25 13.75H11.75C12.578 13.75 13.25 13.078 13.25 12.25V5.25"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M8 11.25V7.5M8 7.5L6.25 9.25M8 7.5L9.75 9.25"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 )

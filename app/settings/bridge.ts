@@ -1,3 +1,7 @@
+import type {
+  ArchivedChatsSettingsPort,
+  ArchivedChatsSettingsState,
+} from '@deepseek-chat/slice-conversations'
 import {
   BackupError,
   type DataSettingsActions,
@@ -37,6 +41,8 @@ export type HistorySettingsSnapshot = {
   readonly empty: boolean
 }
 
+export type ArchivedChatsSettingsSnapshot = ArchivedChatsSettingsState
+
 export type SettingsRpcMap = {
   'account.load': { readonly params: undefined; readonly result: string | null }
   'account.save': { readonly params: string | null; readonly result: null }
@@ -50,6 +56,10 @@ export type SettingsRpcMap = {
     readonly result: number
   }
   'history.clear': { readonly params: undefined; readonly result: null }
+  'archivedChats.open': { readonly params: string; readonly result: null }
+  'archivedChats.unarchive': { readonly params: string; readonly result: boolean }
+  'archivedChats.delete': { readonly params: string; readonly result: boolean }
+  'archivedChats.archiveAll': { readonly params: undefined; readonly result: number }
   'mcp.setCimdUrl': { readonly params: string; readonly result: null }
   'mcp.refreshSecretSummary': { readonly params: string; readonly result: McpSecretSummary }
   'mcp.getDiagnostics': { readonly params: string; readonly result: McpDiagnostics }
@@ -117,6 +127,7 @@ export type SettingsBridgeMessage =
   | { readonly kind: 'kv-changed'; readonly key: string; readonly value: string | null }
   | { readonly kind: 'mcp-snapshot'; readonly snapshot: McpSettingsSnapshot }
   | { readonly kind: 'history-state'; readonly state: HistorySettingsSnapshot }
+  | { readonly kind: 'archived-chats-state'; readonly state: ArchivedChatsSettingsSnapshot }
   | SettingsRpcRequest
   | SettingsRpcResponse
 
@@ -180,6 +191,30 @@ const EMPTY_HISTORY_STATE: HistorySettingsSnapshot = {
   empty: true,
 }
 
+const EMPTY_ARCHIVED_CHATS_STATE: ArchivedChatsSettingsSnapshot = {
+  replacing: false,
+  activeCount: 0,
+  archived: [],
+}
+
+const sameArchivedChatsState = (
+  a: ArchivedChatsSettingsSnapshot,
+  b: ArchivedChatsSettingsSnapshot
+): boolean =>
+  a.replacing === b.replacing &&
+  a.activeCount === b.activeCount &&
+  a.archived.length === b.archived.length &&
+  a.archived.every((item, index) => {
+    const other = b.archived[index]
+    return (
+      other !== undefined &&
+      item.id === other.id &&
+      item.title === other.title &&
+      item.archivedAt === other.archivedAt &&
+      item.updatedAt === other.updatedAt
+    )
+  })
+
 const readMcpSnapshot = (port: McpSettingsPort): McpSettingsSnapshot => ({
   supportsStdio: port.supportsStdio,
   cimdUrl: port.getCimdUrl(),
@@ -197,11 +232,13 @@ export const attachSettingsBridgeHost = ({
   store,
   transport,
   saveFile,
+  focusMainWindow,
 }: {
   readonly runtime: AppRuntime
   readonly store: SyncedKeyValueStore
   readonly transport: SettingsBridgeTransport
   readonly saveFile: (name: string, blob: Blob) => Promise<void>
+  readonly focusMainWindow?: () => void
 }): (() => void) => {
   const { account, conversations, historyBackup, mcp, python, webResearch } = runtime.slices
   const send = (message: SettingsBridgeMessage) => {
@@ -235,8 +272,24 @@ export const attachSettingsBridgeHost = ({
     send({ kind: 'history-state', state: next })
   }
 
+  let lastArchivedChats: ArchivedChatsSettingsSnapshot | null = null
+  const pushArchivedChatsState = (force = false) => {
+    if (!peerConnected) {
+      return
+    }
+    const next = conversations.getArchivedChatsState()
+    if (!force && lastArchivedChats && sameArchivedChatsState(lastArchivedChats, next)) {
+      return
+    }
+    lastArchivedChats = next
+    send({ kind: 'archived-chats-state', state: next })
+  }
+
   const unsubMcp = mcp ? mcp.settingsPort.subscribe(pushMcpSnapshot) : () => {}
-  const unsubConversations = conversations.subscribe(() => pushHistoryState(false))
+  const unsubConversations = conversations.subscribe(() => {
+    pushHistoryState(false)
+    pushArchivedChatsState(false)
+  })
 
   const handleRpc = async (req: SettingsRpcRequest): Promise<unknown> => {
     switch (req.method) {
@@ -295,6 +348,24 @@ export const attachSettingsBridgeHost = ({
         }
         await historyBackup.clearHistory()
         return null
+      case 'archivedChats.open':
+        conversations.commands.selectSession(
+          req.params as SettingsRpcMap['archivedChats.open']['params']
+        )
+        focusMainWindow?.()
+        return null
+      case 'archivedChats.unarchive':
+        return conversations.commands.archiveSession(
+          req.params as SettingsRpcMap['archivedChats.unarchive']['params'],
+          false,
+          { silent: true }
+        )
+      case 'archivedChats.delete':
+        return conversations.commands.removeSession(
+          req.params as SettingsRpcMap['archivedChats.delete']['params']
+        )
+      case 'archivedChats.archiveAll':
+        return conversations.commands.archiveAllActive()
       case 'mcp.setCimdUrl':
         mcp?.settingsPort.setCimdUrl(req.params as SettingsRpcMap['mcp.setCimdUrl']['params'])
         return null
@@ -417,6 +488,7 @@ export const attachSettingsBridgeHost = ({
       peerConnected = true
       pushMcpSnapshot()
       pushHistoryState(true)
+      pushArchivedChatsState(true)
       return
     }
     if (raw.kind === 'kv-changed') {
@@ -458,6 +530,7 @@ export type SettingsBridgeClient = {
   }
   readonly mcpPort: McpSettingsPort
   readonly dataSettingsActions: DataSettingsActions
+  readonly archivedChatsPort: ArchivedChatsSettingsPort
   readonly ready: () => Promise<void>
   readonly dispose: () => void
 }
@@ -529,6 +602,14 @@ export const createSettingsBridgeClient = ({
     }
   }
 
+  let archivedChatsState: ArchivedChatsSettingsSnapshot = EMPTY_ARCHIVED_CHATS_STATE
+  const archivedChatsListeners = new Set<() => void>()
+  const emitArchivedChats = () => {
+    for (const listener of [...archivedChatsListeners]) {
+      listener()
+    }
+  }
+
   const unlisten = transport.listen((raw) => {
     if (!isBridgeMessage(raw)) {
       return
@@ -545,6 +626,11 @@ export const createSettingsBridgeClient = ({
     if (raw.kind === 'history-state') {
       historyState = raw.state
       emitHistory()
+      return
+    }
+    if (raw.kind === 'archived-chats-state') {
+      archivedChatsState = raw.state
+      emitArchivedChats()
       return
     }
     if (raw.kind === 'rpc-res') {
@@ -650,6 +736,24 @@ export const createSettingsBridgeClient = ({
     notify,
   }
 
+  const subscribeArchivedChats = (listener: () => void) => {
+    archivedChatsListeners.add(listener)
+    return () => {
+      archivedChatsListeners.delete(listener)
+    }
+  }
+  const getArchivedChatsState = () => archivedChatsState
+
+  const archivedChatsPort: ArchivedChatsSettingsPort = {
+    useState: () =>
+      useSyncExternalStore(subscribeArchivedChats, getArchivedChatsState, getArchivedChatsState),
+    openSession: (id) => call('archivedChats.open', id).then(() => undefined),
+    unarchiveSession: (id) => call('archivedChats.unarchive', id),
+    deleteSession: (id) => call('archivedChats.delete', id),
+    archiveAllActive: () => call('archivedChats.archiveAll', undefined),
+    notify,
+  }
+
   const ready = async () => {
     await transport.ready
     await transport.send({ kind: 'hello' }).catch(() => undefined)
@@ -660,6 +764,7 @@ export const createSettingsBridgeClient = ({
     store.dispose()
     mcpListeners.clear()
     historyListeners.clear()
+    archivedChatsListeners.clear()
     for (const entry of pending.values()) {
       entry.reject(new Error('Settings bridge disposed'))
     }
@@ -673,6 +778,7 @@ export const createSettingsBridgeClient = ({
     pythonRuntime,
     mcpPort,
     dataSettingsActions,
+    archivedChatsPort,
     ready,
     dispose,
   }

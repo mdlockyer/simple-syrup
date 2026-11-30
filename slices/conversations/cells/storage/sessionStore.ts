@@ -15,6 +15,12 @@ export type SessionStore = {
   saveSession(session: Session): Promise<void>
   renameSession(id: string, title: string, titleLocked?: boolean): Promise<void>
   pinSession?(id: string, pinned: boolean): Promise<void>
+  archiveSession?(
+    id: string,
+    archived: boolean,
+    options?: { readonly archivedAt?: number; readonly pinned?: boolean }
+  ): Promise<void>
+  archiveAllActive?(archivedAt: number): Promise<void>
   /** Deletes a session and returns blob IDs no longer referenced by any remaining session. */
   deleteSession(id: string): Promise<string[]>
   /** Atomically replaces every stored session and returns the new summaries. */
@@ -202,6 +208,73 @@ export const createIndexedDbSessionStore = (dbName = 'deepseek-sessions'): Sessi
               await sessions.put(session)
               await tx.objectStore('sessionSummaries').put(storedSummary(session))
               await tx.objectStore('searchIndex').put(extractSessionSearchEntry(session))
+            }
+          } catch (error) {
+            abortTransaction(tx)
+            throw error
+          }
+        })(),
+        tx.done,
+      ])
+    },
+
+    archiveSession: async (id, archived, options) => {
+      const tx = (await getDB()).transaction(
+        ['sessions', 'sessionSummaries', 'searchIndex'],
+        'readwrite'
+      )
+      await Promise.all([
+        (async () => {
+          try {
+            const sessions = tx.objectStore('sessions')
+            const session = await sessions.get(id)
+            if (session) {
+              if (archived) {
+                session.archived = true
+                session.archivedAt = options?.archivedAt ?? Date.now()
+                delete session.pinned
+              } else {
+                delete session.archived
+                delete session.archivedAt
+                if (options?.pinned) {
+                  session.pinned = true
+                }
+              }
+              await sessions.put(session)
+              await tx.objectStore('sessionSummaries').put(storedSummary(session))
+              await tx.objectStore('searchIndex').put(extractSessionSearchEntry(session))
+            }
+          } catch (error) {
+            abortTransaction(tx)
+            throw error
+          }
+        })(),
+        tx.done,
+      ])
+    },
+
+    archiveAllActive: async (archivedAt) => {
+      const tx = (await getDB()).transaction(
+        ['sessions', 'sessionSummaries', 'searchIndex'],
+        'readwrite'
+      )
+      await Promise.all([
+        (async () => {
+          try {
+            const sessionsStore = tx.objectStore('sessions')
+            const summariesStore = tx.objectStore('sessionSummaries')
+            const searchStore = tx.objectStore('searchIndex')
+            const all = await sessionsStore.getAll()
+            for (const session of all) {
+              if (session.archived) {
+                continue
+              }
+              session.archived = true
+              session.archivedAt = archivedAt
+              delete session.pinned
+              await sessionsStore.put(session)
+              await summariesStore.put(storedSummary(session))
+              await searchStore.put(extractSessionSearchEntry(session))
             }
           } catch (error) {
             abortTransaction(tx)

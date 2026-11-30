@@ -1,4 +1,5 @@
 import {
+  IconArchiveOutline16,
   IconButton,
   IconDownloadOutline16,
   IconEditOutline16,
@@ -36,8 +37,14 @@ export const SessionItem = memo(function SessionItem({
   const t = useTranslate()
   const locale = useLocale()
   const contextMenu = useContextMenu()
-  const { renameSession, pinSession, exportSessionMarkdown, selectSession, closeMobileSider } =
-    useConversations()
+  const {
+    renameSession,
+    pinSession,
+    archiveSession,
+    exportSessionMarkdown,
+    selectSession,
+    closeMobileSider,
+  } = useConversations()
   const [editing, setEditing] = useState(false)
   const untitled = !session.title
   const pinned = Boolean(session.pinned)
@@ -90,6 +97,12 @@ export const SessionItem = memo(function SessionItem({
       label: t('sessionItemMenuExportMarkdownOption'),
       icon: <IconDownloadOutline16 />,
       onSelect: () => void exportSessionMarkdown(session.id),
+    },
+    {
+      key: 'archive',
+      label: t('sessionItemMenuArchiveOption'),
+      icon: <IconArchiveOutline16 />,
+      onSelect: () => void archiveSession(session.id, true),
     },
     { type: 'separator', key: 'session-sep' },
     {

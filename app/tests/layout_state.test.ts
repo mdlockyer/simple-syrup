@@ -350,4 +350,38 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
     runtimeA.dispose()
     runtimeB.dispose()
   })
+
+  it('hides the desktop sidebar when the last active chat is archived and reveals it on unarchive', async () => {
+    const runtime = createAppRuntime({
+      store: memoryStore({ 'chat-demo:api-key': 'sk-test' }),
+      sessions: memorySessionStore([sampleSession('s1', 'Only chat')]),
+      fetch: makeInstantReplyFetch(),
+      autoTitle: false,
+    })
+    await runtime.hydrate()
+    assert.equal(runtime.layout.getState().mode, 'expanded')
+
+    assert.equal(
+      await runtime.slices.conversations.commands.archiveSession('s1', true, { silent: true }),
+      true
+    )
+    assert.equal(
+      runtime.layout.getState().mode,
+      'absent',
+      'sidebar disappears cleanly when zero active chats remain'
+    )
+    assert.equal(
+      runtime.slices.conversations.getHistoryState().empty,
+      false,
+      'history is still non-empty for export and delete-all'
+    )
+
+    assert.equal(
+      await runtime.slices.conversations.commands.archiveSession('s1', false, { silent: true }),
+      true
+    )
+    assert.equal(runtime.layout.getState().mode, 'collapsed')
+
+    runtime.dispose()
+  })
 })

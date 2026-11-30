@@ -5,6 +5,7 @@
  * Domain-blind to every sibling capability slice: all tool execution, toggles, work-strip
  * summaries, and lifecycle hooks flow through the open `ToolRegistry` contract.
  */
+import { noopNoticePort } from '@deepseek-chat/spine/ports'
 import type { ReactNode } from 'react'
 import type {
   ActivitySelection,
@@ -18,18 +19,29 @@ import {
   Sider,
   SiderToolbar,
   bindView,
+  createArchivedChatsViews,
   createChatHooks,
   describeReply,
+  type ArchivedChatsSettingsController,
+  type ArchivedChatsSettingsPort,
+  type ArchivedChatsSettingsState,
 } from '../cells/views/index.js'
 import { isHistoryReady, isHistoryReplacing, replyingSessionIds } from '../kernel/index.js'
 import { createConversationsRuntime, type ConversationsDeps } from './runtime.js'
 
 export type { ConversationsDeps, ConversationsParams } from './runtime.js'
 export type { ActivitySelection, ActivityTarget, TurnSnapshot }
+export { createArchivedChatsViews }
+export type {
+  ArchivedChatsSettingsController,
+  ArchivedChatsSettingsPort,
+  ArchivedChatsSettingsState,
+}
 export { createIndexedDbSessionStore, type SessionStore } from '../cells/storage/index.js'
 export type { ReadingCause, RevealRequest } from '../kernel/index.js'
 export type { StreamTrace } from '../cells/turn-loop/index.js'
 export type {
+  ArchiveSessionOptions,
   ChatFile,
   ComposerActionSlot,
   ComposerDraftBridge,
@@ -66,6 +78,15 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
   const ActivityPanel: (props?: { topActions?: ReactNode }) => ReactNode =
     runtime.activity?.ActivityPanel ?? (() => null)
 
+  const archivedChatsViews = createArchivedChatsViews({
+    useState: runtime.useArchivedChatsState,
+    openSession: runtime.selectSession,
+    unarchiveSession: (id) => runtime.archiveSession(id, false, { silent: true }),
+    deleteSession: runtime.removeSession,
+    archiveAllActive: runtime.archiveAllActiveSessions,
+    notify: deps.notify ?? noopNoticePort,
+  })
+
   return {
     /** Stops the chat's reply in progress, if any. */
     stopReply: runtime.stopReply,
@@ -81,6 +102,8 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
       selectSession: runtime.selectSession,
       renameSession: runtime.renameSession,
       pinSession: runtime.pinSession,
+      archiveSession: runtime.archiveSession,
+      archiveAllActive: runtime.archiveAllActiveSessions,
       exportSessionMarkdown: runtime.exportSessionMarkdown,
       openSearch: runtime.openChatSearch,
       closeSearch: runtime.closeChatSearch,
@@ -167,6 +190,11 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
         empty: state.sessions.length === 0,
       }
     },
+    getArchivedChatsState: runtime.getArchivedChatsState,
+    useArchivedChatsState: runtime.useArchivedChatsState,
+    useArchivedChatsSettings: archivedChatsViews.useArchivedChatsSettings,
+    ArchivedChatsSettings: archivedChatsViews.ArchivedChatsSettings,
+    ArchivedChatsModals: archivedChatsViews.ArchivedChatsModals,
     describeReplyNotice: (message: Parameters<typeof describeReply>[0]): string | null =>
       describeReply(message, runtime.getLocale())?.text ?? null,
 

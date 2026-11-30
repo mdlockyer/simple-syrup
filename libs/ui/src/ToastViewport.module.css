@@ -51,6 +51,32 @@
     }
   }
 
+  .action {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--ui-space-0-5) var(--ui-space-1-5);
+    margin-inline-start: var(--ui-space-2);
+    border: 0;
+    border-radius: var(--ui-radius-xs);
+    background: transparent;
+    color: var(--ui-text-on-inverse-link);
+    font: var(--ui-type-label-strong);
+    line-height: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
   .exiting {
     animation: ui-toast-exit 160ms var(--ui-ease-standard) both;
   }

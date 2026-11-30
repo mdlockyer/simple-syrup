@@ -29,14 +29,30 @@ const storedSummary = (session: Session): StoredSummary => ({
   title: session.title,
   createdAt: session.createdAt,
   updatedAt: session.updatedAt,
+  ...(session.pinned && !session.archived ? { pinned: true } : {}),
+  ...(session.archived ? { archived: true } : {}),
+  ...(session.archived && session.archivedAt !== undefined
+    ? { archivedAt: session.archivedAt }
+    : {}),
   fileIds: collectSessionFileIds(session),
 })
 
-const toSummary = ({ id, title, createdAt, updatedAt }: StoredSummary): SessionSummary => ({
+const toSummary = ({
   id,
   title,
   createdAt,
   updatedAt,
+  pinned,
+  archived,
+  archivedAt,
+}: StoredSummary): SessionSummary => ({
+  id,
+  title,
+  createdAt,
+  updatedAt,
+  ...(pinned && !archived ? { pinned: true } : {}),
+  ...(archived ? { archived: true } : {}),
+  ...(archived && archivedAt !== undefined ? { archivedAt } : {}),
 })
 
 /** Hermetic in-memory SessionStore for app-shell tests. */
@@ -72,6 +88,37 @@ export const memorySessionStore = (initial: readonly Session[] = []): SessionSto
       }
       sessions.set(id, next)
       summaries.set(id, storedSummary(next))
+    },
+    archiveSession: async (id, archived, options) => {
+      const existing = sessions.get(id)
+      if (!existing) {
+        return
+      }
+      const next: Session = { ...existing }
+      if (archived) {
+        next.archived = true
+        next.archivedAt = options?.archivedAt ?? Date.now()
+        delete next.pinned
+      } else {
+        delete next.archived
+        delete next.archivedAt
+        if (options?.pinned) {
+          next.pinned = true
+        }
+      }
+      sessions.set(id, next)
+      summaries.set(id, storedSummary(next))
+    },
+    archiveAllActive: async (archivedAt) => {
+      for (const [id, existing] of sessions) {
+        if (existing.archived) {
+          continue
+        }
+        const next: Session = { ...existing, archived: true, archivedAt }
+        delete next.pinned
+        sessions.set(id, next)
+        summaries.set(id, storedSummary(next))
+      }
     },
     deleteSession: async (id) => {
       const summary = summaries.get(id)

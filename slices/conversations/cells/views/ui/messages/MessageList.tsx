@@ -209,7 +209,8 @@ export const MessageList = ({
   }, [hasChapters, reveal, session.id])
 
   const lastIndex = messages.length - 1
-  const uploadRetryId = getUploadRetryId(messages, busy)
+  const archived = Boolean(session.archived)
+  const uploadRetryId = archived ? null : getUploadRetryId(messages, busy)
   const contentVersion = useMemo(
     () =>
       messages
@@ -251,6 +252,7 @@ export const MessageList = ({
                           isFirst={index === 0}
                           isLast={index === lastIndex || index === lastIndex - 1}
                           busy={busy}
+                          archived={archived}
                           versions={versions.get(message.id) ?? EMPTY_VERSIONS}
                           onSelectVersion={selectVersion}
                         />
@@ -262,6 +264,7 @@ export const MessageList = ({
                           streaming={streaming && index === lastIndex}
                           compacting={compacting && index === lastIndex}
                           busy={busy}
+                          archived={archived}
                           versions={versions.get(message.id) ?? EMPTY_VERSIONS}
                           onSelectVersion={selectVersion}
                         />

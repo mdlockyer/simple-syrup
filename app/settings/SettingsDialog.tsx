@@ -10,6 +10,7 @@ import {
   Tabs,
   useIsMobile,
 } from '@deepseek-chat/lib-ui'
+import type { ArchivedChatsSettingsController } from '@deepseek-chat/slice-conversations'
 import type {
   DataSettingsController,
   HistoryBackupSlice,
@@ -26,18 +27,52 @@ import styles from './Settings.module.css'
  * 未挂载的切片自动省略其行或分组。
  */
 export const SettingsDialog = () => {
-  const { slices } = useAppRuntime()
-  if (slices.historyBackup) {
-    return <SettingsDialogWithBackup historyBackup={slices.historyBackup} />
+  const { settingsDialog, slices } = useAppRuntime()
+  const { conversations, historyBackup } = slices
+  const archivedSettings = conversations.useArchivedChatsSettings({
+    onOpenChat: (id) => {
+      conversations.commands.selectSession(id)
+      settingsDialog.close()
+    },
+  })
+  if (historyBackup) {
+    return (
+      <>
+        <SettingsDialogWithBackup
+          historyBackup={historyBackup}
+          archivedSettings={archivedSettings}
+        />
+        <conversations.ArchivedChatsModals controller={archivedSettings} />
+      </>
+    )
   }
-  return <SettingsDialogFrame dataSettings={null} historyBackup={null} />
+  return (
+    <>
+      <SettingsDialogFrame
+        dataSettings={null}
+        historyBackup={null}
+        archivedSettings={archivedSettings}
+      />
+      <conversations.ArchivedChatsModals controller={archivedSettings} />
+    </>
+  )
 }
 
-const SettingsDialogWithBackup = ({ historyBackup }: { historyBackup: HistoryBackupSlice }) => {
+const SettingsDialogWithBackup = ({
+  historyBackup,
+  archivedSettings,
+}: {
+  historyBackup: HistoryBackupSlice
+  archivedSettings: ArchivedChatsSettingsController
+}) => {
   const dataSettings = historyBackup.useDataSettings()
   return (
     <>
-      <SettingsDialogFrame dataSettings={dataSettings} historyBackup={historyBackup} />
+      <SettingsDialogFrame
+        dataSettings={dataSettings}
+        historyBackup={historyBackup}
+        archivedSettings={archivedSettings}
+      />
       <historyBackup.DataModals controller={dataSettings} />
     </>
   )
@@ -46,15 +81,17 @@ const SettingsDialogWithBackup = ({ historyBackup }: { historyBackup: HistoryBac
 const SettingsDialogFrame = ({
   dataSettings,
   historyBackup,
+  archivedSettings,
 }: {
   dataSettings: DataSettingsController | null
   historyBackup: HistoryBackupSlice | null
+  archivedSettings: ArchivedChatsSettingsController
 }) => {
   const t = useTranslate()
   const { settingsDialog } = useAppRuntime()
   const open = settingsDialog.useStore((state) => state.open)
   const initialSection = settingsDialog.useStore((state) => state.section)
-  const busy = dataSettings?.deletingBusy ?? false
+  const busy = (dataSettings?.deletingBusy ?? false) || archivedSettings.busy
 
   return (
     <Dialog
@@ -76,6 +113,7 @@ const SettingsDialogFrame = ({
         initialSection={initialSection}
         dataSettings={dataSettings}
         historyBackup={historyBackup}
+        archivedSettings={archivedSettings}
       />
     </Dialog>
   )
@@ -90,15 +128,27 @@ const SettingsContent = ({
   initialSection,
   dataSettings,
   historyBackup,
+  archivedSettings,
 }: {
   initialSection: AppSettingsSection
   dataSettings: DataSettingsController | null
   historyBackup: HistoryBackupSlice | null
+  archivedSettings: ArchivedChatsSettingsController
 }) => {
   const t = useTranslate()
   const isMobile = useIsMobile()
   const { platform, slices } = useAppRuntime()
-  const { account, browser, mcp, preferences, python, subagents, voice, webResearch } = slices
+  const {
+    account,
+    browser,
+    conversations,
+    mcp,
+    preferences,
+    python,
+    subagents,
+    voice,
+    webResearch,
+  } = slices
 
   const hasGeneral = Boolean(
     preferences || voice || subagents || (platform === 'desktop' && (browser || python))
@@ -129,18 +179,13 @@ const SettingsContent = ({
             },
           ]
         : []),
-      ...(historyBackup && dataSettings
-        ? [
-            {
-              value: 'data' as const,
-              label: 'settingDialogAsideDataOptionLabel' as const,
-              icon: <IconDataOutline16 />,
-            },
-          ]
-        : []),
+      {
+        value: 'data',
+        label: 'settingDialogAsideDataOptionLabel',
+        icon: <IconDataOutline16 />,
+      },
     ]
 
-  const hasData = Boolean(historyBackup && dataSettings)
   const resolveSection = (wanted: AppSettingsSection): AppSettingsSection => {
     if (wanted === 'general' && hasGeneral) {
       return 'general'
@@ -148,7 +193,7 @@ const SettingsContent = ({
     if (wanted === 'mcp' && hasMcp) {
       return 'mcp'
     }
-    if (wanted === 'data' && hasData) {
+    if (wanted === 'data') {
       return 'data'
     }
     if (wanted === 'apiKey') {
@@ -165,7 +210,7 @@ const SettingsContent = ({
         ? 'general'
         : initialSection === 'mcp' && hasMcp
           ? 'mcp'
-          : initialSection === 'data' && hasData
+          : initialSection === 'data'
             ? 'data'
             : initialSection === 'apiKey'
               ? 'apiKey'
@@ -173,7 +218,7 @@ const SettingsContent = ({
                 ? 'general'
                 : 'apiKey'
     )
-  }, [hasData, hasGeneral, hasMcp, initialSection])
+  }, [hasGeneral, hasMcp, initialSection])
 
   const accountEditor = account.useKeyEditor()
 
@@ -224,11 +269,12 @@ const SettingsContent = ({
           <mcp.Settings />
         </TabPanel>
       ) : null}
-      {historyBackup && dataSettings ? (
-        <TabPanel value="data" className={styles.content}>
+      <TabPanel value="data" className={styles.content}>
+        <conversations.ArchivedChatsSettings controller={archivedSettings} />
+        {historyBackup && dataSettings ? (
           <historyBackup.DataSettings controller={dataSettings} />
-        </TabPanel>
-      ) : null}
+        ) : null}
+      </TabPanel>
     </Tabs>
   )
 }

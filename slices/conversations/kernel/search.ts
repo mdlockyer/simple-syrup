@@ -1,5 +1,5 @@
 import { getVisibleMessages } from './branches.js'
-import type { Session, SessionSummary } from './types.js'
+import { sortArchivedSessions, type Session, type SessionSummary } from './types.js'
 
 const MAX_CHUNK_CHARS = 4_000
 const MAX_SESSION_INDEX_CHARS = 48_000
@@ -22,13 +22,14 @@ export type SessionSearchEntry = {
   readonly title: string
   readonly updatedAt: number
   readonly pinned?: boolean
+  readonly archived?: boolean
   readonly chunks: readonly SessionSearchChunk[]
   readonly fileNames: readonly string[]
 }
 
 export type SessionSearchHit = {
   readonly session: SessionSummary
-  readonly section: 'pinned' | 'recent' | 'results'
+  readonly section: 'pinned' | 'recent' | 'results' | 'archived'
   readonly matchKind: 'recent' | 'title' | 'file' | 'message'
   readonly snippet?: string
   readonly matchedFileName?: string
@@ -104,7 +105,8 @@ export const extractSessionSearchEntry = (session: Session): SessionSearchEntry 
     id: session.id,
     title: session.title,
     updatedAt: session.updatedAt,
-    ...(session.pinned ? { pinned: true } : {}),
+    ...(session.pinned && !session.archived ? { pinned: true } : {}),
+    ...(session.archived ? { archived: true } : {}),
     chunks,
     fileNames: [...fileNamesSet],
   }
@@ -148,10 +150,12 @@ const containsAllTerms = (haystackLower: string, terms: readonly string[]): bool
 
 /**
  * Pure ranked search across sessions:
- * - Empty query: returns Pinned sessions first, then Recent sessions.
- * - Non-empty query: multi-term AND matching across title, file names, and visible turns;
- *   ranks title matches > file name matches > single-turn matches > cross-turn matches, with
- *   recency tie-breaking and matched-turn pointers for direct jump.
+ * - Empty query: returns active Pinned sessions first, then active Recent sessions (falling back
+ *   to Archived sessions sorted newest-archived-first only when zero active sessions exist).
+ * - Non-empty query: multi-term AND matching across title, file names, and visible turns across
+ *   both active and archived chats; ranks title matches > file name matches > single-turn matches
+ *   > cross-turn matches with recency tie-breaking, returning active hits in `results` followed by
+ *   archived hits in `archived`.
  */
 export const searchSessions = (
   summaries: readonly SessionSummary[],
@@ -165,48 +169,66 @@ export const searchSessions = (
     const pinned: SessionSearchHit[] = []
     const recent: SessionSearchHit[] = []
     for (const session of summaries) {
+      if (session.archived) {
+        continue
+      }
       if (session.pinned) {
         pinned.push({ session, section: 'pinned', matchKind: 'recent', highlightTerms: [] })
       } else {
         recent.push({ session, section: 'recent', matchKind: 'recent', highlightTerms: [] })
       }
     }
-    return [...pinned, ...recent].slice(0, limit)
+    if (pinned.length > 0 || recent.length > 0) {
+      return [...pinned, ...recent].slice(0, limit)
+    }
+    return sortArchivedSessions(summaries)
+      .slice(0, limit)
+      .map((session) => ({
+        session,
+        section: 'archived' as const,
+        matchKind: 'recent' as const,
+        highlightTerms: [],
+      }))
   }
 
-  const scored: Array<{ score: number; hit: SessionSearchHit }> = []
+  const activeScored: Array<{ score: number; hit: SessionSearchHit }> = []
+  const archivedScored: Array<{ score: number; hit: SessionSearchHit }> = []
+
+  const pushHit = (score: number, hit: SessionSearchHit) => {
+    if (hit.section === 'archived') {
+      archivedScored.push({ score, hit })
+    } else {
+      activeScored.push({ score, hit })
+    }
+  }
 
   for (const session of summaries) {
+    const section = session.archived ? 'archived' : 'results'
+    const pinBonus = !session.archived && session.pinned ? 5 : 0
     const entry = entriesById.get(session.id)
     const titleLower = session.title.toLowerCase()
     const fullQuery = terms.join(' ')
 
     if (titleLower && containsAllTerms(titleLower, terms)) {
       const exactBonus = titleLower === fullQuery ? 40 : titleLower.startsWith(fullQuery) ? 20 : 0
-      scored.push({
-        score: 300 + exactBonus + (session.pinned ? 5 : 0),
-        hit: {
-          session,
-          section: 'results',
-          matchKind: 'title',
-          highlightTerms: terms,
-        },
+      pushHit(300 + exactBonus + pinBonus, {
+        session,
+        section,
+        matchKind: 'title',
+        highlightTerms: terms,
       })
       continue
     }
 
     const matchedFile = entry?.fileNames.find((name) => containsAllTerms(name.toLowerCase(), terms))
     if (matchedFile) {
-      scored.push({
-        score: 200 + (session.pinned ? 5 : 0),
-        hit: {
-          session,
-          section: 'results',
-          matchKind: 'file',
-          matchedFileName: matchedFile,
-          snippet: matchedFile,
-          highlightTerms: terms,
-        },
+      pushHit(200 + pinBonus, {
+        session,
+        section,
+        matchKind: 'file',
+        matchedFileName: matchedFile,
+        snippet: matchedFile,
+        highlightTerms: terms,
       })
       continue
     }
@@ -225,16 +247,13 @@ export const searchSessions = (
       }
     }
     if (singleChunkMatch) {
-      scored.push({
-        score: 120 + (session.pinned ? 5 : 0),
-        hit: {
-          session,
-          section: 'results',
-          matchKind: 'message',
-          snippet: buildSnippet(singleChunkMatch.text, terms),
-          matchedTurnId: singleChunkMatch.turnMessageId,
-          highlightTerms: terms,
-        },
+      pushHit(120 + pinBonus, {
+        session,
+        section,
+        matchKind: 'message',
+        snippet: buildSnippet(singleChunkMatch.text, terms),
+        matchedTurnId: singleChunkMatch.turnMessageId,
+        highlightTerms: terms,
       })
       continue
     }
@@ -254,21 +273,24 @@ export const searchSessions = (
       const lower = chunk.text.toLowerCase()
       return terms.some((term) => lower.includes(term))
     })
-    scored.push({
-      score: 80 + (session.pinned ? 5 : 0),
-      hit: {
-        session,
-        section: 'results',
-        matchKind: 'message',
-        snippet: bestChunk ? buildSnippet(bestChunk.text, terms) : undefined,
-        matchedTurnId: bestChunk?.turnMessageId,
-        highlightTerms: terms,
-      },
+    pushHit(80 + pinBonus, {
+      session,
+      section,
+      matchKind: 'message',
+      snippet: bestChunk ? buildSnippet(bestChunk.text, terms) : undefined,
+      matchedTurnId: bestChunk?.turnMessageId,
+      highlightTerms: terms,
     })
   }
 
-  scored.sort((a, b) => b.score - a.score || b.hit.session.updatedAt - a.hit.session.updatedAt)
-  return scored.slice(0, limit).map((item) => item.hit)
+  const byRank = (
+    a: { score: number; hit: SessionSearchHit },
+    b: { score: number; hit: SessionSearchHit }
+  ) => b.score - a.score || b.hit.session.updatedAt - a.hit.session.updatedAt
+
+  activeScored.sort(byRank)
+  archivedScored.sort(byRank)
+  return [...activeScored, ...archivedScored].slice(0, limit).map((item) => item.hit)
 }
 
 /** Splits plain text into alternating non-matching and matching segments for safe React rendering. */

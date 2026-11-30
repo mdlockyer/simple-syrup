@@ -13,6 +13,7 @@ import {
   desktopMcpHost,
   desktopPreviewHost,
   desktopScrape,
+  focusDesktopMainWindow,
   isDesktopApp,
   loadFirecrawlApiKey,
   loadKeychainApiKey,
@@ -134,6 +135,9 @@ if (isDesktopApp && window.__DEEPSEEK_WINDOW__ === 'settings') {
       runtime,
       store: syncedStore,
       saveFile,
+      focusMainWindow: () => {
+        void focusDesktopMainWindow().catch(() => undefined)
+      },
       transport: {
         send: (message) => sendDesktopSettingsBridgeMessage(message),
         listen: (handler) =>

@@ -142,6 +142,10 @@ export const openDesktopSettingsWindow = (section?: string): Promise<void> =>
 export const showDesktopSettingsWindow = (): Promise<void> =>
   invoke<null>('show_settings_window').then(() => undefined)
 
+/** 将主窗口取消最小化并置前聚焦（例如从设置窗口打开已归档对话时） */
+export const focusDesktopMainWindow = (): Promise<void> =>
+  invoke<null>('focus_main_window').then(() => undefined)
+
 /** 在主窗口与设置窗口之间定向转发一条同步消息 */
 export const sendDesktopSettingsBridgeMessage = (payload: unknown): Promise<void> =>
   invoke<null>('settings_bridge_send', { payload }).then(() => undefined)

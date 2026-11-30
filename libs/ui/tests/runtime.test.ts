@@ -90,6 +90,24 @@ describe('lib-ui NoticeBus', () => {
     assert.notEqual(bus.getSnapshot().content, null)
     mock.timers.tick(1)
     assert.equal(bus.getSnapshot().content, null)
+
+    let undone = 0
+    bus.show({
+      text: () => 'archived',
+      action: {
+        label: () => 'Undo',
+        onAction: () => {
+          undone += 1
+        },
+      },
+    })
+    mock.timers.tick(4999)
+    const snap = bus.getSnapshot()
+    assert.equal(snap.content?.action?.label(), 'Undo')
+    snap.content?.action?.onAction()
+    assert.equal(undone, 1)
+    mock.timers.tick(1)
+    assert.equal(bus.getSnapshot().content, null)
   })
 })
 

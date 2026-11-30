@@ -1,0 +1,186 @@
+@layer slice {
+  .dialog {
+    width: 560px;
+    padding: var(--ui-space-5);
+  }
+
+  .dialogMain {
+    gap: var(--ui-space-3);
+  }
+
+  .filterWrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    height: var(--ui-control-md);
+    padding: 0 var(--ui-space-3);
+    border-radius: var(--ui-radius-md);
+    border: 1px solid var(--ui-border-default);
+    background-color: var(--ui-surface-input);
+    transition:
+      border-color var(--ui-duration-fast) var(--ui-ease-standard),
+      box-shadow var(--ui-duration-fast) var(--ui-ease-standard);
+
+    &:focus-within {
+      border-color: var(--ui-focus-ring);
+      box-shadow: 0 0 0 1px var(--ui-focus-ring);
+    }
+  }
+
+  .filterIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--ui-text-muted);
+
+    > svg {
+      width: 15px;
+      height: 15px;
+    }
+  }
+
+  .filterInput {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ui-text-primary);
+    font: var(--ui-type-label);
+    outline: none;
+
+    &::placeholder {
+      color: var(--ui-text-muted);
+    }
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+
+  .clearButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--ui-control-xs);
+    height: var(--ui-control-xs);
+    padding: 0;
+    border: 0;
+    border-radius: var(--ui-radius-pill);
+    background: transparent;
+    color: var(--ui-text-muted);
+    cursor: pointer;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--ui-interactive-hover);
+        color: var(--ui-text-primary);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .listWrap {
+    max-height: min(400px, 52dvh);
+    min-height: 160px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0 calc(var(--ui-space-1) * -1);
+    padding: 0 var(--ui-space-1);
+    scrollbar-color: var(--ui-scrollbar-thumb) transparent;
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-0-5);
+    --hover-glide-bg: var(--ui-surface-raised-1);
+  }
+
+  .row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    border-radius: var(--ui-radius-md);
+    padding-right: var(--ui-space-1-5);
+  }
+
+  .rowMain {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--ui-space-0-5);
+    flex: 1;
+    min-width: 0;
+    padding: var(--ui-space-2-5) var(--ui-space-2-5);
+    border: 0;
+    border-radius: var(--ui-radius-md);
+    background: transparent;
+    color: var(--ui-text-primary);
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+  }
+
+  .rowTitle {
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-primary);
+  }
+
+  .rowDate {
+    font: var(--ui-type-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-muted);
+  }
+
+  .rowActions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: var(--ui-space-0-5);
+  }
+
+  .empty {
+    padding: var(--ui-space-6) var(--ui-space-4);
+  }
+
+  @media not all and (min-width: 768px) {
+    .dialog {
+      width: 100%;
+    }
+
+    .filterWrap {
+      height: var(--ui-control-xl);
+    }
+
+    .rowMain {
+      padding: var(--ui-space-3);
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { useConversations } from '../../context.js'
 import type { SiderMode } from '../../views.js'
 import { ChatInput } from '../chatInput/ChatInput.js'
 import { readDurationMs, readMotionToken } from '../messages/motion.js'
+import { ArchivedChatBar } from './ArchivedChatBar.js'
 import styles from './ChatStage.module.css'
 import { SessionView } from './SessionView.js'
 import { WelcomeAbove, WelcomeBelow } from './Welcome.js'
@@ -224,7 +225,9 @@ export const ChatStage = ({
         <WelcomeAbove key="above" siderMode={siderMode} greetingKey={greetingKey} />
       )}
       <div key="composer" ref={slotRef} className={styles.composerSlot} data-stage-exit="composer">
-        {hasDock && ComposerDock && sessionId !== null ? (
+        {session?.archived ? (
+          <ArchivedChatBar sessionId={session.id} />
+        ) : hasDock && ComposerDock && sessionId !== null ? (
           <>
             <ComposerDock sessionId={sessionId} onStopReply={() => stopReply(sessionId)} />
             <div className={styles.caveat}>{t('contentCaveat')}</div>

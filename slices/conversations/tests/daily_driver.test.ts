@@ -495,3 +495,185 @@ describe('conversations: persistent custom instructions (KV-cache safety & compa
     env.slice.dispose()
   })
 })
+
+describe('conversations: archived chats invariants', () => {
+  it('archives loaded and unloaded chats without mutating updatedAt, clears pin, and supports Undo', async () => {
+    const dbName = `deepseek-archive-test-${Date.now()}-${Math.random()}`
+    const idb = createIndexedDbSessionStore(dbName)
+    const notices = memoryNoticePort()
+    const slice = createTestSlice({ sessions: idb, notify: notices })
+    await slice.commands.init()
+
+    const s1 = makeBranchedSession({
+      id: 's-arch-1',
+      title: 'Pinned Active',
+      pinned: true,
+      updatedAt: 10_000,
+    })
+    const s2 = makeBranchedSession({ id: 's-arch-2', title: 'Unloaded Active', updatedAt: 20_000 })
+    await slice.replaceSessions(async () => ({ sessions: [s1, s2], blobs: [] }))
+
+    // Select & load s1, keep s2 unloaded.
+    slice.commands.selectSession('s-arch-1')
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    assert.equal(slice.getState().activeId, 's-arch-1')
+
+    // Archive active pinned chat s1.
+    assert.equal(await slice.commands.archiveSession('s-arch-1', true), true)
+    assert.equal(slice.getState().activeId, null, 'archiving the active chat returns to new-chat')
+    const archivedS1 = slice.getState().sessions.find((s) => s.id === 's-arch-1')
+    assert.equal(archivedS1?.archived, true)
+    assert.equal(archivedS1?.pinned, undefined, 'archiving clears pinned')
+    assert.equal(archivedS1?.updatedAt, 10_000, 'archiving must not mutate updatedAt')
+    assert.equal(typeof archivedS1?.archivedAt, 'number')
+
+    // Notice offers Undo, which restores archived=false, pinned=true, and activeId.
+    const lastNotice = notices.history.at(-1)
+    assert.ok(lastNotice?.action, 'archive notice must carry an Undo action')
+    lastNotice.action.onAction()
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    const undoneS1 = slice.getState().sessions.find((s) => s.id === 's-arch-1')
+    assert.equal(Boolean(undoneS1?.archived), false)
+    assert.equal(undoneS1?.pinned, true, 'Undo restores prior pinned state')
+    assert.equal(slice.getState().activeId, 's-arch-1', 'Undo re-selects previously active chat')
+
+    // Archive unloaded session s2 and verify IndexedDB persistence across reload.
+    assert.equal(await slice.commands.archiveSession('s-arch-2', true), true)
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    const reloaded = createTestSlice({ sessions: createIndexedDbSessionStore(dbName) })
+    await reloaded.commands.init()
+    const reloadedS2 = reloaded.getState().sessions.find((s) => s.id === 's-arch-2')
+    assert.equal(reloadedS2?.archived, true)
+    assert.equal(reloadedS2?.updatedAt, 20_000)
+    assert.equal(reloaded.getArchivedChatsState().activeCount, 1)
+    assert.deepEqual(
+      reloaded.getArchivedChatsState().archived.map((s) => s.id),
+      ['s-arch-2']
+    )
+
+    // Unarchive s2 and verify persistence.
+    assert.equal(await reloaded.commands.archiveSession('s-arch-2', false, { silent: true }), true)
+    assert.equal(reloaded.getArchivedChatsState().archived.length, 0)
+    assert.equal(reloaded.getArchivedChatsState().activeCount, 2)
+
+    reloaded.dispose()
+    slice.dispose()
+    idb.close?.()
+  })
+
+  it('enforces read-only mutations on archived chats while keeping read, branch switch, rename, export, and delete working', async () => {
+    const exported: string[] = []
+    let fetchCalls = 0
+    const slice = createTestSlice({
+      fetch: async () => {
+        fetchCalls += 1
+        throw new Error('archived chat must not call model API')
+      },
+      ui: {
+        voice: null,
+        openSettings: () => {},
+        openInApp: null,
+        saveFile: async (name) => {
+          exported.push(name)
+        },
+      },
+    })
+    await slice.commands.init()
+    const session = makeBranchedSession({ id: 's-ro', title: 'Read Only Chat', updatedAt: 50_000 })
+    await slice.replaceSessions(async () => ({ sessions: [session], blobs: [] }))
+    slice.commands.selectSession('s-ro')
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    assert.equal(await slice.commands.archiveSession('s-ro', true, { silent: true }), true)
+
+    // Re-open the archived chat to view it.
+    slice.commands.selectSession('s-ro')
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    assert.equal(slice.getState().activeId, 's-ro')
+
+    // Mutating commands are refused on archived chats.
+    slice.commands.setDraft('s-ro', 'Should not send')
+    assert.equal(slice.commands.send('s-ro'), false)
+    assert.equal(slice.commands.edit('s-ro', 'u1', 'Edited'), false)
+    slice.commands.regenerate('s-ro', 'a1-visible')
+    slice.commands.continueReply('s-ro', 'a2-error')
+    assert.equal(await slice.commands.compact('s-ro'), 'failed')
+    slice.commands.pinSession('s-ro', true)
+    assert.equal(slice.getState().sessions.find((s) => s.id === 's-ro')?.pinned, undefined)
+    assert.equal(fetchCalls, 0, 'archived chat must never issue model requests')
+
+    // Read-safe & housekeeping actions still work.
+    slice.commands.selectVersion('s-ro', 'a1-hidden')
+    assert.equal(slice.getChatMessages('s-ro').at(-1)?.id, 'a1-hidden')
+    slice.commands.renameSession('s-ro', 'Renamed Archive')
+    assert.equal(slice.getState().sessions.find((s) => s.id === 's-ro')?.title, 'Renamed Archive')
+    assert.equal(await slice.commands.exportSessionMarkdown('s-ro'), true)
+    assert.equal(exported.length, 1)
+    assert.equal(await slice.commands.removeSession('s-ro'), true)
+    assert.equal(slice.getState().sessions.length, 0)
+
+    slice.dispose()
+  })
+
+  it('archives all active sessions atomically while preserving already-archived timestamps, and integrates with Cmd+K search', async () => {
+    const dbName = `deepseek-archive-search-${Date.now()}-${Math.random()}`
+    const idb = createIndexedDbSessionStore(dbName)
+    const slice = createTestSlice({ sessions: idb })
+    await slice.commands.init()
+
+    const active = makeBranchedSession({
+      id: 's-act',
+      title: 'Aurora Active Notes',
+      pinned: true,
+      updatedAt: 30_000,
+    })
+    const archived = makeBranchedSession({
+      id: 's-old',
+      title: 'Aurora Archived Notes',
+      archived: true,
+      archivedAt: 12_345,
+      updatedAt: 10_000,
+    })
+    await slice.replaceSessions(async () => ({ sessions: [active, archived], blobs: [] }))
+
+    // Empty search hides archived when active chats exist.
+    const emptyWithActive = await slice.commands.search('')
+    assert.deepEqual(
+      emptyWithActive.map((h) => ({ id: h.session.id, section: h.section })),
+      [{ id: 's-act', section: 'pinned' }]
+    )
+
+    // Non-empty search returns active in `results` followed by archived in `archived`.
+    const queryHits = await slice.commands.search('aurora')
+    assert.deepEqual(
+      queryHits.map((h) => ({ id: h.session.id, section: h.section })),
+      [
+        { id: 's-act', section: 'results' },
+        { id: 's-old', section: 'archived' },
+      ]
+    )
+
+    // Bulk archive all active chats preserves already-archived session's archivedAt.
+    const archivedCount = await slice.commands.archiveAllActive()
+    assert.equal(archivedCount, 1)
+    assert.equal(slice.getArchivedChatsState().activeCount, 0)
+    assert.equal(slice.getState().sessions.find((s) => s.id === 's-old')?.archivedAt, 12_345)
+    assert.equal(slice.getState().sessions.find((s) => s.id === 's-act')?.pinned, undefined)
+
+    // Empty search falls back to archived chats when zero active chats exist.
+    const emptyAllArchived = await slice.commands.search('')
+    assert.deepEqual(
+      emptyAllArchived.map((h) => ({ id: h.session.id, section: h.section })),
+      [
+        { id: 's-act', section: 'archived' },
+        { id: 's-old', section: 'archived' },
+      ]
+    )
+
+    // Selecting an archived hit opens it cleanly.
+    slice.commands.selectSearchHit('s-old')
+    assert.equal(slice.getState().activeId, 's-old')
+
+    slice.dispose()
+    idb.close?.()
+  })
+})

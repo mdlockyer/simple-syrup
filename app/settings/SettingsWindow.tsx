@@ -19,6 +19,7 @@ import {
 } from '@deepseek-chat/lib-ui'
 import { createAccountSlice } from '@deepseek-chat/slice-account'
 import { createBrowserSlice } from '@deepseek-chat/slice-browser'
+import { createArchivedChatsViews } from '@deepseek-chat/slice-conversations'
 import { createDataSettingsViews } from '@deepseek-chat/slice-history-backup'
 import { createMcpSettings } from '@deepseek-chat/slice-mcp'
 import { createPreferencesSlice } from '@deepseek-chat/slice-preferences'
@@ -192,6 +193,7 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
 
   const McpSettings = createMcpSettings(bridge.mcpPort)
   const dataViews = createDataSettingsViews(bridge.dataSettingsActions)
+  const archivedChatsViews = createArchivedChatsViews(bridge.archivedChatsPort)
 
   const unsubTheme = setupDocumentTheme(preferences)
   openExternalLinksInBrowser()
@@ -229,6 +231,7 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
     python,
     McpSettings,
     dataViews,
+    archivedChatsViews,
     hydrate,
     dispose,
   }
@@ -249,6 +252,7 @@ const SettingsWindowBody = ({
   const accountEditor = runtime.account.useKeyEditor()
   const firecrawlEditor = runtime.webResearch.useKeyEditor()
   const dataSettings = runtime.dataViews.useDataSettings()
+  const archivedSettings = runtime.archivedChatsViews.useArchivedChatsSettings()
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -386,9 +390,11 @@ const SettingsWindowBody = ({
 
         <TabPanel value="data" className={styles.content}>
           <div className={styles.contentTopDrag} data-tauri-drag-region="" />
+          <runtime.archivedChatsViews.ArchivedChatsSettings controller={archivedSettings} />
           <runtime.dataViews.DataSettings controller={dataSettings} />
         </TabPanel>
       </Tabs>
+      <runtime.archivedChatsViews.ArchivedChatsModals controller={archivedSettings} />
       <runtime.dataViews.DataModals controller={dataSettings} />
       <ContextMenuHost />
       <ToastViewport />

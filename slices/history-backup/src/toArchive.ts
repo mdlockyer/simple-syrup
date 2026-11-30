@@ -359,7 +359,8 @@ export const toSessionFile = (
   return {
     id: session.id,
     title: session.title || null,
-    pinned: Boolean(session.pinned),
+    pinned: Boolean(session.pinned && !session.archived),
+    ...(session.archived ? { archived: true } : {}),
     current_message_id: current ? id(current) : 0,
     inserted_at: iso(session.createdAt),
     updated_at: iso(session.updatedAt),
@@ -371,6 +372,7 @@ export const toIndexEntry = (file: SessionFile): SessionIndexEntry => ({
   id: file.id,
   title: file.title,
   pinned: file.pinned,
+  ...(file.archived ? { archived: true } : {}),
   message_count: file.messages.length,
   inserted_at: file.inserted_at,
   updated_at: file.updated_at,

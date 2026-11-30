@@ -56,13 +56,19 @@
 
   .title {
     display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
     min-width: 0;
-    max-width: 480px;
+    max-width: 520px;
     padding: 0;
     font: var(--ui-type-label-strong);
     color: var(--ui-text-primary);
     /* 侧边栏开合时标题与面板同步滑动，而不是跳位 */
     transition: margin-left var(--ui-duration-panel) var(--ui-ease-panel);
+  }
+
+  .archivedBadge {
+    flex-shrink: 0;
   }
 
   .titleText {

@@ -58,6 +58,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   streaming,
   compacting = false,
   busy,
+  archived = false,
   versions,
   onSelectVersion,
 }: {
@@ -67,6 +68,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   streaming: boolean
   compacting?: boolean
   busy: boolean
+  archived?: boolean
   versions: MessageVersions
   onSelectVersion: SelectMessageVersion
 }) {
@@ -167,7 +169,7 @@ export const AssistantMessage = memo(function AssistantMessage({
               ]
             : []),
           { type: 'separator', key: 'assistant-actions-sep' },
-          ...(!streaming && !refused
+          ...(!streaming && !refused && !archived
             ? [
                 {
                   key: 'regenerate',
@@ -178,7 +180,7 @@ export const AssistantMessage = memo(function AssistantMessage({
                 },
               ]
             : []),
-          ...(!streaming && isLast && canContinueReply(message)
+          ...(!streaming && !archived && isLast && canContinueReply(message)
             ? [
                 {
                   key: 'continue',
@@ -368,15 +370,17 @@ export const AssistantMessage = memo(function AssistantMessage({
             {responseText && !refused && ReadAloudButton ? (
               <ReadAloudButton messageId={message.id} text={responseText} />
             ) : null}
-            <IconButton
-              icon={<IconRefreshOutline16 />}
-              tooltip={t('regenerate')}
-              tooltipPlacement="bottom"
-              disabled={busy || refused}
-              onClick={() => regenerateReply(sessionId, message.id)}
-            />
+            {archived ? null : (
+              <IconButton
+                icon={<IconRefreshOutline16 />}
+                tooltip={t('regenerate')}
+                tooltipPlacement="bottom"
+                disabled={busy || refused}
+                onClick={() => regenerateReply(sessionId, message.id)}
+              />
+            )}
           </div>
-          {isLast && canContinueReply(message) ? (
+          {!archived && isLast && canContinueReply(message) ? (
             <Button
               variant="outlined"
               size="s"

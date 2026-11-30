@@ -49,6 +49,8 @@ export const sortSessions = (sessions: readonly SessionSummary[]): SessionSummar
 export const sameSummary = (a: SessionSummary, b: SessionSummary): boolean =>
   a.title === b.title &&
   Boolean(a.pinned) === Boolean(b.pinned) &&
+  Boolean(a.archived) === Boolean(b.archived) &&
+  (a.archived ? a.archivedAt : undefined) === (b.archived ? b.archivedAt : undefined) &&
   a.createdAt === b.createdAt &&
   a.updatedAt === b.updatedAt
 
@@ -208,6 +210,14 @@ export type ConversationsKernelAction =
   | { readonly type: 'updateSession'; readonly id: string; readonly session: Session }
   | { readonly type: 'renameUnloadedSession'; readonly id: string; readonly title: string }
   | { readonly type: 'pinUnloadedSession'; readonly id: string; readonly pinned: boolean }
+  | {
+      readonly type: 'archiveUnloadedSession'
+      readonly id: string
+      readonly archived: boolean
+      readonly archivedAt?: number
+      readonly pinned?: boolean
+    }
+  | { readonly type: 'archiveAllActiveSessions'; readonly archivedAt: number }
   | { readonly type: 'markUnsaved'; readonly id: string }
   | { readonly type: 'markSaved'; readonly id: string; readonly savedSession: Session }
   | { readonly type: 'markSaveError'; readonly id: string }
@@ -360,6 +370,60 @@ export const reduceConversations = (
           return toSessionSummary({ ...session, pinned: action.pinned })
         }),
       }
+
+    case 'archiveUnloadedSession':
+      return {
+        ...state,
+        sessions: state.sessions.map((session) => {
+          if (session.id !== action.id) {
+            return session
+          }
+          return toSessionSummary({
+            ...session,
+            archived: action.archived,
+            archivedAt: action.archived ? action.archivedAt : undefined,
+            pinned: action.archived ? false : Boolean(action.pinned),
+          })
+        }),
+      }
+
+    case 'archiveAllActiveSessions': {
+      let changed = false
+      const nextSessions = state.sessions.map((session) => {
+        if (session.archived) {
+          return session
+        }
+        changed = true
+        return toSessionSummary({
+          ...session,
+          archived: true,
+          archivedAt: action.archivedAt,
+          pinned: false,
+        })
+      })
+      if (!changed) {
+        return state
+      }
+      const nextCache: Record<string, Session> = {}
+      for (const [id, session] of Object.entries(state.sessionCache)) {
+        if (session.archived) {
+          nextCache[id] = session
+        } else {
+          const updated: Session = {
+            ...session,
+            archived: true,
+            archivedAt: action.archivedAt,
+          }
+          delete updated.pinned
+          nextCache[id] = updated
+        }
+      }
+      return {
+        ...state,
+        sessions: nextSessions,
+        sessionCache: nextCache,
+      }
+    }
 
     case 'markUnsaved':
       if (state.unsavedIds[action.id] === true) {

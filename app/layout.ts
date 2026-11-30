@@ -58,7 +58,10 @@ export type SiderLayoutEvent =
   | { readonly type: 'setCollapsed'; readonly collapsed: boolean }
 
 export type SessionCountSource = {
-  readonly getState: () => { readonly ready: boolean; readonly sessions: readonly unknown[] }
+  readonly getState: () => {
+    readonly ready: boolean
+    readonly sessions: readonly { readonly archived?: boolean }[]
+  }
   readonly subscribe: (listener: () => void) => () => void
 }
 
@@ -134,7 +137,11 @@ export const createSiderLayoutController = (
 
   const syncEvent = (): SiderLayoutEvent => {
     const { ready, sessions: list } = sessions.getState()
-    return { type: 'sessionsSynced', ready, sessionCount: list.length }
+    return {
+      type: 'sessionsSynced',
+      ready,
+      sessionCount: list.filter((session) => !session.archived).length,
+    }
   }
 
   const useStore = create<SiderLayoutStoreState>(() => ({

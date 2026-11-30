@@ -82,6 +82,19 @@ export const ToastViewport = ({ bus: explicitBus }: { bus?: NoticeBus } = {}) =>
             {content.link.text(locale)}
           </a>
         ) : null}
+        {content.action ? (
+          <button
+            type="button"
+            className={styles.action}
+            onClick={() => {
+              const run = content.action?.onAction
+              bus?.clear()
+              run?.()
+            }}
+          >
+            {content.action.label(locale)}
+          </button>
+        ) : null}
       </span>
     </div>
   )

@@ -24,11 +24,13 @@ export const historyBackupMessages = defineMessages({
       '文件导入失败，可能是文件格式错误或使用了旧版的对话导出 ZIP 文件，请前往 DeepSeek 重新导出历史对话文件后再次导入。',
     historyExportFailed: '导出失败：{message}',
     exportAllLabel: '导出所有历史对话',
-    historyExportDescription: '包含所有历史对话、附件、生成文件与工具记录，不包含 API Key。',
+    historyExportDescription:
+      '包含所有对话（含已归档）、附件、生成文件与工具记录，不包含 API Key。',
     exportAllDownload: '下载',
     deleteAllSessions: '删除所有对话',
     deleteAllSessionsModalTitle: '删除后，所有对话都将被清空且无法找回',
-    deleteAllSessionsModalDescription: '本地保存的附件及未发送的草稿也将被删除。',
+    deleteAllSessionsModalDescription:
+      '所有活跃与已归档对话、本地保存的附件及未发送的草稿也将被删除。',
     historyDeleting: '删除中...',
     historyDeleted: '删除成功',
     historyDeleteFailed: '删除失败，请重试',
@@ -59,12 +61,12 @@ export const historyBackupMessages = defineMessages({
     historyExportFailed: 'Export failed: {message}',
     exportAllLabel: 'Export all chats',
     historyExportDescription:
-      'Includes all chats, attachments, generated files, and tool history. Your API Key is not included.',
+      'Includes all active and archived chats, attachments, generated files, and tool history. Your API Key is not included.',
     exportAllDownload: 'Download',
     deleteAllSessions: 'Delete all chats',
     deleteAllSessionsModalTitle: 'Once deleted, all chats will be cleared and cannot be recovered.',
     deleteAllSessionsModalDescription:
-      'Locally saved attachments and unsent drafts will also be deleted.',
+      'All active and archived chats, locally saved attachments, and unsent drafts will also be deleted.',
     historyDeleting: 'Deleting...',
     historyDeleted: 'Successfully deleted.',
     historyDeleteFailed: 'Failed to delete chats. Please try again.',

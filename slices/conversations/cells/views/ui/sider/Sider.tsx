@@ -49,7 +49,8 @@ export const Sider = ({
   const sessions = useChatState((state) => state.sessions)
   const activeId = useChatState((state) => state.activeId)
   const [now, setNow] = useState(Date.now)
-  const groups = useMemo(() => groupSessions(sessions, now, tc), [sessions, now, tc])
+  const activeSessions = useMemo(() => sessions.filter((session) => !session.archived), [sessions])
+  const groups = useMemo(() => groupSessions(activeSessions, now, tc), [activeSessions, now, tc])
   const [deleting, setDeleting] = useState<SessionSummary | null>(null)
   const lastDeletingRef = useRef(deleting)
   if (deleting) {
