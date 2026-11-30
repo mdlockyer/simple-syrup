@@ -394,6 +394,10 @@ describe('MCP wire naming, native summary preservation, and em-dash hygiene', ()
     }
     const inst = slice.capability.instructions(new Set(names), 'reply')
     assert.ok(inst && !inst.includes('—'))
+    assert.match(inst, /never assume or claim a tool ran without an approval prompt/i)
+    const agentInst = slice.capability.instructions(new Set(names), 'agent')
+    assert.ok(agentInst && !agentInst.includes('—'))
+    assert.match(agentInst, /readOnlyHint: true/i)
 
     const nativeTool = declared.find((d) => d.name.includes('zebra_with_native_summary'))
     const plainTool = declared.find((d) => d.name.includes('alpha_without_summary'))

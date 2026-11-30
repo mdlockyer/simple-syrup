@@ -176,6 +176,21 @@ export const COMPOSITION_PROMPT_NOTES: readonly CompositionPromptNote[] = [
     audience: 'reply',
     text: 'Deep Research with the Built-in Browser: if one research sub-question requires an interactive, login-gated, or live-rendered page that headless `web_scrape` cannot read, investigate that specific thread directly with the Built-in Browser from the lead while parallel subagents cover public sources.',
   },
+  {
+    requires: ['mcp', 'workspace-files'],
+    audience: 'reply',
+    text: "Workspace Files vs External MCP Tools: `present_file`, `edit_file`, `read_file`, and `list_files` operate only on the chat app's local preview store (rendered in the File Preview side panel and saved inside this conversation). External `mcp__*` tools operate on whatever real files, repositories, or services the user's MCP servers expose. Never assume a file written through an MCP server appears in `list_files`, or that `present_file` writes to disk.",
+  },
+  {
+    requires: ['mcp', 'python'],
+    audience: 'reply',
+    text: "Python Sandbox vs External MCP Tools: the built-in `python` tool runs in an isolated per-session scratch sandbox with no host filesystem or shell access, whereas local MCP servers run directly on the user's machine or external services. Files created or inspected through `mcp__*` tools are not mounted inside Python's sandbox (and vice versa), so keep work on host files in the MCP server's tools and reserve `python` for isolated computation, plotting, or analyzing uploaded chat files.",
+  },
+  {
+    requires: ['mcp', 'subagents'],
+    audience: 'reply',
+    text: 'Subagents and External MCP Tools: child subagents only inherit MCP tools that declare `readOnlyHint: true` (and only when their server is not set to `Ask every time`), because background workers cannot open approval prompts in the composer dock. Delegate read-only MCP exploration to subagents freely, and run any mutating, shell, or unannotated `mcp__*` tools directly from the lead.',
+  },
 ]
 
 const defaultPyodideUrl = () => {
