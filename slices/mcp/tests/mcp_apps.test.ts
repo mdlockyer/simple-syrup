@@ -71,7 +71,6 @@ describe('MCP Apps (io.modelcontextprotocol/ui) CSP & postMessage sandbox bridge
       fetch: globalThis.fetch,
       store: memoryStore(),
       panel: slot,
-      openSettings: () => undefined,
       openExternal: async (url) => {
         openedUrls.push(url)
       },

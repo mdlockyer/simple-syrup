@@ -13,17 +13,17 @@ approval policy, CSP sanitizer, output framing, i18n messages) ← four isolated
 
 ## Public entrypoint
 
-`createMcpSlice({ log, host, fetch, store, blobs, panel, openSettings, openExternal, sendFollowUp?, notify?, newId? })`
+`createMcpSlice({ log, host, fetch, store, blobs, panel, openExternal, sendFollowUp?, notify?, newId? })`
 returns:
 
-| Member                              | Meaning                                                                                                                                                                                                                                                 |
-| :---------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `capability`                        | Open `ToolCapability` (`id: 'mcp'`, grouped composer toggle hidden at 0 servers, `declareTools`, static KV-cache-safe `instructions`, `effectOf`, `run`, `presenter` with inline `renderMessageEmbed`, `serializeForArchive`, `buildCompactionLedger`). |
-| `Settings`                          | **Settings → MCP** management view (server list, OAuth sign-in, approval policy, per-tool toggles, diagnostics, Add/Edit/Paste-JSON modal).                                                                                                             |
-| `ComposerDock`, `useHasPendingDock` | Interactive composer dock for tool approvals and Form/URL Elicitation.                                                                                                                                                                                  |
-| `composerActions`, `slashCommands`  | Domain-blind `+` menu items (Attach MCP resource, Use MCP prompt) and `/` prompt picker.                                                                                                                                                                |
-| `HeaderToggle`, `AppPanel`          | Right-hand side-panel toggle and full-height sandboxed MCP App host (`PanelSlot`).                                                                                                                                                                      |
-| `hydrate()`, `dispose()`            | Startup hydration / auto-connect for enabled servers and complete subscription/process teardown.                                                                                                                                                        |
+| Member                              | Meaning                                                                                                                                                                                                                                         |
+| :---------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `capability`                        | Open `ToolCapability` (`id: 'mcp'`, composer toggle hidden at 0 servers, `declareTools`, static KV-cache-safe `instructions`, `effectOf`, `run`, `presenter` with inline `renderMessageEmbed`, `serializeForArchive`, `buildCompactionLedger`). |
+| `Settings`                          | **Settings → MCP** management view (server list, OAuth sign-in, approval policy, per-tool toggles, diagnostics, Add/Edit/Paste-JSON modal).                                                                                                     |
+| `ComposerDock`, `useHasPendingDock` | Interactive composer dock for tool approvals and Form/URL Elicitation.                                                                                                                                                                          |
+| `composerActions`, `slashCommands`  | Domain-blind `+` menu items (Attach MCP resource, Use MCP prompt) and `/` prompt picker.                                                                                                                                                        |
+| `HeaderToggle`, `AppPanel`          | Right-hand side-panel toggle and full-height sandboxed MCP App host (`PanelSlot`).                                                                                                                                                              |
+| `hydrate()`, `dispose()`            | Startup hydration / auto-connect for enabled servers and complete subscription/process teardown.                                                                                                                                                |
 
 Owns storage keys: `chat-demo:mcp-servers`, `chat-demo:mcp-enabled`, `chat-demo:mcp-cimd-url`.
 

@@ -70,15 +70,6 @@ const useCapabilityToggles = (tools: ToolRegistry): ComposerToolSwitch[] => {
       icon: toggle.icon,
       checked: toggle.isEnabled(),
       onToggle: () => toggle.setEnabled(!toggle.isEnabled()),
-      ...(toggle.subItems ? { subItems: toggle.subItems() } : {}),
-      ...(toggle.footerAction
-        ? {
-            footerAction: {
-              label: toggle.footerAction.label(locale),
-              onSelect: toggle.footerAction.onSelect,
-            },
-          }
-        : {}),
     }))
 }
 

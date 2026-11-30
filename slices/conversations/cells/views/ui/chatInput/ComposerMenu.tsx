@@ -1,4 +1,3 @@
-import type { ComposerToggleSubItem } from '@deepseek-chat/lib-tools'
 import {
   IconPanelContractOutline14,
   IconPaperclipOutline16,
@@ -17,11 +16,6 @@ export type ComposerToolSwitch = {
   icon: ReactNode
   checked: boolean
   onToggle: () => void
-  subItems?: readonly ComposerToggleSubItem[]
-  footerAction?: {
-    readonly label: string
-    readonly onSelect: () => void
-  }
 }
 
 export type ComposerMenuExtraAction = {

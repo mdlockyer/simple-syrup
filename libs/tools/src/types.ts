@@ -153,22 +153,6 @@ export type ToolRunResult = {
   readonly formatContentWithCitations?: (urlToIndex: ReadonlyMap<string, number>) => string
 }
 
-/** Optional nested switch item inside a grouped composer toggle (e.g. per-source toggles). */
-export type ComposerToggleSubItem = {
-  readonly id: string
-  readonly label: string
-  readonly checked: boolean
-  readonly tone?: 'default' | 'warning' | 'error'
-  readonly statusText?: string
-  readonly onToggle: () => void
-}
-
-/** Optional footer link rendered beneath a toggle's sub-items. */
-export type ComposerToggleFooterAction = {
-  readonly label: (locale?: Locale) => string
-  readonly onSelect: () => void
-}
-
 /** Composer menu toggle contributed by a capability slice. */
 export type ComposerToggleDescriptor = {
   readonly id: string
@@ -179,10 +163,6 @@ export type ComposerToggleDescriptor = {
   readonly subscribe: (listener: () => void) => () => void
   /** Optional visibility predicate; omitted toggles are always visible. */
   readonly visible?: () => boolean
-  /** Optional sub-switches displayed inline when expanded inside the composer tools menu. */
-  readonly subItems?: () => readonly ComposerToggleSubItem[]
-  /** Optional quiet footer action beneath sub-items (e.g. opening the slice's settings tab). */
-  readonly footerAction?: ComposerToggleFooterAction
 }
 
 /** Source returned by a subagent profile upon completion. */

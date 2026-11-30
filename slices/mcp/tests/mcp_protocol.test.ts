@@ -91,7 +91,6 @@ describe('MCP 2026-07-28 & legacy 2025-* dual-era HTTP protocol (web host)', () 
       fetch: mockFetch,
       store: memoryStore(),
       panel: createMemoryPanelSlot().slot,
-      openSettings: () => undefined,
       openExternal: async () => undefined,
       newId: () => `web-${++idSeq}`,
     })
@@ -187,7 +186,6 @@ describe('MCP 2026-07-28 & legacy 2025-* dual-era HTTP protocol (web host)', () 
       fetch: mockFetch,
       store: memoryStore(),
       panel: createMemoryPanelSlot().slot,
-      openSettings: () => undefined,
       openExternal: async () => undefined,
       newId: () => 'legacy-1',
     })
@@ -269,7 +267,6 @@ describe('MCP 2026-07-28 & legacy 2025-* dual-era HTTP protocol (web host)', () 
       fetch: mockFetch,
       store: memoryStore(),
       panel: createMemoryPanelSlot().slot,
-      openSettings: () => undefined,
       openExternal: async () => undefined,
       newId: () => 'preinit-1',
     })
@@ -362,7 +359,6 @@ describe('MCP wire naming, native summary preservation, and em-dash hygiene', ()
       fetch: globalThis.fetch,
       store: memoryStore(),
       panel: slot,
-      openSettings: () => undefined,
       openExternal: async () => undefined,
       newId: () => `id-${++idSeq}`,
     })
@@ -495,7 +491,6 @@ describe('MCP config imports, argv parsing, URL validation, and secret separatio
       fetch: globalThis.fetch,
       store: kv,
       panel: createMemoryPanelSlot().slot,
-      openSettings: () => undefined,
       openExternal: async () => undefined,
       newId: () => `imp-${++idSeq}`,
     })
@@ -577,6 +572,63 @@ describe('MCP config imports, argv parsing, URL validation, and secret separatio
       disabledTools: [],
     })
     assert.equal(loopback.config.transport, 'http')
+
+    slice.dispose()
+  })
+
+  it('exposes a single flat composer toggle hidden at 0 servers and toggling cleanly for 1 or many servers', async () => {
+    const fake = createFakeMcpHost()
+    let idSeq = 0
+    const slice = createMcpSlice({
+      log: new EventLog(),
+      host: fake.host,
+      fetch: globalThis.fetch,
+      store: memoryStore(),
+      panel: createMemoryPanelSlot().slot,
+      openExternal: async () => undefined,
+      newId: () => `tog-${++idSeq}`,
+    })
+    const toggle = slice.capability.toggle
+    assert.ok(toggle)
+    assert.equal(toggle.visible?.(), false)
+    assert.equal(toggle.isEnabled(), false)
+
+    // 1 server: label uses server name and toggle controls both global and server state.
+    const s1 = await slice.addServer({
+      name: 'traversal-workspace',
+      enabled: true,
+      approvalPolicy: 'ask-changes',
+      config: { transport: 'http', url: 'https://mcp-1.example.com/mcp', headers: {} },
+      disabledTools: [],
+    })
+    assert.equal(toggle.visible?.(), true)
+    assert.equal(toggle.label('en-US'), 'traversal-workspace')
+    assert.equal(toggle.isEnabled(), true)
+
+    toggle.setEnabled(false)
+    assert.equal(toggle.isEnabled(), false)
+    toggle.setEnabled(true)
+    assert.equal(toggle.isEnabled(), true)
+
+    // 2+ servers: label generalizes to MCP tools and enabling recovers even when all servers were off.
+    const s2 = await slice.addServer({
+      name: 'docs',
+      enabled: false,
+      approvalPolicy: 'ask-changes',
+      config: { transport: 'http', url: 'https://mcp-2.example.com/mcp', headers: {} },
+      disabledTools: [],
+    })
+    assert.equal(toggle.label('en-US'), 'MCP tools')
+    await slice.toggleServer(s1.id, false)
+    assert.equal(toggle.isEnabled(), false)
+
+    toggle.setEnabled(true)
+    assert.equal(toggle.isEnabled(), true)
+    assert.equal(
+      slice.getServers().every((srv) => srv.enabled),
+      true,
+      `enabling toggle when both ${s1.id} and ${s2.id} were off turns servers back on`
+    )
 
     slice.dispose()
   })

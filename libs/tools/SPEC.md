@@ -41,6 +41,6 @@ hooks to the application without coupling slices to one another or requiring a s
    `ToolStepPresenter` prefers `renderStepDetail` (rendering only the expanded body inside shared
    row chrome), falls back to optional `renderActivity` for custom multi-entry presenters, and may
    contribute an optional `renderMessageEmbed` rendered inline beneath assistant reply prose.
-   `ComposerToggleDescriptor` supports optional `visible`, `subItems`, and `footerAction` so
-   multi-source capabilities collapse to one chip in the composer pill while expanding cleanly.
+   `ComposerToggleDescriptor` supports optional `visible` so capability toggles stay hidden when
+   unconfigured while keeping every menu row uniform.
    `ActivityStepRenderProps` carries optional `focusedCallId` and `focusNonce` for deep-linking.

@@ -4,7 +4,6 @@ import { defineMessages } from '@deepseek-chat/spine/i18n'
 export const mcpMessages = defineMessages({
   'zh-CN': {
     mcpToggleLabel: 'MCP 工具',
-    mcpManageServers: '管理 MCP 服务器…',
     mcpAttachResource: '附加 MCP 资源…',
     mcpUsePrompt: '插入 MCP 提示词…',
     mcpActivityTitle: 'MCP 工具',
@@ -127,7 +126,6 @@ export const mcpMessages = defineMessages({
   },
   'en-US': {
     mcpToggleLabel: 'MCP tools',
-    mcpManageServers: 'Manage servers…',
     mcpAttachResource: 'Attach MCP resource…',
     mcpUsePrompt: 'Use MCP prompt…',
     mcpActivityTitle: 'MCP tool',

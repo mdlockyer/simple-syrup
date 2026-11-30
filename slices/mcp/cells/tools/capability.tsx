@@ -1,7 +1,6 @@
 import {
   TOOL_SEARCH_TOOL_NAME,
   type ActivityStepDetailProps,
-  type ComposerToggleSubItem,
   type DeferredToolMeta,
   type DeliveredFileRef,
   type ToolCallRecord,
@@ -203,40 +202,6 @@ export const createMcpToolsCell = (params: {
     renderMessageEmbed: InlineAppCard,
   }
 
-  const buildSubItems = (): ComposerToggleSubItem[] => {
-    const servers = client.getServers()
-    if (servers.length < 2) {
-      return []
-    }
-    const runtimes = client.getRuntimes()
-    return servers.map((server) => {
-      const rt = runtimes[server.id] ?? { phase: 'disconnected' as const }
-      const statusText =
-        rt.phase === 'auth_required'
-          ? mcpMessages.translate(undefined, 'mcpStatusAuthRequired')
-          : rt.phase === 'error'
-            ? mcpMessages.translate(undefined, 'mcpStatusError')
-            : rt.phase === 'connecting'
-              ? mcpMessages.translate(undefined, 'mcpStatusConnecting')
-              : undefined
-      const tone: ComposerToggleSubItem['tone'] =
-        rt.phase === 'error' ? 'error' : rt.phase === 'auth_required' ? 'warning' : 'default'
-      return {
-        id: server.id,
-        label: server.name,
-        checked: server.enabled && client.isGlobalEnabled(),
-        tone,
-        ...(statusText ? { statusText } : {}),
-        onToggle: () => {
-          if (!client.isGlobalEnabled()) {
-            client.setGlobalEnabled(true)
-          }
-          void client.toggleServer(server.id, !server.enabled)
-        },
-      }
-    })
-  }
-
   const capability: ToolCapability = {
     id: 'mcp',
     toggle: {
@@ -259,19 +224,16 @@ export const createMcpToolsCell = (params: {
       },
       setEnabled: (enabled) => {
         const servers = client.getServers()
-        if (servers.length === 1 && servers[0]) {
-          client.setGlobalEnabled(enabled)
-          void client.toggleServer(servers[0].id, enabled)
-          return
-        }
         client.setGlobalEnabled(enabled)
+        if (servers.length === 1 && servers[0]) {
+          void client.toggleServer(servers[0].id, enabled)
+        } else if (enabled && !servers.some((s) => s.enabled)) {
+          for (const server of servers) {
+            void client.toggleServer(server.id, true)
+          }
+        }
       },
       subscribe: client.subscribe,
-      subItems: buildSubItems,
-      footerAction: {
-        label: (locale) => mcpMessages.translate(locale, 'mcpManageServers'),
-        onSelect: () => client.openSettings(),
-      },
     },
     declareTools: ({ enabledCapabilities }) => {
       if (!enabledCapabilities.mcp || !client.isGlobalEnabled()) {

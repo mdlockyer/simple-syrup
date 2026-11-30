@@ -65,7 +65,6 @@ export type CreateMcpClientDeps = {
   readonly store: KeyValueStore
   readonly blobs?: BlobStore
   readonly panel: PanelSlot
-  readonly openSettings: () => void
   readonly openExternal: (url: string) => Promise<void>
   readonly sendFollowUp?: (sessionId: string, text: string) => boolean
   readonly notify?: NoticePort
@@ -1001,7 +1000,6 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
           return fn ? fn(html, csp) : Promise.reject(new Error('App staging unavailable'))
         }
       : undefined,
-    openSettings: deps.openSettings,
     openExternal: deps.openExternal,
     sendFollowUp: deps.sendFollowUp,
     storeBlob: deps.blobs

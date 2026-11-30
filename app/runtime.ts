@@ -369,7 +369,6 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         store,
         blobs,
         panel: rightPanel.createSlot('mcp-app'),
-        openSettings: () => openSettings('mcp'),
         openExternal,
         sendFollowUp: (sessionId, text) => {
           conversations.commands.setDraft(sessionId, text)

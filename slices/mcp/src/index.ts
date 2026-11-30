@@ -78,7 +78,6 @@ export type CreateMcpSliceDeps = {
   readonly store: KeyValueStore
   readonly blobs?: BlobStore
   readonly panel: PanelSlot
-  readonly openSettings: () => void
   readonly openExternal: (url: string) => Promise<void>
   readonly sendFollowUp?: (sessionId: string, text: string) => boolean
   readonly notify?: NoticePort

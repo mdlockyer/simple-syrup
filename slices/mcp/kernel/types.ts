@@ -563,7 +563,6 @@ export type McpClientPort = {
   readonly closeAppPanel: (sessionId: string) => void
   readonly isAppPanelOpen: (sessionId: string) => boolean
   readonly stageAppHtml?: (html: string, csp: string) => Promise<string>
-  readonly openSettings: () => void
   readonly openExternal: (url: string) => Promise<void>
   readonly sendFollowUp?: (sessionId: string, text: string) => boolean
   readonly storeBlob?: (blob: Blob) => Promise<string>

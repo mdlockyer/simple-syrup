@@ -30,8 +30,6 @@ export type {
   CitedSourceMeta,
   CompactionLedgerSection,
   ComposerToggleDescriptor,
-  ComposerToggleFooterAction,
-  ComposerToggleSubItem,
   CompositionPromptNote,
   CreateToolRegistryOptions,
   DeclareToolsContext,

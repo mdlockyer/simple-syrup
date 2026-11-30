@@ -1,10 +1,4 @@
-import {
-  IconChevronDownOutline14,
-  IconChevronRightOutline14,
-  IconSlidersOutline14,
-  MorphMenu,
-  Switch,
-} from '@deepseek-chat/lib-ui'
+import { IconSlidersOutline14, MorphMenu, Switch } from '@deepseek-chat/lib-ui'
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslate } from '../../../../kernel/index.js'
@@ -26,7 +20,6 @@ export const ToolsMenu = ({
 }) => {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
-  const [expandedKeys, setExpandedKeys] = useState<ReadonlySet<string>>(() => new Set())
   const anchorRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const active = tools.filter((tool) => tool.checked)
@@ -46,22 +39,6 @@ export const ToolsMenu = ({
     active.length > 0
       ? t('toolsMenuSummary', { tools: active.map((tool) => tool.label).join(', ') })
       : t('toolsMenuLabel')
-
-  const toggleExpanded = (key: string) => {
-    setExpandedKeys((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) {
-        next.delete(key)
-      } else {
-        next.add(key)
-      }
-      return next
-    })
-  }
-
-  const measureKey = `${tools.length}:${[...expandedKeys].join(',')}:${tools
-    .map((tool) => tool.subItems?.length ?? 0)
-    .join(',')}`
 
   return (
     <>
@@ -104,7 +81,7 @@ export const ToolsMenu = ({
         anchorRef={anchorRef}
         side="top"
         align="end"
-        measureKey={measureKey}
+        measureKey={tools.length}
         autoFocusSurface
         role="dialog"
         ariaLabel={t('toolsMenuLabel')}
@@ -116,86 +93,22 @@ export const ToolsMenu = ({
           }
         }}
       >
-        {tools.map((tool) => {
-          const hasExpandable = Boolean(
-            (tool.subItems && tool.subItems.length > 0) || tool.footerAction
-          )
-          const expanded = hasExpandable && expandedKeys.has(tool.key)
-          return (
-            <div key={tool.key} className={styles.group}>
-              <div className={styles.rowLine}>
-                <Switch
-                  block
-                  data-composer-row=""
-                  className={styles.rowSwitch}
-                  icon={
-                    // Same key as the pill's chip: MorphMenu flies the icon between the two.
-                    <span className={styles.rowIcon} data-morph-to={tool.key}>
-                      {tool.icon}
-                    </span>
-                  }
-                  label={tool.label}
-                  checked={tool.checked}
-                  onChange={tool.onToggle}
-                />
-                {hasExpandable ? (
-                  <button
-                    type="button"
-                    className={styles.expandButton}
-                    aria-label={tool.label}
-                    aria-expanded={expanded}
-                    onClick={() => toggleExpanded(tool.key)}
-                  >
-                    {expanded ? <IconChevronDownOutline14 /> : <IconChevronRightOutline14 />}
-                  </button>
-                ) : null}
-              </div>
-              {expanded ? (
-                <div className={styles.subList}>
-                  {tool.subItems?.map((item) => (
-                    <div key={item.id} className={styles.subItem}>
-                      <Switch
-                        block
-                        data-composer-row=""
-                        label={
-                          <span className={styles.subLabel}>
-                            <span className={styles.subName}>{item.label}</span>
-                            {item.statusText ? (
-                              <span
-                                className={clsx(
-                                  styles.subStatus,
-                                  item.tone === 'warning' && styles.subStatusWarning,
-                                  item.tone === 'error' && styles.subStatusError
-                                )}
-                              >
-                                {item.statusText}
-                              </span>
-                            ) : null}
-                          </span>
-                        }
-                        checked={item.checked}
-                        onChange={item.onToggle}
-                      />
-                    </div>
-                  ))}
-                  {tool.footerAction ? (
-                    <button
-                      type="button"
-                      data-composer-row=""
-                      className={styles.footerAction}
-                      onClick={() => {
-                        setOpen(false)
-                        tool.footerAction?.onSelect()
-                      }}
-                    >
-                      {tool.footerAction.label}
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          )
-        })}
+        {tools.map((tool) => (
+          <Switch
+            key={tool.key}
+            block
+            data-composer-row=""
+            icon={
+              // Same key as the pill's chip: MorphMenu flies the icon between the two.
+              <span className={styles.rowIcon} data-morph-to={tool.key}>
+                {tool.icon}
+              </span>
+            }
+            label={tool.label}
+            checked={tool.checked}
+            onChange={tool.onToggle}
+          />
+        ))}
       </MorphMenu>
     </>
   )
