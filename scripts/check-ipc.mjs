@@ -163,7 +163,7 @@ for (const file of rustFiles) {
   }
 
   for (const match of source.matchAll(
-    /#\[tauri::command(?:\([^\]]*\))?\][\s\S]*?(?:\bpub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([a-zA-Z0-9_]+)\s*\(/g
+    /#\[tauri::command(?:\([^\]]*\))?\][\s\S]*?(?:\bpub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([a-zA-Z0-9_]+)\s*(?:<[^>]+>)?\s*\(/g
   )) {
     const cmd = match[1]
     if (definedCommands.has(cmd)) {

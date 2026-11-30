@@ -306,6 +306,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         pyodideIndexURL: config.pyodideIndexURL ?? defaultPyodideUrl(),
         store,
         blobs,
+        notify: notices,
         newId: createId,
       })
     : null

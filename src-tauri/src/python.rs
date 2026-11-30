@@ -457,13 +457,37 @@ fn decode_header(request: &Request<'_>, name: &str) -> Option<String> {
         .filter(|v| !v.is_empty())
 }
 
+#[cfg(unix)]
+fn signal_process_group(pgid: i32, sig: i32) -> Result<(), String> {
+    if pgid <= 0 {
+        return Ok(());
+    }
+    // SAFETY: `kill(-pgid, sig)` delivers `sig` to the worker's isolated process group.
+    let rc = unsafe { libc::kill(-pgid, sig) };
+    if rc == 0 {
+        return Ok(());
+    }
+    let err = std::io::Error::last_os_error();
+    if err.raw_os_error() == Some(libc::ESRCH) {
+        return Ok(());
+    }
+    Err(format!(
+        "failed to send signal {sig} to python process group {pgid}: {err}"
+    ))
+}
+
+#[cfg(not(unix))]
+fn signal_process_group(_pgid: i32, _sig: i32) -> Result<(), String> {
+    Ok(())
+}
+
 /// Stages a user-attached chat file into the session's read-only `uploads/` directory.
 ///
 /// The body is raw file bytes; metadata arrives in `x-session-id`, `x-file-id`, and
 /// `x-file-name` (percent-encoded). Returns the sanitized filename mounted inside `uploads/`.
 #[tauri::command]
-pub async fn python_stage_upload(
-    webview: Webview,
+pub async fn python_stage_upload<R: tauri::Runtime>(
+    webview: Webview<R>,
     state: State<'_, PythonState>,
     request: Request<'_>,
 ) -> Result<String, String> {
@@ -509,9 +533,9 @@ pub async fn python_stage_upload(
 }
 
 #[tauri::command]
-pub async fn python_run(
-    app: AppHandle,
-    webview: Webview,
+pub async fn python_run<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    webview: Webview<R>,
     state: State<'_, PythonState>,
     code: String,
     session_id: Option<String>,
@@ -635,8 +659,8 @@ pub async fn python_run(
 }
 
 #[tauri::command]
-pub async fn python_interrupt(
-    webview: Webview,
+pub async fn python_interrupt<R: tauri::Runtime>(
+    webview: Webview<R>,
     state: State<'_, PythonState>,
 ) -> Result<(), String> {
     ensure_main_webview(&webview)?;
@@ -648,9 +672,7 @@ pub async fn python_interrupt(
     }
 
     #[cfg(unix)]
-    unsafe {
-        libc::kill(-pgid, libc::SIGINT);
-    }
+    signal_process_group(pgid, libc::SIGINT)?;
 
     // If the cell is stuck in a C extension that ignores SIGINT, escalate to SIGKILL.
     std::thread::spawn(move || {
@@ -659,8 +681,8 @@ pub async fn python_interrupt(
             && manager.active_pgid.load(Ordering::SeqCst) == pgid
         {
             #[cfg(unix)]
-            unsafe {
-                libc::kill(-pgid, libc::SIGKILL);
+            if let Err(error) = signal_process_group(pgid, libc::SIGKILL) {
+                log::warn!("Python interrupt escalation failed: {error}");
             }
         }
     });
@@ -669,7 +691,10 @@ pub async fn python_interrupt(
 }
 
 #[tauri::command]
-pub async fn python_reset(webview: Webview, state: State<'_, PythonState>) -> Result<(), String> {
+pub async fn python_reset<R: tauri::Runtime>(
+    webview: Webview<R>,
+    state: State<'_, PythonState>,
+) -> Result<(), String> {
     ensure_main_webview(&webview)?;
     let manager = Arc::clone(&state.manager);
 
@@ -677,9 +702,7 @@ pub async fn python_reset(webview: Webview, state: State<'_, PythonState>) -> Re
     let pgid = manager.active_pgid.swap(0, Ordering::SeqCst);
     if pgid > 0 {
         #[cfg(unix)]
-        unsafe {
-            libc::kill(-pgid, libc::SIGKILL);
-        }
+        signal_process_group(pgid, libc::SIGKILL)?;
     }
 
     tauri::async_runtime::spawn_blocking(move || {
@@ -697,9 +720,9 @@ pub async fn python_reset(webview: Webview, state: State<'_, PythonState>) -> Re
 }
 
 #[tauri::command]
-pub async fn python_runtime_status(
-    app: AppHandle,
-    webview: Webview,
+pub async fn python_runtime_status<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    webview: Webview<R>,
 ) -> Result<ManagedPythonStatus, String> {
     ensure_main_webview(&webview)?;
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
@@ -709,9 +732,9 @@ pub async fn python_runtime_status(
 }
 
 #[tauri::command]
-pub async fn python_runtime_reset(
-    app: AppHandle,
-    webview: Webview,
+pub async fn python_runtime_reset<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    webview: Webview<R>,
     state: State<'_, PythonState>,
 ) -> Result<(), String> {
     ensure_main_webview(&webview)?;
@@ -721,9 +744,7 @@ pub async fn python_runtime_reset(
     let pgid = manager.active_pgid.swap(0, Ordering::SeqCst);
     if pgid > 0 {
         #[cfg(unix)]
-        unsafe {
-            libc::kill(-pgid, libc::SIGKILL);
-        }
+        signal_process_group(pgid, libc::SIGKILL)?;
     }
 
     tauri::async_runtime::spawn_blocking(move || {
@@ -862,6 +883,16 @@ mod tests {
         }
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn signal_process_group_treats_esrch_as_ok_and_errors_on_invalid_signal() {
+        assert!(signal_process_group(0, libc::SIGINT).is_ok());
+        // Non-existent high process group ID yields ESRCH, treated as benign already-exited.
+        assert!(signal_process_group(99_999_999, libc::SIGINT).is_ok());
+        // Invalid signal number yields EINVAL, surfaced loudly as Err.
+        assert!(signal_process_group(std::process::id() as i32, 9999).is_err());
     }
 
     #[test]

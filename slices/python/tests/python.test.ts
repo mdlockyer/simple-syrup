@@ -5,7 +5,7 @@ import type {
   SessionFilesChanged,
   SessionHistoryReplaced,
 } from '@deepseek-chat/spine/facts/session'
-import { memoryBlobStore, memoryStore } from '@deepseek-chat/test-support'
+import { memoryBlobStore, memoryNoticePort, memoryStore } from '@deepseek-chat/test-support'
 import { EventLog } from '@deepseek-chat/spine/runtime'
 import {
   createPythonSlice,
@@ -1210,6 +1210,213 @@ describe('python slice: randomized kernel queue, ownership, restart notice, stag
     assert.equal(sameSession1.text.startsWith(RESTART_NOTICE_TAG), true)
     const sameSession2 = await run(python, '3+3', 's2')
     assert.equal(sameSession2.text.startsWith(RESTART_NOTICE_TAG), false)
+
+    python.dispose()
+  })
+})
+
+describe('python slice: native failure reporting (SPEC 5, 8, 9)', () => {
+  it('warns the model when native uploads are missing or fail to stage and retries uncached uploads', async () => {
+    let failStage = true
+    const stagedKeys: string[] = []
+    const fake = createFakeHost()
+    const host: NativePythonHost = {
+      ...fake.host,
+      stageUpload: async (sessionId, fileId, name, bytes) => {
+        if (name === 'huge.csv' && failStage) {
+          throw new Error('uploaded file huge.csv exceeds the 50 MB sandbox limit')
+        }
+        stagedKeys.push(`${sessionId}:${fileId}`)
+        await fake.host.stageUpload(sessionId, fileId, name, bytes)
+      },
+      run: async () => response({ stdout: 'ran ok\n' }),
+    }
+    const events = new EventLog()
+    const python = createPythonSlice({
+      log: events,
+      native: host,
+      pyodideIndexURL: 'unused://',
+      store: memoryStore(),
+      now: () => 0,
+    })
+
+    const uploads = [
+      { id: 'u-missing', name: 'gone.pdf', loadBlob: async () => undefined },
+      {
+        id: 'u-big',
+        name: 'huge.csv',
+        loadBlob: async () => new Blob(['a,b\n1,2\n'], { type: 'text/csv' }),
+      },
+      {
+        id: 'u-ok',
+        name: 'ok.txt',
+        loadBlob: async () => new Blob(['hello'], { type: 'text/plain' }),
+      },
+    ]
+
+    const first = await python.run('print("hi")', {
+      signal: new AbortController().signal,
+      sessionId: 's1',
+      uploads,
+    })
+    assert.equal(first.status, 'ok')
+    assert.match(first.text, /^<python_uploads_warning>/)
+    assert.match(first.text, /gone\.pdf: local file data is unavailable/)
+    assert.match(first.text, /huge\.csv: uploaded file huge\.csv exceeds the 50 MB sandbox limit/)
+    assert.match(first.text, /ran ok/)
+    assert.deepEqual(stagedKeys, ['s1:u-ok'])
+
+    // Once huge.csv succeeds, only gone.pdf still warns and ok.txt is not restaged.
+    failStage = false
+    const second = await python.run('print("retry")', {
+      signal: new AbortController().signal,
+      sessionId: 's1',
+      uploads,
+    })
+    assert.equal(second.status, 'ok')
+    assert.match(second.text, /gone\.pdf: local file data is unavailable/)
+    assert.doesNotMatch(second.text, /huge\.csv/)
+    assert.deepEqual(stagedKeys, ['s1:u-ok', 's1:u-big'])
+
+    python.dispose()
+  })
+
+  it('serializes in-flight native reset before subsequent run and propagates runtime.reset failures', async () => {
+    const order: string[] = []
+    const resetGate = deferred<undefined>()
+    let failReset = false
+    const fake = createFakeHost()
+    const host: NativePythonHost = {
+      ...fake.host,
+      reset: async () => {
+        order.push('reset:start')
+        if (failReset) {
+          throw new Error('reset ipc failure')
+        }
+        await resetGate.promise
+        order.push('reset:done')
+      },
+      run: async (code) => {
+        order.push(`run:${code}`)
+        return response({ stdout: 'ok\n' })
+      },
+    }
+    const events = new EventLog()
+    const notices = memoryNoticePort()
+    const python = createPythonSlice({
+      log: events,
+      native: host,
+      pyodideIndexURL: 'unused://',
+      store: memoryStore(),
+      notify: notices,
+      now: () => 0,
+    })
+
+    // Establish s1 ownership.
+    await python.run('init', { signal: new AbortController().signal, sessionId: 's1' })
+    order.length = 0
+
+    // Delete s1 starts async reset; starting a run immediately must wait for reset to finish first.
+    events.publish<SessionDeleted>({ type: 'SessionDeleted', sessionId: 's1' })
+    const nextRun = python.run('after', { signal: new AbortController().signal, sessionId: 's2' })
+    await Promise.resolve()
+    assert.deepEqual(order, ['reset:start'])
+    resetGate.resolve(undefined)
+    const res = await nextRun
+    assert.equal(res.status, 'ok')
+    assert.deepEqual(order, ['reset:start', 'reset:done', 'run:after'])
+
+    // runtime.reset() must await kernel.reset() and surface host.reset() rejection.
+    failReset = true
+    assert.ok(python.runtime)
+    const managedRuntime = python.runtime
+    await assert.rejects(() => managedRuntime.reset(), /reset ipc failure/)
+    assert.ok(notices.history.some((n) => n.tone === 'error'))
+
+    python.dispose()
+  })
+
+  it('reports background native reset failure via notify and retries reset before next run', async () => {
+    let resetAttempts = 0
+    let shouldFailReset = true
+    const fake = createFakeHost()
+    const host: NativePythonHost = {
+      ...fake.host,
+      reset: async () => {
+        resetAttempts += 1
+        if (shouldFailReset) {
+          throw new Error('kernel busy')
+        }
+      },
+      run: async () => response({ stdout: 'clean\n' }),
+    }
+    const events = new EventLog()
+    const notices = memoryNoticePort()
+    const python = createPythonSlice({
+      log: events,
+      native: host,
+      pyodideIndexURL: 'unused://',
+      store: memoryStore(),
+      notify: notices,
+      now: () => 0,
+    })
+
+    await python.run('x = 1', { signal: new AbortController().signal, sessionId: 's1' })
+    events.publish<SessionHistoryReplaced>({ type: 'SessionHistoryReplaced' })
+    // Let background reset rejection settle.
+    await Promise.resolve()
+    await Promise.resolve()
+    assert.equal(resetAttempts, 1)
+    assert.ok(notices.history.some((n) => n.tone === 'error'))
+
+    // While host.reset still fails, the next run fails loudly instead of running on dirty state.
+    const blocked = await python.run('x', { signal: new AbortController().signal, sessionId: 's2' })
+    assert.equal(blocked.status, 'error')
+    assert.match(blocked.text, /Failed to reset the Python kernel before running: kernel busy/)
+    assert.equal(resetAttempts, 2)
+
+    // Once host.reset recovers, dirty retry clears and execution proceeds.
+    shouldFailReset = false
+    const recovered = await python.run('x', {
+      signal: new AbortController().signal,
+      sessionId: 's2',
+    })
+    assert.equal(recovered.status, 'ok')
+    assert.equal(resetAttempts, 3)
+
+    python.dispose()
+  })
+
+  it('handles native interrupt rejection via notify and annotates the aborted result without unhandled rejection', async () => {
+    const runGate = deferred<NativeRunResponse>()
+    const fake = createFakeHost()
+    const host: NativePythonHost = {
+      ...fake.host,
+      run: () => runGate.promise,
+      interrupt: async () => {
+        throw new Error('EPERM signaling worker')
+      },
+    }
+    const notices = memoryNoticePort()
+    const python = createPythonSlice({
+      log: new EventLog(),
+      native: host,
+      pyodideIndexURL: 'unused://',
+      store: memoryStore(),
+      notify: notices,
+      now: () => 0,
+    })
+
+    const ac = new AbortController()
+    const pending = python.run('while True: pass', { signal: ac.signal, sessionId: 's1' })
+    await Promise.resolve()
+    ac.abort()
+    runGate.resolve(response({ interrupted: true }))
+
+    const result = await pending
+    assert.equal(result.status, 'aborted')
+    assert.match(result.text, /failed to signal the native Python worker: EPERM signaling worker/)
+    assert.ok(notices.history.some((n) => n.tone === 'error'))
 
     python.dispose()
   })

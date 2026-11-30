@@ -37,16 +37,26 @@ conversation can hand back to the model. Two engines, chosen at init:
 4. **Restart notice, exactly once.** When the kernel restarts underneath a session (user abort on
    web, timeout, crash, native `restarted`), the next result for that session starts with the
    `<python_kernel_reset>` notice. It is not repeated on later results.
-5. **Uploads staged once (native).** Each `(sessionId, uploadId)` is copied into the sandbox's
-   read-only `uploads/` at most once per kernel lifetime. A kernel reset forgets staged uploads.
+5. **Uploads staged once & loud failures (native).** Each `(sessionId, uploadId)` is copied into
+   the sandbox's read-only `uploads/` at most once per kernel lifetime. A kernel reset forgets
+   staged uploads. If an upload's local blob is missing or `stageUpload` rejects, the run still
+   proceeds, the failed upload is not marked synced (so a later run may retry), and a bounded
+   `<python_uploads_warning>` listing each failed filename and reason is prepended to the tool
+   output.
 6. **Output to the model.** Text is stdout, then the trailing-expression repr, then the error, with
    `(no output)` when all are empty. Text longer than `outputLimit` is cut and ends with
    `[output truncated: N more characters]`. Image and presented-file notes follow the text.
 7. **Presented files** arrive as bytes (`Uint8Array`) with name and MIME type.
-8. **Lifecycle facts.** On `SessionDeleted` for the owning session, or on `SessionHistoryReplaced`,
-   the kernel resets silently (no notice; the owner is gone).
-9. **Runtime reset (native).** `runtime.reset()` reinstalls the managed runtime and then resets the
-   kernel silently.
+8. **Lifecycle facts & reset serialization.** On `SessionDeleted` for the owning session, or on
+   `SessionHistoryReplaced`, the kernel resets silently (no notice; the owner is gone). Native
+   `reset()` invokes immediately to unblock any running cell, while subsequent `run()` calls wait
+   for an in-flight reset before executing. If a background native `reset()` rejects, the error is
+   reported via `notify` (with no unhandled rejection) and a dirty-reset flag forces a retry before
+   the next `run()` executes (failing loudly if the host still rejects).
+9. **Runtime reset & interrupt reporting (native).** `runtime.reset()` awaits `native.resetRuntime()`
+   and then awaits the silent kernel reset, propagating any failure to the caller. If
+   `host.interrupt()` rejects during an abort, no unhandled rejection escapes, the error is reported
+   via `notify`, and the aborted result text notes the signal failure.
 
 ## Facts
 
@@ -63,9 +73,3 @@ conversation can hand back to the model. Two engines, chosen at init:
 
 Image (6 per run) and presented-file (10 × 50 MB) caps are enforced by the engines
 (`src/worker.ts`, `src-tauri/src/python*.rs`).
-
-## Known gaps (carried over, not yet fixed)
-
-- A native upload that fails to stage is skipped silently; the model is not told the file is
-  missing from `uploads/`.
-- Native `reset()` and `interrupt()` are fire-and-forget; their failures are not reported.

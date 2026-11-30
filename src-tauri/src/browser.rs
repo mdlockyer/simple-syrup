@@ -43,7 +43,7 @@ pub(crate) const BROWSER_USER_AGENT: Option<&str> = Some(
 pub(crate) const BROWSER_USER_AGENT: Option<&str> = None;
 
 /// Ensures a command was invoked strictly from the trusted `"main"` UI webview.
-pub fn ensure_main_webview(webview: &Webview) -> Result<(), String> {
+pub fn ensure_main_webview<R: tauri::Runtime>(webview: &Webview<R>) -> Result<(), String> {
     if webview.label() != MAIN_WEBVIEW_LABEL {
         return Err("Unauthorized webview caller".into());
     }

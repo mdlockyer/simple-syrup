@@ -11,7 +11,12 @@ import type {
   SessionFilesChanged,
   SessionHistoryReplaced,
 } from '@deepseek-chat/spine/facts/session'
-import type { BlobStore, KeyValueStore } from '@deepseek-chat/spine/ports'
+import {
+  noopNoticePort,
+  type BlobStore,
+  type KeyValueStore,
+  type NoticePort,
+} from '@deepseek-chat/spine/ports'
 import type { EventLog } from '@deepseek-chat/spine/runtime'
 import { createElement, type ReactElement } from 'react'
 import {
@@ -103,6 +108,8 @@ export type PythonSliceDeps = {
   readonly store: KeyValueStore
   /** Optional blob store for mounting session uploads and persisting generated files. */
   readonly blobs?: BlobStore
+  /** Optional notice port for surfacing native kernel reset/interrupt errors. */
+  readonly notify?: NoticePort
   /** Web engine: starts the Pyodide worker. Defaults to the bundled worker. */
   readonly spawnWorker?: () => WorkerLike
   readonly now?: () => number
@@ -131,6 +138,7 @@ export type PythonSlice = {
 export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
   const { log, native, store } = deps
   const blobs = deps.blobs
+  const notify = deps.notify ?? noopNoticePort
   const newId = deps.newId ?? (() => crypto.randomUUID())
 
   let enabled = store.get(PYTHON_TOGGLE_KEY) === 'true'
@@ -154,6 +162,15 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
     spawnWorker: deps.spawnWorker ?? spawnPyodideWorker,
     now: deps.now ?? (() => Date.now()),
     params: { ...DEFAULT_PYTHON_PARAMS, ...deps.params },
+    onHostError: (kind, message) => {
+      notify.show({
+        text: pythonMessages.lazy(
+          kind === 'reset' ? 'pythonResetFailed' : 'pythonInterruptFailed',
+          { message }
+        ),
+        tone: 'error',
+      })
+    },
   })
 
   const unsubscribers = [
@@ -166,11 +183,11 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
     ),
     log.subscribe<SessionDeleted>('SessionDeleted', ({ fact }) => {
       filesBySession.delete(fact.sessionId)
-      kernel.clearSession(fact.sessionId)
+      void kernel.clearSession(fact.sessionId).catch(() => {})
     }),
     log.subscribe<SessionHistoryReplaced>('SessionHistoryReplaced', () => {
       filesBySession.clear()
-      kernel.reset(false)
+      void kernel.reset(false).catch(() => {})
     }),
   ]
 
@@ -179,7 +196,7 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
         status: () => native.runtimeStatus(),
         reset: async () => {
           await native.resetRuntime()
-          kernel.reset(false)
+          await kernel.reset(false)
         },
       }
     : null
