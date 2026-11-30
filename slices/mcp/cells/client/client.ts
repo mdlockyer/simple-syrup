@@ -39,6 +39,8 @@ import {
   type McpPendingDock,
   type McpPickerRequest,
   type McpProgressPayload,
+  type McpSecretPatch,
+  type McpSecretSummary,
   type McpServerRecord,
   type McpServerRuntimeState,
 } from '../../kernel/index.js'
@@ -53,6 +55,7 @@ type McpStoreState = {
   readonly cimdUrl: string
   readonly servers: readonly McpServerRecord[]
   readonly runtimes: Readonly<Record<string, McpServerRuntimeState>>
+  readonly secretsByServer: Readonly<Record<string, McpSecretSummary | undefined>>
   readonly pendingDockBySession: Readonly<Record<string, McpPendingDock | undefined>>
   readonly activeAppBySession: Readonly<Record<string, McpActiveAppPanel | undefined>>
   readonly picker: McpPickerRequest | null
@@ -146,6 +149,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
     cimdUrl: initialCimdUrl,
     servers: initialServers,
     runtimes: initialRuntimes,
+    secretsByServer: {},
     pendingDockBySession: {},
     activeAppBySession: {},
     picker: null,
@@ -155,6 +159,46 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
   let disposed = false
   const sessionGrants = new Map<string, Set<string>>()
   const progressHandlers = new Map<string, (phase: string, detail?: string) => void>()
+  const connectEpochs = new Map<string, number>()
+
+  const bumpConnectEpoch = (serverId: string): number => {
+    const next = (connectEpochs.get(serverId) ?? 0) + 1
+    connectEpochs.set(serverId, next)
+    return next
+  }
+
+  const isCurrentConnectEpoch = (serverId: string, epoch: number): boolean =>
+    !disposed && connectEpochs.get(serverId) === epoch
+
+  const setSecretSummary = (serverId: string, summary: McpSecretSummary | undefined) => {
+    if (disposed) {
+      return
+    }
+    useStore.setState((state) => {
+      if (summary === undefined) {
+        if (!Object.hasOwn(state.secretsByServer, serverId)) {
+          return state
+        }
+        const next = Object.fromEntries(
+          Object.entries(state.secretsByServer).filter(([key]) => key !== serverId)
+        )
+        return { secretsByServer: next }
+      }
+      return {
+        secretsByServer: { ...state.secretsByServer, [serverId]: summary },
+      }
+    })
+  }
+
+  const hasSecretPatchOps = (secrets?: McpSecretPatch): boolean =>
+    Boolean(
+      secrets &&
+      (Object.keys(secrets.setEnv ?? {}).length > 0 ||
+        (secrets.removeEnv?.length ?? 0) > 0 ||
+        Object.keys(secrets.setHeaders ?? {}).length > 0 ||
+        (secrets.removeHeaders?.length ?? 0) > 0 ||
+        secrets.clearOauth)
+    )
 
   const grantKey = (serverId: string, toolName: string) => `${serverId}::${toolName}`
 
@@ -196,9 +240,12 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
     if (!server) {
       return
     }
+    const epoch = bumpConnectEpoch(id)
     if (!server.enabled) {
       await host.disconnect(id).catch(() => undefined)
-      setRuntime(id, { phase: 'disabled' })
+      if (isCurrentConnectEpoch(id, epoch)) {
+        setRuntime(id, { phase: 'disabled' })
+      }
       return
     }
     if (server.config.transport === 'stdio' && !host.supportsStdio) {
@@ -211,7 +258,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
     setRuntime(id, { phase: 'connecting' })
     try {
       const result = await host.connect(id, server.config)
-      if (disposed) {
+      if (!isCurrentConnectEpoch(id, epoch)) {
         return
       }
       if (result.status === 'authRequired') {
@@ -223,7 +270,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
         includeResources: result.capabilities.resources,
         includePrompts: result.capabilities.prompts,
       })
-      if (disposed) {
+      if (!isCurrentConnectEpoch(id, epoch)) {
         return
       }
       const tools = primitives.tools.flatMap((raw) => {
@@ -256,10 +303,20 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
         ttlMs: primitives.ttlMs ?? result.ttlMs ?? DEFAULT_PRIMITIVES_TTL_MS,
       })
     } catch (error) {
-      if (!disposed) {
+      if (isCurrentConnectEpoch(id, epoch)) {
         setRuntime(id, { phase: 'error', message: messageOf(error) })
       }
     }
+  }
+
+  const cancelConnect = async (id: string): Promise<void> => {
+    bumpConnectEpoch(id)
+    await host.disconnect(id).catch(() => undefined)
+    const server = useStore.getState().servers.find((s) => s.id === id)
+    if (!server) {
+      return
+    }
+    setRuntime(id, server.enabled ? { phase: 'disconnected' } : { phase: 'disabled' })
   }
 
   const refreshServer = async (id: string): Promise<void> => {
@@ -743,14 +800,24 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
     getServers: () => useStore.getState().servers,
     getRuntime: (serverId) => useStore.getState().runtimes[serverId] ?? { phase: 'disconnected' },
     getRuntimes: () => useStore.getState().runtimes,
-    getDiagnostics: (serverId) => host.getDiagnostics(serverId),
+    getSecretSummaries: () => useStore.getState().secretsByServer,
+    refreshSecretSummary: async (serverId) => {
+      const diag = await host.getDiagnostics(serverId)
+      setSecretSummary(serverId, diag.secrets)
+      return diag.secrets
+    },
+    getDiagnostics: async (serverId) => {
+      const diag = await host.getDiagnostics(serverId)
+      setSecretSummary(serverId, diag.secrets)
+      return diag
+    },
     getPendingDock: (sessionId) => useStore.getState().pendingDockBySession[sessionId],
     getActiveApp: (sessionId) => useStore.getState().activeAppBySession[sessionId],
     getPicker: () => useStore.getState().picker,
     openPicker: (request) => useStore.setState({ picker: request }),
     closePicker: () => useStore.setState({ picker: null }),
     subscribe: (listener) => useStore.subscribe(() => listener()),
-    addServer: async (draft, secrets) => {
+    addServer: async (draft, secrets, options) => {
       if (draft.config.transport === 'http') {
         const checked = validateRemoteUrl(draft.config.url)
         if (!checked.ok) {
@@ -765,12 +832,9 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
         ...draft,
         id: makeServerId(draft.name, deps.newId),
       }
-      if (
-        secrets &&
-        (Object.keys(secrets.setEnv ?? {}).length > 0 ||
-          Object.keys(secrets.setHeaders ?? {}).length > 0)
-      ) {
-        await host.setSecrets(record.id, secrets)
+      if (hasSecretPatchOps(secrets) && secrets) {
+        const summary = await host.setSecrets(record.id, secrets)
+        setSecretSummary(record.id, summary)
       }
       const next = [...useStore.getState().servers, record]
       persistServers(next)
@@ -781,12 +845,19 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
           [record.id]: record.enabled ? { phase: 'disconnected' } : { phase: 'disabled' },
         },
       }))
+      deps.notify?.show({
+        text: (locale) => mcpMessages.translate(locale, 'mcpServerAdded', { name: record.name }),
+      })
       if (record.enabled) {
-        await connectServer(record.id)
+        if (options?.waitForConnect === false) {
+          void connectServer(record.id)
+        } else {
+          await connectServer(record.id)
+        }
       }
       return record
     },
-    importServersFromJson: async (raw) => {
+    importServersFromJson: async (raw, options) => {
       const parsed = parseMcpJsonImport(raw)
       if (!parsed.ok) {
         return parsed
@@ -799,7 +870,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
       }
       const added: McpServerRecord[] = []
       for (const item of parsed.items) {
-        added.push(await port.addServer(item.server, item.secrets))
+        added.push(await port.addServer(item.server, item.secrets, options))
       }
       return { ok: true, added }
     },
@@ -839,7 +910,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
       )
       return { ok: true, server }
     },
-    updateServer: async (id, patch, secrets) => {
+    updateServer: async (id, patch, secrets, options) => {
       const prev = useStore.getState().servers.find((s) => s.id === id)
       if (!prev) {
         return
@@ -854,21 +925,41 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
           )
         }
       }
-      if (secrets) {
-        await host.setSecrets(id, secrets)
+      const secretsChanged = hasSecretPatchOps(secrets)
+      if (secretsChanged && secrets) {
+        const summary = await host.setSecrets(id, secrets)
+        setSecretSummary(id, summary)
       }
       const updated: McpServerRecord = { ...prev, ...patch, id }
       const next = useStore.getState().servers.map((s) => (s.id === id ? updated : s))
       persistServers(next)
       useStore.setState({ servers: next })
+
+      const connectionAffected =
+        patch.config !== undefined ||
+        patch.enabled !== undefined ||
+        patch.oauthClientId !== undefined ||
+        patch.oauthScopes !== undefined ||
+        secretsChanged
+      if (!connectionAffected) {
+        return
+      }
+
       if (updated.enabled) {
-        await connectServer(id)
+        if (options?.waitForConnect === false) {
+          void connectServer(id)
+        } else {
+          await connectServer(id)
+        }
       } else {
+        bumpConnectEpoch(id)
         await host.disconnect(id).catch(() => undefined)
         setRuntime(id, { phase: 'disabled' })
       }
     },
     removeServer: async (id) => {
+      const removed = useStore.getState().servers.find((s) => s.id === id)
+      bumpConnectEpoch(id)
       await host.disconnect(id).catch(() => undefined)
       await host.clearSecrets(id).catch(() => undefined)
       const next = useStore.getState().servers.filter((s) => s.id !== id)
@@ -877,8 +968,17 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
         const nextRuntimes = Object.fromEntries(
           Object.entries(state.runtimes).filter(([key]) => key !== id)
         )
-        return { servers: next, runtimes: nextRuntimes }
+        const nextSecrets = Object.fromEntries(
+          Object.entries(state.secretsByServer).filter(([key]) => key !== id)
+        )
+        return { servers: next, runtimes: nextRuntimes, secretsByServer: nextSecrets }
       })
+      if (removed) {
+        deps.notify?.show({
+          text: (locale) =>
+            mcpMessages.translate(locale, 'mcpServerRemoved', { name: removed.name }),
+        })
+      }
     },
     toggleServer: async (id, enabled) => {
       const prev = useStore.getState().servers.find((s) => s.id === id)
@@ -891,6 +991,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
       if (enabled) {
         await connectServer(id)
       } else {
+        bumpConnectEpoch(id)
         await host.disconnect(id).catch(() => undefined)
         setRuntime(id, { phase: 'disabled' })
       }
@@ -913,6 +1014,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
       useStore.setState({ servers: next })
     },
     connectServer,
+    cancelConnect,
     refreshServer,
     startOAuth: async (serverId) => {
       const server = useStore.getState().servers.find((s) => s.id === serverId)
@@ -922,7 +1024,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
       const rt = useStore.getState().runtimes[serverId]
       const challenge = rt?.phase === 'auth_required' ? rt.challenge : undefined
       try {
-        await host.startOAuth({
+        const res = await host.startOAuth({
           serverId,
           serverUrl: server.config.url,
           resourceMetadataUrl: challenge?.resourceMetadataUrl ?? null,
@@ -930,6 +1032,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
           scopes: server.oauthScopes ?? challenge?.scope ?? null,
           cimdUrl: useStore.getState().cimdUrl || null,
         })
+        setSecretSummary(serverId, res.summary)
         deps.notify?.show({
           text: (locale) =>
             mcpMessages.translate(locale, 'mcpServerSignedIn', { name: server.name }),
@@ -950,7 +1053,8 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
     },
     cancelOAuth: (serverId) => host.cancelOAuth(serverId),
     signOutOAuth: async (serverId) => {
-      await host.setSecrets(serverId, { clearOauth: true })
+      const summary = await host.setSecrets(serverId, { clearOauth: true })
+      setSecretSummary(serverId, summary)
       await host.disconnect(serverId).catch(() => undefined)
       await connectServer(serverId)
     },
@@ -1037,6 +1141,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
     }
     progressHandlers.clear()
     sessionGrants.clear()
+    connectEpochs.clear()
     for (const srv of useStore.getState().servers) {
       void host.disconnect(srv.id).catch(() => undefined)
     }

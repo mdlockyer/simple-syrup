@@ -453,6 +453,10 @@ export type McpDraftBridge = {
 }
 
 /** Narrow internal contract between `cells/client` and sibling cells (injected by `src/index.ts`). */
+export type McpMutationOptions = {
+  readonly waitForConnect?: boolean
+}
+
 export type McpClientPort = {
   readonly supportsStdio: boolean
   readonly isGlobalEnabled: () => boolean
@@ -462,6 +466,8 @@ export type McpClientPort = {
   readonly getServers: () => readonly McpServerRecord[]
   readonly getRuntime: (serverId: string) => McpServerRuntimeState
   readonly getRuntimes: () => Readonly<Record<string, McpServerRuntimeState>>
+  readonly getSecretSummaries: () => Readonly<Record<string, McpSecretSummary | undefined>>
+  readonly refreshSecretSummary: (serverId: string) => Promise<McpSecretSummary>
   readonly getDiagnostics: (serverId: string) => Promise<McpDiagnostics>
   readonly getPendingDock: (sessionId: string) => McpPendingDock | undefined
   readonly getActiveApp: (sessionId: string) => McpActiveAppPanel | undefined
@@ -471,14 +477,20 @@ export type McpClientPort = {
   readonly subscribe: (listener: () => void) => () => void
   readonly addServer: (
     server: Omit<McpServerRecord, 'id'>,
-    secrets?: McpSecretPatch
+    secrets?: McpSecretPatch,
+    options?: McpMutationOptions
   ) => Promise<McpServerRecord>
-  readonly importServersFromJson: (raw: string) => Promise<
+  readonly importServersFromJson: (
+    raw: string,
+    options?: McpMutationOptions
+  ) => Promise<
     | { readonly ok: true; readonly added: readonly McpServerRecord[] }
     | {
         readonly ok: false
         readonly reason: 'empty' | 'invalidJson' | 'noServers' | 'invalidEntry' | 'stdioUnsupported'
         readonly detail?: string
+        readonly entryName?: string
+        readonly entryReason?: 'notObject' | 'unsupportedUrl' | 'missingEndpoint'
       }
   >
   readonly addLocalCommandServer: (input: {
@@ -493,12 +505,14 @@ export type McpClientPort = {
   readonly updateServer: (
     id: string,
     patch: Partial<Omit<McpServerRecord, 'id'>>,
-    secrets?: McpSecretPatch
+    secrets?: McpSecretPatch,
+    options?: McpMutationOptions
   ) => Promise<void>
   readonly removeServer: (id: string) => Promise<void>
   readonly toggleServer: (id: string, enabled: boolean) => Promise<void>
   readonly toggleServerTool: (serverId: string, toolName: string, enabled: boolean) => void
   readonly connectServer: (id: string) => Promise<void>
+  readonly cancelConnect: (id: string) => Promise<void>
   readonly refreshServer: (id: string) => Promise<void>
   readonly startOAuth: (serverId: string) => Promise<void>
   readonly cancelOAuth: (serverId: string) => Promise<void>

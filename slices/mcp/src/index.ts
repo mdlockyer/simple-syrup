@@ -108,6 +108,8 @@ export type McpSlice = {
   readonly removeServer: McpClientPort['removeServer']
   readonly toggleServer: McpClientPort['toggleServer']
   readonly toggleServerTool: McpClientPort['toggleServerTool']
+  readonly cancelConnect: McpClientPort['cancelConnect']
+  readonly getSecretSummaries: McpClientPort['getSecretSummaries']
   readonly createAppBridge: (params: {
     readonly sessionId: string
     readonly callId: string
@@ -149,6 +151,8 @@ export const createMcpSlice = (deps: CreateMcpSliceDeps): McpSlice => {
     removeServer: client.port.removeServer,
     toggleServer: client.port.toggleServer,
     toggleServerTool: client.port.toggleServerTool,
+    cancelConnect: client.port.cancelConnect,
+    getSecretSummaries: client.port.getSecretSummaries,
     createAppBridge: (params) => createMcpAppBridge({ ...params, client: client.port }),
     hydrate: client.hydrate,
     dispose: client.dispose,

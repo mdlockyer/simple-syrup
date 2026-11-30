@@ -10,6 +10,103 @@ const SECRET_KEY_PATTERN =
 
 export const isLikelySecretKey = (name: string): boolean => SECRET_KEY_PATTERN.test(name.trim())
 
+export type SmartServerInputKind = 'empty' | 'remote' | 'local' | 'json'
+
+/** Classifies a single pasted/typed server entry as URL, JSON snippet, or local command. */
+export const detectSmartServerInput = (raw: string): SmartServerInputKind => {
+  const trimmed = raw.trim()
+  if (!trimmed) {
+    return 'empty'
+  }
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    return 'json'
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return 'remote'
+  }
+  return 'local'
+}
+
+export const formatCommandForInput = (command: string, args: readonly string[]): string =>
+  [command, ...args].map((part) => (/[\s"'\\]/.test(part) ? JSON.stringify(part) : part)).join(' ')
+
+export const formatKeyValueLines = (
+  record: Readonly<Record<string, string>>,
+  sep: ':' | '='
+): string =>
+  Object.entries(record)
+    .map(([key, value]) => (sep === ':' ? `${key}: ${value}` : `${key}=${value}`))
+    .join('\n')
+
+export type ParseKeyValueLinesResult =
+  | {
+      readonly ok: true
+      readonly plain: Record<string, string>
+      readonly secret: Record<string, string>
+    }
+  | {
+      readonly ok: false
+      readonly invalidLines: readonly number[]
+    }
+
+/**
+ * Parses `Header: value` or `KEY=value` lines strictly, rejecting malformed lines
+ * instead of silently dropping them. Blank lines and `#` comments are ignored.
+ */
+export const parseKeyValueLinesStrict = (raw: string, sep: ':' | '='): ParseKeyValueLinesResult => {
+  const plain: Record<string, string> = {}
+  const secret: Record<string, string> = {}
+  const invalidLines: number[] = []
+  const lines = raw.split(/\r?\n/)
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i]?.trim() ?? ''
+    if (!line || line.startsWith('#')) {
+      continue
+    }
+    const idx = line.indexOf(sep)
+    if (idx <= 0) {
+      invalidLines.push(i + 1)
+      continue
+    }
+    const key = line.slice(0, idx).trim()
+    const value = line.slice(idx + 1).trim()
+    if (!key) {
+      invalidLines.push(i + 1)
+      continue
+    }
+    if (isLikelySecretKey(key)) {
+      secret[key] = value
+    } else {
+      plain[key] = value
+    }
+  }
+  if (invalidLines.length > 0) {
+    return { ok: false, invalidLines }
+  }
+  return { ok: true, plain, secret }
+}
+
+/** Validates an optional OAuth Client ID Metadata Document URL (empty or https://). */
+export const validateCimdUrl = (
+  raw: string
+):
+  | { readonly ok: true; readonly url: string }
+  | { readonly ok: false; readonly reason: 'httpsOnly' } => {
+  const trimmed = raw.trim()
+  if (!trimmed) {
+    return { ok: true, url: '' }
+  }
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol === 'https:') {
+      return { ok: true, url: parsed.toString() }
+    }
+  } catch {
+    // Fall through to invalid result.
+  }
+  return { ok: false, reason: 'httpsOnly' }
+}
+
 export type ParseCommandResult =
   | { readonly ok: true; readonly command: string; readonly args: string[] }
   | { readonly ok: false; readonly reason: 'empty' | 'unterminatedQuote' }
@@ -151,7 +248,10 @@ export const deriveServerNameFromCommand = (command: string, args: readonly stri
 export type ParsedServerDraft = {
   readonly server: Omit<McpServerRecord, 'id'>
   readonly secrets: McpSecretPatch
+  readonly strippedAllowAll?: boolean
 }
+
+export type ParseJsonEntryErrorReason = 'notObject' | 'unsupportedUrl' | 'missingEndpoint'
 
 export type ParseJsonImportResult =
   | { readonly ok: true; readonly items: readonly ParsedServerDraft[] }
@@ -159,6 +259,8 @@ export type ParseJsonImportResult =
       readonly ok: false
       readonly reason: 'empty' | 'invalidJson' | 'noServers' | 'invalidEntry'
       readonly detail?: string
+      readonly entryName?: string
+      readonly entryReason?: ParseJsonEntryErrorReason
     }
 
 const splitKeyValues = (
@@ -183,26 +285,41 @@ const splitKeyValues = (
   return { plain, secret }
 }
 
-const parseSingleEntry = (fallbackName: string, entry: unknown): ParsedServerDraft | string => {
+type SingleEntryError = {
+  readonly entryName: string
+  readonly entryReason: ParseJsonEntryErrorReason
+  readonly detail: string
+}
+
+const parseSingleEntry = (
+  fallbackName: string,
+  entry: unknown
+): ParsedServerDraft | SingleEntryError => {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
-    return `Server "${fallbackName}" must be a JSON object`
+    return {
+      entryName: fallbackName,
+      entryReason: 'notObject',
+      detail: `Server "${fallbackName}" must be a JSON object`,
+    }
   }
   const obj = entry as Record<string, unknown>
   const name =
     typeof obj.name === 'string' && obj.name.trim() ? obj.name.trim() : fallbackName.trim()
+  // Imported snippets never silently escalate to 'allow-all'; users opt into auto-run explicitly.
+  const strippedAllowAll = obj.approvalPolicy === 'allow-all'
   const approvalPolicy: McpApprovalPolicy =
-    obj.approvalPolicy === 'ask-always' ||
-    obj.approvalPolicy === 'ask-changes' ||
-    obj.approvalPolicy === 'allow-all'
-      ? obj.approvalPolicy
-      : 'ask-changes'
+    obj.approvalPolicy === 'ask-always' ? 'ask-always' : 'ask-changes'
 
   const urlValue =
     typeof obj.url === 'string' ? obj.url : typeof obj.serverUrl === 'string' ? obj.serverUrl : null
   if (urlValue !== null) {
     const checked = validateRemoteUrl(urlValue)
     if (!checked.ok) {
-      return `Server "${name || fallbackName}" has an unsupported URL`
+      return {
+        entryName: name || fallbackName,
+        entryReason: 'unsupportedUrl',
+        detail: `Server "${name || fallbackName}" has an unsupported URL`,
+      }
     }
     const { plain, secret } = splitKeyValues(obj.headers)
     const config: McpTransportConfig = {
@@ -225,6 +342,7 @@ const parseSingleEntry = (fallbackName: string, entry: unknown): ParsedServerDra
           : {}),
       },
       secrets: Object.keys(secret).length > 0 ? { setHeaders: secret } : {},
+      ...(strippedAllowAll ? { strippedAllowAll: true } : {}),
     }
   }
 
@@ -249,11 +367,19 @@ const parseSingleEntry = (fallbackName: string, entry: unknown): ParsedServerDra
         disabledTools: [],
       },
       secrets: Object.keys(secret).length > 0 ? { setEnv: secret } : {},
+      ...(strippedAllowAll ? { strippedAllowAll: true } : {}),
     }
   }
 
-  return `Server "${name || fallbackName}" needs either a "url" or a "command"`
+  return {
+    entryName: name || fallbackName,
+    entryReason: 'missingEndpoint',
+    detail: `Server "${name || fallbackName}" needs either a "url" or a "command"`,
+  }
 }
+
+const isEntryError = (value: ParsedServerDraft | SingleEntryError): value is SingleEntryError =>
+  'entryReason' in value
 
 /**
  * Forgiving parser for Claude Desktop / Cursor `mcpServers` JSON snippets or single server objects.
@@ -281,8 +407,14 @@ export const parseMcpJsonImport = (raw: string): ParseJsonImportResult => {
     typeof root.serverUrl === 'string'
   ) {
     const single = parseSingleEntry('MCP server', root)
-    if (typeof single === 'string') {
-      return { ok: false, reason: 'invalidEntry', detail: single }
+    if (isEntryError(single)) {
+      return {
+        ok: false,
+        reason: 'invalidEntry',
+        detail: single.detail,
+        entryName: single.entryName,
+        entryReason: single.entryReason,
+      }
     }
     return { ok: true, items: [single] }
   }
@@ -302,8 +434,14 @@ export const parseMcpJsonImport = (raw: string): ParseJsonImportResult => {
   const items: ParsedServerDraft[] = []
   for (const [key, value] of entries) {
     const parsedEntry = parseSingleEntry(key, value)
-    if (typeof parsedEntry === 'string') {
-      return { ok: false, reason: 'invalidEntry', detail: parsedEntry }
+    if (isEntryError(parsedEntry)) {
+      return {
+        ok: false,
+        reason: 'invalidEntry',
+        detail: parsedEntry.detail,
+        entryName: parsedEntry.entryName,
+        entryReason: parsedEntry.entryReason,
+      }
     }
     items.push(parsedEntry)
   }

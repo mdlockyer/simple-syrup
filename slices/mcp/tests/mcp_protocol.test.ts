@@ -1,11 +1,18 @@
 import { TOOL_SEARCH_TOOL_NAME, createToolRegistry } from '@deepseek-chat/lib-tools'
-import { createMcpSlice } from '@deepseek-chat/slice-mcp'
+import { createMcpSlice, type McpConnectResult } from '@deepseek-chat/slice-mcp'
 import type { HttpFetch } from '@deepseek-chat/spine/ports'
 import { EventLog } from '@deepseek-chat/spine/runtime'
 import { memoryStore } from '@deepseek-chat/test-support'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createFakeMcpHost, createMemoryPanelSlot, makeRunContext } from './_helpers.js'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import {
+  createFakeMcpHost,
+  createMemoryPanelSlot,
+  flushMicrotasks,
+  makeRunContext,
+} from './_helpers.js'
 
 const jsonResponse = (body: unknown, headers: Record<string, string> = {}, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -629,6 +636,154 @@ describe('MCP config imports, argv parsing, URL validation, and secret separatio
       true,
       `enabling toggle when both ${s1.id} and ${s2.id} were off turns servers back on`
     )
+
+    slice.dispose()
+  })
+
+  it('strips allow-all from imported JSON, avoids restarting on policy/name edits, supports non-blocking add + cancelConnect, and renders clean list chrome', async () => {
+    let connectCount = 0
+    let resolveSlowConnect: ((result: McpConnectResult) => void) | null = null
+    let holdNextConnect = false
+    const notices: string[] = []
+
+    const fake = createFakeMcpHost({
+      connect: async (serverId) => {
+        connectCount += 1
+        if (holdNextConnect) {
+          holdNextConnect = false
+          return new Promise<McpConnectResult>((resolve) => {
+            resolveSlowConnect = resolve
+          })
+        }
+        return {
+          status: 'ready',
+          era: '2025-11-25',
+          serverInfo: { name: serverId, version: '1.0.0' },
+          capabilities: {
+            tools: true,
+            resources: false,
+            prompts: false,
+            completions: false,
+            tasks: false,
+            uiApps: false,
+          },
+          instructions: null,
+        }
+      },
+      listPrimitives: async () => ({
+        tools: Array.from({ length: 14 }, (_, i) => ({
+          name: `tool_${i}`,
+          description: `Tool ${i}`,
+          annotations: { readOnlyHint: true },
+          inputSchema: { type: 'object', properties: {} },
+        })),
+        resources: [],
+        resourceTemplates: [],
+        prompts: [],
+      }),
+    })
+
+    let idSeq = 0
+    const slice = createMcpSlice({
+      log: new EventLog(),
+      host: fake.host,
+      fetch: globalThis.fetch,
+      store: memoryStore(),
+      panel: createMemoryPanelSlot().slot,
+      openExternal: async () => undefined,
+      notify: {
+        show: (notice) => {
+          const text = typeof notice.text === 'function' ? notice.text('en-US') : notice.text
+          notices.push(text)
+        },
+      },
+      newId: () => `ux-${++idSeq}`,
+    })
+
+    // Empty state omits redundant header and unconditional CIMD URL form.
+    const emptyHtml = renderToStaticMarkup(createElement(slice.Settings))
+    assert.ok(emptyHtml.includes('No MCP servers connected'))
+    assert.ok(!emptyHtml.includes('OAuth client metadata URL'))
+    assert.ok(!emptyHtml.includes('·'))
+
+    // Imported JSON must never silently escalate to allow-all, while honoring explicit ask-always.
+    const imported = await slice.importServersFromJson(
+      JSON.stringify({
+        mcpServers: {
+          'traversal-workspace': {
+            command: '/Users/demo/.local/bin/traversal-workspace',
+            approvalPolicy: 'allow-all',
+          },
+          strictSrv: {
+            url: 'https://strict.example.test/mcp',
+            approvalPolicy: 'ask-always',
+          },
+        },
+      })
+    )
+    assert.equal(imported.ok, true)
+    assert.equal(slice.getServers()[0]?.approvalPolicy, 'ask-changes')
+    assert.equal(slice.getServers()[1]?.approvalPolicy, 'ask-always')
+    assert.ok(notices.some((msg) => msg.includes('traversal-workspace')))
+
+    // Main list keeps protocol dates and CIMD URL off the primary view and uses zero middots.
+    const listHtml = renderToStaticMarkup(createElement(slice.Settings))
+    assert.ok(listHtml.includes('traversal-workspace'))
+    assert.ok(listHtml.includes('14 tools'))
+    assert.ok(!listHtml.includes('Protocol 2025-11-25'))
+    assert.ok(!listHtml.includes('OAuth client metadata URL'))
+    assert.ok(!listHtml.includes('·'))
+
+    // Updating approvalPolicy or display name must NOT restart/reconnect the server.
+    const workspaceId = slice.getServers()[0]?.id ?? ''
+    const connectsBeforeMetaEdit = connectCount
+    await slice.updateServer(workspaceId, { approvalPolicy: 'ask-always', name: 'Workspace' })
+    assert.equal(connectCount, connectsBeforeMetaEdit)
+    assert.equal(slice.getServers().find((s) => s.id === workspaceId)?.approvalPolicy, 'ask-always')
+
+    // Removing a stored secret forwards removeEnv to host.setSecrets and reconnects.
+    await slice.updateServer(workspaceId, {}, { removeEnv: ['OLD_TOKEN'] })
+    assert.equal(connectCount, connectsBeforeMetaEdit + 1)
+    assert.deepEqual(fake.secretPatches.at(-1)?.patch.removeEnv, ['OLD_TOKEN'])
+
+    // Non-blocking add returns while connecting and cancelConnect discards stale connect results.
+    holdNextConnect = true
+    const slowSrv = await slice.addServer(
+      {
+        name: 'Slow Remote',
+        enabled: true,
+        approvalPolicy: 'ask-changes',
+        config: { transport: 'http', url: 'https://slow.example.test/mcp', headers: {} },
+        disabledTools: [],
+      },
+      undefined,
+      { waitForConnect: false }
+    )
+    assert.equal(slice.getRuntime(slowSrv.id).phase, 'connecting')
+    await slice.cancelConnect(slowSrv.id)
+    assert.equal(slice.getRuntime(slowSrv.id).phase, 'disconnected')
+
+    // Even if the cancelled host connect resolves later, stale epoch must not flip runtime to ready.
+    const resolveFn = resolveSlowConnect as ((result: McpConnectResult) => void) | null
+    resolveFn?.({
+      status: 'ready',
+      era: '2026-07-28',
+      serverInfo: { name: 'slow' },
+      capabilities: {
+        tools: true,
+        resources: false,
+        prompts: false,
+        completions: false,
+        tasks: false,
+        uiApps: false,
+      },
+    })
+    await flushMicrotasks()
+    assert.equal(slice.getRuntime(slowSrv.id).phase, 'disconnected')
+
+    // Removing emits notice and drops secret summary entry cleanly.
+    await slice.removeServer(slowSrv.id)
+    assert.ok(notices.some((msg) => msg.includes('Removed server Slow Remote')))
 
     slice.dispose()
   })
