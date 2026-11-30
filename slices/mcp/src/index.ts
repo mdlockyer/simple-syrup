@@ -34,6 +34,7 @@ import type {
   McpHost,
   McpLegacyElicitationPayload,
   McpListChangedPayload,
+  McpMutationOptions,
   McpOAuthStartResult,
   McpPendingDock,
   McpPrimitivesSnapshot,
@@ -44,6 +45,7 @@ import type {
   McpSecretSummary,
   McpServerRecord,
   McpServerRuntimeState,
+  McpSettingsPort,
   McpTaskOutcome,
   McpTransportConfig,
 } from '../kernel/index.js'
@@ -89,6 +91,7 @@ export type McpAppBridgeHandle = ReturnType<typeof createMcpAppBridge>
 export type McpSlice = {
   readonly capability: ToolCapability
   readonly Settings: ComponentType
+  readonly settingsPort: McpSettingsPort
   readonly ComposerDock: ComponentType<{
     readonly sessionId: string
     readonly onStopReply: () => void
@@ -135,6 +138,7 @@ export const createMcpSlice = (deps: CreateMcpSliceDeps): McpSlice => {
   return {
     capability: tools.capability,
     Settings,
+    settingsPort: client.port,
     ComposerDock: dock.ComposerDock,
     useHasPendingDock: dock.useHasPendingDock,
     composerActions,
@@ -159,6 +163,8 @@ export const createMcpSlice = (deps: CreateMcpSliceDeps): McpSlice => {
   }
 }
 
+export { createMcpSettings }
+
 export type {
   McpAppBridgeCallbacks,
   McpAppCspSpec,
@@ -176,6 +182,7 @@ export type {
   McpHost,
   McpLegacyElicitationPayload,
   McpListChangedPayload,
+  McpMutationOptions,
   McpOAuthStartResult,
   McpPendingDock,
   McpPrimitivesSnapshot,
@@ -186,6 +193,7 @@ export type {
   McpSecretSummary,
   McpServerRecord,
   McpServerRuntimeState,
+  McpSettingsPort,
   McpTaskOutcome,
   McpTransportConfig,
 }

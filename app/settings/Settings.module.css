@@ -6,23 +6,6 @@
     padding: var(--ui-space-6);
   }
 
-  .dialogHeader {
-    position: absolute;
-    top: var(--ui-space-5);
-    left: var(--ui-space-6);
-    z-index: var(--ui-z-panel);
-    width: 160px;
-    flex-direction: row-reverse;
-    justify-content: flex-end;
-    gap: var(--ui-space-1-5);
-    margin-bottom: 0;
-
-    > button {
-      margin-inline-start: calc(var(--ui-space-2-5) * -1);
-      margin-inline-end: 0;
-    }
-  }
-
   .dialogMain {
     display: flex;
     flex: 1;
@@ -44,7 +27,7 @@
     flex-shrink: 0;
     gap: var(--ui-space-1);
     width: 172px;
-    margin: var(--ui-space-12) var(--ui-space-3) 0 calc(var(--ui-space-3) * -1);
+    margin: 0 var(--ui-space-3) 0 calc(var(--ui-space-3) * -1);
     padding-top: var(--ui-space-1);
   }
 
@@ -76,20 +59,6 @@
       max-height: 800px;
       padding: var(--ui-space-5) var(--ui-space-6) var(--ui-space-6);
       border-radius: var(--ui-radius-xl) var(--ui-radius-xl) 0 0;
-    }
-
-    .dialogHeader {
-      position: static;
-      width: auto;
-      flex-direction: row;
-      justify-content: space-between;
-      gap: var(--ui-space-2);
-      margin-bottom: var(--ui-space-3);
-
-      > button {
-        margin-inline-start: 0;
-        margin-inline-end: calc(var(--ui-space-2-5) * -1);
-      }
     }
 
     .tabs {

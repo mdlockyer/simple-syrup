@@ -1,12 +1,23 @@
 import { noopNoticePort } from '@deepseek-chat/spine/ports'
-import { createDataSettingsViews, type DataSettingsController } from './DataSettings.js'
+import {
+  createDataSettingsViews,
+  type DataSettingsActions,
+  type DataSettingsController,
+} from './DataSettings.js'
 import { BackupError } from './errors.js'
 import { exportArchive } from './exportArchive.js'
 import { checkArchiveFormat, importArchive } from './importArchive.js'
-import { historyBackupMessages } from './messages.js'
+import { historyBackupMessages, type HistoryBackupMessageKey } from './messages.js'
 import type { BackupSession, HistoryBackupDeps } from './types.js'
 
-export type { BackupSession, DataSettingsController, HistoryBackupDeps }
+export { BackupError, createDataSettingsViews }
+export type {
+  BackupSession,
+  DataSettingsActions,
+  DataSettingsController,
+  HistoryBackupDeps,
+  HistoryBackupMessageKey,
+}
 
 const formatDate = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`

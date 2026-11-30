@@ -106,8 +106,14 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
   const newId = deps.newId ?? (() => crypto.randomUUID())
   const activeRuntimes = new Map<string, { sessionId: string; runtime: ReplySubagentRuntime }>()
 
-  let enabled = deps.store ? deps.store.get(SUBAGENTS_STORAGE_KEY) !== 'false' : true
+  const readEnabled = () => (deps.store ? deps.store.get(SUBAGENTS_STORAGE_KEY) !== 'false' : true)
+  let enabled = readEnabled()
   const prefListeners = new Set<() => void>()
+  const notifyPref = () => {
+    for (const listener of [...prefListeners]) {
+      listener()
+    }
+  }
   const isEnabled = () => enabled
   const setEnabled = (next: boolean) => {
     if (enabled === next) {
@@ -115,10 +121,19 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
     }
     enabled = next
     deps.store?.set(SUBAGENTS_STORAGE_KEY, String(next))
-    for (const listener of [...prefListeners]) {
-      listener()
-    }
+    notifyPref()
   }
+  const unsubscribeStore =
+    deps.store?.subscribe?.((key) => {
+      if (key !== SUBAGENTS_STORAGE_KEY) {
+        return
+      }
+      const next = readEnabled()
+      if (next !== enabled) {
+        enabled = next
+        notifyPref()
+      }
+    }) ?? (() => {})
   const subscribe = (listener: () => void) => {
     prefListeners.add(listener)
     return () => {
@@ -341,6 +356,7 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
     subscribe,
     dispose: () => {
       stopAllSessions()
+      unsubscribeStore()
       prefListeners.clear()
       for (const unsubscribe of unsubscribers) {
         unsubscribe()

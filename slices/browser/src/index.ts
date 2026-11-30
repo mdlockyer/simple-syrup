@@ -232,6 +232,7 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
     LocalhostSetting: createLocalhostSetting(allowLocalhost),
     dispose: () => {
       tools.dispose()
+      allowLocalhost.dispose?.()
       toggleListeners.clear()
       for (const unsubscribe of unsubscribers) {
         unsubscribe()

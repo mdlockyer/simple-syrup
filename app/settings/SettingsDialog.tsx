@@ -65,7 +65,6 @@ const SettingsDialogFrame = ({
       sheetOnMobile
       size="lg"
       className={styles.dialog}
-      headerClassName={styles.dialogHeader}
       mainClassName={styles.dialogMain}
       onClose={() => {
         if (!busy) {

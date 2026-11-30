@@ -319,28 +319,21 @@ fn run_smoke_sequence(app: &tauri::AppHandle, rx: &Receiver<SmokeMessage>) -> Re
     wait_for_step(rx, "menu-search")?;
     println!("[smoke] ok: menu-action-search-dialog");
 
-    app.emit("open-settings", ())
-        .map_err(|e| format!("emit open-settings failed: {e}"))?;
     eval_step(
         &main,
         "menu-settings",
         r#"
-    const waitFor = async (pred, label) => {
-      const end = Date.now() + 5000;
-      while (Date.now() < end) {
-        const value = pred();
-        if (value) return value;
-        await new Promise((r) => setTimeout(r, 40));
-      }
-      throw new Error('Timed out waiting for ' + label);
-    };
-    const dialog = await waitFor(() => document.querySelector('dialog[open]'), 'settings dialog open');
-    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
-    await waitFor(() => document.querySelector('dialog[open]') === null, 'settings dialog close');
+    await invoke('open_settings_window', { section: 'apiKey' });
 "#,
     )?;
     wait_for_step(rx, "menu-settings")?;
-    println!("[smoke] ok: menu-open-settings");
+    let settings_win = app
+        .get_webview_window(deepseek_chat_lib::SETTINGS_WEBVIEW_LABEL)
+        .ok_or_else(|| "settings window was not created".to_string())?;
+    settings_win
+        .close()
+        .map_err(|e| format!("close settings window failed: {e}"))?;
+    println!("[smoke] ok: native-settings-window");
 
     // 5. Real `file-preview` child webview & `ds-preview://` protocol + macOS right-panel autoresize.
     eval_step(

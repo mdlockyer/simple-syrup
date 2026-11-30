@@ -21,7 +21,7 @@ import {
   createChatHooks,
   describeReply,
 } from '../cells/views/index.js'
-import { isHistoryReady, replyingSessionIds } from '../kernel/index.js'
+import { isHistoryReady, isHistoryReplacing, replyingSessionIds } from '../kernel/index.js'
 import { createConversationsRuntime, type ConversationsDeps } from './runtime.js'
 
 export type { ConversationsDeps, ConversationsParams } from './runtime.js'
@@ -160,6 +160,13 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
     snapshotForExport: runtime.snapshotForExport,
     replaceSessions: runtime.replaceSessions,
     useHistoryState: runtime.useHistoryState,
+    getHistoryState: () => {
+      const state = runtime.useChatStore.getState()
+      return {
+        replacing: isHistoryReplacing(state),
+        empty: state.sessions.length === 0,
+      }
+    },
     describeReplyNotice: (message: Parameters<typeof describeReply>[0]): string | null =>
       describeReply(message, runtime.getLocale())?.text ?? null,
 

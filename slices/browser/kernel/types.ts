@@ -67,6 +67,7 @@ export type LocalhostPreference = {
   get(): boolean
   set(next: boolean): void
   subscribe(listener: () => void): () => void
+  dispose?(): void
 }
 
 export type NavigationWatch = {

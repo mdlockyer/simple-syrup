@@ -134,27 +134,48 @@ export type DesktopMenuAction =
 export const onMenuAction = (handler: (action: DesktopMenuAction) => void): (() => void) =>
   listenEvent<DesktopMenuAction>('app://menu-action', handler)
 
-/** 订阅桌面端菜单栏触发的打开设置事件，返回取消订阅函数 */
-export const onOpenSettings = (handler: () => void): (() => void) => {
+/** 打开或聚焦桌面端原生设置窗口，可选切换到指定分组 */
+export const openDesktopSettingsWindow = (section?: string): Promise<void> =>
+  invoke<null>('open_settings_window', { section: section ?? null }).then(() => undefined)
+
+/** 设置窗口首帧渲染完成后显示并聚焦原生窗口 */
+export const showDesktopSettingsWindow = (): Promise<void> =>
+  invoke<null>('show_settings_window').then(() => undefined)
+
+/** 在主窗口与设置窗口之间定向转发一条同步消息 */
+export const sendDesktopSettingsBridgeMessage = (payload: unknown): Promise<void> =>
+  invoke<null>('settings_bridge_send', { payload }).then(() => undefined)
+
+/** 订阅来自对端窗口的设置同步消息；`ready` 在底层事件监听就绪后 resolve */
+export const subscribeDesktopSettingsBridge = <T = unknown>(
+  handler: (payload: T) => void
+): { readonly ready: Promise<void>; readonly dispose: () => void } => {
   if (!isDesktopApp) {
-    return () => {}
+    return { ready: Promise.resolve(), dispose: () => {} }
   }
   let cancelled = false
   let unlisten: (() => void) | undefined
-  void import('@tauri-apps/api/event').then(({ listen }) => {
-    void listen('open-settings', handler).then((dispose) => {
+  const ready = import('@tauri-apps/api/event')
+    .then(({ listen }) => listen<T>('settings://bridge', (event) => handler(event.payload)))
+    .then((dispose) => {
       if (cancelled) {
         dispose()
       } else {
         unlisten = dispose
       }
     })
-  })
-  return () => {
-    cancelled = true
-    unlisten?.()
+  return {
+    ready,
+    dispose: () => {
+      cancelled = true
+      unlisten?.()
+    },
   }
 }
+
+/** 订阅主窗口发出的设置窗口分组切换通知 */
+export const onDesktopSettingsNavigate = (handler: (section: string) => void): (() => void) =>
+  listenEvent<string>('settings://navigate', handler)
 
 /**
  * 桌面 webview 不会为 target="_blank" 打开新窗口：回复里的链接、来源和充值链接都会失效。

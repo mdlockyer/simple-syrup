@@ -79,6 +79,43 @@ export const createPreferences = ({ store, browserLanguage, locale }: Preference
   // 界面语言的运行时状态由实例级 LocaleStore 持有；这里负责持久化用户的选择并同步该实例。
   localeStore.set(initialLocale)
 
+  const unsubscribeStore =
+    store.subscribe?.((key) => {
+      if (key === KEYS.locale) {
+        const raw = store.get(KEYS.locale)
+        const next: Locale =
+          raw === 'zh-CN' || raw === 'en-US' ? raw : chineseBrowser ? 'zh-CN' : 'en-US'
+        if (next !== localeStore.get()) {
+          localeStore.set(next)
+        }
+        return
+      }
+      if (key === KEYS.theme) {
+        const raw = store.get(KEYS.theme)
+        const next: ThemePreference = raw === 'light' || raw === 'dark' ? raw : 'system'
+        if (next !== theme) {
+          theme = next
+          notify()
+        }
+        return
+      }
+      if (key === KEYS.location) {
+        const next = loadLocation()
+        if (JSON.stringify(next) !== JSON.stringify(location)) {
+          location = next
+          notify()
+        }
+        return
+      }
+      if (key === KEYS.customInstructions) {
+        const next = normalizeCustomInstructions(store.get(KEYS.customInstructions))
+        if (next !== customInstructions) {
+          customInstructions = next
+          notify()
+        }
+      }
+    }) ?? (() => {})
+
   return {
     usesProvinceLocation: chineseBrowser,
     getLocale: () => localeStore.get(),
@@ -114,6 +151,7 @@ export const createPreferences = ({ store, browserLanguage, locale }: Preference
       }
     },
     dispose: () => {
+      unsubscribeStore()
       listeners.clear()
     },
   }

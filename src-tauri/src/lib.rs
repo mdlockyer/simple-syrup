@@ -31,6 +31,7 @@ mod python;
 mod python_runtime;
 mod python_sandbox;
 mod scraper;
+mod settings_window;
 #[cfg(target_os = "macos")]
 mod updater;
 
@@ -52,8 +53,6 @@ const FIRECRAWL_API_KEY_FILE_NAME: &str = "firecrawl-api-key";
 const CHECK_FOR_UPDATES_MENU_ID: &str = "check-for-updates";
 #[cfg(target_os = "macos")]
 const SETTINGS_MENU_ID: &str = "open-settings";
-#[cfg(target_os = "macos")]
-const OPEN_SETTINGS_EVENT: &str = "open-settings";
 #[cfg(target_os = "macos")]
 const MENU_ACTION_EVENT: &str = "app://menu-action";
 
@@ -95,6 +94,7 @@ fn api_key_entry() -> Result<keyring::Entry, String> {
 
 pub const MAIN_WEBVIEW_LABEL: &str = browser::MAIN_WEBVIEW_LABEL;
 pub const PREVIEW_WEBVIEW_LABEL: &str = preview::PREVIEW_WEBVIEW_LABEL;
+pub const SETTINGS_WEBVIEW_LABEL: &str = settings_window::SETTINGS_WEBVIEW_LABEL;
 
 #[cfg(target_os = "macos")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -293,12 +293,16 @@ fn parse_window_theme(theme: &str) -> Result<Option<tauri::Theme>, String> {
 /// `WKWebView.underPageBackgroundColor` matched to the active canvas during fast resizes.
 #[tauri::command]
 fn set_window_appearance<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     webview: tauri::Webview<R>,
     theme: String,
     background_color: Option<[u8; 4]>,
 ) -> Result<(), String> {
     browser::ensure_main_webview(&webview)?;
     let parsed_theme = parse_window_theme(&theme)?;
+    if let Some(state) = app.try_state::<settings_window::WindowAppearanceState>() {
+        state.update(parsed_theme, background_color);
+    }
     let window = webview.window();
     window.set_theme(parsed_theme).map_err(|e| e.to_string())?;
     if let Some([r, g, b, a]) = background_color {
@@ -310,6 +314,7 @@ fn set_window_appearance<R: tauri::Runtime>(
             .set_background_color(Some(color))
             .map_err(|e| e.to_string())?;
     }
+    settings_window::apply_appearance(&app, parsed_theme, background_color);
     Ok(())
 }
 
@@ -319,24 +324,24 @@ fn main_webview_autoresizing_mask() -> objc2_app_kit::NSAutoresizingMaskOptions 
     NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable
 }
 
-/// Hands main-webview resizing back to AppKit on macOS.
+/// Hands top-level webview resizing back to AppKit on macOS.
 ///
-/// With Tauri's `unstable` multi-webview feature enabled, `wry` mounts even the main webview as a
-/// fixed-size child view (`ViewMinYMargin`) and relies on delayed `TaoWindowEvent::Resized` events
+/// With Tauri's `unstable` multi-webview feature enabled, `wry` mounts even top-level webviews as
+/// fixed-size child views (`ViewMinYMargin`) and relies on delayed `TaoWindowEvent::Resized` events
 /// that do not flush until `NSWindow::zoom:` animations finish. Native width+height autoresizing
-/// keeps the main webview resizing continuously on every frame of zoom, tile, and live-drag events.
+/// keeps the webview resizing continuously on every frame of zoom, tile, and live-drag events.
 #[cfg(target_os = "macos")]
-fn configure_macos_main_webview_autoresize(app: &tauri::AppHandle) {
+pub(crate) fn configure_macos_webview_autoresize(app: &tauri::AppHandle, label: &str) {
     use objc2_app_kit::NSView;
     use objc2_web_kit::WKWebView;
 
-    let Some(main_webview) = app.get_webview(browser::MAIN_WEBVIEW_LABEL) else {
+    let Some(target_webview) = app.get_webview(label) else {
         return;
     };
-    if let Err(error) = main_webview.set_auto_resize(false) {
-        log::warn!("Failed to disable delayed auto-resize on main webview: {error}");
+    if let Err(error) = target_webview.set_auto_resize(false) {
+        log::warn!("Failed to disable delayed auto-resize on webview {label}: {error}");
     }
-    if let Err(error) = main_webview.with_webview(|platform| unsafe {
+    if let Err(error) = target_webview.with_webview(|platform| unsafe {
         let wk: &WKWebView = &*platform.inner().cast();
         let view: &NSView = wk;
         if let Some(superview) = view.superview() {
@@ -344,7 +349,7 @@ fn configure_macos_main_webview_autoresize(app: &tauri::AppHandle) {
         }
         view.setAutoresizingMask(main_webview_autoresizing_mask());
     }) {
-        log::warn!("Failed to configure main webview autoresizing mask: {error}");
+        log::warn!("Failed to configure autoresizing mask on webview {label}: {error}");
     }
 }
 
@@ -360,10 +365,10 @@ fn parse_edit_action(action: &str) -> Result<&'static str, String> {
 }
 
 /// Dispatches a standard native edit responder action (`cut`, `copy`, `paste`, `selectAll`)
-/// to the currently focused control in the main webview. Returns `true` when handled natively.
+/// to the currently focused control in a trusted UI webview. Returns `true` when handled natively.
 #[tauri::command]
 fn edit_action(webview: tauri::Webview, action: String) -> Result<bool, String> {
-    browser::ensure_main_webview(&webview)?;
+    settings_window::ensure_trusted_ui_webview(&webview)?;
     let action = parse_edit_action(&action)?;
     #[cfg(target_os = "macos")]
     {
@@ -607,6 +612,9 @@ pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
         edit_action,
         set_window_appearance,
         save_file,
+        settings_window::open_settings_window,
+        settings_window::show_settings_window,
+        settings_window::settings_bridge_send,
         browser::browser_set_options,
         browser::browser_create_tab,
         browser::browser_close_tab,
@@ -675,21 +683,32 @@ pub fn configure_app_builder(
         .manage(preview::PreviewState::default())
         .manage(python_state)
         .manage(scraper::ScraperState::default())
+        .manage(settings_window::WindowAppearanceState::default())
         .register_uri_scheme_protocol("ds-preview", preview::handle_protocol)
         .register_uri_scheme_protocol("ds-mcp-app", mcp::handle_app_protocol)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
-        .plugin(tauri_plugin_opener::init());
+        .plugin(tauri_plugin_opener::init())
+        .on_window_event(|window, event| {
+            if window.label() == MAIN_WEBVIEW_LABEL
+                && matches!(event, tauri::WindowEvent::Destroyed)
+                && let Some(settings) = window
+                    .app_handle()
+                    .get_webview_window(SETTINGS_WEBVIEW_LABEL)
+            {
+                let _ = settings.close();
+            }
+        });
 
     #[cfg(target_os = "macos")]
     let builder = builder.menu(build_macos_menu).on_menu_event(|app, event| {
         let id = event.id().as_ref();
         if id == SETTINGS_MENU_ID {
-            let _ = app.emit(OPEN_SETTINGS_EVENT, ());
+            let _ = settings_window::open_or_focus_wry(app, None);
         } else if id == CHECK_FOR_UPDATES_MENU_ID {
             updater::check_for_updates(app);
         } else if let Some(action) = parse_menu_action_id(id) {
-            let _ = app.emit(MENU_ACTION_EVENT, action);
+            let _ = app.emit_to(MAIN_WEBVIEW_LABEL, MENU_ACTION_EVENT, action);
         }
     });
 
@@ -709,7 +728,7 @@ pub fn run_app_setup(
         )?;
     }
     #[cfg(target_os = "macos")]
-    configure_macos_main_webview_autoresize(app.handle());
+    configure_macos_webview_autoresize(app.handle(), MAIN_WEBVIEW_LABEL);
     #[cfg(target_os = "macos")]
     if enable_updater {
         updater::start(app.handle());
@@ -891,12 +910,15 @@ mod ipc_tests {
         mock_builder()
             .manage(python::PythonState::without_managed_download())
             .manage(mcp::McpState::default())
+            .manage(settings_window::WindowAppearanceState::default())
             .invoke_handler(tauri::generate_handler![
                 get_api_key,
                 set_api_key,
                 get_firecrawl_api_key,
                 set_firecrawl_api_key,
                 set_window_appearance,
+                settings_window::show_settings_window,
+                settings_window::settings_bridge_send,
                 python::python_run,
                 python::python_interrupt,
                 python::python_reset,
@@ -984,6 +1006,11 @@ mod ipc_tests {
                 json_request(
                     "set_window_appearance",
                     serde_json::json!({ "theme": "dark", "backgroundColor": null }),
+                ),
+                json_request("show_settings_window", serde_json::json!({})),
+                json_request(
+                    "settings_bridge_send",
+                    serde_json::json!({ "payload": { "kind": "hello" } }),
                 ),
                 json_request(
                     "python_run",
@@ -1205,5 +1232,102 @@ mod ipc_tests {
         assert!(
             get_ipc_response(&main, json_request("python_reset", serde_json::json!({}))).is_ok()
         );
+    }
+
+    #[test]
+    fn settings_window_is_isolated_from_privileged_commands_and_syncs_appearance() {
+        let app = build_mock_app();
+        let main = tauri::WebviewWindowBuilder::new(&app, MAIN_WEBVIEW_LABEL, Default::default())
+            .build()
+            .unwrap();
+
+        // Main cannot call show_settings_window.
+        let main_show_err = get_ipc_response(
+            &main,
+            json_request("show_settings_window", serde_json::json!({})),
+        )
+        .expect_err("main must not be allowed to invoke show_settings_window");
+        assert!(
+            main_show_err
+                .as_str()
+                .is_some_and(|msg| msg.contains("Unauthorized webview caller"))
+        );
+
+        // Updating appearance on main caches theme + background for newly created settings windows.
+        assert!(
+            get_ipc_response(
+                &main,
+                json_request(
+                    "set_window_appearance",
+                    serde_json::json!({ "theme": "dark", "backgroundColor": [24, 24, 28, 255] }),
+                ),
+            )
+            .is_ok()
+        );
+        let (cached_theme, cached_bg) = app
+            .state::<settings_window::WindowAppearanceState>()
+            .snapshot();
+        assert_eq!(cached_theme, Some(tauri::Theme::Dark));
+        assert_eq!(cached_bg, Some([24, 24, 28, 255]));
+
+        // Opening Settings creates the dedicated "settings" window; re-opening focuses it cleanly.
+        settings_window::open_or_focus(app.handle(), Some("apiKey"))
+            .expect("open_or_focus should create the settings window");
+        let settings = app
+            .get_webview_window(SETTINGS_WEBVIEW_LABEL)
+            .expect("settings window should exist");
+        settings_window::open_or_focus(app.handle(), Some("mcp"))
+            .expect("re-opening settings should focus and navigate without error");
+
+        // Settings may reveal itself and exchange bridge messages, while privileged commands stay denied.
+        assert!(
+            get_ipc_response(
+                &settings,
+                json_request("show_settings_window", serde_json::json!({})),
+            )
+            .is_ok()
+        );
+        assert!(
+            get_ipc_response(
+                &settings,
+                json_request(
+                    "settings_bridge_send",
+                    serde_json::json!({ "payload": { "kind": "hello" } }),
+                ),
+            )
+            .is_ok()
+        );
+        assert!(
+            get_ipc_response(
+                &main,
+                json_request(
+                    "settings_bridge_send",
+                    serde_json::json!({ "payload": { "kind": "history-state", "state": { "replacing": false, "empty": true } } }),
+                ),
+            )
+            .is_ok()
+        );
+
+        for req in [
+            json_request("get_api_key", serde_json::json!({})),
+            json_request("set_api_key", serde_json::json!({ "key": "sk-denied" })),
+            json_request(
+                "set_window_appearance",
+                serde_json::json!({ "theme": "light", "backgroundColor": null }),
+            ),
+            json_request(
+                "python_run",
+                serde_json::json!({ "code": "1+1", "sessionId": "s1", "timeoutMs": 5000 }),
+            ),
+            json_request("mcp_disconnect", serde_json::json!({ "serverId": "srv_1" })),
+        ] {
+            let err = get_ipc_response(&settings, req)
+                .expect_err("settings webview must not access main-only privileged IPC");
+            assert!(
+                err.as_str()
+                    .is_some_and(|msg| msg.contains("Unauthorized webview caller")),
+                "unexpected error for settings webview: {err}"
+            );
+        }
     }
 }

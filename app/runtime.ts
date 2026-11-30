@@ -96,7 +96,7 @@ export type DesktopHostAdapters = {
   readonly firecrawlSecret?: SecretSlot | null
   readonly openExternal?: (url: string) => Promise<void>
   readonly editAction?: EditActionHandler | null
-  readonly onOpenSettings?: (handler: () => void) => () => void
+  readonly openSettingsWindow?: (section?: AppSettingsSection) => Promise<void>
   readonly onMenuAction?: (handler: (action: DesktopMenuAction) => void) => () => void
 }
 
@@ -248,10 +248,20 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     open: false,
     section: 'general',
   }))
-  const openSettings = (section: AppSettingsSection = 'general') =>
+  const usesNativeSettingsWindow = Boolean(desktop.openSettingsWindow)
+  const openSettings = (section: AppSettingsSection = 'general') => {
+    if (desktop.openSettingsWindow) {
+      void desktop.openSettingsWindow(section).catch(() => undefined)
+      return
+    }
     useSettingsDialog.setState({ open: true, section })
+  }
   const closeSettings = () => useSettingsDialog.setState({ open: false })
   const openSettingsFromShortcut = () => {
+    if (desktop.openSettingsWindow) {
+      void desktop.openSettingsWindow().catch(() => undefined)
+      return
+    }
     if (!useSettingsDialog.getState().open) {
       openSettings('general')
     }
@@ -560,7 +570,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     platform,
     enabled,
     syncDocumentTheme: config.syncDocumentTheme ?? false,
-    onOpenSettingsShortcut: desktop.onOpenSettings ?? null,
+    usesNativeSettingsWindow,
     onMenuAction: desktop.onMenuAction ?? null,
     openExternal,
     editAction: desktop.editAction ?? null,

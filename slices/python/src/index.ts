@@ -41,7 +41,12 @@ import {
   type PythonToolDefinition,
 } from './tool.js'
 
-export type { NativePythonHost, NativeRunResponse, PythonPhase } from './kernel.js'
+export type {
+  NativePythonHost,
+  NativeRunResponse,
+  NativeRuntimeStatus,
+  PythonPhase,
+} from './kernel.js'
 
 const PYTHON_TOGGLE_KEY = 'chat-demo:python'
 

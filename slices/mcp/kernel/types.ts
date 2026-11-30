@@ -583,6 +583,31 @@ export type McpClientPort = {
   readonly newId: () => string
 }
 
+export type McpSettingsPort = Pick<
+  McpClientPort,
+  | 'supportsStdio'
+  | 'subscribe'
+  | 'getCimdUrl'
+  | 'setCimdUrl'
+  | 'getServers'
+  | 'getRuntimes'
+  | 'getSecretSummaries'
+  | 'refreshSecretSummary'
+  | 'getDiagnostics'
+  | 'addServer'
+  | 'importServersFromJson'
+  | 'updateServer'
+  | 'removeServer'
+  | 'toggleServer'
+  | 'toggleServerTool'
+  | 'connectServer'
+  | 'cancelConnect'
+  | 'refreshServer'
+  | 'startOAuth'
+  | 'cancelOAuth'
+  | 'signOutOAuth'
+>
+
 export type McpStoredBlobDelivery = {
   readonly files: DeliveredFileRef[]
   readonly images: string[]

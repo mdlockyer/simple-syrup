@@ -151,9 +151,6 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
       }
     }
 
-    const unlistenSettings = runtime.onOpenSettingsShortcut
-      ? runtime.onOpenSettingsShortcut(runtime.settingsDialog.openFromShortcut)
-      : () => {}
     const unlistenMenu = runtime.onMenuAction
       ? runtime.onMenuAction((action) => dispatchAction(action))
       : () => {}
@@ -189,7 +186,6 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
     }
     window.addEventListener('mousedown', onDragRegionMouseDown)
     return () => {
-      unlistenSettings()
       unlistenMenu()
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('mousedown', onDragRegionMouseDown)
@@ -291,7 +287,7 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
           </main>
           <RightPanel />
         </div>
-        <SettingsDialog />
+        {runtime.usesNativeSettingsWindow ? null : <SettingsDialog />}
         <ContextMenuHost />
         {embedded ? null : <ToastViewport />}
       </MarkdownTheme>

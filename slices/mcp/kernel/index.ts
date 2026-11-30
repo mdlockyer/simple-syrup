@@ -102,6 +102,7 @@ export {
   type McpServerInfo,
   type McpServerRecord,
   type McpServerRuntimeState,
+  type McpSettingsPort,
   type McpStoredBlobDelivery,
   type McpTaskOutcome,
   type McpToolAnnotations,

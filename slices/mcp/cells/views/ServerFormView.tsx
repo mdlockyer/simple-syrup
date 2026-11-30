@@ -22,14 +22,14 @@ import {
   parseMcpJsonImport,
   validateCimdUrl,
   validateRemoteUrl,
-  type McpClientPort,
   type McpSecretPatch,
   type McpServerRecord,
+  type McpSettingsPort,
 } from '../../kernel/index.js'
 import styles from './McpSettings.module.css'
 
 export type ServerFormViewProps = {
-  readonly client: McpClientPort
+  readonly client: McpSettingsPort
   readonly editing: McpServerRecord | null
   readonly initialOpenOAuth?: boolean
   readonly onBack: () => void

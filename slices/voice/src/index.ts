@@ -86,6 +86,7 @@ export const createVoiceSlice = (deps: VoiceSliceDeps) => {
     Spectrum,
     dispose: () => {
       readAloud.stop()
+      preference.dispose()
       for (const unsubscribe of unsubscribers) {
         unsubscribe()
       }

@@ -17,10 +17,10 @@ import {
   formatCommandForInput,
   mcpMessages,
   type McpApprovalPolicy,
-  type McpClientPort,
   type McpDiagnostics,
   type McpServerRecord,
   type McpServerRuntimeState,
+  type McpSettingsPort,
 } from '../../kernel/index.js'
 import styles from './McpSettings.module.css'
 import { ServerFormView } from './ServerFormView.js'
@@ -124,7 +124,7 @@ const ServerListItem = ({
 }: {
   readonly server: McpServerRecord
   readonly runtime: McpServerRuntimeState
-  readonly client: McpClientPort
+  readonly client: McpSettingsPort
   readonly onSelect: (serverId: string) => void
   readonly onOpenOAuthEdit: (serverId: string) => void
 }) => {
@@ -275,7 +275,7 @@ const ServerDetailView = ({
 }: {
   readonly server: McpServerRecord
   readonly runtime: McpServerRuntimeState
-  readonly client: McpClientPort
+  readonly client: McpSettingsPort
   readonly onBack: () => void
   readonly onEdit: (openOAuth?: boolean) => void
 }) => {
@@ -792,7 +792,7 @@ const ServerDetailView = ({
   )
 }
 
-export const createMcpSettings = (client: McpClientPort) => {
+export const createMcpSettings = (client: McpSettingsPort) => {
   // Factory-scoped drilldown route so switching Settings tabs preserves the open MCP view
   // while keeping multiple runtime instances completely isolated.
   let currentRoute: SettingsRoute = { kind: 'list' }
@@ -919,7 +919,7 @@ const ServerListView = ({
 }: {
   readonly servers: readonly McpServerRecord[]
   readonly runtimes: Readonly<Record<string, McpServerRuntimeState>>
-  readonly client: McpClientPort
+  readonly client: McpSettingsPort
   readonly onAdd: () => void
   readonly onSelect: (serverId: string) => void
   readonly onOpenOAuthEdit: (serverId: string) => void

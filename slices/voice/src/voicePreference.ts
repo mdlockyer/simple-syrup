@@ -6,23 +6,42 @@ const STORAGE_KEY = 'chat-demo:tts-voice'
 
 /** The read-aloud voice the user picked. Unset or unknown → the service default, stella. */
 export const createVoicePreference = (store: KeyValueStore) => {
-  let voice: TtsVoice = store.get(STORAGE_KEY) === 'tide' ? 'tide' : 'stella'
+  const read = (): TtsVoice => (store.get(STORAGE_KEY) === 'tide' ? 'tide' : 'stella')
+  let voice: TtsVoice = read()
   const listeners = new Set<() => void>()
+  const notify = () => {
+    for (const listener of [...listeners]) {
+      listener()
+    }
+  }
+  const unsubscribeStore =
+    store.subscribe?.((key) => {
+      if (key !== STORAGE_KEY) {
+        return
+      }
+      const next = read()
+      if (next !== voice) {
+        voice = next
+        notify()
+      }
+    }) ?? (() => {})
 
   return {
     get: (): TtsVoice => voice,
     set: (next: TtsVoice) => {
       voice = next
       store.set(STORAGE_KEY, next)
-      for (const listener of [...listeners]) {
-        listener()
-      }
+      notify()
     },
     subscribe: (listener: () => void) => {
       listeners.add(listener)
       return () => {
         listeners.delete(listener)
       }
+    },
+    dispose: () => {
+      unsubscribeStore()
+      listeners.clear()
     },
   }
 }

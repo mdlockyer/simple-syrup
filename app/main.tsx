@@ -17,8 +17,8 @@ import {
   loadFirecrawlApiKey,
   loadKeychainApiKey,
   onMenuAction,
-  onOpenSettings,
   onPythonPhase,
+  openDesktopSettingsWindow,
   openExternalLinksInBrowser,
   openExternalUrl,
   pythonInterrupt,
@@ -29,18 +29,41 @@ import {
   pythonStageUpload,
   saveFirecrawlApiKey,
   saveKeychainApiKey,
+  sendDesktopSettingsBridgeMessage,
   setDesktopWindowAppearance,
+  subscribeDesktopSettingsBridge,
 } from './platform/desktop.js'
 import { createAppRuntime } from './runtime.js'
 import { AppRuntimeProvider } from './RuntimeContext.js'
 import { saveFile } from './saveFile.js'
+import {
+  attachSettingsBridgeHost,
+  createSyncedKeyValueStore,
+  type SettingsBridgeMessage,
+} from './settings/bridge.js'
+import { createSettingsWindowRuntime, SettingsWindowApp } from './settings/SettingsWindow.js'
 import { localStore } from './storage.js'
 import { createIndexedDbBlobStore } from './storage/indexedDbBlobStore.js'
 import { setupDocumentTheme } from './theme.js'
 
 const rootElement = document.getElementById('root') as HTMLElement
 
-if (__DEV__ && new URLSearchParams(window.location.search).get('workbench') === '1') {
+if (isDesktopApp && window.__DEEPSEEK_WINDOW__ === 'settings') {
+  const settingsRuntime = createSettingsWindowRuntime(__API_ORIGIN__)
+  const renderSettings = () =>
+    createRoot(rootElement).render(
+      <AppErrorBoundary fullScreen>
+        <SettingsWindowApp
+          runtime={settingsRuntime}
+          initialSection={window.__DEEPSEEK_SETTINGS_SECTION__}
+        />
+      </AppErrorBoundary>
+    )
+  void Promise.race([
+    settingsRuntime.hydrate(),
+    new Promise((resolve) => setTimeout(resolve, 1500)),
+  ]).then(renderSettings)
+} else if (__DEV__ && new URLSearchParams(window.location.search).get('workbench') === '1') {
   if (new URLSearchParams(window.location.search).get('study') === 'minimap') {
     void import('./workbench/MinimapStudy.js').then(({ MinimapStudy }) => {
       createRoot(rootElement).render(<MinimapStudy />)
@@ -53,8 +76,16 @@ if (__DEV__ && new URLSearchParams(window.location.search).get('workbench') === 
 } else {
   ensureKatex()
 
+  const syncedStore = isDesktopApp
+    ? createSyncedKeyValueStore(localStore, (key, value) => {
+        void sendDesktopSettingsBridgeMessage({ kind: 'kv-changed', key, value }).catch(
+          () => undefined
+        )
+      })
+    : null
+
   const runtime = createAppRuntime({
-    store: localStore,
+    store: syncedStore ?? localStore,
     blobs: createIndexedDbBlobStore(),
     sessions: createIndexedDbSessionStore(),
     fetch: isDesktopApp ? desktopFetch : (url, init) => fetch(url, init),
@@ -82,7 +113,7 @@ if (__DEV__ && new URLSearchParams(window.location.search).get('workbench') === 
           firecrawlSecret: { load: loadFirecrawlApiKey, save: saveFirecrawlApiKey },
           openExternal: openExternalUrl,
           editAction: desktopEditAction,
-          onOpenSettings,
+          openSettingsWindow: openDesktopSettingsWindow,
           onMenuAction,
         }
       : { openExternal: openExternalUrl },
@@ -97,6 +128,20 @@ if (__DEV__ && new URLSearchParams(window.location.search).get('workbench') === 
         }
       : {}),
   })
+
+  if (isDesktopApp && syncedStore) {
+    attachSettingsBridgeHost({
+      runtime,
+      store: syncedStore,
+      saveFile,
+      transport: {
+        send: (message) => sendDesktopSettingsBridgeMessage(message),
+        listen: (handler) =>
+          subscribeDesktopSettingsBridge<SettingsBridgeMessage>((message) => handler(message))
+            .dispose,
+      },
+    })
+  }
 
   setupDocumentTheme(
     runtime.slices.preferences,
