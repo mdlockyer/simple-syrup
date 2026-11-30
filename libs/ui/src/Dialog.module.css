@@ -70,6 +70,7 @@
   }
 
   .panel {
+    position: relative;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -145,6 +146,7 @@
     margin-inline: calc(var(--ui-space-1) * -1);
     padding-inline: var(--ui-space-1);
     overflow-y: auto;
+    overscroll-behavior: contain;
     color: var(--ui-text-secondary);
   }
 

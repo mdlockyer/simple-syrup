@@ -15,6 +15,7 @@
   .deleteConfirm {
     max-height: calc(100dvh - var(--ui-space-8));
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .deleteActions {

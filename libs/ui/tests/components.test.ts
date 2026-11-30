@@ -1,6 +1,7 @@
 import {
   Banner,
   Button,
+  Dialog,
   SettingInlineConfirm,
   SettingRow,
   Tab,
@@ -141,6 +142,31 @@ describe('libs/ui accessibility and slip-prevention invariants', () => {
     assert.ok(
       !underlineHtml.includes('aria-hidden="true"'),
       'underline TabList must not render a HoverGlide pill indicator'
+    )
+  })
+
+  it('forwards Dialog headerClassName and mainClassName onto their structural wrappers', () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        Dialog,
+        {
+          open: true,
+          title: 'Settings',
+          closable: true,
+          className: 'custom-panel',
+          headerClassName: 'custom-header',
+          mainClassName: 'custom-main',
+          onClose: () => undefined,
+        },
+        'Body'
+      )
+    )
+    assert.ok(html.includes('custom-panel'))
+    assert.ok(html.includes('custom-header'))
+    assert.ok(html.includes('custom-main'))
+    assert.ok(
+      html.indexOf('custom-header') < html.indexOf('Settings'),
+      'headerClassName must wrap the dialog heading'
     )
   })
 })

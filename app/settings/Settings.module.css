@@ -3,7 +3,21 @@
     width: 760px;
     height: 600px;
     max-height: calc(100dvh - var(--ui-space-8));
-    padding: var(--ui-space-5) var(--ui-space-6) var(--ui-space-6);
+    padding: var(--ui-space-6);
+  }
+
+  .dialogHeader {
+    position: absolute;
+    top: var(--ui-space-5);
+    right: var(--ui-space-6);
+    left: var(--ui-space-6);
+    z-index: var(--ui-z-panel);
+    margin-bottom: 0;
+    pointer-events: none;
+
+    > * {
+      pointer-events: auto;
+    }
   }
 
   .dialogMain {
@@ -27,7 +41,7 @@
     flex-shrink: 0;
     gap: var(--ui-space-1);
     width: 172px;
-    margin: var(--ui-space-1-5) var(--ui-space-3) 0 calc(var(--ui-space-3) * -1);
+    margin: var(--ui-space-12) var(--ui-space-3) 0 calc(var(--ui-space-3) * -1);
     padding-top: var(--ui-space-1);
   }
 
@@ -48,6 +62,25 @@
     margin-right: calc(var(--ui-space-6) * -1);
     padding: 0 var(--ui-space-6);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: var(--ui-control-xl);
+
+    &::before {
+      content: '';
+      position: sticky;
+      top: 0;
+      display: block;
+      flex-shrink: 0;
+      height: var(--ui-control-xl);
+      margin: 0 calc(var(--ui-space-2-5) * -1) 0 calc(var(--ui-space-6) * -1);
+      z-index: var(--ui-z-sticky);
+      background: linear-gradient(
+        to bottom,
+        var(--ui-surface-overlay) 0%,
+        var(--ui-surface-overlay) 68%,
+        transparent 100%
+      );
+    }
   }
 
   @media not all and (min-width: 768px) {
@@ -56,7 +89,14 @@
       max-width: none;
       height: calc(100% - 64px);
       max-height: 800px;
+      padding: var(--ui-space-5) var(--ui-space-6) var(--ui-space-6);
       border-radius: var(--ui-radius-xl) var(--ui-radius-xl) 0 0;
+    }
+
+    .dialogHeader {
+      position: static;
+      margin-bottom: var(--ui-space-3);
+      pointer-events: auto;
     }
 
     .tabs {
@@ -91,6 +131,11 @@
       padding-top: var(--ui-space-6);
       padding-left: 0;
       padding-bottom: env(safe-area-inset-bottom);
+      scroll-padding-top: 0;
+
+      &::before {
+        display: none;
+      }
     }
   }
 }

@@ -11,6 +11,7 @@
     gap: var(--ui-space-1);
     max-height: 360px;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .itemRow {
