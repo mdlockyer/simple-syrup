@@ -9,14 +9,17 @@
   .dialogHeader {
     position: absolute;
     top: var(--ui-space-5);
-    right: var(--ui-space-6);
     left: var(--ui-space-6);
     z-index: var(--ui-z-panel);
+    width: 160px;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: var(--ui-space-1-5);
     margin-bottom: 0;
-    pointer-events: none;
 
-    > * {
-      pointer-events: auto;
+    > button {
+      margin-inline-start: calc(var(--ui-space-2-5) * -1);
+      margin-inline-end: 0;
     }
   }
 
@@ -60,27 +63,9 @@
     min-width: 0;
     min-height: 0;
     margin-right: calc(var(--ui-space-6) * -1);
-    padding: 0 var(--ui-space-6);
+    padding: var(--ui-space-1) var(--ui-space-6);
     overflow-y: auto;
     overscroll-behavior: contain;
-    scroll-padding-top: var(--ui-control-xl);
-
-    &::before {
-      content: '';
-      position: sticky;
-      top: 0;
-      display: block;
-      flex-shrink: 0;
-      height: var(--ui-control-xl);
-      margin: 0 calc(var(--ui-space-2-5) * -1) 0 calc(var(--ui-space-6) * -1);
-      z-index: var(--ui-z-sticky);
-      background: linear-gradient(
-        to bottom,
-        var(--ui-surface-overlay) 0%,
-        var(--ui-surface-overlay) 68%,
-        transparent 100%
-      );
-    }
   }
 
   @media not all and (min-width: 768px) {
@@ -95,8 +80,16 @@
 
     .dialogHeader {
       position: static;
+      width: auto;
+      flex-direction: row;
+      justify-content: space-between;
+      gap: var(--ui-space-2);
       margin-bottom: var(--ui-space-3);
-      pointer-events: auto;
+
+      > button {
+        margin-inline-start: 0;
+        margin-inline-end: calc(var(--ui-space-2-5) * -1);
+      }
     }
 
     .tabs {
@@ -131,11 +124,6 @@
       padding-top: var(--ui-space-6);
       padding-left: 0;
       padding-bottom: env(safe-area-inset-bottom);
-      scroll-padding-top: 0;
-
-      &::before {
-        display: none;
-      }
     }
   }
 }
