@@ -5,16 +5,25 @@ import {
   HoverGlide,
   IconArchiveOutline16,
   IconButton,
+  IconChevronLeftOutline14,
+  IconChevronRightOutline14,
   IconCloseFill14,
   IconSearchOutline16,
   IconTrashOutline16,
-  IconUnarchiveOutline16,
   SettingRow,
   hoverGlideItem,
 } from '@deepseek-chat/lib-ui'
 import { useLocale, type Locale } from '@deepseek-chat/spine/i18n'
 import type { NoticePort } from '@deepseek-chat/spine/ports'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react'
 import {
   lazyTranslate,
   sessionTitle,
@@ -22,6 +31,8 @@ import {
   type SessionSummary,
 } from '../../../../kernel/index.js'
 import styles from './ArchivedChatsSettings.module.css'
+
+const FILTER_THRESHOLD = 5
 
 export type ArchivedChatsSettingsState = {
   readonly replacing: boolean
@@ -32,9 +43,11 @@ export type ArchivedChatsSettingsState = {
 export type ArchivedChatsSettingsPort = {
   readonly useState: () => ArchivedChatsSettingsState
   readonly openSession: (id: string) => void | Promise<void>
+  readonly archiveSession: (id: string, archivedAt?: number) => Promise<boolean>
   readonly unarchiveSession: (id: string) => Promise<boolean>
   readonly deleteSession: (id: string) => Promise<boolean>
   readonly archiveAllActive: () => Promise<number>
+  readonly unarchiveAllArchived: () => Promise<number>
   readonly notify: NoticePort
 }
 
@@ -43,10 +56,11 @@ export type ArchivedChatsSettingsController = {
   readonly state: ArchivedChatsSettingsState
   readonly manageState: {
     readonly opened: boolean
+    readonly manageButtonRef: RefObject<HTMLButtonElement>
     readonly open: () => void
-    readonly close: () => void
+    readonly close: (options?: { readonly restoreFocus?: boolean }) => void
     readonly openSession: (id: string) => void
-    readonly unarchiveSession: (id: string) => Promise<void>
+    readonly unarchiveSession: (session: SessionSummary) => Promise<void>
     readonly unarchivingId: string | null
   }
   readonly deleteState: {
@@ -65,24 +79,46 @@ export type ArchivedChatsSettingsController = {
     readonly cancel: () => void
     readonly confirm: () => Promise<void>
   }
+  readonly unarchiveAllState: {
+    readonly opened: boolean
+    readonly count: number
+    readonly busy: boolean
+    readonly open: () => void
+    readonly cancel: () => void
+    readonly confirm: () => Promise<void>
+  }
 }
 
-const formatArchivedDate = (timestamp: number, now: number, locale: Locale): string => {
+const formatArchivedDate = (
+  timestamp: number,
+  now: number,
+  locale: Locale,
+  t: ReturnType<typeof useTranslate>
+): string => {
   const date = new Date(timestamp)
   const today = new Date(now)
   const sameYear = date.getFullYear() === today.getFullYear()
-  if (sameYear) {
-    return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(date)
+  const sameDay =
+    sameYear && date.getMonth() === today.getMonth() && date.getDate() === today.getDate()
+  if (sameDay) {
+    const time = new Intl.DateTimeFormat(locale, {
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(date)
+    return t('archivedChatsDateTodayLabel', { time })
   }
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }).format(date)
+  const formatted = sameYear
+    ? new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(date)
+    : new Intl.DateTimeFormat(locale, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      }).format(date)
+  return t('archivedChatsDateLabel', { date: formatted })
 }
 
 /**
- * Factory for the Settings → Data archived-chats rows and management modals.
+ * Factory for the Settings → Data archived-chats rows, inline drill-in view, and confirmation modals.
  * Portable across the web `SettingsDialog` and the separate native macOS `SettingsWindow`
  * without instantiating a second conversations store or IndexedDB connection.
  */
@@ -95,6 +131,8 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
     const state = port.useState()
     const [manageOpened, setManageOpened] = useState(false)
     const [unarchivingId, setUnarchivingId] = useState<string | null>(null)
+    const manageButtonRef = useRef<HTMLButtonElement>(null)
+    const unarchivingRef = useRef(false)
 
     const [deleteTarget, setDeleteTarget] = useState<SessionSummary | null>(null)
     const lastDeleteRef = useRef(deleteTarget)
@@ -109,30 +147,59 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
     const [archiveAllBusy, setArchiveAllBusy] = useState(false)
     const archivingAllRef = useRef(false)
 
+    const [unarchiveAllOpened, setUnarchiveAllOpened] = useState(false)
+    const [unarchiveAllCount, setUnarchiveAllCount] = useState(0)
+    const [unarchiveAllBusy, setUnarchiveAllBusy] = useState(false)
+    const unarchivingAllRef = useRef(false)
+
     const openSession = (id: string) => {
-      setManageOpened(false)
       if (onOpenChat) {
+        setManageOpened(false)
         onOpenChat(id)
       } else {
         void port.openSession(id)
       }
     }
 
-    const unarchiveSession = async (id: string) => {
-      if (unarchivingId !== null || deletingRef.current) {
+    const rearchiveSession = async (id: string, archivedAt?: number) => {
+      if (unarchivingRef.current || deletingRef.current || unarchivingAllRef.current) {
         return
       }
-      setUnarchivingId(id)
       try {
-        const ok = await port.unarchiveSession(id)
-        if (ok) {
-          port.notify.show({ text: lazyTranslate('sessionUnarchived') })
-        } else {
+        const ok = await port.archiveSession(id, archivedAt)
+        if (!ok) {
           port.notify.show({ text: lazyTranslate('sessionArchiveFailed'), tone: 'error' })
         }
       } catch {
         port.notify.show({ text: lazyTranslate('sessionArchiveFailed'), tone: 'error' })
+      }
+    }
+
+    const unarchiveSession = async (session: SessionSummary) => {
+      if (unarchivingRef.current || deletingRef.current || unarchivingAllRef.current) {
+        return
+      }
+      unarchivingRef.current = true
+      setUnarchivingId(session.id)
+      try {
+        const ok = await port.unarchiveSession(session.id)
+        if (ok) {
+          port.notify.show({
+            text: lazyTranslate('sessionUnarchived'),
+            action: {
+              label: lazyTranslate('undo'),
+              onAction: () => {
+                void rearchiveSession(session.id, session.archivedAt)
+              },
+            },
+          })
+        } else {
+          port.notify.show({ text: lazyTranslate('sessionUnarchiveFailed'), tone: 'error' })
+        }
+      } catch {
+        port.notify.show({ text: lazyTranslate('sessionUnarchiveFailed'), tone: 'error' })
       } finally {
+        unarchivingRef.current = false
         setUnarchivingId(null)
       }
     }
@@ -183,19 +250,58 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
       }
     }
 
-    const busy = state.replacing || unarchivingId !== null || deleteBusy || archiveAllBusy
+    const confirmUnarchiveAll = async () => {
+      if (unarchivingAllRef.current) {
+        return
+      }
+      unarchivingAllRef.current = true
+      setUnarchiveAllBusy(true)
+      try {
+        const restoredCount = await port.unarchiveAllArchived()
+        setUnarchiveAllOpened(false)
+        if (restoredCount > 0) {
+          port.notify.show({
+            text: lazyTranslate(
+              restoredCount === 1 ? 'unarchiveAllSessionsDoneOne' : 'unarchiveAllSessionsDoneMany',
+              { count: restoredCount }
+            ),
+          })
+        }
+      } catch {
+        port.notify.show({ text: lazyTranslate('unarchiveAllSessionsFailed'), tone: 'error' })
+      } finally {
+        unarchivingAllRef.current = false
+        setUnarchiveAllBusy(false)
+      }
+    }
+
+    const openManage = useCallback(() => {
+      setManageOpened(true)
+    }, [])
+
+    const closeManage = useCallback((options?: { readonly restoreFocus?: boolean }) => {
+      if (deletingRef.current || unarchivingRef.current || unarchivingAllRef.current) {
+        return
+      }
+      setManageOpened(false)
+      if (options?.restoreFocus) {
+        requestAnimationFrame(() => {
+          manageButtonRef.current?.focus()
+        })
+      }
+    }, [])
+
+    const busy =
+      state.replacing || unarchivingId !== null || deleteBusy || archiveAllBusy || unarchiveAllBusy
 
     return {
       busy,
       state,
       manageState: {
         opened: manageOpened,
-        open: () => setManageOpened(true),
-        close: () => {
-          if (!deletingRef.current) {
-            setManageOpened(false)
-          }
-        },
+        manageButtonRef,
+        open: openManage,
+        close: closeManage,
         openSession,
         unarchiveSession,
         unarchivingId,
@@ -227,6 +333,21 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
         },
         confirm: confirmArchiveAll,
       },
+      unarchiveAllState: {
+        opened: unarchiveAllOpened,
+        count: unarchiveAllCount,
+        busy: unarchiveAllBusy,
+        open: () => {
+          setUnarchiveAllCount(state.archived.length)
+          setUnarchiveAllOpened(true)
+        },
+        cancel: () => {
+          if (!unarchivingAllRef.current) {
+            setUnarchiveAllOpened(false)
+          }
+        },
+        confirm: confirmUnarchiveAll,
+      },
     }
   }
 
@@ -251,7 +372,13 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
           label={t('archivedChatsLabel')}
           description={description}
           action={
-            <Button variant="outlined" size="m" disabled={busy} onClick={manageState.open}>
+            <Button
+              ref={manageState.manageButtonRef}
+              variant="outlined"
+              size="m"
+              disabled={busy}
+              onClick={manageState.open}
+            >
               {t('archivedChatsManage')}
             </Button>
           }
@@ -274,25 +401,33 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
     )
   }
 
-  const ArchivedChatsModals = ({
+  const ArchivedChatsView = ({
     controller,
   }: {
     readonly controller: ArchivedChatsSettingsController
   }) => {
     const t = useTranslate()
     const locale = useLocale()
-    const { busy, state, manageState, deleteState, archiveAllState } = controller
+    const { busy, state, manageState, deleteState, archiveAllState, unarchiveAllState } = controller
     const [filter, setFilter] = useState('')
-    const [openedAt, setOpenedAt] = useState(Date.now)
+    const [openedAt] = useState(Date.now)
     const filterRef = useRef<HTMLInputElement>(null)
+    const headingRef = useRef<HTMLHeadingElement>(null)
+
+    const archivedCount = state.archived.length
+    const showFilter = archivedCount >= FILTER_THRESHOLD || filter.length > 0
+    const initialShowFilterRef = useRef(showFilter)
 
     useEffect(() => {
-      if (!manageState.opened) {
-        return
-      }
-      setFilter('')
-      setOpenedAt(Date.now())
-    }, [manageState.opened])
+      const frame = requestAnimationFrame(() => {
+        if (initialShowFilterRef.current) {
+          filterRef.current?.focus()
+        } else {
+          headingRef.current?.focus()
+        }
+      })
+      return () => cancelAnimationFrame(frame)
+    }, [])
 
     const trimmedFilter = filter.trim().toLowerCase()
     const filtered = useMemo(() => {
@@ -305,124 +440,199 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
       )
     }, [state.archived, trimmedFilter, t])
 
+    const countLabel =
+      archivedCount === 0
+        ? null
+        : archivedCount === 1
+          ? t('archivedChatsCountOne')
+          : t('archivedChatsCountMany', { count: archivedCount })
+
+    const liveStatusText = useMemo(() => {
+      if (!trimmedFilter) {
+        return ''
+      }
+      if (filtered.length === 0) {
+        return t('archivedChatsNoMatchesTitle')
+      }
+      return filtered.length === 1
+        ? t('archivedChatsMatchCountOne')
+        : t('archivedChatsMatchCountMany', { count: filtered.length })
+    }, [trimmedFilter, filtered.length, t])
+
+    const modalOpen =
+      deleteState.target !== null || archiveAllState.opened || unarchiveAllState.opened
+
+    const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== 'Escape' || modalOpen) {
+        return
+      }
+      if (filter && event.target === filterRef.current) {
+        event.preventDefault()
+        event.stopPropagation()
+        setFilter('')
+        return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      manageState.close({ restoreFocus: true })
+    }
+
+    return (
+      <div className={styles.root} onKeyDown={handleKeyDown}>
+        <div className={styles.drillHeader}>
+          <Button
+            variant="ghost"
+            size="s"
+            className={styles.backButton}
+            icon={<IconChevronLeftOutline14 />}
+            disabled={busy}
+            onClick={() => manageState.close({ restoreFocus: true })}
+          >
+            {t('archivedChatsBackToData')}
+          </Button>
+        </div>
+
+        <div className={styles.viewHeader}>
+          <div className={styles.viewTitleGroup}>
+            <h2 ref={headingRef} tabIndex={-1} className={styles.viewTitle}>
+              {t('archivedChatsDialogTitle')}
+            </h2>
+            {countLabel ? <span className={styles.viewCount}>{countLabel}</span> : null}
+          </div>
+          {archivedCount >= 2 ? (
+            <Button variant="outlined" size="s" disabled={busy} onClick={unarchiveAllState.open}>
+              {t('unarchiveAllSessionsAction')}
+            </Button>
+          ) : null}
+        </div>
+
+        {showFilter ? (
+          <div className={styles.filterWrap}>
+            <span className={styles.filterIcon} aria-hidden="true">
+              <IconSearchOutline16 />
+            </span>
+            <input
+              ref={filterRef}
+              type="search"
+              className={styles.filterInput}
+              aria-label={t('archivedChatsFilterPlaceholder')}
+              placeholder={t('archivedChatsFilterPlaceholder')}
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+            />
+            {filter ? (
+              <button
+                type="button"
+                className={styles.clearButton}
+                aria-label={t('archivedChatsFilterClear')}
+                onClick={() => {
+                  setFilter('')
+                  filterRef.current?.focus()
+                }}
+              >
+                <IconCloseFill14 />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        <span className={styles.srOnly} role="status" aria-live="polite">
+          {liveStatusText}
+        </span>
+
+        {filtered.length > 0 ? (
+          <HoverGlide className={styles.list}>
+            {filtered.map((session) => {
+              const title = sessionTitle(session, t('untitledChat'))
+              const dateLabel = formatArchivedDate(
+                session.archivedAt ?? session.updatedAt,
+                openedAt,
+                locale,
+                t
+              )
+              const rowBusy = manageState.unarchivingId === session.id
+              return (
+                <div key={session.id} className={styles.row} {...hoverGlideItem()}>
+                  <button
+                    type="button"
+                    className={styles.rowMain}
+                    aria-label={t('archivedChatsOpenLabel', { title })}
+                    disabled={busy}
+                    onClick={() => manageState.openSession(session.id)}
+                  >
+                    <span className={styles.rowText}>
+                      <span className={styles.rowTitle}>{title}</span>
+                      <span className={styles.rowDate}>{dateLabel}</span>
+                    </span>
+                    <span className={styles.rowChevron} aria-hidden="true">
+                      <IconChevronRightOutline14 />
+                    </span>
+                  </button>
+                  <div className={styles.rowActions}>
+                    <Button
+                      variant="outlined"
+                      size="s"
+                      loading={rowBusy}
+                      disabled={busy || rowBusy}
+                      aria-label={t('archivedChatsUnarchiveLabel', { title })}
+                      onClick={() => void manageState.unarchiveSession(session)}
+                    >
+                      {t('sessionItemMenuUnarchiveOption')}
+                    </Button>
+                    <IconButton
+                      size="sm"
+                      className={styles.deleteButton}
+                      icon={<IconTrashOutline16 />}
+                      tooltip={t('delete')}
+                      aria-label={t('archivedChatsDeleteLabel', { title })}
+                      disabled={busy || rowBusy}
+                      onClick={() => deleteState.request(session)}
+                    />
+                  </div>
+                </div>
+              )
+            })}
+          </HoverGlide>
+        ) : archivedCount === 0 ? (
+          <EmptyState
+            className={styles.empty}
+            icon={<IconArchiveOutline16 />}
+            title={t('archivedChatsEmptyTitle')}
+            description={t('archivedChatsEmptyDescription')}
+          />
+        ) : (
+          <EmptyState
+            className={styles.empty}
+            title={t('archivedChatsNoMatchesTitle')}
+            action={
+              <Button
+                variant="outlined"
+                size="s"
+                onClick={() => {
+                  setFilter('')
+                  filterRef.current?.focus()
+                }}
+              >
+                {t('archivedChatsFilterClear')}
+              </Button>
+            }
+          />
+        )}
+      </div>
+    )
+  }
+
+  const ArchivedChatsModals = ({
+    controller,
+  }: {
+    readonly controller: ArchivedChatsSettingsController
+  }) => {
+    const t = useTranslate()
+    const { deleteState, archiveAllState, unarchiveAllState } = controller
+    const deleteTitle = deleteState.shown ? sessionTitle(deleteState.shown, t('untitledChat')) : ''
+
     return (
       <>
-        <Dialog
-          open={manageState.opened}
-          title={t('archivedChatsDialogTitle')}
-          size="md"
-          closable
-          sheetOnMobile
-          dismissible={!deleteState.busy}
-          className={styles.dialog}
-          mainClassName={styles.dialogMain}
-          onClose={manageState.close}
-        >
-          {state.archived.length > 0 ? (
-            <div className={styles.filterWrap}>
-              <span className={styles.filterIcon} aria-hidden="true">
-                <IconSearchOutline16 />
-              </span>
-              <input
-                ref={filterRef}
-                type="search"
-                className={styles.filterInput}
-                aria-label={t('archivedChatsFilterPlaceholder')}
-                placeholder={t('archivedChatsFilterPlaceholder')}
-                value={filter}
-                onChange={(event) => setFilter(event.target.value)}
-              />
-              {filter ? (
-                <button
-                  type="button"
-                  className={styles.clearButton}
-                  aria-label={t('archivedChatsFilterClear')}
-                  onClick={() => {
-                    setFilter('')
-                    filterRef.current?.focus()
-                  }}
-                >
-                  <IconCloseFill14 />
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-
-          <div className={styles.listWrap}>
-            {filtered.length > 0 ? (
-              <HoverGlide className={styles.list}>
-                {filtered.map((session) => {
-                  const title = sessionTitle(session, t('untitledChat'))
-                  const dateLabel = formatArchivedDate(
-                    session.archivedAt ?? session.updatedAt,
-                    openedAt,
-                    locale
-                  )
-                  const rowBusy = manageState.unarchivingId === session.id
-                  return (
-                    <div key={session.id} className={styles.row} {...hoverGlideItem()}>
-                      <button
-                        type="button"
-                        className={styles.rowMain}
-                        aria-label={t('archivedChatsOpenLabel', { title })}
-                        disabled={busy}
-                        onClick={() => manageState.openSession(session.id)}
-                      >
-                        <span className={styles.rowTitle}>{title}</span>
-                        <span className={styles.rowDate}>
-                          {t('archivedChatsDateLabel', { date: dateLabel })}
-                        </span>
-                      </button>
-                      <div className={styles.rowActions}>
-                        <IconButton
-                          size="sm"
-                          icon={<IconUnarchiveOutline16 />}
-                          tooltip={t('sessionItemMenuUnarchiveOption')}
-                          aria-label={t('archivedChatsUnarchiveLabel', { title })}
-                          disabled={busy || rowBusy}
-                          onClick={() => void manageState.unarchiveSession(session.id)}
-                        />
-                        <IconButton
-                          size="sm"
-                          icon={<IconTrashOutline16 />}
-                          tooltip={t('delete')}
-                          aria-label={t('archivedChatsDeleteLabel', { title })}
-                          disabled={busy || rowBusy}
-                          onClick={() => deleteState.request(session)}
-                        />
-                      </div>
-                    </div>
-                  )
-                })}
-              </HoverGlide>
-            ) : state.archived.length === 0 ? (
-              <EmptyState
-                className={styles.empty}
-                icon={<IconArchiveOutline16 />}
-                title={t('archivedChatsEmptyTitle')}
-                description={t('archivedChatsEmptyDescription')}
-              />
-            ) : (
-              <EmptyState
-                className={styles.empty}
-                title={t('archivedChatsNoMatchesTitle')}
-                action={
-                  <Button
-                    variant="outlined"
-                    size="s"
-                    onClick={() => {
-                      setFilter('')
-                      filterRef.current?.focus()
-                    }}
-                  >
-                    {t('archivedChatsFilterClear')}
-                  </Button>
-                }
-              />
-            )}
-          </div>
-        </Dialog>
-
         <Dialog
           open={deleteState.target !== null}
           title={t('deleteSessionModalContentTitle')}
@@ -449,7 +659,9 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
             </>
           }
         >
-          {t('deleteSessionWithFilesDescription')}
+          {deleteTitle
+            ? t('deleteSessionNamedDescription', { title: deleteTitle })
+            : t('deleteSessionWithFilesDescription')}
         </Dialog>
 
         <Dialog
@@ -485,9 +697,38 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
             { count: archiveAllState.count }
           )}
         </Dialog>
+
+        <Dialog
+          open={unarchiveAllState.opened}
+          title={t('unarchiveAllSessionsConfirmTitle')}
+          dismissible={!unarchiveAllState.busy}
+          onClose={unarchiveAllState.cancel}
+          footer={
+            <>
+              <Button
+                variant="outlined"
+                autoFocus
+                disabled={unarchiveAllState.busy}
+                onClick={unarchiveAllState.cancel}
+              >
+                {t('cancel')}
+              </Button>
+              <Button
+                variant="primary"
+                loading={unarchiveAllState.busy}
+                disabled={unarchiveAllState.busy}
+                onClick={() => void unarchiveAllState.confirm()}
+              >
+                {t('unarchiveAllSessionsConfirmAction')}
+              </Button>
+            </>
+          }
+        >
+          {t('unarchiveAllSessionsConfirmDescription', { count: unarchiveAllState.count })}
+        </Dialog>
       </>
     )
   }
 
-  return { useArchivedChatsSettings, ArchivedChatsSettings, ArchivedChatsModals }
+  return { useArchivedChatsSettings, ArchivedChatsSettings, ArchivedChatsView, ArchivedChatsModals }
 }

@@ -11,6 +11,7 @@ import {
   type SessionStore,
 } from '@deepseek-chat/slice-conversations'
 import { createTestSlice } from './harness.js'
+import { memorySessionStore } from './memorySessionStore.js'
 import { createStoreEnv } from './store_harness.js'
 
 const makeBranchedSession = (overrides: Partial<Session> = {}): Session => ({
@@ -673,7 +674,72 @@ describe('conversations: archived chats invariants', () => {
     slice.commands.selectSearchHit('s-old')
     assert.equal(slice.getState().activeId, 's-old')
 
+    // Unarchiving and re-archiving with explicit archivedAt preserves the prior timestamp.
+    assert.equal(await slice.commands.archiveSession('s-old', false, { silent: true }), true)
+    assert.equal(slice.getArchivedChatsState().archived.length, 1)
+    assert.equal(
+      await slice.commands.archiveSession('s-old', true, { archivedAt: 12_345, silent: true }),
+      true
+    )
+    assert.equal(slice.getState().sessions.find((s) => s.id === 's-old')?.archivedAt, 12_345)
+
+    // Bulk unarchive restores all archived chats atomically across IndexedDB and memory.
+    const restoredCount = await slice.commands.unarchiveAllArchived()
+    assert.equal(restoredCount, 2)
+    assert.equal(slice.getArchivedChatsState().archived.length, 0)
+    assert.equal(slice.getArchivedChatsState().activeCount, 2)
+    assert.equal(slice.getState().sessions.find((s) => s.id === 's-old')?.updatedAt, 10_000)
+    assert.equal(slice.getState().sessions.find((s) => s.id === 's-act')?.updatedAt, 30_000)
+    assert.equal(await slice.commands.unarchiveAllArchived(), 0)
+
     slice.dispose()
     idb.close?.()
+  })
+
+  it('unarchiveAllArchived preserves active pinned chats and leaves state intact on storage failure', async () => {
+    const pinnedActive = makeBranchedSession({
+      id: 's-pin',
+      title: 'Pinned Active',
+      pinned: true,
+      updatedAt: 30_000,
+    })
+    const archivedOne = makeBranchedSession({
+      id: 's-arch-a',
+      title: 'Archived A',
+      archived: true,
+      archivedAt: 11_111,
+      updatedAt: 15_000,
+    })
+
+    let failUnarchiveAll = true
+    const baseStore = memorySessionStore([pinnedActive, archivedOne])
+    const flakyStore: SessionStore = {
+      ...baseStore,
+      unarchiveAllArchived: async () => {
+        if (failUnarchiveAll) {
+          throw new Error('disk full')
+        }
+        await baseStore.unarchiveAllArchived?.()
+      },
+    }
+
+    const slice = createTestSlice({ sessions: flakyStore })
+    await slice.commands.init()
+
+    await assert.rejects(() => slice.commands.unarchiveAllArchived(), /disk full/)
+    assert.equal(slice.getArchivedChatsState().archived.length, 1)
+    assert.equal(slice.getState().sessions.find((s) => s.id === 's-arch-a')?.archived, true)
+    assert.equal(slice.getState().sessions.find((s) => s.id === 's-pin')?.pinned, true)
+
+    failUnarchiveAll = false
+    assert.equal(await slice.commands.unarchiveAllArchived(), 1)
+    assert.equal(slice.getArchivedChatsState().archived.length, 0)
+    assert.equal(slice.getArchivedChatsState().activeCount, 2)
+    assert.equal(slice.getState().sessions.find((s) => s.id === 's-pin')?.pinned, true)
+    assert.equal(slice.getState().sessions.find((s) => s.id === 's-arch-a')?.archived, undefined)
+    assert.equal(slice.getState().sessions.find((s) => s.id === 's-arch-a')?.archivedAt, undefined)
+    assert.equal(slice.getState().sessions.find((s) => s.id === 's-arch-a')?.updatedAt, 15_000)
+
+    slice.dispose()
   })
 })

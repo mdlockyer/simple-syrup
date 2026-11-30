@@ -57,9 +57,14 @@ export type SettingsRpcMap = {
   }
   'history.clear': { readonly params: undefined; readonly result: null }
   'archivedChats.open': { readonly params: string; readonly result: null }
+  'archivedChats.archive': {
+    readonly params: { readonly id: string; readonly archivedAt?: number }
+    readonly result: boolean
+  }
   'archivedChats.unarchive': { readonly params: string; readonly result: boolean }
   'archivedChats.delete': { readonly params: string; readonly result: boolean }
   'archivedChats.archiveAll': { readonly params: undefined; readonly result: number }
+  'archivedChats.unarchiveAll': { readonly params: undefined; readonly result: number }
   'mcp.setCimdUrl': { readonly params: string; readonly result: null }
   'mcp.refreshSecretSummary': { readonly params: string; readonly result: McpSecretSummary }
   'mcp.getDiagnostics': { readonly params: string; readonly result: McpDiagnostics }
@@ -354,6 +359,13 @@ export const attachSettingsBridgeHost = ({
         )
         focusMainWindow?.()
         return null
+      case 'archivedChats.archive': {
+        const { id, archivedAt } = req.params as SettingsRpcMap['archivedChats.archive']['params']
+        return conversations.commands.archiveSession(id, true, {
+          ...(archivedAt !== undefined ? { archivedAt } : {}),
+          silent: true,
+        })
+      }
       case 'archivedChats.unarchive':
         return conversations.commands.archiveSession(
           req.params as SettingsRpcMap['archivedChats.unarchive']['params'],
@@ -366,6 +378,8 @@ export const attachSettingsBridgeHost = ({
         )
       case 'archivedChats.archiveAll':
         return conversations.commands.archiveAllActive()
+      case 'archivedChats.unarchiveAll':
+        return conversations.commands.unarchiveAllArchived()
       case 'mcp.setCimdUrl':
         mcp?.settingsPort.setCimdUrl(req.params as SettingsRpcMap['mcp.setCimdUrl']['params'])
         return null
@@ -748,9 +762,15 @@ export const createSettingsBridgeClient = ({
     useState: () =>
       useSyncExternalStore(subscribeArchivedChats, getArchivedChatsState, getArchivedChatsState),
     openSession: (id) => call('archivedChats.open', id).then(() => undefined),
+    archiveSession: (id, archivedAt) =>
+      call('archivedChats.archive', {
+        id,
+        ...(archivedAt !== undefined ? { archivedAt } : {}),
+      }),
     unarchiveSession: (id) => call('archivedChats.unarchive', id),
     deleteSession: (id) => call('archivedChats.delete', id),
     archiveAllActive: () => call('archivedChats.archiveAll', undefined),
+    unarchiveAllArchived: () => call('archivedChats.unarchiveAll', undefined),
     notify,
   }
 

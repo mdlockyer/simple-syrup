@@ -21,6 +21,7 @@ export type SessionStore = {
     options?: { readonly archivedAt?: number; readonly pinned?: boolean }
   ): Promise<void>
   archiveAllActive?(archivedAt: number): Promise<void>
+  unarchiveAllArchived?(): Promise<void>
   /** Deletes a session and returns blob IDs no longer referenced by any remaining session. */
   deleteSession(id: string): Promise<string[]>
   /** Atomically replaces every stored session and returns the new summaries. */
@@ -272,6 +273,37 @@ export const createIndexedDbSessionStore = (dbName = 'deepseek-sessions'): Sessi
               session.archived = true
               session.archivedAt = archivedAt
               delete session.pinned
+              await sessionsStore.put(session)
+              await summariesStore.put(storedSummary(session))
+              await searchStore.put(extractSessionSearchEntry(session))
+            }
+          } catch (error) {
+            abortTransaction(tx)
+            throw error
+          }
+        })(),
+        tx.done,
+      ])
+    },
+
+    unarchiveAllArchived: async () => {
+      const tx = (await getDB()).transaction(
+        ['sessions', 'sessionSummaries', 'searchIndex'],
+        'readwrite'
+      )
+      await Promise.all([
+        (async () => {
+          try {
+            const sessionsStore = tx.objectStore('sessions')
+            const summariesStore = tx.objectStore('sessionSummaries')
+            const searchStore = tx.objectStore('searchIndex')
+            const all = await sessionsStore.getAll()
+            for (const session of all) {
+              if (!session.archived) {
+                continue
+              }
+              delete session.archived
+              delete session.archivedAt
               await sessionsStore.put(session)
               await summariesStore.put(storedSummary(session))
               await searchStore.put(extractSessionSearchEntry(session))

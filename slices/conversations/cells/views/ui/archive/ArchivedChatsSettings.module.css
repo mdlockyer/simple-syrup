@@ -1,11 +1,72 @@
 @layer slice {
-  .dialog {
-    width: 560px;
-    padding: var(--ui-space-5);
+  .root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-3);
+    padding-bottom: var(--ui-space-4);
+    min-width: 0;
   }
 
-  .dialogMain {
+  .srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .drillHeader {
+    display: flex;
+    align-items: center;
+    margin-inline-start: calc(var(--ui-space-3) * -1);
+  }
+
+  .backButton {
+    min-width: auto;
+    padding: 0 var(--ui-space-2-5);
+  }
+
+  .viewHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--ui-space-3);
+    padding-bottom: var(--ui-space-1);
+    min-width: 0;
+  }
+
+  .viewTitleGroup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-0-5);
+    min-width: 0;
+  }
+
+  .viewTitle {
+    margin: 0;
+    font: var(--ui-type-h3);
+    font-weight: 500;
+    color: var(--ui-text-primary);
+
+    &:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: 2px;
+      border-radius: var(--ui-radius-xs);
+    }
+  }
+
+  .viewCount {
+    font: var(--ui-type-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-muted);
   }
 
   .filterWrap {
@@ -16,8 +77,8 @@
     height: var(--ui-control-md);
     padding: 0 var(--ui-space-3);
     border-radius: var(--ui-radius-md);
-    border: 1px solid var(--ui-border-default);
-    background-color: var(--ui-surface-input);
+    border: 1px solid var(--ui-border-control);
+    background-color: var(--ui-surface-sunken);
     transition:
       border-color var(--ui-duration-fast) var(--ui-ease-standard),
       box-shadow var(--ui-duration-fast) var(--ui-ease-standard);
@@ -91,20 +152,10 @@
     }
   }
 
-  .listWrap {
-    max-height: min(400px, 52dvh);
-    min-height: 160px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    margin: 0 calc(var(--ui-space-1) * -1);
-    padding: 0 var(--ui-space-1);
-    scrollbar-color: var(--ui-scrollbar-thumb) transparent;
-  }
-
   .list {
     display: flex;
     flex-direction: column;
-    gap: var(--ui-space-0-5);
+    margin-inline: calc(var(--ui-space-2) * -1);
     --hover-glide-bg: var(--ui-surface-raised-1);
   }
 
@@ -114,17 +165,21 @@
     align-items: center;
     gap: var(--ui-space-2);
     border-radius: var(--ui-radius-md);
-    padding-right: var(--ui-space-1-5);
+    padding-inline-end: var(--ui-space-2);
+
+    & + & {
+      box-shadow: inset 0 1px 0 0 var(--ui-border-subtle);
+    }
   }
 
   .rowMain {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--ui-space-0-5);
-    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+    flex: 1 1 auto;
     min-width: 0;
-    padding: var(--ui-space-2-5) var(--ui-space-2-5);
+    padding: var(--ui-space-2-5) var(--ui-space-2);
     border: 0;
     border-radius: var(--ui-radius-md);
     background: transparent;
@@ -144,6 +199,15 @@
     }
   }
 
+  .rowText {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--ui-space-0-5);
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   .rowTitle {
     width: 100%;
     overflow: hidden;
@@ -159,28 +223,67 @@
     color: var(--ui-text-muted);
   }
 
+  .rowChevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--ui-text-muted);
+    opacity: 0.5;
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard);
+  }
+
+  @media (hover: hover) {
+    .rowMain:hover:not(:disabled) .rowChevron {
+      opacity: 1;
+      color: var(--ui-text-primary);
+    }
+  }
+
+  .rowMain:focus-visible .rowChevron {
+    opacity: 1;
+    color: var(--ui-text-primary);
+  }
+
   .rowActions {
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    gap: var(--ui-space-0-5);
+    gap: var(--ui-space-2);
+  }
+
+  .deleteButton {
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background-color: var(--ui-danger-subtle-hover);
+        color: var(--ui-danger-text);
+      }
+    }
+
+    &:active:not(:disabled) {
+      background-color: var(--ui-danger-subtle);
+      color: var(--ui-danger-text);
+    }
+
+    &:focus-visible {
+      outline-color: var(--ui-focus-ring-danger);
+      color: var(--ui-danger-text);
+    }
   }
 
   .empty {
-    padding: var(--ui-space-6) var(--ui-space-4);
+    padding: var(--ui-space-8) var(--ui-space-4);
   }
 
-  @media not all and (min-width: 768px) {
-    .dialog {
-      width: 100%;
-    }
-
+  @media (pointer: coarse) {
     .filterWrap {
       height: var(--ui-control-xl);
     }
 
     .rowMain {
-      padding: var(--ui-space-3);
+      padding: var(--ui-space-3) var(--ui-space-2);
     }
   }
 }

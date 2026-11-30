@@ -92,6 +92,13 @@ const SettingsDialogFrame = ({
   const open = settingsDialog.useStore((state) => state.open)
   const initialSection = settingsDialog.useStore((state) => state.section)
   const busy = (dataSettings?.deletingBusy ?? false) || archivedSettings.busy
+  const closeArchivedManage = archivedSettings.manageState.close
+
+  useEffect(() => {
+    if (!open) {
+      closeArchivedManage()
+    }
+  }, [open, closeArchivedManage])
 
   return (
     <Dialog
@@ -203,6 +210,13 @@ const SettingsContent = ({
   }
 
   const [section, setSection] = useState<AppSettingsSection>(() => resolveSection(initialSection))
+  const closeArchivedManage = archivedSettings.manageState.close
+
+  useEffect(() => {
+    if (section !== 'data') {
+      closeArchivedManage()
+    }
+  }, [section, closeArchivedManage])
 
   useEffect(() => {
     setSection(
@@ -270,10 +284,16 @@ const SettingsContent = ({
         </TabPanel>
       ) : null}
       <TabPanel value="data" className={styles.content}>
-        <conversations.ArchivedChatsSettings controller={archivedSettings} />
-        {historyBackup && dataSettings ? (
-          <historyBackup.DataSettings controller={dataSettings} />
-        ) : null}
+        {archivedSettings.manageState.opened ? (
+          <conversations.ArchivedChatsView controller={archivedSettings} />
+        ) : (
+          <>
+            <conversations.ArchivedChatsSettings controller={archivedSettings} />
+            {historyBackup && dataSettings ? (
+              <historyBackup.DataSettings controller={dataSettings} />
+            ) : null}
+          </>
+        )}
       </TabPanel>
     </Tabs>
   )

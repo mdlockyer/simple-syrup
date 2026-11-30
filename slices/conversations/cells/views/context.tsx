@@ -28,6 +28,7 @@ export type ActivityTargetRef = {
 }
 
 export type ArchiveSessionOptions = {
+  readonly archivedAt?: number
   readonly restorePinned?: boolean
   readonly reselectOnUnarchive?: boolean
   readonly silent?: boolean

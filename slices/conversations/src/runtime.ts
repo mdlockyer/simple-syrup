@@ -604,7 +604,18 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
           throw new Error(`Session ${id} is missing from local storage`)
         }
         const settled = settleInterrupted(normalizeSession(stored))
-        const session = sameSummary(settled, summary) ? settled : { ...settled, ...summary }
+        let session = settled
+        if (!sameSummary(settled, summary)) {
+          const merged: Session = { ...settled, ...summary }
+          if (!summary.pinned) {
+            delete merged.pinned
+          }
+          if (!summary.archived) {
+            delete merged.archived
+            delete merged.archivedAt
+          }
+          session = merged
+        }
         dispatch({ type: 'cacheLoadedSession', session })
         notifyTurnListeners()
         publishSessionFiles(id)
@@ -843,7 +854,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     const epoch = state.historyEpoch
     const wasPinned = Boolean(summary.pinned)
     const wasActive = state.activeId === id
-    const archivedAt = archived ? Date.now() : undefined
+    const archivedAt = archived ? (options?.archivedAt ?? Date.now()) : undefined
 
     if (archived) {
       autoTitleRunner.cancel(id)
@@ -907,9 +918,12 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
           }
         }
       } catch (error) {
-        reportStorageError('archive session')(error)
+        reportStorageError(archived ? 'archive session' : 'unarchive session')(error)
         if (!options?.silent) {
-          showNotice({ key: 'sessionArchiveFailed', type: 'error' })
+          showNotice({
+            key: archived ? 'sessionArchiveFailed' : 'sessionUnarchiveFailed',
+            type: 'error',
+          })
         }
         return false
       }
@@ -1046,6 +1060,67 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     dispatch({ type: 'trimCache', limit: SESSION_CACHE_LIMIT })
     notifyTurnListeners()
     return remainingIds.length
+  }
+
+  const unarchiveAllArchivedSessions = async (): Promise<number> => {
+    const initial = get()
+    if (isHistoryReplacing(initial)) {
+      return 0
+    }
+    const archivedIds = initial.sessions
+      .filter((session) => Boolean(session.archived) && !isSessionDeleting(initial, session.id))
+      .map((session) => session.id)
+    if (archivedIds.length === 0) {
+      return 0
+    }
+
+    const epoch = initial.historyEpoch
+    try {
+      for (const id of archivedIds) {
+        const cached = getSession(id)
+        const blobsToWrite = pendingBlobs.get(id)
+        if (blobsToWrite && blobsToWrite.length > 0) {
+          await deps.blobs.put(blobsToWrite)
+          if (pendingBlobs.get(id) === blobsToWrite) {
+            pendingBlobs.delete(id)
+          }
+        }
+        if (cached && initial.unsavedIds[id]) {
+          await sessionStore.saveSession(cached)
+        }
+      }
+      if (sessionStore.unarchiveAllArchived) {
+        await sessionStore.unarchiveAllArchived()
+      } else {
+        for (const id of archivedIds) {
+          if (sessionStore.archiveSession) {
+            await sessionStore.archiveSession(id, false)
+          } else {
+            const loaded = getSession(id) ?? (await sessionStore.loadSession(id))
+            if (loaded) {
+              const next: Session = { ...loaded }
+              delete next.archived
+              delete next.archivedAt
+              await sessionStore.saveSession(next)
+            }
+          }
+        }
+      }
+    } catch (error) {
+      reportStorageError('unarchive all sessions')(error)
+      throw error
+    }
+
+    const latest = get()
+    if (epoch !== latest.historyEpoch || isHistoryReplacing(latest)) {
+      return 0
+    }
+    const restoredCount = latest.sessions.filter(
+      (session) => Boolean(session.archived) && !isSessionDeleting(latest, session.id)
+    ).length
+    dispatch({ type: 'unarchiveAllArchivedSessions' })
+    notifyTurnListeners()
+    return restoredCount
   }
 
   const exportSessionMarkdown = async (id: string): Promise<boolean> => {
@@ -1743,6 +1818,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     getArchivedChatsState,
     useArchivedChatsState,
     archiveAllActiveSessions,
+    unarchiveAllArchivedSessions,
     getTurnSnapshot,
     searchChats,
     activity,

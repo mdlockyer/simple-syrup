@@ -259,6 +259,19 @@ describe('native settings window routing & cross-window bridge', () => {
     assert.equal(runtime.slices.conversations.getArchivedChatsState().archived.length, 0)
     assert.equal(runtime.slices.conversations.getArchivedChatsState().activeCount, 1)
 
+    // Re-archive via bridge preserves explicit archivedAt (Undo-from-unarchive path).
+    assert.equal(await client.archivedChatsPort.archiveSession('session-1', 42_000), true)
+    assert.equal(runtime.slices.conversations.getArchivedChatsState().archived.length, 1)
+    assert.equal(
+      runtime.slices.conversations.getArchivedChatsState().archived[0]?.archivedAt,
+      42_000
+    )
+
+    // Bulk unarchive over bridge restores all archived sessions.
+    assert.equal(await client.archivedChatsPort.unarchiveAllArchived(), 1)
+    assert.equal(runtime.slices.conversations.getArchivedChatsState().archived.length, 0)
+    assert.equal(runtime.slices.conversations.getArchivedChatsState().activeCount, 1)
+
     assert.equal(await client.archivedChatsPort.archiveAllActive(), 1)
     assert.equal(await client.archivedChatsPort.deleteSession('session-1'), true)
     assert.equal(runtime.slices.conversations.getState().sessions.length, 0)

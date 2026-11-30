@@ -81,9 +81,15 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
   const archivedChatsViews = createArchivedChatsViews({
     useState: runtime.useArchivedChatsState,
     openSession: runtime.selectSession,
+    archiveSession: (id, archivedAt) =>
+      runtime.archiveSession(id, true, {
+        ...(archivedAt !== undefined ? { archivedAt } : {}),
+        silent: true,
+      }),
     unarchiveSession: (id) => runtime.archiveSession(id, false, { silent: true }),
     deleteSession: runtime.removeSession,
     archiveAllActive: runtime.archiveAllActiveSessions,
+    unarchiveAllArchived: runtime.unarchiveAllArchivedSessions,
     notify: deps.notify ?? noopNoticePort,
   })
 
@@ -104,6 +110,7 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
       pinSession: runtime.pinSession,
       archiveSession: runtime.archiveSession,
       archiveAllActive: runtime.archiveAllActiveSessions,
+      unarchiveAllArchived: runtime.unarchiveAllArchivedSessions,
       exportSessionMarkdown: runtime.exportSessionMarkdown,
       openSearch: runtime.openChatSearch,
       closeSearch: runtime.closeChatSearch,
@@ -194,6 +201,7 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
     useArchivedChatsState: runtime.useArchivedChatsState,
     useArchivedChatsSettings: archivedChatsViews.useArchivedChatsSettings,
     ArchivedChatsSettings: archivedChatsViews.ArchivedChatsSettings,
+    ArchivedChatsView: archivedChatsViews.ArchivedChatsView,
     ArchivedChatsModals: archivedChatsViews.ArchivedChatsModals,
     describeReplyNotice: (message: Parameters<typeof describeReply>[0]): string | null =>
       describeReply(message, runtime.getLocale())?.text ?? null,

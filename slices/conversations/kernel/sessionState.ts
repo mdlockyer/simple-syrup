@@ -218,6 +218,7 @@ export type ConversationsKernelAction =
       readonly pinned?: boolean
     }
   | { readonly type: 'archiveAllActiveSessions'; readonly archivedAt: number }
+  | { readonly type: 'unarchiveAllArchivedSessions' }
   | { readonly type: 'markUnsaved'; readonly id: string }
   | { readonly type: 'markSaved'; readonly id: string; readonly savedSession: Session }
   | { readonly type: 'markSaveError'; readonly id: string }
@@ -371,21 +372,47 @@ export const reduceConversations = (
         }),
       }
 
-    case 'archiveUnloadedSession':
+    case 'archiveUnloadedSession': {
+      const nextSessions = state.sessions.map((session) => {
+        if (session.id !== action.id) {
+          return session
+        }
+        return toSessionSummary({
+          ...session,
+          archived: action.archived,
+          archivedAt: action.archived ? action.archivedAt : undefined,
+          pinned: action.archived ? false : Boolean(action.pinned),
+        })
+      })
+      const cached = getCachedSession(state, action.id)
+      if (!cached) {
+        return {
+          ...state,
+          sessions: nextSessions,
+        }
+      }
+      const nextCached: Session = { ...cached }
+      if (action.archived) {
+        nextCached.archived = true
+        if (action.archivedAt !== undefined) {
+          nextCached.archivedAt = action.archivedAt
+        } else {
+          delete nextCached.archivedAt
+        }
+        delete nextCached.pinned
+      } else {
+        delete nextCached.archived
+        delete nextCached.archivedAt
+        if (action.pinned) {
+          nextCached.pinned = true
+        }
+      }
       return {
         ...state,
-        sessions: state.sessions.map((session) => {
-          if (session.id !== action.id) {
-            return session
-          }
-          return toSessionSummary({
-            ...session,
-            archived: action.archived,
-            archivedAt: action.archived ? action.archivedAt : undefined,
-            pinned: action.archived ? false : Boolean(action.pinned),
-          })
-        }),
+        sessions: nextSessions,
+        sessionCache: { ...state.sessionCache, [action.id]: nextCached },
       }
+    }
 
     case 'archiveAllActiveSessions': {
       let changed = false
@@ -415,6 +442,40 @@ export const reduceConversations = (
             archivedAt: action.archivedAt,
           }
           delete updated.pinned
+          nextCache[id] = updated
+        }
+      }
+      return {
+        ...state,
+        sessions: nextSessions,
+        sessionCache: nextCache,
+      }
+    }
+
+    case 'unarchiveAllArchivedSessions': {
+      let changed = false
+      const nextSessions = state.sessions.map((session) => {
+        if (!session.archived) {
+          return session
+        }
+        changed = true
+        return toSessionSummary({
+          ...session,
+          archived: false,
+          archivedAt: undefined,
+        })
+      })
+      if (!changed) {
+        return state
+      }
+      const nextCache: Record<string, Session> = {}
+      for (const [id, session] of Object.entries(state.sessionCache)) {
+        if (!session.archived) {
+          nextCache[id] = session
+        } else {
+          const updated: Session = { ...session }
+          delete updated.archived
+          delete updated.archivedAt
           nextCache[id] = updated
         }
       }

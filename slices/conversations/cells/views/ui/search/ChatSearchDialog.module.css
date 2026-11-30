@@ -16,7 +16,7 @@
     height: var(--ui-control-lg);
     padding: 0 var(--ui-space-3);
     border-radius: var(--ui-radius-md);
-    border: 1px solid var(--ui-border-default);
+    border: 1px solid var(--ui-border-control);
     background-color: var(--ui-surface-input);
     transition:
       border-color var(--ui-duration-fast) var(--ui-ease-standard),

@@ -253,6 +253,7 @@ const SettingsWindowBody = ({
   const firecrawlEditor = runtime.webResearch.useKeyEditor()
   const dataSettings = runtime.dataViews.useDataSettings()
   const archivedSettings = runtime.archivedChatsViews.useArchivedChatsSettings()
+  const closeArchivedManage = archivedSettings.manageState.close
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -260,11 +261,21 @@ const SettingsWindowBody = ({
   }, [locale, t])
 
   useEffect(() => {
+    if (section !== 'data') {
+      closeArchivedManage()
+    }
+  }, [section, closeArchivedManage])
+
+  useEffect(() => {
     const unlisten = onDesktopSettingsNavigate((next) => {
-      setSection(normalizeSection(next))
+      const normalized = normalizeSection(next)
+      if (normalized !== 'data') {
+        closeArchivedManage()
+      }
+      setSection(normalized)
     })
     return unlisten
-  }, [])
+  }, [closeArchivedManage])
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -390,8 +401,14 @@ const SettingsWindowBody = ({
 
         <TabPanel value="data" className={styles.content}>
           <div className={styles.contentTopDrag} data-tauri-drag-region="" />
-          <runtime.archivedChatsViews.ArchivedChatsSettings controller={archivedSettings} />
-          <runtime.dataViews.DataSettings controller={dataSettings} />
+          {archivedSettings.manageState.opened ? (
+            <runtime.archivedChatsViews.ArchivedChatsView controller={archivedSettings} />
+          ) : (
+            <>
+              <runtime.archivedChatsViews.ArchivedChatsSettings controller={archivedSettings} />
+              <runtime.dataViews.DataSettings controller={dataSettings} />
+            </>
+          )}
         </TabPanel>
       </Tabs>
       <runtime.archivedChatsViews.ArchivedChatsModals controller={archivedSettings} />

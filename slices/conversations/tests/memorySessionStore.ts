@@ -132,6 +132,18 @@ export const memorySessionStore = (initial: readonly Session[] = []): SessionSto
         summaries.set(id, storedSummary(next))
       }
     },
+    unarchiveAllArchived: async () => {
+      for (const [id, existing] of sessions) {
+        if (!existing.archived) {
+          continue
+        }
+        const next: Session = { ...existing }
+        delete next.archived
+        delete next.archivedAt
+        sessions.set(id, next)
+        summaries.set(id, storedSummary(next))
+      }
+    },
     deleteSession: async (id) => {
       const summary = summaries.get(id)
       sessions.delete(id)
