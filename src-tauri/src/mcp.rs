@@ -6,13 +6,13 @@
 //! - Secret env vars, secret HTTP headers, and OAuth tokens live strictly in `0600` files under
 //!   `app_data_dir()/mcp-secrets/` and are never returned to JavaScript.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use serde_json::{Map, Value};
-use tauri::{AppHandle, Emitter, Manager, State, Webview};
+use tauri::{AppHandle, Emitter, Manager, State, UriSchemeContext, Webview};
 use tokio::sync::{oneshot, watch};
 
 use crate::browser::{MAIN_WEBVIEW_LABEL, ensure_main_webview};
@@ -34,7 +34,15 @@ use crate::mcp_types::{
 const MCP_PROGRESS_EVENT: &str = "mcp://progress";
 const MCP_LIST_CHANGED_EVENT: &str = "mcp://list-changed";
 const MCP_LEGACY_ELICITATION_EVENT: &str = "mcp://legacy-elicitation";
+const MCP_APP_SCHEME: &str = "ds-mcp-app";
+const MAX_STAGED_MCP_APPS: usize = 32;
 const MAX_PAGINATION_PAGES: usize = 20;
+
+#[derive(Debug, Clone)]
+struct StagedMcpApp {
+    html: Vec<u8>,
+    csp: String,
+}
 
 enum ActiveCancel {
     Http(watch::Sender<bool>),
@@ -51,6 +59,7 @@ pub struct McpState {
     http_sessions: Mutex<HashMap<String, HttpSessionState>>,
     inflight_cancels: Mutex<HashMap<String, ActiveCancel>>,
     oauth_cancels: Mutex<HashMap<String, oneshot::Sender<()>>>,
+    staged_apps: Mutex<VecDeque<(String, StagedMcpApp)>>,
 }
 
 impl Default for McpState {
@@ -62,6 +71,7 @@ impl Default for McpState {
             http_sessions: Mutex::new(HashMap::new()),
             inflight_cancels: Mutex::new(HashMap::new()),
             oauth_cancels: Mutex::new(HashMap::new()),
+            staged_apps: Mutex::new(VecDeque::new()),
         }
     }
 }
@@ -984,6 +994,117 @@ pub async fn mcp_get_diagnostics<R: tauri::Runtime>(
     })
 }
 
+fn format_mcp_app_url(token: &str) -> String {
+    #[cfg(any(target_os = "windows", target_os = "android"))]
+    {
+        format!("http://{MCP_APP_SCHEME}.localhost/{token}.html")
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "android")))]
+    {
+        format!("{MCP_APP_SCHEME}://localhost/{token}.html")
+    }
+}
+
+fn generate_stage_token() -> Result<String, String> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).map_err(|e| format!("Random token generation failed: {e}"))?;
+    let mut out = String::with_capacity(32);
+    for b in bytes {
+        use std::fmt::Write;
+        let _ = write!(&mut out, "{b:02x}");
+    }
+    Ok(out)
+}
+
+fn stage_mcp_app_in_state(state: &McpState, html: String, csp: String) -> Result<String, String> {
+    if html.len() > MAX_MCP_UI_HTML_BYTES {
+        return Err(format!(
+            "MCP app HTML exceeds maximum size ({MAX_MCP_UI_HTML_BYTES} bytes)"
+        ));
+    }
+    let clean_csp = csp.trim();
+    if !clean_csp.starts_with("default-src 'none'") || clean_csp.contains(['\r', '\n']) {
+        return Err("Invalid MCP app Content-Security-Policy header".to_string());
+    }
+    let token = generate_stage_token()?;
+    let mut guard = state
+        .staged_apps
+        .lock()
+        .map_err(|_| "MCP app stage lock poisoned".to_string())?;
+    while guard.len() >= MAX_STAGED_MCP_APPS {
+        guard.pop_front();
+    }
+    guard.push_back((
+        token.clone(),
+        StagedMcpApp {
+            html: html.into_bytes(),
+            csp: clean_csp.to_string(),
+        },
+    ));
+    Ok(format_mcp_app_url(&token))
+}
+
+/// Stages CSP-hardened MCP App HTML on the isolated `ds-mcp-app://` URI scheme so sandboxed
+/// `<iframe sandbox="allow-scripts allow-forms">` views run their own HTTP CSP without weakening
+/// the main window's strict `script-src 'self'` policy.
+#[tauri::command]
+pub fn mcp_stage_app_html<R: tauri::Runtime>(
+    webview: Webview<R>,
+    state: State<'_, McpState>,
+    html: String,
+    csp: String,
+) -> Result<String, String> {
+    ensure_main_webview(&webview)?;
+    stage_mcp_app_in_state(&state, html, csp)
+}
+
+pub(crate) fn render_app_protocol_response(
+    webview_label: &str,
+    path: &str,
+    state: &McpState,
+) -> tauri::http::Response<Vec<u8>> {
+    if webview_label != MAIN_WEBVIEW_LABEL {
+        return tauri::http::Response::builder()
+            .status(403)
+            .header("Content-Type", "text/plain; charset=utf-8")
+            .body(b"Forbidden".to_vec())
+            .expect("valid forbidden response");
+    }
+    let token = path
+        .trim_start_matches('/')
+        .strip_suffix(".html")
+        .unwrap_or("");
+    let staged = state.staged_apps.lock().ok().and_then(|guard| {
+        guard
+            .iter()
+            .rev()
+            .find(|(k, _)| k == token)
+            .map(|(_, app)| app.clone())
+    });
+    match staged {
+        Some(app) => tauri::http::Response::builder()
+            .status(200)
+            .header("Content-Type", "text/html; charset=utf-8")
+            .header("Cache-Control", "no-store")
+            .header("Content-Security-Policy", app.csp.as_str())
+            .body(app.html)
+            .expect("valid MCP app response"),
+        None => tauri::http::Response::builder()
+            .status(404)
+            .header("Content-Type", "text/plain; charset=utf-8")
+            .body(b"Not Found".to_vec())
+            .expect("valid not-found response"),
+    }
+}
+
+pub fn handle_app_protocol<R: tauri::Runtime>(
+    ctx: UriSchemeContext<'_, R>,
+    request: tauri::http::Request<Vec<u8>>,
+) -> tauri::http::Response<Vec<u8>> {
+    let state = ctx.app_handle().state::<McpState>();
+    render_app_protocol_response(ctx.webview_label(), request.uri().path(), &state)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1260,5 +1381,42 @@ mod tests {
         }
         assert_eq!(session.unwrap().session_id.as_deref(), Some("sess-99"));
         server_task.await.unwrap();
+    }
+
+    #[test]
+    fn mcp_app_protocol_serves_csp_html_only_to_main_webview() {
+        let state = McpState::default();
+        let csp = "default-src 'none'; script-src 'unsafe-inline'; connect-src 'none'".to_string();
+        assert!(
+            stage_mcp_app_in_state(
+                &state,
+                "<h1>bad</h1>".to_string(),
+                "default-src *".to_string()
+            )
+            .is_err()
+        );
+        let url = stage_mcp_app_in_state(&state, "<h1>MCP App</h1>".to_string(), csp.clone())
+            .expect("stage valid MCP app");
+        let path = url::Url::parse(&url).unwrap().path().to_string();
+
+        let denied = render_app_protocol_response("browser-tab-1", &path, &state);
+        assert_eq!(denied.status(), 403);
+        let denied_preview = render_app_protocol_response("file-preview", &path, &state);
+        assert_eq!(denied_preview.status(), 403);
+
+        let ok = render_app_protocol_response(MAIN_WEBVIEW_LABEL, &path, &state);
+        assert_eq!(ok.status(), 200);
+        assert_eq!(
+            ok.headers()
+                .get("Content-Security-Policy")
+                .and_then(|v| v.to_str().ok()),
+            Some(csp.as_str())
+        );
+        assert_eq!(
+            ok.headers()
+                .get("Cache-Control")
+                .and_then(|v| v.to_str().ok()),
+            Some("no-store")
+        );
     }
 }

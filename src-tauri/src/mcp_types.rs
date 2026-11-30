@@ -57,7 +57,11 @@ impl McpProtocolEra {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "transport", rename_all = "camelCase")]
+#[serde(
+    tag = "transport",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum McpServerConfig {
     Stdio {
         command: String,
@@ -118,7 +122,11 @@ pub struct McpAuthChallenge {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "status", rename_all = "camelCase")]
+#[serde(
+    tag = "status",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum McpConnectResult {
     Ready {
         era: McpProtocolEra,
@@ -152,7 +160,11 @@ pub struct McpPrimitivesSnapshot {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum McpCallOutcome {
     Complete {
         #[serde(default)]
@@ -183,7 +195,11 @@ pub enum McpCallOutcome {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum McpTaskOutcome {
     Working {
         task_id: String,
@@ -551,4 +567,67 @@ pub fn truncate_utf8_bytes(input: &str, max_bytes: usize) -> String {
         end -= 1;
     }
     input[..end].to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn serializes_tagged_enum_variant_fields_in_camel_case_for_ts_ipc() {
+        let conn = serde_json::to_value(McpConnectResult::Ready {
+            era: McpProtocolEra::V20260728,
+            server_info: McpServerInfo {
+                name: "demo".to_string(),
+                version: Some("1.0".to_string()),
+                title: None,
+                website_url: None,
+            },
+            capabilities: McpServerCapabilities {
+                tools: true,
+                ui_apps: true,
+                ..Default::default()
+            },
+            instructions: None,
+            ttl_ms: Some(30_000),
+        })
+        .expect("serialize connect");
+        assert!(
+            conn.get("serverInfo").is_some(),
+            "expected serverInfo: {conn}"
+        );
+        assert!(conn.get("ttlMs").is_some(), "expected ttlMs: {conn}");
+
+        let mrtr = serde_json::to_value(McpCallOutcome::InputRequired {
+            input_requests: json!({ "a": {} }),
+            request_state: Some(json!({ "step": 1 })),
+        })
+        .expect("serialize mrtr");
+        assert!(
+            mrtr.get("inputRequests").is_some(),
+            "expected inputRequests: {mrtr}"
+        );
+        assert!(
+            mrtr.get("requestState").is_some(),
+            "expected requestState: {mrtr}"
+        );
+
+        let task = serde_json::to_value(McpTaskOutcome::Working {
+            task_id: "t1".to_string(),
+            status: "working".to_string(),
+            status_message: Some("busy".to_string()),
+            poll_interval_ms: Some(1000),
+        })
+        .expect("serialize task");
+        assert!(task.get("taskId").is_some(), "expected taskId: {task}");
+        assert!(
+            task.get("statusMessage").is_some(),
+            "expected statusMessage: {task}"
+        );
+        assert!(
+            task.get("pollIntervalMs").is_some(),
+            "expected pollIntervalMs: {task}"
+        );
+    }
 }

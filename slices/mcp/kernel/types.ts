@@ -346,6 +346,7 @@ export type McpHost = {
   }): Promise<McpOAuthStartResult>
   cancelOAuth(serverId: string): Promise<void>
   getDiagnostics(serverId: string): Promise<McpDiagnostics>
+  stageAppHtml?(html: string, csp: string): Promise<string>
   onProgress(handler: (payload: McpProgressPayload) => void): () => void
   onListChanged(handler: (payload: McpListChangedPayload) => void): () => void
   onLegacyElicitation(handler: (payload: McpLegacyElicitationPayload) => void): () => void
@@ -561,6 +562,7 @@ export type McpClientPort = {
   readonly openAppInPanel: (sessionId: string, callId: string, embed: McpAppEmbedData) => void
   readonly closeAppPanel: (sessionId: string) => void
   readonly isAppPanelOpen: (sessionId: string) => boolean
+  readonly stageAppHtml?: (html: string, csp: string) => Promise<string>
   readonly openSettings: () => void
   readonly openExternal: (url: string) => Promise<void>
   readonly sendFollowUp?: (sessionId: string, text: string) => boolean

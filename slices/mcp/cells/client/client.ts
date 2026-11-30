@@ -995,6 +995,12 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
       deps.panel.close(sessionId)
     },
     isAppPanelOpen: (sessionId) => deps.panel.isOpen(sessionId),
+    stageAppHtml: host.stageAppHtml
+      ? (html, csp) => {
+          const fn = host.stageAppHtml
+          return fn ? fn(html, csp) : Promise.reject(new Error('App staging unavailable'))
+        }
+      : undefined,
     openSettings: deps.openSettings,
     openExternal: deps.openExternal,
     sendFollowUp: deps.sendFollowUp,

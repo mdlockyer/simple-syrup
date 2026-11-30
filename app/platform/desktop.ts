@@ -800,6 +800,9 @@ export const mcpOAuthCancel = (serverId: string): Promise<void> =>
 export const mcpGetDiagnostics = (serverId: string): Promise<DesktopMcpDiagnostics> =>
   invoke<DesktopMcpDiagnostics>('mcp_get_diagnostics', { serverId })
 
+export const mcpStageAppHtml = (html: string, csp: string): Promise<string> =>
+  invoke<string>('mcp_stage_app_html', { html, csp })
+
 export const onMcpProgress = (handler: (payload: DesktopMcpProgressPayload) => void) =>
   listenEvent<DesktopMcpProgressPayload>('mcp://progress', handler)
 
@@ -827,6 +830,7 @@ export const desktopMcpHost = {
   startOAuth: mcpOAuthStart,
   cancelOAuth: mcpOAuthCancel,
   getDiagnostics: mcpGetDiagnostics,
+  stageAppHtml: mcpStageAppHtml,
   onProgress: onMcpProgress,
   onListChanged: onMcpListChanged,
   onLegacyElicitation: onMcpLegacyElicitation,

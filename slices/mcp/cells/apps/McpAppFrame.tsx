@@ -14,6 +14,7 @@ import clsx from 'clsx'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {
   INLINE_APP_MIN_HEIGHT,
+  buildMcpAppCsp,
   injectMcpAppCsp,
   mcpMessages,
   type McpAppEmbedData,
@@ -78,6 +79,31 @@ const McpAppSandboxFrame = ({
   const locale = useLocale()
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const securedHtml = useMemo(() => injectMcpAppCsp(embed.html, embed.csp), [embed.html, embed.csp])
+  const cspHeader = useMemo(() => buildMcpAppCsp(embed.csp), [embed.csp])
+  const [stagedUrl, setStagedUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    const stage = client.stageAppHtml
+    if (!stage) {
+      setStagedUrl(null)
+      return
+    }
+    let cancelled = false
+    void stage(securedHtml, cspHeader)
+      .then((url) => {
+        if (!cancelled) {
+          setStagedUrl(url)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setStagedUrl(null)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [client.stageAppHtml, cspHeader, reloadNonce, securedHtml])
 
   useEffect(() => {
     const iframe = iframeRef.current
@@ -128,15 +154,20 @@ const McpAppSandboxFrame = ({
       observer?.disconnect()
       bridge.teardown()
     }
-  }, [callId, client, displayMode, embed, locale, onSizeChange, reloadNonce, sessionId])
+  }, [callId, client, displayMode, embed, locale, onSizeChange, reloadNonce, sessionId, stagedUrl])
+
+  if (client.stageAppHtml && !stagedUrl) {
+    return null
+  }
 
   return (
     <iframe
-      key={reloadNonce}
+      key={`${reloadNonce}:${stagedUrl ?? 'srcdoc'}`}
       ref={iframeRef}
       title={`${embed.serverName} ${embed.toolTitle}`}
       sandbox="allow-scripts allow-forms"
-      srcDoc={securedHtml}
+      src={stagedUrl ?? undefined}
+      srcDoc={stagedUrl ? undefined : securedHtml}
       className={clsx(styles.iframe, displayMode === 'panel' && styles.iframePanel)}
     />
   )

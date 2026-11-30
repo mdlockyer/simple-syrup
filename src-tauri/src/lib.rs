@@ -649,7 +649,8 @@ pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
         mcp::mcp_clear_secrets,
         mcp::mcp_oauth_start,
         mcp::mcp_oauth_cancel,
-        mcp::mcp_get_diagnostics
+        mcp::mcp_get_diagnostics,
+        mcp::mcp_stage_app_html
     ];
     handler(invoke)
 }
@@ -675,6 +676,7 @@ pub fn configure_app_builder(
         .manage(python_state)
         .manage(scraper::ScraperState::default())
         .register_uri_scheme_protocol("ds-preview", preview::handle_protocol)
+        .register_uri_scheme_protocol("ds-mcp-app", mcp::handle_app_protocol)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init());
@@ -915,7 +917,8 @@ mod ipc_tests {
                 mcp::mcp_clear_secrets,
                 mcp::mcp_oauth_start,
                 mcp::mcp_oauth_cancel,
-                mcp::mcp_get_diagnostics
+                mcp::mcp_get_diagnostics,
+                mcp::mcp_stage_app_html
             ])
             .build(mock_context(noop_assets()))
             .expect("mock tauri app should build")
@@ -1101,6 +1104,10 @@ mod ipc_tests {
                 json_request(
                     "mcp_get_diagnostics",
                     serde_json::json!({ "serverId": "srv_1" }),
+                ),
+                json_request(
+                    "mcp_stage_app_html",
+                    serde_json::json!({ "html": "<p>hi</p>", "csp": "default-src 'none'" }),
                 ),
             ] {
                 let err = get_ipc_response(webview, req)

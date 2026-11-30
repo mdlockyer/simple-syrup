@@ -9,11 +9,14 @@
 //!   `pnpm test:desktop:smoke`
 //! (which executes `pnpm build && cargo run --manifest-path src-tauri/Cargo.toml --example desktop_smoke --features tauri/custom-protocol`).
 
+use std::io::{Read, Write};
+use std::net::TcpListener;
 use std::sync::Mutex;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
 use serde::Deserialize;
+use serde_json::{Value, json};
 use tauri::{Emitter, Manager};
 
 const WATCHDOG_TIMEOUT: Duration = Duration::from_secs(45);
@@ -83,6 +86,143 @@ fn eval_step(webview: &tauri::Webview, step: &str, async_body: &str) -> Result<(
     webview
         .eval(&script)
         .map_err(|e| format!("eval for step '{step}' failed: {e}"))
+}
+
+fn spawn_mock_mcp_2026_server() -> Result<String, String> {
+    let listener =
+        TcpListener::bind("127.0.0.1:0").map_err(|e| format!("mock MCP bind failed: {e}"))?;
+    let port = listener
+        .local_addr()
+        .map_err(|e| format!("mock MCP local_addr failed: {e}"))?
+        .port();
+
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            let mut stream = stream;
+            let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+            let mut buf = Vec::new();
+            let mut chunk = [0u8; 4096];
+            let mut content_len: Option<usize> = None;
+            let mut header_end: Option<usize> = None;
+            loop {
+                match stream.read(&mut chunk) {
+                    Ok(0) => break,
+                    Ok(n) => {
+                        buf.extend_from_slice(&chunk[..n]);
+                        if header_end.is_none()
+                            && let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n")
+                        {
+                            header_end = Some(pos + 4);
+                            let headers = String::from_utf8_lossy(&buf[..pos]);
+                            for line in headers.lines() {
+                                if let Some((k, v)) = line.split_once(':')
+                                    && k.trim().eq_ignore_ascii_case("content-length")
+                                {
+                                    content_len = v.trim().parse::<usize>().ok();
+                                }
+                            }
+                        }
+                        if let Some(end) = header_end {
+                            let needed = content_len.unwrap_or(0);
+                            if buf.len() >= end + needed {
+                                break;
+                            }
+                        }
+                    }
+                    Err(_) => break,
+                }
+            }
+            let body_bytes = match header_end {
+                Some(end) => &buf[end..],
+                None => continue,
+            };
+            let req: Value = serde_json::from_slice(body_bytes).unwrap_or(Value::Null);
+            let id = req.get("id").cloned().unwrap_or(Value::Null);
+            let method = req.get("method").and_then(Value::as_str).unwrap_or("");
+            let params = req.get("params").cloned().unwrap_or_else(|| json!({}));
+
+            let result = match method {
+                "server/discover" => json!({
+                    "protocolVersion": "2026-07-28",
+                    "serverInfo": { "name": "smoke-mcp", "version": "1.0.0" },
+                    "capabilities": {
+                        "tools": {},
+                        "resources": {},
+                        "extensions": { "io.modelcontextprotocol/ui": {} }
+                    }
+                }),
+                "tools/list" => json!({
+                    "tools": [{
+                        "name": "render_widget",
+                        "description": "Render smoke widget",
+                        "annotations": { "readOnlyHint": true },
+                        "inputSchema": { "type": "object", "properties": {} },
+                        "_meta": { "ui": { "resourceUri": "ui://smoke/widget.html" } }
+                    }]
+                }),
+                "resources/list" => json!({ "resources": [] }),
+                "resources/templates/list" => json!({ "resourceTemplates": [] }),
+                "tools/call" => {
+                    if params.get("requestState").is_some()
+                        && params.get("inputResponses").is_some()
+                    {
+                        json!({
+                            "content": [{ "type": "text", "text": "smoke-mrtr-complete" }],
+                            "isError": false
+                        })
+                    } else {
+                        json!({
+                            "resultType": "input_required",
+                            "requestState": { "step": 1 },
+                            "inputRequests": {
+                                "confirm": {
+                                    "mode": "form",
+                                    "message": "Enter smoke token",
+                                    "requestedSchema": {
+                                        "type": "object",
+                                        "properties": { "token": { "type": "string" } },
+                                        "required": ["token"]
+                                    }
+                                }
+                            }
+                        })
+                    }
+                }
+                "resources/read" => {
+                    let widget_html = r#"<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"></head><body><script>
+const hasTauri = typeof window.__TAURI_INTERNALS__ !== 'undefined';
+let parentDocBlocked = false;
+try { void window.parent.document.title; } catch { parentDocBlocked = true; }
+window.parent.postMessage({ jsonrpc: '2.0', id: 'smoke-ui-1', method: 'ui/initialize', params: { hasTauri, parentDocBlocked } }, '*');
+</script></body></html>"#;
+                    json!({
+                        "contents": [{
+                            "uri": "ui://smoke/widget.html",
+                            "mimeType": "text/html",
+                            "text": widget_html
+                        }]
+                    })
+                }
+                _ => json!({}),
+            };
+
+            let payload = serde_json::to_string(&json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "result": result
+            }))
+            .unwrap_or_default();
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                payload.len(),
+                payload
+            );
+            let _ = stream.write_all(response.as_bytes());
+            let _ = stream.flush();
+        }
+    });
+
+    Ok(format!("http://127.0.0.1:{port}/mcp"))
 }
 
 fn run_smoke_sequence(app: &tauri::AppHandle, rx: &Receiver<SmokeMessage>) -> Result<(), String> {
@@ -307,13 +447,110 @@ fn run_smoke_sequence(app: &tauri::AppHandle, rx: &Receiver<SmokeMessage>) -> Re
       throw new Error('expected presented out.txt, got ' + JSON.stringify(res.files));
     }
     await invoke('python_reset');
-    if (Array.isArray(window.__SMOKE_ERRORS) && window.__SMOKE_ERRORS.length > 0) {
-      throw new Error('uncaught frontend errors: ' + window.__SMOKE_ERRORS.join('; '));
-    }
 "#,
     )?;
     wait_for_step(rx, "python-ipc")?;
     println!("[smoke] ok: sandboxed-python-ipc");
+
+    // 8. Real MCP 2026-07-28 Streamable HTTP IPC + MRTR round-trip + sandboxed MCP Apps iframe in WKWebView.
+    let mock_mcp_url = spawn_mock_mcp_2026_server()?;
+    let mcp_script = format!(
+        r#"
+    const cfg = {{ transport: 'http', url: {url:?}, headers: {{}} }};
+    const conn = await invoke('mcp_connect', {{ serverId: 'smoke-mcp', config: cfg }});
+    if (conn.status !== 'ready' || conn.era !== '2026-07-28') {{
+      throw new Error('unexpected mcp_connect: ' + JSON.stringify(conn));
+    }}
+    const prims = await invoke('mcp_list_primitives', {{
+      serverId: 'smoke-mcp',
+      config: cfg,
+      includeTools: true,
+      includeResources: true,
+      includePrompts: false,
+    }});
+    if (!Array.isArray(prims.tools) || prims.tools.length !== 1) {{
+      throw new Error('unexpected mcp_list_primitives: ' + JSON.stringify(prims));
+    }}
+    const r1 = await invoke('mcp_call_tool', {{
+      serverId: 'smoke-mcp',
+      config: cfg,
+      requestId: 'smoke-r1',
+      name: 'render_widget',
+      arguments: {{}},
+      inputResponses: null,
+      requestState: null,
+    }});
+    if (r1.kind !== 'inputRequired' || !r1.requestState || r1.requestState.step !== 1) {{
+      throw new Error('expected MRTR inputRequired, got ' + JSON.stringify(r1));
+    }}
+    const r2 = await invoke('mcp_call_tool', {{
+      serverId: 'smoke-mcp',
+      config: cfg,
+      requestId: 'smoke-r2',
+      name: 'render_widget',
+      arguments: {{}},
+      inputResponses: {{ confirm: {{ action: 'accept', content: {{ token: 'ok' }} }} }},
+      requestState: r1.requestState,
+    }});
+    if (r2.kind !== 'complete' || r2.content?.[0]?.text !== 'smoke-mrtr-complete') {{
+      throw new Error('expected MRTR complete, got ' + JSON.stringify(r2));
+    }}
+    const uiRes = await invoke('mcp_read_resource', {{
+      serverId: 'smoke-mcp',
+      config: cfg,
+      uri: 'ui://smoke/widget.html',
+    }});
+    const html = uiRes?.contents?.[0]?.text || '';
+    if (!html.includes('ui/initialize')) {{
+      throw new Error('unexpected ui:// resource HTML');
+    }}
+
+    // Stage HTML on the isolated `ds-mcp-app://` URI scheme (keeps main window script-src 'self' strict!)
+    // and verify postMessage works in real WKWebView while Tauri & parent DOM stay sealed.
+    const stagedUrl = await invoke('mcp_stage_app_html', {{
+      html,
+      csp: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'",
+    }});
+    const guestMsg = await new Promise((resolve, reject) => {{
+      const iframe = document.createElement('iframe');
+      iframe.setAttribute('sandbox', 'allow-scripts allow-forms');
+      iframe.style.width = '1px';
+      iframe.style.height = '1px';
+      const timer = setTimeout(() => {{
+        window.removeEventListener('message', onMsg);
+        iframe.remove();
+        reject(new Error('timed out waiting for sandboxed MCP App postMessage'));
+      }}, 5000);
+      const onMsg = (ev) => {{
+        if (ev.source !== iframe.contentWindow) return;
+        if (ev.data && ev.data.id === 'smoke-ui-1') {{
+          clearTimeout(timer);
+          window.removeEventListener('message', onMsg);
+          iframe.remove();
+          resolve(ev.data);
+        }}
+      }};
+      window.addEventListener('message', onMsg);
+      iframe.src = stagedUrl;
+      document.body.appendChild(iframe);
+    }});
+    if (guestMsg.params?.hasTauri !== false) {{
+      throw new Error('sandboxed MCP App iframe leaked __TAURI_INTERNALS__!');
+    }}
+    if (guestMsg.params?.parentDocBlocked !== true) {{
+      throw new Error('sandboxed MCP App iframe accessed window.parent.document!');
+    }}
+
+    await invoke('mcp_disconnect', {{ serverId: 'smoke-mcp' }});
+    if (Array.isArray(window.__SMOKE_ERRORS) && window.__SMOKE_ERRORS.length > 0) {{
+      throw new Error('uncaught frontend errors: ' + window.__SMOKE_ERRORS.join('; '));
+    }}
+"#,
+        url = mock_mcp_url
+    );
+    eval_step(&main, "mcp-e2e", &mcp_script)?;
+    wait_for_step(rx, "mcp-e2e")?;
+    println!("[smoke] ok: mcp-2026-07-28-mrtr-and-sandboxed-app-iframe");
 
     Ok(())
 }
