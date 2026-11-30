@@ -5,7 +5,7 @@ import {
   IconButton,
   IconPanelLeftOutline16,
   IconSearchOutline16,
-  Tooltip,
+  hoverGlideItem,
   useOverlayLock,
   usePresence,
 } from '@deepseek-chat/lib-ui'
@@ -24,10 +24,14 @@ import { SessionItem } from './SessionItem.js'
 import { useListFlip } from './useListFlip.js'
 import styles from './Sider.module.css'
 
+const isMacPlatform =
+  typeof navigator !== 'undefined' &&
+  /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)
+
 /**
- * The sidebar: new chat and the session list grouped by date. On desktop the open/close toggle
- * lives in `SiderToolbar`, which stays put while this panel slides underneath it; in the mobile
- * drawer the panel carries its own close button.
+ * The sidebar: new chat, search, and the session list grouped by date. On desktop the open/close
+ * toggle lives in `SiderToolbar`, which stays put while this panel slides underneath it; in the
+ * mobile drawer the panel carries its own close button.
  */
 export const Sider = ({
   mobile = false,
@@ -138,34 +142,48 @@ export const Sider = ({
             />
           ) : null}
         </div>
-        <div className={styles.primaryActions}>
+        <HoverGlide className={styles.primaryActions} disabled={collapsed}>
           <button
             type="button"
-            className={styles.newChat}
+            className={styles.actionRow}
+            aria-keyshortcuts={isMacPlatform ? 'Meta+N' : 'Control+N'}
+            {...hoverGlideItem()}
             onClick={() => {
               newChat()
               closeMobileSider()
             }}
           >
-            <span className={styles.newChatIcon}>
+            <span className={styles.actionIcon}>
               <NewChatIcon />
             </span>
-            <span className={styles.newChatLabel}>{t('newChat')}</span>
+            <span className={styles.actionLabel}>{t('newChat')}</span>
+            {!mobile ? (
+              <kbd className={styles.actionShortcut} aria-hidden="true">
+                {isMacPlatform ? '⌘N' : 'Ctrl+N'}
+              </kbd>
+            ) : null}
           </button>
-          <Tooltip content={t('searchChats')} placement="bottom">
-            <button
-              type="button"
-              className={styles.searchButton}
-              aria-label={t('searchChats')}
-              onClick={() => {
-                closeMobileSider()
-                openChatSearch()
-              }}
-            >
+          <button
+            type="button"
+            className={styles.actionRow}
+            aria-keyshortcuts={isMacPlatform ? 'Meta+K' : 'Control+K'}
+            {...hoverGlideItem()}
+            onClick={() => {
+              closeMobileSider()
+              openChatSearch()
+            }}
+          >
+            <span className={styles.actionIcon}>
               <IconSearchOutline16 />
-            </button>
-          </Tooltip>
-        </div>
+            </span>
+            <span className={styles.actionLabel}>{t('searchChats')}</span>
+            {!mobile ? (
+              <kbd className={styles.actionShortcut} aria-hidden="true">
+                {isMacPlatform ? '⌘K' : 'Ctrl+K'}
+              </kbd>
+            ) : null}
+          </button>
+        </HoverGlide>
         <div className={styles.listWrap}>
           <HoverGlide ref={listRef} className={styles.list} disabled={collapsed}>
             <ul className={styles.groups}>
