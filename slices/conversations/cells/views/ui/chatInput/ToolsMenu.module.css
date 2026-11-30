@@ -111,6 +111,118 @@
     display: contents;
   }
 
+  .group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rowLine {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-0-5);
+  }
+
+  .rowSwitch {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .expandButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--ui-control-xs);
+    height: var(--ui-control-xs);
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-text-muted);
+    cursor: pointer;
+    transition:
+      background-color var(--ui-duration-normal) var(--ui-ease-standard),
+      color var(--ui-duration-normal) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+        color: var(--ui-text-primary);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .subList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-0-5);
+    margin: var(--ui-space-0-5) 0 var(--ui-space-1) var(--ui-space-3);
+    padding-left: var(--ui-space-2);
+    border-left: 1px solid var(--ui-border-subtle);
+  }
+
+  .subItem {
+    min-width: 0;
+  }
+
+  .subLabel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .subName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .subStatus {
+    font-size: var(--ui-font-size-xs);
+    line-height: var(--ui-leading-xs);
+    color: var(--ui-text-muted);
+  }
+
+  .subStatusWarning {
+    color: var(--ui-warning-text);
+  }
+
+  .subStatusError {
+    color: var(--ui-danger-text);
+  }
+
+  .footerAction {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: var(--ui-control-xs);
+    padding: var(--ui-space-1) var(--ui-space-2);
+    border: none;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-accent-text);
+    font: var(--ui-type-micro);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
   @keyframes tools-pill-icon-in {
     from {
       opacity: 0;

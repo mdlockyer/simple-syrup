@@ -29,7 +29,15 @@ export type { ActivitySelection, ActivityTarget, TurnSnapshot }
 export { createIndexedDbSessionStore, type SessionStore } from '../cells/storage/index.js'
 export type { ReadingCause, RevealRequest } from '../kernel/index.js'
 export type { StreamTrace } from '../cells/turn-loop/index.js'
-export type { ChatFile, SettingsSection, SiderMode } from '../cells/views/index.js'
+export type {
+  ChatFile,
+  ComposerActionSlot,
+  ComposerDraftBridge,
+  SettingsSection,
+  SiderMode,
+  SlashCommandItem,
+  SlashCommandSource,
+} from '../cells/views/index.js'
 export type {
   AssistantMessage,
   CompactionCheckpoint,

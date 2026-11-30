@@ -1,3 +1,4 @@
+import type { ComposerToggleSubItem } from '@deepseek-chat/lib-tools'
 import {
   IconPanelContractOutline14,
   IconPaperclipOutline16,
@@ -16,6 +17,18 @@ export type ComposerToolSwitch = {
   icon: ReactNode
   checked: boolean
   onToggle: () => void
+  subItems?: readonly ComposerToggleSubItem[]
+  footerAction?: {
+    readonly label: string
+    readonly onSelect: () => void
+  }
+}
+
+export type ComposerMenuExtraAction = {
+  readonly id: string
+  readonly icon: ReactNode
+  readonly label: string
+  readonly onSelect: () => void
 }
 
 const isMacPlatform =
@@ -80,15 +93,17 @@ export const handleMenuRowKey = (container: HTMLElement | null, key: string): bo
   return true
 }
 
-/** `+` under the composer: add files, and compact the conversation when it has history. */
+/** `+` under the composer: add files, optional slice actions, and compact the conversation. */
 export const ComposerMenu = ({
   disabled = false,
   canCompact = false,
+  extraActions = [],
   onUploadFiles,
   onCompact,
 }: {
   disabled?: boolean
   canCompact?: boolean
+  extraActions?: readonly ComposerMenuExtraAction[]
   onUploadFiles: () => void
   onCompact?: () => void
 }) => {
@@ -145,7 +160,7 @@ export const ComposerMenu = ({
         anchorRef={anchorRef}
         side="top"
         align="start"
-        measureKey={onCompact ? 'compact' : 'files'}
+        measureKey={`${onCompact ? 'compact' : 'files'}:${extraActions.length}`}
         autoFocusSurface
         role="dialog"
         ariaLabel={t('composerMenuTooltip')}
@@ -179,6 +194,22 @@ export const ComposerMenu = ({
           <span className={styles.rowLabel}>{t('uploadFile')}</span>
           <kbd className={styles.shortcut}>{isMacPlatform ? '⌘U' : 'Ctrl+U'}</kbd>
         </button>
+        {extraActions.map((action) => (
+          <button
+            key={action.id}
+            type="button"
+            data-composer-row=""
+            className={styles.row}
+            disabled={disabled}
+            onClick={() => {
+              setOpen(false)
+              action.onSelect()
+            }}
+          >
+            <span className={styles.rowIcon}>{action.icon}</span>
+            <span className={styles.rowLabel}>{action.label}</span>
+          </button>
+        ))}
         {onCompact ? (
           <button
             type="button"

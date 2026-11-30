@@ -1240,3 +1240,85 @@ export const IconPinOutline16 = () => (
     />
   </svg>
 )
+
+/** Connector plug glyph (14px) for external tool integrations in composer and activity rows. */
+export const IconPlugOutline14 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M5.25 1.75V4.25M8.75 1.75V4.25M3.5 4.25H10.5V6.5C10.5 8.433 8.933 10 7 10C5.067 10 3.5 8.433 3.5 6.5V4.25ZM7 10V12.25"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+/** Connector plug glyph (16px) for Settings navigation and headers. */
+export const IconPlugOutline16 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M6 2V4.75M10 2V4.75M4 4.75H12V7.25C12 9.459 10.209 11.25 8 11.25C5.791 11.25 4 9.459 4 7.25V4.75ZM8 11.25V14"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+/** Windowed interactive view glyph (14px) for embedded apps and side-panel views. */
+export const IconAppWindowOutline14 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <rect
+      x={1.75}
+      y={2.25}
+      width={10.5}
+      height={9.5}
+      rx={2}
+      stroke="currentColor"
+      strokeWidth={1.25}
+    />
+    <path d="M1.75 5.25H12.25" stroke="currentColor" strokeWidth={1.15} />
+  </svg>
+)
+
+/** Windowed interactive view glyph (16px) for chat header toggles and panels. */
+export const IconAppWindowOutline16 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <rect x={2} y={2.5} width={12} height={11} rx={2.25} stroke="currentColor" strokeWidth={1.3} />
+    <path d="M2 6H14" stroke="currentColor" strokeWidth={1.2} />
+  </svg>
+)

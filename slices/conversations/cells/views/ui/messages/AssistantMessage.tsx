@@ -73,8 +73,15 @@ export const AssistantMessage = memo(function AssistantMessage({
   const locale = useLocale()
   const t = useTranslate()
   const contextMenu = useContextMenu()
-  const { deps, activity, requestTurnInspection, regenerateReply, continueReply, showNotice } =
-    useConversations()
+  const {
+    deps,
+    tools,
+    activity,
+    requestTurnInspection,
+    regenerateReply,
+    continueReply,
+    showNotice,
+  } = useConversations()
   const ReadAloudButton = deps.ui.voice?.ReadAloudButton ?? null
   const view = useReplyView(message, streaming)
   const useActiveInspection = activity?.useActiveTarget ?? useNoInspection
@@ -269,6 +276,30 @@ export const AssistantMessage = memo(function AssistantMessage({
           ))}
         </div>
       ) : null}
+      {!refused
+        ? view.steps.flatMap((step) => {
+            if (step.type !== 'tool' || !step.result) {
+              return []
+            }
+            const Embed = tools.presenterFor(
+              step.result.capability,
+              step.call.name
+            )?.renderMessageEmbed
+            if (!Embed) {
+              return []
+            }
+            return [
+              <Embed
+                key={`embed-${step.call.id}`}
+                sessionId={sessionId}
+                messageId={message.id}
+                call={step.call}
+                result={step.result}
+                streaming={streaming}
+              />,
+            ]
+          })
+        : null}
       {midAnswerStalled ? (
         <div className={styles.working} role="status" aria-live="polite">
           <WhaleLoader width={16} />

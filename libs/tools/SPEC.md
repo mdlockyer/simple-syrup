@@ -27,5 +27,8 @@ hooks to the application without coupling slices to one another or requiring a s
    `meta`, `visuals`, and `hasDetail` metadata so transcript and Activity views render consistent
    step rows, badges, and visual storyboards without knowing any sibling slice's tools.
    `ToolStepPresenter` prefers `renderStepDetail` (rendering only the expanded body inside shared
-   row chrome) and falls back to optional `renderActivity` for custom multi-entry presenters.
+   row chrome), falls back to optional `renderActivity` for custom multi-entry presenters, and may
+   contribute an optional `renderMessageEmbed` rendered inline beneath assistant reply prose.
+   `ComposerToggleDescriptor` supports optional `visible`, `subItems`, and `footerAction` so
+   multi-source capabilities collapse to one chip in the composer pill while expanding cleanly.
    `ActivityStepRenderProps` carries optional `focusedCallId` and `focusNonce` for deep-linking.

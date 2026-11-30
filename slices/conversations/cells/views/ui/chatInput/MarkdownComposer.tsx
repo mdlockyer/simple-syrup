@@ -28,6 +28,8 @@ export type MarkdownComposerProps = {
   submitOnEnter?: boolean
   onSubmit: () => void
   onEscape?: () => void
+  /** Optional keyboard interceptor invoked before composer shortcuts; return true to consume. */
+  onKeyDownIntercept?: (event: KeyboardEvent) => boolean
   onPasteFiles?: (files: File[]) => void
   className?: string
   editorClassName?: string
@@ -46,6 +48,7 @@ export const MarkdownComposer = forwardRef<MarkdownComposerHandle, MarkdownCompo
       submitOnEnter = true,
       onSubmit,
       onEscape,
+      onKeyDownIntercept,
       onPasteFiles,
       className,
       editorClassName,
@@ -59,6 +62,8 @@ export const MarkdownComposer = forwardRef<MarkdownComposerHandle, MarkdownCompo
     onSubmitRef.current = onSubmit
     const onEscapeRef = useRef(onEscape)
     onEscapeRef.current = onEscape
+    const onKeyDownInterceptRef = useRef(onKeyDownIntercept)
+    onKeyDownInterceptRef.current = onKeyDownIntercept
     const onPasteFilesRef = useRef(onPasteFiles)
     onPasteFilesRef.current = onPasteFiles
     const submitOnEnterRef = useRef(submitOnEnter)
@@ -172,6 +177,13 @@ export const MarkdownComposer = forwardRef<MarkdownComposerHandle, MarkdownCompo
           'aria-multiline': 'true',
           'aria-label': ariaLabel ?? placeholder,
           spellcheck: 'true',
+        },
+        handleKeyDown: (_view, event) => {
+          if (onKeyDownInterceptRef.current?.(event)) {
+            event.preventDefault()
+            return true
+          }
+          return false
         },
         handlePaste: (view, event) => {
           const files = Array.from(event.clipboardData?.files ?? [])

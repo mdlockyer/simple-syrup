@@ -129,6 +129,22 @@ export type ToolRunResult = {
   readonly formatContentWithCitations?: (urlToIndex: ReadonlyMap<string, number>) => string
 }
 
+/** Optional nested switch item inside a grouped composer toggle (e.g. per-source toggles). */
+export type ComposerToggleSubItem = {
+  readonly id: string
+  readonly label: string
+  readonly checked: boolean
+  readonly tone?: 'default' | 'warning' | 'error'
+  readonly statusText?: string
+  readonly onToggle: () => void
+}
+
+/** Optional footer link rendered beneath a toggle's sub-items. */
+export type ComposerToggleFooterAction = {
+  readonly label: (locale?: Locale) => string
+  readonly onSelect: () => void
+}
+
 /** Composer menu toggle contributed by a capability slice. */
 export type ComposerToggleDescriptor = {
   readonly id: string
@@ -137,6 +153,12 @@ export type ComposerToggleDescriptor = {
   readonly isEnabled: () => boolean
   readonly setEnabled: (enabled: boolean) => void
   readonly subscribe: (listener: () => void) => () => void
+  /** Optional visibility predicate; omitted toggles are always visible. */
+  readonly visible?: () => boolean
+  /** Optional sub-switches displayed inline when expanded inside the composer tools menu. */
+  readonly subItems?: () => readonly ComposerToggleSubItem[]
+  /** Optional quiet footer action beneath sub-items (e.g. opening the slice's settings tab). */
+  readonly footerAction?: ComposerToggleFooterAction
 }
 
 /** Source returned by a subagent profile upon completion. */
@@ -307,6 +329,15 @@ export type ActivityStepRenderProps = {
   }) => ReactNode
 }
 
+/** Props passed to an inline message embed contributed by a capability's `ToolStepPresenter`. */
+export type MessageEmbedProps = {
+  readonly sessionId: string
+  readonly messageId: string
+  readonly call: ToolCallRecord
+  readonly result: ToolResultRecord
+  readonly streaming: boolean
+}
+
 /** Presentation contract implemented by a capability slice to render its own steps. */
 export type ToolStepPresenter = {
   summarize(
@@ -328,6 +359,11 @@ export type ToolStepPresenter = {
    * (used only when `renderStepDetail` is omitted).
    */
   readonly renderActivity?: ComponentType<ActivityStepRenderProps>
+  /**
+   * Optional inline embed rendered beneath the reply prose (alongside delivered files) when a
+   * tool call produces an interactive view or rich card. Return `null` for ordinary steps.
+   */
+  readonly renderMessageEmbed?: ComponentType<MessageEmbedProps>
 }
 
 /** Portable v3 archive fragment emitted by a capability's `serializeForArchive`. */

@@ -28,9 +28,13 @@ export {
 } from './view.js'
 export type {
   ChatFile,
+  ComposerActionSlot,
+  ComposerDraftBridge,
   ConversationsViewDeps,
   SettingsSection,
   SiderMode,
+  SlashCommandItem,
+  SlashCommandSource,
   VoiceViews,
 } from './views.js'
 export {

@@ -20,9 +20,20 @@ import {
   prepareDraftMessage,
   useTranslate,
 } from '../../../../kernel/index.js'
+import type {
+  ComposerActionSlot,
+  ComposerDraftBridge,
+  SlashCommandItem,
+  SlashCommandSource,
+} from '../../views.js'
 import { useConversations } from '../../context.js'
 import styles from './ChatInput.module.css'
-import { ComposerMenu, isUploadShortcut, type ComposerToolSwitch } from './ComposerMenu.js'
+import {
+  ComposerMenu,
+  isUploadShortcut,
+  type ComposerMenuExtraAction,
+  type ComposerToolSwitch,
+} from './ComposerMenu.js'
 import { DraftAttachments } from './DraftAttachments.js'
 import { DragMask, useFileDrop } from './DragMask.js'
 import { MarkdownComposer, type MarkdownComposerHandle } from './MarkdownComposer.js'
@@ -51,13 +62,80 @@ const useCapabilityToggles = (tools: ToolRegistry): ComposerToolSwitch[] => {
     }
   }, [tools])
 
-  return tools.toggles.map((toggle) => ({
-    key: toggle.id,
-    label: toggle.label(locale),
-    icon: toggle.icon,
-    checked: toggle.isEnabled(),
-    onToggle: () => toggle.setEnabled(!toggle.isEnabled()),
-  }))
+  return tools.toggles
+    .filter((toggle) => toggle.visible?.() ?? true)
+    .map((toggle) => ({
+      key: toggle.id,
+      label: toggle.label(locale),
+      icon: toggle.icon,
+      checked: toggle.isEnabled(),
+      onToggle: () => toggle.setEnabled(!toggle.isEnabled()),
+      ...(toggle.subItems ? { subItems: toggle.subItems() } : {}),
+      ...(toggle.footerAction
+        ? {
+            footerAction: {
+              label: toggle.footerAction.label(locale),
+              onSelect: toggle.footerAction.onSelect,
+            },
+          }
+        : {}),
+    }))
+}
+
+const useComposerExtraActions = (
+  slots: readonly ComposerActionSlot[] | undefined,
+  draftBridge: ComposerDraftBridge
+): ComposerMenuExtraAction[] => {
+  const locale = useLocale()
+  const [, setVersion] = useState(0)
+  useEffect(() => {
+    if (!slots?.length) {
+      return
+    }
+    const unsubs = slots.map((slot) => slot.subscribe(() => setVersion((v) => v + 1)))
+    return () => {
+      for (const unsub of unsubs) {
+        unsub()
+      }
+    }
+  }, [slots])
+
+  if (!slots?.length) {
+    return []
+  }
+  return slots
+    .filter((slot) => slot.isVisible())
+    .map((slot) => ({
+      id: slot.id,
+      icon: slot.icon,
+      label: slot.label(locale),
+      onSelect: () => slot.onSelect(draftBridge),
+    }))
+}
+
+const extractSlashQuery = (text: string): string | null => {
+  if (!text.startsWith('/') || /\s/.test(text)) {
+    return null
+  }
+  return text.slice(1)
+}
+
+const useSlashMatches = (
+  source: SlashCommandSource | undefined,
+  query: string | null
+): readonly SlashCommandItem[] => {
+  const [, setVersion] = useState(0)
+  useEffect(() => {
+    if (!source) {
+      return
+    }
+    return source.subscribe(() => setVersion((v) => v + 1))
+  }, [source])
+
+  if (!source || query === null) {
+    return []
+  }
+  return source.getMatches(query)
 }
 
 /**
@@ -149,15 +227,103 @@ const Input = ({
     }
   }, [ensureApiKey, getChatState])
 
-  const acceptFiles = (files: File[]) => {
-    if (files.length === 0 || isHistoryReplacing(getChatState()) || !ensureApiKey()) {
-      return
+  const acceptFiles = useCallback(
+    (files: File[]) => {
+      if (files.length === 0 || isHistoryReplacing(getChatState()) || !ensureApiKey()) {
+        return
+      }
+      const error = drafts.addDraftFiles(sessionId, files)
+      if (error) {
+        showNotice(error)
+      }
+    },
+    [drafts, ensureApiKey, getChatState, sessionId, showNotice]
+  )
+  const draftBridge = useMemo<ComposerDraftBridge>(
+    () => ({
+      sessionId,
+      replaceText: (nextText: string) => {
+        drafts.setDraftText(sessionId, nextText)
+        composerRef.current?.focus({ preventScroll: true })
+      },
+      insertText: (chunk: string) => {
+        const composer = composerRef.current
+        if (composer) {
+          composer.insertText(chunk)
+          return
+        }
+        const current = drafts.getDraft(sessionId).text
+        drafts.setDraftText(sessionId, current ? `${current}\n${chunk}` : chunk)
+      },
+      attachFiles: (files: File[]) => {
+        if (files.length === 0 || isHistoryReplacing(getChatState())) {
+          return
+        }
+        const error = drafts.addDraftFiles(sessionId, files)
+        if (error) {
+          showNotice(error)
+        }
+      },
+    }),
+    [drafts, getChatState, sessionId, showNotice]
+  )
+  const extraComposerActions = useComposerExtraActions(deps.ui.composerActions, draftBridge)
+  const slashQuery = extractSlashQuery(text)
+  const slashMatches = useSlashMatches(deps.ui.slashCommands, slashQuery)
+  const [slashDismissedFor, setSlashDismissedFor] = useState<string | null>(null)
+  const [slashIndex, setSlashIndex] = useState(0)
+  const slashOpen =
+    slashQuery !== null &&
+    slashDismissedFor !== text &&
+    slashMatches.length > 0 &&
+    !importingHistory
+  const clampedSlashIndex =
+    slashMatches.length > 0 ? Math.min(slashIndex, slashMatches.length - 1) : 0
+
+  useEffect(() => {
+    setSlashIndex(0)
+    if (slashQuery === null) {
+      setSlashDismissedFor(null)
     }
-    const error = drafts.addDraftFiles(sessionId, files)
-    if (error) {
-      showNotice(error)
-    }
-  }
+  }, [slashQuery])
+
+  const selectSlashCommand = useCallback(
+    (item: SlashCommandItem) => {
+      drafts.setDraftText(sessionId, '')
+      setSlashDismissedFor(null)
+      deps.ui.slashCommands?.onSelect(item, draftBridge)
+    },
+    [deps.ui.slashCommands, draftBridge, drafts, sessionId]
+  )
+
+  const handleComposerKeyIntercept = useCallback(
+    (event: KeyboardEvent): boolean => {
+      if (!slashOpen) {
+        return false
+      }
+      if (event.key === 'ArrowDown') {
+        setSlashIndex((idx) => (idx + 1) % slashMatches.length)
+        return true
+      }
+      if (event.key === 'ArrowUp') {
+        setSlashIndex((idx) => (idx - 1 + slashMatches.length) % slashMatches.length)
+        return true
+      }
+      if (event.key === 'Escape') {
+        setSlashDismissedFor(text)
+        return true
+      }
+      if (event.key === 'Enter' && !event.shiftKey && !event.metaKey && !event.ctrlKey) {
+        const picked = slashMatches[clampedSlashIndex]
+        if (picked) {
+          selectSlashCommand(picked)
+          return true
+        }
+      }
+      return false
+    },
+    [clampedSlashIndex, selectSlashCommand, slashMatches, slashOpen, text]
+  )
   const retryFile = useCallback(
     (id: string) => {
       if (!isHistoryReplacing(getChatState()) && ensureApiKey()) {
@@ -233,6 +399,35 @@ const Input = ({
 
   return (
     <div className={styles.composer}>
+      {slashOpen ? (
+        <div className={styles.slashMenu} role="listbox" aria-label="Commands">
+          {slashMatches.map((item, idx) => (
+            <button
+              key={item.id}
+              type="button"
+              role="option"
+              aria-selected={idx === clampedSlashIndex}
+              className={clsx(
+                styles.slashOption,
+                idx === clampedSlashIndex && styles.slashOptionActive
+              )}
+              onMouseEnter={() => setSlashIndex(idx)}
+              onMouseDown={(event) => {
+                event.preventDefault()
+                selectSlashCommand(item)
+              }}
+            >
+              <span className={styles.slashTop}>
+                <span className={styles.slashName}>/{item.name}</span>
+                {item.group ? <span className={styles.slashGroup}>{item.group}</span> : null}
+              </span>
+              {item.description ? (
+                <span className={styles.slashDesc}>{item.description}</span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div
         className={styles.wrapper}
         onClick={(event) => {
@@ -261,6 +456,7 @@ const Input = ({
               disabled={importingHistory}
               hidden={recording && isMobile}
               onSubmit={send}
+              onKeyDownIntercept={handleComposerKeyIntercept}
               onPasteFiles={acceptFiles}
             />
             {recording && isMobile && voiceViews ? (
@@ -306,6 +502,7 @@ const Input = ({
           <ComposerMenu
             disabled={importingHistory || compacting}
             canCompact={canCompact}
+            extraActions={extraComposerActions}
             onUploadFiles={openFilePicker}
             onCompact={sessionId ? () => void compactSession(sessionId) : undefined}
           />
@@ -341,6 +538,9 @@ const Input = ({
           <ToolsMenu tools={composerTools} disabled={importingHistory} />
         </div>
       </div>
+      {deps.ui.composerActions?.map((slot) =>
+        slot.Overlay ? <slot.Overlay key={slot.id} draft={draftBridge} /> : null
+      )}
     </div>
   )
 }

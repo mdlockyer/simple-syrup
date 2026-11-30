@@ -70,6 +70,8 @@ const S4_BANNED_IN_CONVERSATIONS = [
   'read_file',
   'web_scrape',
   'subagentRuntime',
+  'mcp',
+  'Mcp',
 ]
 const S4_REGEX = new RegExp(`\\b(?:${S4_BANNED_IN_CONVERSATIONS.join('|')})\\b`, 'g')
 const S5_ALLOWED_APP_STORAGE_KEYS = new Set([
