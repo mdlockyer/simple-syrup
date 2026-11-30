@@ -5,7 +5,7 @@
     display: flex;
     align-items: center;
     box-sizing: border-box;
-    height: var(--ui-control-lg);
+    height: var(--ui-control-md);
     border-radius: var(--ui-radius-md);
     font: var(--ui-type-label);
     color: var(--ui-text-primary);
@@ -71,7 +71,7 @@
     flex: 1;
     min-width: 0;
     height: 100%;
-    padding: var(--ui-space-2) var(--ui-space-2-5);
+    padding: 0 var(--ui-space-2-5);
     border: 0;
     border-radius: var(--ui-radius-md);
     background: none;
@@ -151,7 +151,7 @@
   .renameInput {
     box-sizing: border-box;
     width: 100%;
-    height: var(--ui-control-lg);
+    height: var(--ui-control-md);
     padding: 0 var(--ui-space-2-5);
     border-radius: var(--ui-radius-md);
     border: 1px solid var(--ui-accent-solid);
