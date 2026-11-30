@@ -7,7 +7,9 @@ import {
   type ProviderId,
   type TextBlockParam,
   type ToolResultBlockParam,
+  type ToolResultContentBlockParam,
 } from '@deepseek-chat/lib-agent'
+import { EMPTY_DEFERRED_TOOLS_MANIFEST } from '@deepseek-chat/lib-tools'
 import { resolveEnvironmentContext } from './environmentContext.js'
 import { CHECKPOINT_ACK } from './compactionPolicy.js'
 import type {
@@ -217,21 +219,48 @@ const isUsableReply = (message: Message): message is AssistantMessage =>
   !message.blocks.some((block) => block.type === 'text' && block.isTemplate) &&
   getReplyText(message) !== ''
 
+const joinMetaPrefixes = (...parts: (string | undefined)[]): string | undefined => {
+  const nonEmpty = parts.filter((part): part is string => Boolean(part && part.trim()))
+  return nonEmpty.length > 0 ? nonEmpty.join('\n\n') : undefined
+}
+
+const createDeferredTracker = () => {
+  let previous: string | undefined
+  return (deferred: string | undefined): string | undefined => {
+    if (deferred === undefined) {
+      return undefined
+    }
+    const trimmed = deferred.trim()
+    if (trimmed) {
+      if (trimmed !== previous) {
+        previous = trimmed
+        return trimmed
+      }
+      return undefined
+    }
+    if (previous) {
+      previous = ''
+      return EMPTY_DEFERRED_TOOLS_MANIFEST
+    }
+    return undefined
+  }
+}
+
 const toUserParam = (
   { content, files }: UserMessage,
-  envPrefix: string | undefined,
+  metaPrefix: string | undefined,
   providerId?: ProviderId,
   inlineBlobs?: ReadonlyMap<string, InlineAttachmentData>
 ): Extract<MessageParam, { role: 'user' }> => {
   const blocks = toFileBlocks(files, providerId, inlineBlobs)
   if (blocks.length === 0) {
-    const text = envPrefix ? (content ? `${envPrefix}\n\n${content}` : envPrefix) : content
+    const text = metaPrefix ? (content ? `${metaPrefix}\n\n${content}` : metaPrefix) : content
     return { role: 'user', content: text }
   }
   return {
     role: 'user',
     content: [
-      ...(envPrefix ? [{ type: 'text' as const, text: envPrefix }] : []),
+      ...(metaPrefix ? [{ type: 'text' as const, text: metaPrefix }] : []),
       ...blocks,
       ...(content ? [{ type: 'text' as const, text: content }] : []),
     ],
@@ -304,6 +333,44 @@ const toImageBlocks = (
       ]
 }
 
+const toToolResultContent = (
+  block: ToolResult,
+  attached: number,
+  options: {
+    readonly deferredTools?: boolean
+    readonly declaredToolNames?: ReadonlySet<string>
+  }
+): ToolResultBlockParam['content'] => {
+  const text = toToolResultText(block, attached)
+  if (!options.deferredTools || !block.loadedTools?.length) {
+    return text
+  }
+  const allowed = options.declaredToolNames
+  const validRefs: string[] = []
+  const seen = new Set<string>()
+  for (const name of block.loadedTools) {
+    if (seen.has(name)) {
+      continue
+    }
+    if (allowed && !allowed.has(name)) {
+      continue
+    }
+    seen.add(name)
+    validRefs.push(name)
+  }
+  if (validRefs.length === 0) {
+    return text
+  }
+  const blocks: ToolResultContentBlockParam[] = validRefs.map((tool_name) => ({
+    type: 'tool_reference',
+    tool_name,
+  }))
+  if (text) {
+    blocks.push({ type: 'text', text })
+  }
+  return blocks
+}
+
 const toAssistantMessages = (
   { blocks }: AssistantMessage,
   options: {
@@ -311,12 +378,16 @@ const toAssistantMessages = (
     readonly includeImages?: boolean
     readonly inlineImages?: boolean
     readonly clientTools?: boolean | ReadonlySet<string>
+    readonly deferredTools?: boolean
+    readonly declaredToolNames?: ReadonlySet<string>
   } = {}
 ): MessageParam[] => {
   const includeThinking = options.includeThinking ?? false
   const includeImages = options.includeImages ?? false
   const inlineImages = options.inlineImages ?? false
   const clientTools = options.clientTools ?? true
+  const declaredToolNames =
+    options.declaredToolNames ?? (typeof clientTools === 'object' ? clientTools : undefined)
 
   const imageResults = new Set(includeImages ? pickImageResults(blocks) : [])
   const isDeclaredTool = (name: string) =>
@@ -370,7 +441,14 @@ const toAssistantMessages = (
         results.push({
           type: 'tool_result',
           tool_use_id: block.tool_use_id,
-          content: toToolResultText(block, attached.filter((item) => item.type === 'image').length),
+          content: toToolResultContent(
+            block,
+            attached.filter((item) => item.type === 'image').length,
+            {
+              deferredTools: options.deferredTools,
+              declaredToolNames,
+            }
+          ),
         })
         images.push(...attached)
       }
@@ -478,12 +556,18 @@ export type ToRequestMessagesOptions = {
   readonly checkpoint?: CompactionCheckpoint
   /** Dynamic `<environment_context>` for the current turn (prepended only when changed). */
   readonly environmentContext?: string
+  /** Change-only `<available_deferred_tools>` manifest for the current turn (empty string when none). */
+  readonly deferredToolsContext?: string
+  /** True when the active model supports native `tool_reference` blocks inside `tool_result.content`. */
+  readonly deferredTools?: boolean
   /** In-progress tool-loop reply whose tool calls and results follow the current question. */
   readonly inProgress?: AssistantMessage
   /** Whether to replay `thinking` blocks on `inProgress` (true only when provider+model match). */
   readonly includeInProgressThinking?: boolean
   /** Declared client tools for this request. */
   readonly clientTools?: boolean | ReadonlySet<string>
+  /** Active declared tool names used to filter persisted `tool_reference` blocks even on `inProgress`. */
+  readonly declaredToolNames?: ReadonlySet<string>
   /** Active provider ID for matching cached `file.serverId` remote references. */
   readonly providerId?: ProviderId
   /** Base64 payloads keyed by `FileAttachment.id` for inline-attachment providers. */
@@ -520,10 +604,24 @@ export const toHistoryPrefixMessages = (
   history: Message[],
   options: Pick<
     ToRequestMessagesOptions,
-    'checkpoint' | 'clientTools' | 'providerId' | 'inlineBlobs'
+    | 'checkpoint'
+    | 'clientTools'
+    | 'declaredToolNames'
+    | 'deferredTools'
+    | 'providerId'
+    | 'inlineBlobs'
   > = {}
 ): MessageParam[] => {
-  const { checkpoint, clientTools = true, providerId, inlineBlobs } = options
+  const {
+    checkpoint,
+    clientTools = true,
+    declaredToolNames,
+    deferredTools = false,
+    providerId,
+    inlineBlobs,
+  } = options
+  const activeDeclaredNames =
+    declaredToolNames ?? (typeof clientTools === 'object' ? clientTools : undefined)
   const messages: MessageParam[] = []
   let previousEnv: string | undefined
   const nextEnvPrefix = (env: string | undefined): string | undefined => {
@@ -533,6 +631,7 @@ export const toHistoryPrefixMessages = (
     }
     return undefined
   }
+  const nextDeferredPrefix = createDeferredTracker()
 
   let historySlice = history
   if (checkpoint) {
@@ -546,7 +645,13 @@ export const toHistoryPrefixMessages = (
           tailBlocks.length > 0
             ? toAssistantMessages(
                 { ...anchor, blocks: tailBlocks },
-                { includeThinking: false, includeImages: false, clientTools }
+                {
+                  includeThinking: false,
+                  includeImages: false,
+                  clientTools,
+                  deferredTools,
+                  declaredToolNames: activeDeclaredNames,
+                }
               )
             : []
         if (tailMessages.length > 0) {
@@ -567,12 +672,18 @@ export const toHistoryPrefixMessages = (
       continue
     }
     const envPrefix = nextEnvPrefix(resolveEnvironmentContext(reply))
-    pushUserParam(messages, toUserParam(user, envPrefix, providerId, inlineBlobs))
+    const deferredPrefix = deferredTools
+      ? nextDeferredPrefix(reply.deferredToolsContext)
+      : undefined
+    const metaPrefix = joinMetaPrefixes(envPrefix, deferredPrefix)
+    pushUserParam(messages, toUserParam(user, metaPrefix, providerId, inlineBlobs))
     messages.push(
       ...toAssistantMessages(reply, {
         includeThinking: false,
         includeImages: false,
         clientTools,
+        deferredTools,
+        declaredToolNames: activeDeclaredNames,
       })
     )
   }
@@ -585,8 +696,9 @@ export const toHistoryPrefixMessages = (
  * Messages API entries:
  * - When an active branch `checkpoint` is supplied, earlier history up through `anchorMessageId`
  *   is replaced by the frozen `checkpoint.renderedWireText` prefix for KV-cache byte stability.
- * - Dynamic `<environment_context>` is prepended to a `user` turn only when it first appears or
- *   changes (preserving KV-cache prefixes without proprietary roles).
+ * - Dynamic `<environment_context>` and `<available_deferred_tools>` blocks are prepended to a
+ *   `user` turn only when they first appear or change (preserving KV-cache prefixes without
+ *   proprietary roles).
  * - Historical completed turns never replay `thinking` blocks; only an active `inProgress` tool
  *   loop replays `thinking` (when `includeInProgressThinking` is true).
  * - Continuing a stopped / `max_tokens` prose reply emits the partial assistant reply followed by
@@ -601,13 +713,18 @@ export const toRequestMessages = (
     continueReply,
     checkpoint,
     environmentContext,
+    deferredToolsContext,
+    deferredTools = false,
     inProgress,
     includeInProgressThinking = false,
     clientTools = true,
+    declaredToolNames,
     providerId,
     inlineBlobs,
     inlineToolImages = false,
   } = options
+  const activeDeclaredNames =
+    declaredToolNames ?? (typeof clientTools === 'object' ? clientTools : undefined)
 
   // Mid-turn checkpoint anchored on the currently active `inProgress` reply:
   // start from the frozen checkpoint wire text and replay only post-checkpoint blocks.
@@ -620,10 +737,14 @@ export const toRequestMessages = (
     const messages: MessageParam[] = []
     const currentFiles =
       checkpoint.trigger === 'overflow' ? [] : toFileBlocks(question.files, providerId, inlineBlobs)
+    const checkpointText =
+      deferredTools && deferredToolsContext?.trim()
+        ? `${checkpoint.renderedWireText}\n\n${deferredToolsContext.trim()}`
+        : checkpoint.renderedWireText
     const checkpointContent: Extract<MessageParam, { role: 'user' }>['content'] =
       currentFiles.length > 0
-        ? [...currentFiles, { type: 'text' as const, text: checkpoint.renderedWireText }]
-        : checkpoint.renderedWireText
+        ? [...currentFiles, { type: 'text' as const, text: checkpointText }]
+        : checkpointText
     messages.push({ role: 'user', content: checkpointContent })
 
     const tailBlocks = inProgress.blocks.slice(checkpoint.afterBlockIndex + 1)
@@ -636,6 +757,8 @@ export const toRequestMessages = (
             includeImages: true,
             inlineImages: inlineToolImages,
             clientTools: true,
+            deferredTools,
+            declaredToolNames: activeDeclaredNames,
           }
         )
       )
@@ -652,6 +775,7 @@ export const toRequestMessages = (
     }
     return undefined
   }
+  const nextDeferredPrefix = createDeferredTracker()
 
   let historySlice = history
   if (checkpoint) {
@@ -665,7 +789,13 @@ export const toRequestMessages = (
           tailBlocks.length > 0
             ? toAssistantMessages(
                 { ...anchor, blocks: tailBlocks },
-                { includeThinking: false, includeImages: false, clientTools }
+                {
+                  includeThinking: false,
+                  includeImages: false,
+                  clientTools,
+                  deferredTools,
+                  declaredToolNames: activeDeclaredNames,
+                }
               )
             : []
         if (tailMessages.length > 0) {
@@ -686,18 +816,26 @@ export const toRequestMessages = (
       continue
     }
     const envPrefix = nextEnvPrefix(resolveEnvironmentContext(reply))
-    pushUserParam(messages, toUserParam(user, envPrefix, providerId, inlineBlobs))
+    const deferredPrefix = deferredTools
+      ? nextDeferredPrefix(reply.deferredToolsContext)
+      : undefined
+    const metaPrefix = joinMetaPrefixes(envPrefix, deferredPrefix)
+    pushUserParam(messages, toUserParam(user, metaPrefix, providerId, inlineBlobs))
     messages.push(
       ...toAssistantMessages(reply, {
         includeThinking: false,
         includeImages: false,
         clientTools,
+        deferredTools,
+        declaredToolNames: activeDeclaredNames,
       })
     )
   }
 
   const currentEnvPrefix = nextEnvPrefix(environmentContext)
-  pushUserParam(messages, toUserParam(question, currentEnvPrefix, providerId, inlineBlobs))
+  const currentDeferredPrefix = deferredTools ? nextDeferredPrefix(deferredToolsContext) : undefined
+  const currentMetaPrefix = joinMetaPrefixes(currentEnvPrefix, currentDeferredPrefix)
+  pushUserParam(messages, toUserParam(question, currentMetaPrefix, providerId, inlineBlobs))
 
   if (inProgress) {
     messages.push(
@@ -706,6 +844,8 @@ export const toRequestMessages = (
         includeImages: true,
         inlineImages: inlineToolImages,
         clientTools: true,
+        deferredTools,
+        declaredToolNames: activeDeclaredNames,
       })
     )
     return messages
@@ -716,6 +856,8 @@ export const toRequestMessages = (
       includeThinking: false,
       includeImages: false,
       clientTools,
+      deferredTools,
+      declaredToolNames: activeDeclaredNames,
     })
     if (partial.length > 0) {
       messages.push(...partial)

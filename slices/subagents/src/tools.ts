@@ -14,16 +14,21 @@ export const AUTO_WAIT_ID_PREFIX = 'auto-wait-'
 
 export const createSubagentTool = (
   activeProfiles: readonly AgentProfileSpec[],
-  availableReadTools: readonly string[]
+  availableReadTools: readonly string[],
+  hasDeferredReadTools = false
 ): ToolDefinition => {
   const namedProfiles = activeProfiles.filter(
     (profile): profile is AgentProfileSpec & { readonly id: string } =>
       typeof profile.id === 'string' && profile.id.trim().length > 0 && profile.id !== 'general'
   )
   const readToolsHint =
-    availableReadTools.length > 0
-      ? ` Currently eligible read-only tools in this turn: ${availableReadTools.join(', ')}.`
-      : ' No read-only external tools are active in this turn; subagents run as pure reasoning workers.'
+    availableReadTools.length > 0 && hasDeferredReadTools
+      ? ` Currently active eager read-only tools: ${availableReadTools.join(', ')}. You may also name read-only tools from <available_deferred_tools> (they load immediately on the child), or omit "tools" to grant eager read tools plus tool_search over read-only deferred tools.`
+      : availableReadTools.length > 0
+        ? ` Currently eligible read-only tools in this turn: ${availableReadTools.join(', ')}.`
+        : hasDeferredReadTools
+          ? ' You may name read-only tools from <available_deferred_tools> (they load immediately on the child), or omit "tools" to let the child discover them via tool_search.'
+          : ' No read-only external tools are active in this turn; subagents run as pure reasoning workers.'
 
   const properties: Record<string, unknown> = {
     title: {

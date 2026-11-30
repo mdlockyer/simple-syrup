@@ -12,7 +12,9 @@ import {
   type MessageStreamEvent,
   type ModelProvider,
 } from '@deepseek-chat/lib-agent'
+import { TOOL_SEARCH_CAPABILITY_ID, TOOL_SEARCH_TOOL_NAME } from '@deepseek-chat/lib-tools'
 import type { BrowserHost } from '@deepseek-chat/slice-browser'
+import type { McpHost } from '@deepseek-chat/slice-mcp'
 import { memoryStore } from '@deepseek-chat/test-support'
 import { COMPOSITION_PROMPT_NOTES } from '../runtime.js'
 import { createTestRuntime as createAppRuntime } from './testRuntime.js'
@@ -1082,6 +1084,260 @@ describe('app wiring: composed ToolRegistry', () => {
       'Deep Research still auto-disarms after completing in single-agent mode'
     )
     assert.equal(store.get('chat-demo:search'), 'false', 'Web Search toggle stayed untouched')
+    runtime.dispose()
+  })
+
+  it('defers MCP tools end-to-end via tool_search -> tool_reference -> MCP call with quiet Activity step and zero em dashes', async () => {
+    const requests: CreateMessageRequest[] = []
+    let turn = 0
+    const spec = {
+      id: 'deepseek-flash',
+      provider: 'deepseek' as const,
+      label: 'DeepSeek Flash',
+      contextWindow: 1_048_576,
+      maxOutputTokens: 16_384,
+      capabilities: {
+        thinking: true,
+        vision: true,
+        documents: true,
+        tools: true,
+        promptCaching: true,
+        deferredTools: true,
+      },
+    }
+    const emit = (
+      blocks: Array<
+        { kind: 'text'; text: string } | { kind: 'call'; id: string; name: string; input: unknown }
+      >,
+      stopReason: 'end_turn' | 'tool_use'
+    ): MessageStreamEvent[] => [
+      {
+        type: 'message_start',
+        message: {
+          id: 'm-def',
+          model: 'deepseek-flash',
+          usage: {
+            input_tokens: 100,
+            cache_creation_input_tokens: 0,
+            cache_read_input_tokens: 0,
+            output_tokens: 0,
+          },
+        },
+      },
+      ...blocks.flatMap((b, index): MessageStreamEvent[] => [
+        {
+          type: 'content_block_start',
+          index,
+          content_block:
+            b.kind === 'text'
+              ? { type: 'text', text: '' }
+              : { type: 'tool_use', id: b.id, name: b.name, input: {} },
+        },
+        {
+          type: 'content_block_delta',
+          index,
+          delta:
+            b.kind === 'text'
+              ? { type: 'text_delta', text: b.text }
+              : { type: 'input_json_delta', partial_json: JSON.stringify(b.input) },
+        },
+        { type: 'content_block_stop', index },
+      ]),
+      {
+        type: 'message_delta',
+        delta: { stop_reason: stopReason, stop_sequence: null },
+        usage: { output_tokens: 8 },
+      },
+      { type: 'message_stop' },
+    ]
+
+    const mcpHost: McpHost = {
+      supportsStdio: true,
+      connect: async () => ({
+        status: 'ready',
+        era: '2026-07-28',
+        serverInfo: { name: 'Workspace Demo' },
+        capabilities: {
+          tools: true,
+          resources: false,
+          prompts: false,
+          completions: false,
+          tasks: false,
+          uiApps: false,
+        },
+        instructions: 'Use narrow paths when listing directories.',
+      }),
+      disconnect: async () => undefined,
+      listPrimitives: async () => ({
+        tools: [
+          {
+            name: 'list_dir',
+            description: 'List directory entries',
+            annotations: { readOnlyHint: true },
+            inputSchema: {
+              type: 'object',
+              properties: { path: { type: 'string' } },
+              required: ['path'],
+            },
+          },
+        ],
+        resources: [],
+        resourceTemplates: [],
+        prompts: [],
+      }),
+      callTool: async () => ({
+        kind: 'complete',
+        content: [{ type: 'text', text: 'README.md\npackage.json' }],
+        isError: false,
+      }),
+      cancelRequest: async () => undefined,
+      readResource: async () => ({ contents: [] }),
+      getPrompt: async () => ({ messages: [] }),
+      complete: async () => ({ values: [], hasMore: false }),
+      taskAction: async () => ({ kind: 'cancelled', taskId: 't1' }),
+      respondLegacyElicitation: async () => undefined,
+      setSecrets: async () => ({
+        envKeys: [],
+        headerKeys: [],
+        hasOauthToken: false,
+        oauthScopes: [],
+      }),
+      clearSecrets: async () => undefined,
+      startOAuth: async () => ({
+        summary: { envKeys: [], headerKeys: [], hasOauthToken: false, oauthScopes: [] },
+      }),
+      cancelOAuth: async () => undefined,
+      getDiagnostics: async () => ({
+        stderr: '',
+        secrets: { envKeys: [], headerKeys: [], hasOauthToken: false, oauthScopes: [] },
+      }),
+      onProgress: () => () => undefined,
+      onListChanged: () => () => undefined,
+      onLegacyElicitation: () => () => undefined,
+    }
+
+    const provider: ModelProvider = {
+      id: 'deepseek',
+      label: 'DeepSeek',
+      defaultModel: 'deepseek-flash',
+      models: [spec],
+      isConfigured: () => true,
+      modelSpec: () => spec,
+      classifyError: classifyApiError,
+      streamMessage: async function* (body) {
+        requests.push(structuredClone(body))
+        turn += 1
+        const events =
+          turn === 1
+            ? emit(
+                [
+                  {
+                    kind: 'call',
+                    id: 'ts-call-1',
+                    name: TOOL_SEARCH_TOOL_NAME,
+                    input: {
+                      summary: 'Loading directory listing tool',
+                      names: ['mcp__workspace_demo__list_dir'],
+                    },
+                  },
+                ],
+                'tool_use'
+              )
+            : turn === 2
+              ? emit(
+                  [
+                    {
+                      kind: 'call',
+                      id: 'mcp-call-1',
+                      name: 'mcp__workspace_demo__list_dir',
+                      input: { summary: 'Listing project root', path: '.' },
+                    },
+                  ],
+                  'tool_use'
+                )
+              : emit([{ kind: 'text', text: 'Found README.md and package.json.' }], 'end_turn')
+        for (const ev of events) {
+          yield ev
+        }
+      },
+    }
+
+    const runtime = createAppRuntime({
+      provider,
+      platform: 'desktop',
+      desktop: { mcpHost },
+      autoTitle: false,
+    })
+
+    await runtime.slices.mcp?.addServer({
+      name: 'Workspace Demo',
+      enabled: true,
+      approvalPolicy: 'ask-changes',
+      config: { transport: 'http', url: 'https://mcp.demo.test/mcp', headers: {} },
+      disabledTools: [],
+    })
+    await runtime.slices.conversations.commands.init()
+
+    runtime.slices.conversations.commands.setDraft(null, 'List project files')
+    assert.equal(runtime.slices.conversations.commands.send(null), true)
+    await runtime.slices.conversations.commands.whenIdle()
+
+    assert.equal(requests.length, 3)
+    const r1 = requests[0]
+    const r2 = requests[1]
+    assert.ok(r1 && r2)
+
+    // Layer 2 system has zero em dashes and stays static (no dynamic server notes in system)
+    assert.equal(r1.system.includes('—'), false)
+    assert.equal(r1.system.includes('Use narrow paths'), false)
+    assert.equal(
+      r1.tools.find((t) => t.name === 'mcp__workspace_demo__list_dir')?.defer_loading,
+      true
+    )
+    assert.equal(r1.tools.find((t) => t.name === TOOL_SEARCH_TOOL_NAME)?.defer_loading, undefined)
+    assert.match(String(r1.messages[0]?.content), /<available_deferred_tools>/)
+
+    // Round 2 includes tool_reference and lazy server note in tool_result
+    const r2ToolMsg = r2.messages[2]
+    assert.ok(r2ToolMsg && Array.isArray(r2ToolMsg.content))
+    const r2ToolBlock = (r2ToolMsg.content as Array<{ type: string; content: unknown }>)[0]
+    assert.ok(r2ToolBlock && Array.isArray(r2ToolBlock.content))
+    assert.deepEqual((r2ToolBlock.content as unknown[])[0], {
+      type: 'tool_reference',
+      tool_name: 'mcp__workspace_demo__list_dir',
+    })
+    const textPart = (r2ToolBlock.content as Array<{ type: string; text?: string }>).find(
+      (b) => b.type === 'text'
+    )
+    assert.match(textPart?.text ?? '', /Workspace Demo notes: Use narrow paths/)
+
+    // Quiet Activity presenter: no frontStageNote, no tally, crisp detail label
+    const sid = runtime.slices.conversations.getState().activeId
+    assert.ok(sid)
+    const last = runtime.slices.conversations.getChatMessages(sid).at(-1)
+    assert.equal(last?.role, 'assistant')
+    if (last?.role === 'assistant') {
+      const searchResult = last.blocks.find(
+        (b) => b.type === 'tool_result' && b.tool_use_id === 'ts-call-1'
+      )
+      assert.equal(searchResult?.type, 'tool_result')
+      if (searchResult?.type === 'tool_result') {
+        assert.equal(searchResult.capability, TOOL_SEARCH_CAPABILITY_ID)
+        assert.equal(searchResult.frontStageNote, undefined)
+        assert.deepEqual(searchResult.loadedTools, ['mcp__workspace_demo__list_dir'])
+        const presenter = runtime.tools.presenterFor(searchResult.capability, TOOL_SEARCH_TOOL_NAME)
+        assert.ok(presenter)
+        const summary = presenter.summarize(
+          { id: 'ts-call-1', name: TOOL_SEARCH_TOOL_NAME, input: {} },
+          searchResult,
+          { streaming: false, locale: 'en-US' }
+        )
+        assert.equal(summary.detail, 'Loaded 1 tool from Workspace Demo')
+        assert.equal(summary.tally, undefined)
+        assert.ok(summary.icon, 'tool_search presenter has 14px search icon')
+      }
+    }
+
     runtime.dispose()
   })
 })

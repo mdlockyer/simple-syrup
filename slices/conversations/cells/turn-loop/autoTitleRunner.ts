@@ -31,6 +31,7 @@ export type AutoTitleParams = {
   readonly question: UserMessage
   readonly reply: AssistantMessage
   readonly declaredClientNames: ReadonlySet<string>
+  readonly deferredTools?: boolean
   readonly inlineBlobs?: ReadonlyMap<string, InlineAttachmentData>
 }
 
@@ -79,6 +80,7 @@ export const createAutoTitleRunner = (host: AutoTitleRunnerHost) => {
       question: params.question,
       reply,
       declaredClientNames: params.declaredClientNames,
+      deferredTools: params.deferredTools,
       currentTitle: currentSession.title,
       providerId: host.provider.id,
       inlineBlobs: params.inlineBlobs,

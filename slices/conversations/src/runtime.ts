@@ -966,9 +966,14 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
 
       const model = provider.defaultModel
       const modelSpec = provider.modelSpec(model)
+      const deferredSupported = Boolean(modelSpec.capabilities.deferredTools)
       const policy = computeCompactionPolicy(modelSpec)
       const enabledCapabilities = tools.snapshotEnabled()
-      const declaredTools = tools.declare({ questionText: '', enabledCapabilities })
+      const declaredTools = tools.declare({
+        questionText: '',
+        enabledCapabilities,
+        deferredSupported,
+      })
       const declaredClientNames = new Set(declaredTools.map((tool) => tool.name))
       const system = buildReplySystemPrompt(
         SYSTEM_PROMPT,
@@ -979,6 +984,8 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       const prefixMessages = toHistoryPrefixMessages(visible, {
         checkpoint: priorCheckpoint ?? undefined,
         clientTools: declaredClientNames,
+        declaredToolNames: declaredClientNames,
+        deferredTools: deferredSupported,
         providerId: provider.id,
         inlineBlobs,
       })
@@ -1002,6 +1009,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
         history: visible,
         priorCheckpoint: priorCheckpoint ?? undefined,
         declaredClientNames,
+        deferredTools: deferredSupported,
         providerId: provider.id,
         inlineBlobs,
         inlineToolImages: !provider.attachments,

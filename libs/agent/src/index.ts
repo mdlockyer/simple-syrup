@@ -62,7 +62,9 @@ export type {
   TextBlockParam,
   ThinkingBlock,
   ToolChoice,
+  ToolReferenceBlockParam,
   ToolResultBlockParam,
+  ToolResultContentBlockParam,
   ToolUseBlock,
   ToolUseBlockParam,
 } from './types.js'

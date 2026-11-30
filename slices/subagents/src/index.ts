@@ -1,8 +1,9 @@
-import type {
-  ActivityStepEntry,
-  AgentProfileSpec,
-  CompactionLedgerSection,
-  ToolCapability,
+import {
+  TOOL_SEARCH_TOOL_NAME,
+  type ActivityStepEntry,
+  type AgentProfileSpec,
+  type CompactionLedgerSection,
+  type ToolCapability,
 } from '@deepseek-chat/lib-tools'
 import type { SessionDeleted, SessionHistoryReplaced } from '@deepseek-chat/spine/facts/session'
 import { createSubagentsPresenter, serializeSubagentForArchive } from './presenter.js'
@@ -222,9 +223,18 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
       if (!enabled && !hasLegacySpawn) {
         return []
       }
+      const hasDeferredReadTools = declaredToolsSoFar.some(
+        (tool) =>
+          tool.defer_loading === true &&
+          deps.toolHost.effectOf(tool.name) === 'read' &&
+          deps.toolHost.agentProfile(tool.name) === null &&
+          deps.toolHost.describe(tool.name, 'agent') !== null
+      )
       const availableReadTools = declaredToolsSoFar
         .filter(
           (tool) =>
+            !tool.defer_loading &&
+            tool.name !== TOOL_SEARCH_TOOL_NAME &&
             deps.toolHost.effectOf(tool.name) === 'read' &&
             deps.toolHost.agentProfile(tool.name) === null &&
             deps.toolHost.describe(tool.name, 'agent') !== null
@@ -232,7 +242,9 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
         .map((tool) => tool.name)
       const profiles = declaredProfilesSoFar ?? []
       return [
-        ...(enabled ? [createSubagentTool(profiles, availableReadTools)] : []),
+        ...(enabled
+          ? [createSubagentTool(profiles, availableReadTools, hasDeferredReadTools)]
+          : []),
         createWaitTool(params),
         createLeadPostTool(params),
         createStopSubagentTool(),

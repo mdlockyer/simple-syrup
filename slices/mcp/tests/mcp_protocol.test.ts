@@ -1,3 +1,4 @@
+import { TOOL_SEARCH_TOOL_NAME, createToolRegistry } from '@deepseek-chat/lib-tools'
 import { createMcpSlice } from '@deepseek-chat/slice-mcp'
 import type { HttpFetch } from '@deepseek-chat/spine/ports'
 import { EventLog } from '@deepseek-chat/spine/runtime'
@@ -391,10 +392,61 @@ describe('MCP wire naming, native summary preservation, and em-dash hygiene', ()
 
     for (const tool of declared) {
       assert.equal(tool.description.includes('—'), false)
+      assert.equal(tool.defer_loading, true, 'MCP tools opt into defer_loading by default')
     }
-    const inst = slice.capability.instructions(new Set(names), 'reply')
-    assert.ok(inst && !inst.includes('—'))
-    assert.match(inst, /never assume or claim a tool ran without an approval prompt/i)
+    const instEager = slice.capability.instructions(new Set(names), 'reply')
+    assert.ok(instEager && !instEager.includes('—'))
+    assert.match(instEager, /never assume or claim a tool ran without an approval prompt/i)
+    assert.match(
+      instEager,
+      /Always verify IDs - never guess/,
+      'eager fallback keeps server notes inline'
+    )
+
+    // In deferred mode (tool_search active), Layer 2 system instructions stay static (no server notes);
+    // server notes arrive lazily via tool_search on first load from that server.
+    const instDeferred = slice.capability.instructions(
+      new Set([...names, TOOL_SEARCH_TOOL_NAME]),
+      'reply'
+    )
+    assert.ok(instDeferred && !instDeferred.includes('—'))
+    assert.ok(
+      !instDeferred.includes('Always verify IDs'),
+      'deferred mode omits dynamic server notes from Layer 2 system prompt'
+    )
+
+    const registry = createToolRegistry([slice.capability])
+    const regDeferred = registry.declare({
+      questionText: '',
+      enabledCapabilities: { mcp: true },
+      deferredSupported: true,
+    })
+    assert.ok(regDeferred.some((t) => t.name === TOOL_SEARCH_TOOL_NAME))
+    const searchRes = await registry.run(
+      {
+        id: 'ts-1',
+        name: TOOL_SEARCH_TOOL_NAME,
+        input: { summary: 'Load alpha tool', names: [names[0]] },
+      },
+      makeRunContext({ declaredTools: regDeferred })
+    )
+    assert.deepEqual(searchRes.loadedTools, [names[0]])
+    assert.match(
+      searchRes.content,
+      /Always verify IDs - never guess/,
+      'lazy server notes delivered via tool_search'
+    )
+    const regEager = registry.declare({
+      questionText: '',
+      enabledCapabilities: { mcp: true },
+      deferredSupported: false,
+    })
+    assert.equal(
+      regEager.some((t) => t.name === TOOL_SEARCH_TOOL_NAME || t.defer_loading),
+      false,
+      'eager fallback strips defer_loading and omits tool_search'
+    )
+
     const agentInst = slice.capability.instructions(new Set(names), 'agent')
     assert.ok(agentInst && !agentInst.includes('—'))
     assert.match(agentInst, /readOnlyHint: true/i)

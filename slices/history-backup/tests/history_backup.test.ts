@@ -1003,6 +1003,8 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
             status: 'done',
             capabilityState: { subagents: { runs: [{ runId: 'r1', status: 'done' }] } },
             environmentContext: '<environment_context>desktop</environment_context>',
+            deferredToolsContext:
+              '<available_deferred_tools>\n- Demo (1 tool): mcp__demo__bash\n</available_deferred_tools>',
             usage: {
               input_tokens: 500,
               cache_creation_input_tokens: 100,
@@ -1028,6 +1030,7 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
                 capability: 'workspace-files',
                 content: 'Saved report.html',
                 status: 'ok',
+                loadedTools: ['mcp__demo__bash'],
                 startedAt: 1_700_000_002_000,
                 durationMs: 14,
                 files: [
@@ -1186,6 +1189,16 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
         subagents: { runs: [{ runId: 'r1', status: 'done' }] },
       })
       assert.equal(assistantMsg.usage?.cache_read_input_tokens, 200)
+      assert.equal(
+        assistantMsg.deferredToolsContext,
+        '<available_deferred_tools>\n- Demo (1 tool): mcp__demo__bash\n</available_deferred_tools>'
+      )
+      const artResult = assistantMsg.blocks.find(
+        (b) => b.type === 'tool_result' && b.tool_use_id === 'tc-art-1'
+      )
+      assert.deepEqual(artResult?.type === 'tool_result' ? artResult.loadedTools : undefined, [
+        'mcp__demo__bash',
+      ])
       const pyResult = assistantMsg.blocks.find(
         (b) => b.type === 'tool_result' && b.tool_use_id === 'tc-py'
       )

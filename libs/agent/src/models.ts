@@ -7,6 +7,7 @@ export type ModelCapabilities = {
   readonly documents: boolean
   readonly tools: boolean
   readonly promptCaching: boolean
+  readonly deferredTools?: boolean
 }
 
 export type ModelSpec = {
@@ -28,6 +29,7 @@ const DEFAULT_FALLBACK_CAPABILITIES: ModelCapabilities = {
   documents: true,
   tools: true,
   promptCaching: false,
+  deferredTools: false,
 }
 
 export const DEEPSEEK_MODELS: readonly ModelSpec[] = [
@@ -43,6 +45,7 @@ export const DEEPSEEK_MODELS: readonly ModelSpec[] = [
       documents: true,
       tools: true,
       promptCaching: true,
+      deferredTools: true,
     },
   },
 ]

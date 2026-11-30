@@ -275,6 +275,7 @@ const readReplyBlock: Read<ArchiveReplyBlock> = (value) => {
       const files = optional(list(readDeliveredFileRef))(raw.files)
       const sources = optional(list(readCitedSourceMeta))(raw.sources)
       const searchResults = optional(list(readCitedSourceMeta))(raw.searchResults)
+      const loadedTools = optional(list(string))(raw.loadedTools)
       // Remote `imageFileIds` and transient `progress` are intentionally omitted on restore.
       const block: ArchiveToolResultPart = {
         type: 'tool_result',
@@ -290,6 +291,7 @@ const readReplyBlock: Read<ArchiveReplyBlock> = (value) => {
         ...(files !== undefined ? { files } : {}),
         ...(sources !== undefined ? { sources } : {}),
         ...(searchResults !== undefined ? { searchResults } : {}),
+        ...(loadedTools !== undefined ? { loadedTools } : {}),
         ...(raw.payload !== undefined ? { payload: raw.payload } : {}),
       }
       return block
@@ -336,6 +338,7 @@ const readMessage: Read<ArchiveMessage> = (value) => {
   const capabilityState =
     raw.capabilityState === undefined ? undefined : record(raw.capabilityState)
   const environmentContext = optional(string)(raw.environmentContext)
+  const deferredToolsContext = optional(string)(raw.deferredToolsContext)
   const latestReminder = optional(string)(raw.latestReminder)
   const stopReason = optional(readStopReason)(raw.stopReason)
   const stopDetails = optional(readStopDetails)(raw.stopDetails)
@@ -357,6 +360,7 @@ const readMessage: Read<ArchiveMessage> = (value) => {
     status: readReplyStatus(raw.status),
     ...(capabilityState !== undefined ? { capabilityState } : {}),
     ...(environmentContext !== undefined ? { environmentContext } : {}),
+    ...(deferredToolsContext !== undefined ? { deferredToolsContext } : {}),
     ...(latestReminder !== undefined ? { latestReminder } : {}),
     blocks: list(readReplyBlock)(raw.blocks),
     ...(stopReason !== undefined ? { stopReason } : {}),
@@ -599,6 +603,9 @@ export const sanitizeSessionForSnapshot = (session: BackupSession): BackupSessio
       ...(message.environmentContext !== undefined
         ? { environmentContext: message.environmentContext }
         : {}),
+      ...(message.deferredToolsContext !== undefined
+        ? { deferredToolsContext: message.deferredToolsContext }
+        : {}),
       ...(message.latestReminder !== undefined ? { latestReminder: message.latestReminder } : {}),
       ...(message.stopReason !== undefined ? { stopReason: message.stopReason } : {}),
       ...(message.stopDetails !== undefined ? { stopDetails: message.stopDetails } : {}),
@@ -629,6 +636,7 @@ export const sanitizeSessionForSnapshot = (session: BackupSession): BackupSessio
             : {}),
           ...(block.sources !== undefined ? { sources: block.sources } : {}),
           ...(block.searchResults !== undefined ? { searchResults: block.searchResults } : {}),
+          ...(block.loadedTools !== undefined ? { loadedTools: block.loadedTools } : {}),
           ...(block.payload !== undefined ? { payload: block.payload } : {}),
         }
       }),

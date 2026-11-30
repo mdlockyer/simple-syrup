@@ -68,6 +68,7 @@ export type ChildToolResultBlock = {
   content: string
   status: 'running' | 'ok' | 'error' | 'aborted'
   sources?: readonly CitedSourceMeta[]
+  loadedTools?: readonly string[]
   payload?: unknown
 }
 
@@ -167,6 +168,7 @@ export type SubagentsToolHost = {
     readonly questionText: string
     readonly enabledCapabilities: Readonly<Record<string, boolean>>
   }): AgentProfileSpec[]
+  formatDeferredManifest?(declaredTools: readonly ToolDefinition[]): string | null
   run(call: ToolCallRecord, ctx: ToolRunContext): Promise<ToolRunResult>
 }
 

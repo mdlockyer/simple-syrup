@@ -619,3 +619,87 @@ describe('libs/agent error classification and timeouts', () => {
     )
   })
 })
+
+describe('libs/agent deferred tool loading wire serialization', () => {
+  it('preserves defer_loading and tool_reference on deepseek-flash and strips them on non-supporting models', async () => {
+    const sentBodies: Array<Record<string, unknown>> = []
+    const okPayload = encodeEvents([
+      { type: 'message_start', message: { id: 'm1', model: 'deepseek-flash' } },
+      { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null } },
+      { type: 'message_stop' },
+    ])
+    const provider = makeProvider(async (_url, init) => {
+      sentBodies.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+      return new Response(okPayload, { headers: { 'Content-Type': 'text/event-stream' } })
+    })
+
+    assert.equal(provider.modelSpec('deepseek-flash').capabilities.deferredTools, true)
+    assert.equal(provider.modelSpec('deepseek-v4-pro').capabilities.deferredTools, false)
+
+    const reqBase = sampleRequest({
+      tools: [
+        {
+          name: 'tool_search',
+          description: 'Search tools',
+          input_schema: { type: 'object', properties: {} },
+        },
+        {
+          name: 'mcp__demo__bash',
+          description: 'Run bash',
+          input_schema: { type: 'object', properties: {} },
+          defer_loading: true,
+        },
+      ],
+      messages: [
+        { role: 'user', content: 'Run check' },
+        {
+          role: 'assistant',
+          content: [{ type: 'tool_use', id: 'tu_1', name: 'tool_search', input: {} }],
+        },
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'tool_result',
+              tool_use_id: 'tu_1',
+              content: [
+                { type: 'tool_reference', tool_name: 'mcp__demo__bash' },
+                { type: 'text', text: 'Loaded 1 tool.' },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+
+    await drain(
+      provider.streamMessage({ ...reqBase, model: 'deepseek-flash' }, new AbortController().signal)
+    )
+    await drain(
+      provider.streamMessage({ ...reqBase, model: 'deepseek-v4-pro' }, new AbortController().signal)
+    )
+
+    const flashBody = sentBodies[0] as {
+      tools: Array<{ name: string; defer_loading?: boolean }>
+      messages: Array<{ role: string; content: unknown }>
+    }
+    assert.equal(flashBody.tools[1]?.defer_loading, true)
+    const flashMsg = flashBody.messages[2]
+    assert.ok(flashMsg && Array.isArray(flashMsg.content))
+    const flashResult = (flashMsg.content as Array<{ type: string; content: unknown }>)[0]
+    assert.deepEqual(flashResult?.content, [
+      { type: 'tool_reference', tool_name: 'mcp__demo__bash' },
+      { type: 'text', text: 'Loaded 1 tool.' },
+    ])
+
+    const proBody = sentBodies[1] as {
+      tools: Array<{ name: string; defer_loading?: boolean }>
+      messages: Array<{ role: string; content: unknown }>
+    }
+    assert.equal(Object.hasOwn(proBody.tools[1] ?? {}, 'defer_loading'), false)
+    const proMsg = proBody.messages[2]
+    assert.ok(proMsg && Array.isArray(proMsg.content))
+    const proResult = (proMsg.content as Array<{ type: string; content: unknown }>)[0]
+    assert.equal(proResult?.content, 'Loaded 1 tool.')
+  })
+})

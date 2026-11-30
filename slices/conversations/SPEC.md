@@ -81,13 +81,20 @@ IndexedDB `deepseek-sessions`), optional `tools` (`ToolRegistry`), optional `act
 7. **Branches.** Messages form a tree: send appends to the visible leaf; edit/regenerate create
    sibling branches; switching versions updates `selectedChildId` and re-publishes
    `SessionFilesChanged`.
-8. **Requests, attachments, & retries.** All requests use standard `user`/`assistant` roles with
-   change-only `<environment_context>`, strip historical `thinking` across completed turns, and
-   continue stopped/`max_tokens` prose via hidden `user` `CONTINUE_PROMPT`. Attachments and tool
-   screenshots upload remotely when `provider.attachments` exists (re-uploading invalidated IDs up
-   to `fileReuploadLimit`) or travel inline as base64 otherwise. Pre-content network failures retry
-   with exponential backoff up to `networkRetryLimit`; post-content failures keep partial text.
-   Localized network errors (such as `requestTimedOut`) surface via `describeReplyNotice`.
+8. **Requests, attachments, deferred tools, & retries.** All requests use standard
+   `user`/`assistant` roles with change-only `<environment_context>` and (when the model supports
+   deferred tools) change-only `<available_deferred_tools>` manifests (frozen per turn, re-emitted
+   after compaction checkpoints, and emitting an empty-transition notice when deferred tools are
+   removed). Persisted `loadedTools` on `tool_result` blocks replay as `tool_reference` blocks
+   strictly filtered against active `declaredToolNames` (on both history and `inProgress`) so
+   removed or disconnected tools never cause 400 errors; unloaded `defer_loading: true` schemas are
+   excluded from upfront context estimates until referenced. Historical `thinking` is stripped
+   across completed turns, and stopped/`max_tokens` prose continues via hidden `user`
+   `CONTINUE_PROMPT`. Attachments and tool screenshots upload remotely when `provider.attachments`
+   exists (re-uploading invalidated IDs up to `fileReuploadLimit`) or travel inline as base64
+   otherwise. Pre-content network failures retry with exponential backoff up to `networkRetryLimit`;
+   post-content failures keep partial text. Localized network errors (such as `requestTimedOut`)
+   surface via `describeReplyNotice`.
 9. **Front Stage & inline trace.** Delivered files deduplicate by `path ?? name` at latest version
    in first-seen order once streaming ends. Tool `images` promote to Front Stage only when no
    `previewImages` exist. `buildTurnWorkStrip` produces middot-free summaries from

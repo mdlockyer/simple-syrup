@@ -32,11 +32,15 @@ Owns storage keys: `chat-demo:mcp-servers`, `chat-demo:mcp-enabled`, `chat-demo:
 1. **Dual-era protocol fidelity.** Probes `2026-07-28` `server/discover` first; falls back cleanly to
    `initialize` + `notifications/initialized` for `2025-11-25` / `2025-06-18` / `2025-03-26` servers.
    Honors `ttlMs` cache hints on `tools/list`, `resources/list`, and `prompts/list`.
-2. **Deterministic 64-char wire names & native `summary` safety.** Maps every enabled server tool to
-   a unique `^[a-zA-Z0-9_-]{1,64}$` name (`mcp__<serverSlug>__<toolSlug>` with deterministic FNV-1a
-   suffix on overflow or collision), sorted by `(serverId, originalToolName)` for KV-cache stability.
-   Strips synthetic `summary` before calling MCP servers unless the tool's own schema declared
-   `summary`, in which case it forwards `summary` intact.
+2. **Deterministic 64-char wire names, deferred schemas, & native `summary` safety.** Maps every
+   enabled server tool to a unique `^[a-zA-Z0-9_-]{1,64}$` name (`mcp__<serverSlug>__<toolSlug>`
+   with deterministic FNV-1a suffix on overflow or collision), sorted by `(serverId, originalToolName)`
+   for KV-cache stability, and declares `defer_loading: true` plus `deferredMeta` (server group,
+   short name, keywords, and em-dash-sanitized server `instructions` delivered lazily on first
+   `tool_search` load from that server so Layer 2 `system` stays static). Falls back to eager tool
+   schemas and inline server notes on models without deferred tool loading. Strips synthetic
+   `summary` before calling MCP servers unless the tool's own schema declared `summary`, in which
+   case it forwards `summary` intact.
 3. **Approval policy & subagent safety.** Default policy is `'ask-changes'`: tools with
    `readOnlyHint === true` run automatically (classified `'read'`, parallel-safe, and eligible for
    read-only subagents); all other tools pause calmly in `ComposerDock` (`'interactive'`) with

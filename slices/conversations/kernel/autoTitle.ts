@@ -82,6 +82,7 @@ export type AutoTitleRequestParams = {
   readonly question: UserMessage
   readonly reply: AssistantMessage
   readonly declaredClientNames: ReadonlySet<string>
+  readonly deferredTools?: boolean
   readonly currentTitle: string
   readonly providerId?: ProviderId
   readonly inlineBlobs?: ReadonlyMap<string, InlineAttachmentData>
@@ -100,6 +101,7 @@ export const buildAutoTitleRequest = ({
   question,
   reply,
   declaredClientNames,
+  deferredTools,
   currentTitle,
   providerId,
   inlineBlobs,
@@ -113,6 +115,8 @@ export const buildAutoTitleRequest = ({
   }
   const messages = toRequestMessages([...history, question, reply], syntheticQuestion, {
     clientTools: declaredClientNames,
+    declaredToolNames: declaredClientNames,
+    deferredTools,
     providerId,
     inlineBlobs,
   })

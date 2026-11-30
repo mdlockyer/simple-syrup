@@ -74,7 +74,10 @@ export const schemaDeclaresSummary = (schema: Record<string, unknown>): boolean 
  * - if the server already declares its own `summary` parameter, moves `summary` to key #1 so
  *   `withSummaryParam` preserves the server's definition and streams it first.
  */
-export const toModelToolDefinition = (entry: WireToolEntry): ToolDefinition => {
+export const toModelToolDefinition = (
+  entry: WireToolEntry,
+  options?: { readonly deferLoading?: boolean }
+): ToolDefinition => {
   const rawSchema = entry.tool.inputSchema
   const rawProps =
     rawSchema.properties &&
@@ -90,7 +93,7 @@ export const toModelToolDefinition = (entry: WireToolEntry): ToolDefinition => {
     : rawProps
 
   const descriptionParts = [`[${entry.serverName}]`, entry.tool.description.trim()].filter(Boolean)
-  const sanitizedDescription = descriptionParts.join(' ').replace(/—/g, ' - ')
+  const sanitizedDescription = descriptionParts.join(' ').replace(/\s*—\s*/g, ' - ')
 
   return {
     name: entry.wireName,
@@ -100,6 +103,7 @@ export const toModelToolDefinition = (entry: WireToolEntry): ToolDefinition => {
       type: 'object',
       properties,
     },
+    ...(options?.deferLoading ? { defer_loading: true } : {}),
   }
 }
 

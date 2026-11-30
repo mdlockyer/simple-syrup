@@ -78,6 +78,8 @@ export type ArchiveToolResultPart = {
   sources?: CitedSourceMeta[]
   /** Legacy persisted field read during export of pre-client-tool sessions. */
   searchResults?: CitedSourceMeta[]
+  /** Deferred tool names activated by this tool result (replayed as `tool_reference` blocks). */
+  loadedTools?: string[]
   payload?: unknown
 }
 
@@ -115,6 +117,8 @@ export type ArchiveAssistantMessage = ArchiveBranchLinks & {
   capabilityState?: Record<string, unknown>
   /** Dynamic `<environment_context>` snapshot active on this turn. */
   environmentContext?: string
+  /** Change-only `<available_deferred_tools>` manifest active on this turn (empty string when none). */
+  deferredToolsContext?: string
   /** Legacy persisted CSV reminder from older sessions; normalized via `resolveEnvironmentContext`. */
   latestReminder?: string
   blocks: ArchiveReplyBlock[]

@@ -11,6 +11,7 @@ import {
   type ToolCapability,
 } from '@deepseek-chat/lib-tools'
 import {
+  IconSearchOutline14,
   copyText,
   createContextMenuCoordinator,
   createNoticeBus,
@@ -189,7 +190,7 @@ export const COMPOSITION_PROMPT_NOTES: readonly CompositionPromptNote[] = [
   {
     requires: ['mcp', 'subagents'],
     audience: 'reply',
-    text: 'Subagents and External MCP Tools: child subagents only inherit MCP tools that declare `readOnlyHint: true` (and only when their server is not set to `Ask every time`), because background workers cannot open approval prompts in the composer dock. Delegate read-only MCP exploration to subagents freely, and run any mutating, shell, or unannotated `mcp__*` tools directly from the lead.',
+    text: 'Subagents and External MCP Tools: child subagents only inherit MCP tools that declare `readOnlyHint: true` (and only when their server is not set to `Ask every time`), because background workers cannot open approval prompts in the composer dock. Pass exact read-only `mcp__*` tool names in `tools: [...]` when you want a subagent to call them immediately without a search round, or omit `tools` so the child can discover read-only deferred tools via `tool_search`. Run any mutating, shell, or unannotated `mcp__*` tools directly from the lead.',
   },
 ]
 
@@ -390,10 +391,12 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     ...(mcp ? [mcp.capability] : []),
     ...(config.extraCapabilities ?? []),
   ]
+  const toolRegistryOptions = { toolSearchIcon: createElement(IconSearchOutline14) }
   const childToolHost = createToolRegistry(
     baseCapabilities,
     COMPOSITION_PROMPT_NOTES,
-    IMPLIED_CAPABILITIES
+    IMPLIED_CAPABILITIES,
+    toolRegistryOptions
   )
   const subagents: SubagentsSlice | null = enabled.subagents
     ? createSubagentsSlice({
@@ -408,7 +411,8 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     ? createToolRegistry(
         [...baseCapabilities, subagents.capability],
         COMPOSITION_PROMPT_NOTES,
-        IMPLIED_CAPABILITIES
+        IMPLIED_CAPABILITIES,
+        toolRegistryOptions
       )
     : childToolHost
 

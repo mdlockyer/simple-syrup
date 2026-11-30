@@ -8,6 +8,7 @@ import {
   type ModelId,
   type ModelProvider,
   type ToolResultBlockParam,
+  type ToolResultContentBlockParam,
   type Transcript,
 } from '@deepseek-chat/lib-agent'
 import type { AgentToolResultEvidence } from '@deepseek-chat/lib-tools'
@@ -25,6 +26,10 @@ export type RunAgentInput = {
   }
   readonly finishMode?: 'tool' | 'text'
   readonly finishTool?: string
+  readonly deferredTools?: boolean
+  readonly declaredToolNames?: ReadonlySet<string>
+  /** Discovery tools (e.g. `tool_search`) exempt from `maxToolCalls` up to a small safety cap. */
+  readonly freeToolNames?: ReadonlySet<string>
   readonly limits: { readonly maxRounds: number; readonly maxToolCalls: number }
   readonly runCalls: (
     calls: ChildToolUseBlock[],
@@ -121,7 +126,10 @@ const appendInboxToMessages = (messages: MessageParam[], note: string | null): M
   for (let i = parts.length - 1; i >= 0; i -= 1) {
     const part = parts[i]
     if (part?.type === 'tool_result') {
-      parts[i] = { ...part, content: `${part.content}\n\n${note}` }
+      const nextContent: ToolResultBlockParam['content'] = Array.isArray(part.content)
+        ? [...part.content, { type: 'text', text: note }]
+        : `${part.content}\n\n${note}`
+      parts[i] = { ...part, content: nextContent }
       next[next.length - 1] = { role: 'user', content: parts }
       return next
     }
@@ -131,13 +139,46 @@ const appendInboxToMessages = (messages: MessageParam[], note: string | null): M
   return next
 }
 
+const MAX_FREE_TOOL_CALLS = 4
+
+const toChildToolResultContent = (
+  res: ChildToolResultBlock,
+  deferredTools: boolean,
+  declaredToolNames?: ReadonlySet<string>
+): ToolResultBlockParam['content'] => {
+  if (!deferredTools || !res.loadedTools?.length) {
+    return res.content
+  }
+  const refs: ToolResultContentBlockParam[] = []
+  const seen = new Set<string>()
+  for (const name of res.loadedTools) {
+    if (seen.has(name)) {
+      continue
+    }
+    if (declaredToolNames && !declaredToolNames.has(name)) {
+      continue
+    }
+    seen.add(name)
+    refs.push({ type: 'tool_reference', tool_name: name })
+  }
+  if (refs.length === 0) {
+    return res.content
+  }
+  if (res.content) {
+    refs.push({ type: 'text', text: res.content })
+  }
+  return refs
+}
+
 export const runAgent = async (input: RunAgentInput): Promise<AgentOutcome> => {
   const finishMode: 'tool' | 'text' = input.finishMode ?? 'tool'
   const finishTool = input.finishTool
+  const deferredTools = Boolean(input.deferredTools)
   let transcript: Transcript<ChildBlock> = { blocks: [] }
   let messages: MessageParam[] = [...input.request.messages]
   const evidence: AgentToolResultEvidence[] = []
   let toolCallsUsed = 0
+  let freeToolCallsUsed = 0
   let currentRound = 0
   let networkRetries = 0
 
@@ -355,11 +396,22 @@ export const runAgent = async (input: RunAgentInput): Promise<AgentOutcome> => {
       )
     }
 
-    const remaining = Math.max(0, maxToolCalls - toolCallsUsed)
-    const toRun = calls.slice(0, remaining)
-    const overflow = calls.slice(remaining)
-    toolCallsUsed += toRun.length
+    const toRunEntries: { readonly index: number; readonly call: ChildToolUseBlock }[] = []
+    const overflowEntries: { readonly index: number; readonly call: ChildToolUseBlock }[] = []
+    for (let idx = 0; idx < calls.length; idx += 1) {
+      const call = calls[idx]
+      if (input.freeToolNames?.has(call.name) && freeToolCallsUsed < MAX_FREE_TOOL_CALLS) {
+        freeToolCallsUsed += 1
+        toRunEntries.push({ index: idx, call })
+      } else if (toolCallsUsed < maxToolCalls) {
+        toolCallsUsed += 1
+        toRunEntries.push({ index: idx, call })
+      } else {
+        overflowEntries.push({ index: idx, call })
+      }
+    }
 
+    const toRun = toRunEntries.map((entry) => entry.call)
     const ranResults = toRun.length > 0 ? await input.runCalls(toRun, input.signal) : []
     if (input.signal.aborted) {
       return { kind: 'stopped', transcript, evidence }
@@ -385,19 +437,31 @@ export const runAgent = async (input: RunAgentInput): Promise<AgentOutcome> => {
         ? `Tool call budget reached (${maxToolCalls} tool calls). Call \`${finishTool}\` now with what you have.`
         : `Tool call budget reached (${maxToolCalls} tool calls). Write your final answer now with what you have.`
 
-    const overflowResults: ChildToolResultBlock[] = overflow.map((call) => ({
-      type: 'tool_result',
-      tool_use_id: call.id,
-      content: overflowMessage,
-      status: 'error',
-    }))
-    const allResults = [...ranResults, ...overflowResults]
+    const orderedResults: ChildToolResultBlock[] = new Array(calls.length)
+    for (let idx = 0; idx < toRunEntries.length; idx += 1) {
+      const entry = toRunEntries[idx]
+      const res = ranResults[idx]
+      if (entry && res) {
+        orderedResults[entry.index] = res
+      }
+    }
+    for (const entry of overflowEntries) {
+      orderedResults[entry.index] = {
+        type: 'tool_result',
+        tool_use_id: entry.call.id,
+        content: overflowMessage,
+        status: 'error',
+      }
+    }
+    const allResults = orderedResults.filter(
+      (item): item is ChildToolResultBlock => item !== undefined
+    )
     transcript = { ...transcript, blocks: [...transcript.blocks, ...allResults] }
 
     const toolResultParams: ToolResultBlockParam[] = allResults.map((res) => ({
       type: 'tool_result',
       tool_use_id: res.tool_use_id,
-      content: res.content,
+      content: toChildToolResultContent(res, deferredTools, input.declaredToolNames),
     }))
     messages = [...messages, { role: 'user', content: toolResultParams }]
     input.onStep(transcript, currentRound)
