@@ -51,7 +51,7 @@
   .navItem {
     width: 100%;
     min-height: var(--ui-control-lg);
-    padding: var(--ui-space-2) var(--ui-space-2-5);
+    padding: var(--ui-space-2) var(--ui-space-2-5) var(--ui-space-2) var(--ui-space-2);
     border-radius: var(--ui-radius-md);
   }
 

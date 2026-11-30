@@ -56,6 +56,8 @@ objc2-app-kit = { version = "0.3.2", default-features = false, features = [
   "std",
   "block2",
   "NSApplication",
+  "NSButton",
+  "NSControl",
   "NSEvent",
   "NSImage",
   "NSImageRep",

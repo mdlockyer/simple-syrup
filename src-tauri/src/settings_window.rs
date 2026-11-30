@@ -22,8 +22,10 @@ const DEFAULT_HEIGHT: f64 = 600.0;
 const MIN_WIDTH: f64 = 640.0;
 const MIN_HEIGHT: f64 = 480.0;
 
+/// Matches macOS System Settings unified toolbar traffic light geometry (`close.x = 19pt`,
+/// `top = 19pt`, `centerY = 26pt` in tao's `title_bar_height = close_h + y` formula).
 #[cfg(target_os = "macos")]
-const TRAFFIC_LIGHT_X: f64 = 18.0;
+const TRAFFIC_LIGHT_X: f64 = 19.0;
 #[cfg(target_os = "macos")]
 const TRAFFIC_LIGHT_Y: f64 = 28.0;
 
@@ -129,7 +131,6 @@ pub fn open_or_focus<R: tauri::Runtime>(
     .inner_size(DEFAULT_WIDTH, DEFAULT_HEIGHT)
     .min_inner_size(MIN_WIDTH, MIN_HEIGHT)
     .resizable(true)
-    .maximizable(false)
     .fullscreen(false)
     .visible(false)
     .initialization_script(&init_script);
@@ -181,13 +182,74 @@ pub fn open_or_focus<R: tauri::Runtime>(
     Ok(())
 }
 
-/// Wry-specific wrapper that also installs smooth macOS native autoresizing on the new webview.
+/// Directly positions the macOS traffic light buttons on `NSWindow`.
+///
+/// Needed because `WebviewWindowBuilder::traffic_light_position` in Tauri 2.12 only configures the
+/// child webview builder (not `TaoView`), leaving programmatically created windows at AppKit's
+/// default `(9, 9)` overlay position.
+#[cfg(target_os = "macos")]
+fn apply_macos_traffic_light_inset(window: &tauri::WebviewWindow<tauri::Wry>) {
+    use objc2_app_kit::{NSView, NSWindow, NSWindowButton};
+
+    let win_clone = window.clone();
+    let _ = window.run_on_main_thread(move || {
+        let Ok(raw_win) = win_clone.ns_window() else {
+            return;
+        };
+        unsafe {
+            let ns_win: &NSWindow = &*raw_win.cast();
+            let (Some(close), Some(mini), Some(zoom)) = (
+                ns_win.standardWindowButton(NSWindowButton::CloseButton),
+                ns_win.standardWindowButton(NSWindowButton::MiniaturizeButton),
+                ns_win.standardWindowButton(NSWindowButton::ZoomButton),
+            ) else {
+                return;
+            };
+            let Some(titlebar) = close.superview() else {
+                return;
+            };
+            let Some(container) = titlebar.superview() else {
+                return;
+            };
+            let close_rect = NSView::frame(&close);
+            let title_bar_height = close_rect.size.height + TRAFFIC_LIGHT_Y;
+            let mut container_rect = NSView::frame(&container);
+            container_rect.size.height = title_bar_height;
+            container_rect.origin.y = ns_win.frame().size.height - title_bar_height;
+            container.setFrame(container_rect);
+
+            let space = NSView::frame(&mini).origin.x - close_rect.origin.x;
+            for (i, button) in [&*close, &*mini, &*zoom].into_iter().enumerate() {
+                let mut rect = NSView::frame(button);
+                rect.origin.x = TRAFFIC_LIGHT_X + (i as f64 * space);
+                button.setFrameOrigin(rect.origin);
+            }
+        }
+    });
+}
+
+/// Wry-specific wrapper that installs smooth macOS native autoresizing and locks traffic light
+/// coordinates to macOS System Settings geometry.
 pub fn open_or_focus_wry(app: &AppHandle<tauri::Wry>, section: Option<&str>) -> Result<(), String> {
     let existed = app.get_webview_window(SETTINGS_WEBVIEW_LABEL).is_some();
     open_or_focus(app, section)?;
     #[cfg(target_os = "macos")]
-    if !existed {
-        crate::configure_macos_webview_autoresize(app, SETTINGS_WEBVIEW_LABEL);
+    if let Some(win) = app.get_webview_window(SETTINGS_WEBVIEW_LABEL) {
+        if !existed {
+            crate::configure_macos_webview_autoresize(app, SETTINGS_WEBVIEW_LABEL);
+            let win_for_events = win.clone();
+            win.on_window_event(move |event| {
+                if matches!(
+                    event,
+                    tauri::WindowEvent::Focused(_)
+                        | tauri::WindowEvent::Resized(_)
+                        | tauri::WindowEvent::ThemeChanged(_)
+                ) {
+                    apply_macos_traffic_light_inset(&win_for_events);
+                }
+            });
+        }
+        apply_macos_traffic_light_inset(&win);
     }
     #[cfg(not(target_os = "macos"))]
     let _ = existed;
