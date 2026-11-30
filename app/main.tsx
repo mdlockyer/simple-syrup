@@ -28,6 +28,7 @@ import {
   pythonStageUpload,
   saveFirecrawlApiKey,
   saveKeychainApiKey,
+  setDesktopWindowAppearance,
 } from './platform/desktop.js'
 import { createAppRuntime } from './runtime.js'
 import { AppRuntimeProvider } from './RuntimeContext.js'
@@ -95,7 +96,16 @@ if (__DEV__ && new URLSearchParams(window.location.search).get('workbench') === 
       : {}),
   })
 
-  setupDocumentTheme(runtime.slices.preferences)
+  setupDocumentTheme(
+    runtime.slices.preferences,
+    isDesktopApp
+      ? {
+          onAppearanceChange: ({ preference, backgroundColor }) => {
+            void setDesktopWindowAppearance(preference, backgroundColor).catch(() => undefined)
+          },
+        }
+      : undefined
+  )
 
   if (isDesktopApp && runtime.slices.browser) {
     const browserSlice = runtime.slices.browser

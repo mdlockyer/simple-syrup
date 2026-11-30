@@ -148,7 +148,13 @@ export {
   type HoverGlideProps,
   type HoverGlideResult,
 } from './HoverGlide.js'
-export { Minimap, type MinimapProps, type MinimapSection } from './Minimap.js'
+export {
+  Minimap,
+  syncMinimapSurfaceOnResize,
+  type MinimapProps,
+  type MinimapResizeSurface,
+  type MinimapSection,
+} from './Minimap.js'
 export { readingLineY, sectionAt } from './readingLine.js'
 export {
   createReaderScroll,

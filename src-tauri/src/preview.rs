@@ -19,8 +19,9 @@ use tauri::{
 use url::Url;
 
 use crate::browser::{
-    BrowserBounds, BrowserSnapshotResult, MAIN_WEBVIEW_LABEL, ensure_main_webview,
-    platform_take_snapshot, sanitize_zoom,
+    BrowserBounds, BrowserSnapshotResult, MAIN_WEBVIEW_LABEL,
+    configure_right_panel_child_autoresize, ensure_main_webview, platform_take_snapshot,
+    sanitize_zoom,
 };
 
 pub const PREVIEW_WEBVIEW_LABEL: &str = "file-preview";
@@ -198,6 +199,8 @@ fn ensure_preview_webview(
             LogicalSize::new(sanitized.width, sanitized.height),
         )
         .map_err(|e| format!("Failed to create preview webview: {e}"))?;
+
+    configure_right_panel_child_autoresize(&created);
 
     let clamped_zoom = sanitize_zoom(zoom);
     if (clamped_zoom - 1.0).abs() > f64::EPSILON {

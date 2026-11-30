@@ -228,6 +228,78 @@ async fn set_firecrawl_api_key(
     .map_err(|e| e.to_string())?
 }
 
+/// Validates the requested native window theme preference (`"system"`, `"light"`, or `"dark"`).
+fn parse_window_theme(theme: &str) -> Result<Option<tauri::Theme>, String> {
+    match theme {
+        "system" => Ok(None),
+        "light" => Ok(Some(tauri::Theme::Light)),
+        "dark" => Ok(Some(tauri::Theme::Dark)),
+        _ => Err(format!("Unsupported window theme: {theme}")),
+    }
+}
+
+/// Syncs the native window appearance and canvas backdrop with the active frontend theme.
+///
+/// Passing `"system"` resets `NSApp.appearance` to `nil` on macOS so OS dark-mode changes continue
+/// flowing into `prefers-color-scheme`, while `background_color` keeps both `NSWindow` and
+/// `WKWebView.underPageBackgroundColor` matched to the active canvas during fast resizes.
+#[tauri::command]
+fn set_window_appearance(
+    webview: tauri::Webview,
+    theme: String,
+    background_color: Option<[u8; 4]>,
+) -> Result<(), String> {
+    browser::ensure_main_webview(&webview)?;
+    let parsed_theme = parse_window_theme(&theme)?;
+    let window = webview.window();
+    window.set_theme(parsed_theme).map_err(|e| e.to_string())?;
+    if let Some([r, g, b, a]) = background_color {
+        let color = tauri::window::Color(r, g, b, a);
+        window
+            .set_background_color(Some(color))
+            .map_err(|e| e.to_string())?;
+        webview
+            .set_background_color(Some(color))
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn main_webview_autoresizing_mask() -> objc2_app_kit::NSAutoresizingMaskOptions {
+    use objc2_app_kit::NSAutoresizingMaskOptions;
+    NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable
+}
+
+/// Hands main-webview resizing back to AppKit on macOS.
+///
+/// With Tauri's `unstable` multi-webview feature enabled, `wry` mounts even the main webview as a
+/// fixed-size child view (`ViewMinYMargin`) and relies on delayed `TaoWindowEvent::Resized` events
+/// that do not flush until `NSWindow::zoom:` animations finish. Native width+height autoresizing
+/// keeps the main webview resizing continuously on every frame of zoom, tile, and live-drag events.
+#[cfg(target_os = "macos")]
+fn configure_macos_main_webview_autoresize(app: &tauri::AppHandle) {
+    use objc2_app_kit::NSView;
+    use objc2_web_kit::WKWebView;
+
+    let Some(main_webview) = app.get_webview(browser::MAIN_WEBVIEW_LABEL) else {
+        return;
+    };
+    if let Err(error) = main_webview.set_auto_resize(false) {
+        log::warn!("Failed to disable delayed auto-resize on main webview: {error}");
+    }
+    if let Err(error) = main_webview.with_webview(|platform| unsafe {
+        let wk: &WKWebView = &*platform.inner().cast();
+        let view: &NSView = wk;
+        if let Some(superview) = view.superview() {
+            view.setFrame(superview.bounds());
+        }
+        view.setAutoresizingMask(main_webview_autoresizing_mask());
+    }) {
+        log::warn!("Failed to configure main webview autoresizing mask: {error}");
+    }
+}
+
 /// Validates the requested native clipboard/selection edit action.
 fn parse_edit_action(action: &str) -> Result<&'static str, String> {
     match action {
@@ -494,6 +566,7 @@ pub fn run() {
             get_firecrawl_api_key,
             set_firecrawl_api_key,
             edit_action,
+            set_window_appearance,
             save_file,
             browser::browser_set_options,
             browser::browser_create_tab,
@@ -547,6 +620,8 @@ pub fn run() {
                 )?;
             }
             #[cfg(target_os = "macos")]
+            configure_macos_main_webview_autoresize(app.handle());
+            #[cfg(target_os = "macos")]
             updater::start(app.handle());
             Ok(())
         })
@@ -599,6 +674,32 @@ mod tests {
         assert_eq!(parse_edit_action("selectAll").unwrap(), "selectAll");
         assert!(parse_edit_action("delete").is_err());
         assert!(parse_edit_action("").is_err());
+    }
+
+    #[test]
+    fn parses_window_themes_only() {
+        assert_eq!(parse_window_theme("system").unwrap(), None);
+        assert_eq!(
+            parse_window_theme("light").unwrap(),
+            Some(tauri::Theme::Light)
+        );
+        assert_eq!(
+            parse_window_theme("dark").unwrap(),
+            Some(tauri::Theme::Dark)
+        );
+        assert!(parse_window_theme("").is_err());
+        assert!(parse_window_theme("auto").is_err());
+        assert!(parse_window_theme("DARK").is_err());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn main_webview_uses_width_and_height_autoresizing() {
+        use objc2_app_kit::NSAutoresizingMaskOptions;
+        let mask = main_webview_autoresizing_mask();
+        assert!(mask.contains(NSAutoresizingMaskOptions::ViewWidthSizable));
+        assert!(mask.contains(NSAutoresizingMaskOptions::ViewHeightSizable));
+        assert!(!mask.contains(NSAutoresizingMaskOptions::ViewMinYMargin));
     }
 
     #[test]

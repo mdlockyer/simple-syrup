@@ -541,6 +541,8 @@ fn spawn_tab_webview(
         )
         .map_err(|e| format!("Failed to create browser webview: {e}"))?;
 
+    configure_right_panel_child_autoresize(&created);
+
     let zoom = sanitize_zoom(zoom);
     if (zoom - 1.0).abs() > f64::EPSILON {
         let _ = created.set_zoom(zoom);
@@ -566,6 +568,34 @@ fn spawn_tab_webview(
     }
 
     Ok(created)
+}
+
+#[cfg(target_os = "macos")]
+fn right_panel_child_autoresizing_mask() -> objc2_app_kit::NSAutoresizingMaskOptions {
+    use objc2_app_kit::NSAutoresizingMaskOptions;
+    NSAutoresizingMaskOptions::ViewMinXMargin | NSAutoresizingMaskOptions::ViewHeightSizable
+}
+
+/// Anchors right-panel child webviews (Built-in Browser and File Preview) to the right edge and
+/// full panel height so AppKit keeps them aligned during window zoom and live-resize animations.
+pub(crate) fn configure_right_panel_child_autoresize(webview: &Webview) {
+    #[cfg(target_os = "macos")]
+    {
+        use objc2_app_kit::NSView;
+        use objc2_web_kit::WKWebView;
+
+        if let Err(error) = webview.with_webview(|platform| unsafe {
+            let wk: &WKWebView = &*platform.inner().cast();
+            let view: &NSView = wk;
+            view.setAutoresizingMask(right_panel_child_autoresizing_mask());
+        }) {
+            log::warn!("Failed to configure right-panel child webview autoresizing mask: {error}");
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = webview;
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -1398,5 +1428,16 @@ mod tests {
         // Invalid scale falls back safely to 1x; zero/negative max_width disables cap.
         assert_eq!(compute_snapshot_logical_width(800.0, 1280.0, 0.0), None);
         assert_eq!(compute_snapshot_logical_width(800.0, 0.0, 2.0), None);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn right_panel_child_anchors_right_edge_and_stretches_height() {
+        use objc2_app_kit::NSAutoresizingMaskOptions;
+        let mask = right_panel_child_autoresizing_mask();
+        assert!(mask.contains(NSAutoresizingMaskOptions::ViewMinXMargin));
+        assert!(mask.contains(NSAutoresizingMaskOptions::ViewHeightSizable));
+        assert!(!mask.contains(NSAutoresizingMaskOptions::ViewWidthSizable));
+        assert!(!mask.contains(NSAutoresizingMaskOptions::ViewMinYMargin));
     }
 }

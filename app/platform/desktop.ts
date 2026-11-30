@@ -104,6 +104,18 @@ export const desktopEditAction = (
   action: 'cut' | 'copy' | 'paste' | 'selectAll'
 ): Promise<boolean> => invoke<boolean>('edit_action', { action })
 
+export type DesktopRgba = readonly [number, number, number, number]
+
+/** 同步桌面端原生窗口主题外观与底色，避免深浅色切换及快速缩放时露出反差色边 */
+export const setDesktopWindowAppearance = (
+  theme: 'light' | 'dark' | 'system',
+  backgroundColor: DesktopRgba | null
+): Promise<void> =>
+  invoke<null>('set_window_appearance', {
+    theme,
+    backgroundColor: backgroundColor ? [...backgroundColor] : null,
+  }).then(() => undefined)
+
 export type DesktopMenuAction =
   | 'new-chat'
   | 'search-chats'
