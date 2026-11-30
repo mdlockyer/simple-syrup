@@ -1,4 +1,4 @@
-import { useIsMobile } from '@deepseek-chat/lib-ui'
+import { createAutoFollowScroll, useIsMobile, type AutoFollowScroll } from '@deepseek-chat/lib-ui'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   buildMessageVersions,
@@ -28,7 +28,6 @@ const getUploadRetryId = (messages: Message[], streaming: boolean) => {
     : null
 }
 
-const STICKY_THRESHOLD = 40
 const EMPTY_VERSIONS: MessageVersions = { ids: [], index: -1 }
 
 export const MessageList = ({
@@ -46,8 +45,7 @@ export const MessageList = ({
   const { selectMessageVersion, reading } = useConversations()
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
-  const stickyRef = useRef(true)
-  const scrollTopRef = useRef(0)
+  const autoFollowRef = useRef<AutoFollowScroll | null>(null)
   const restoreScrollRef = useRef<{ messageId: string; top: number } | null>(null)
   const messages = getVisibleMessages(session)
   const [previousVersions, setPreviousVersions] = useState(() =>
@@ -62,27 +60,36 @@ export const MessageList = ({
   }
   const lastMessageId = messages.at(-1)?.id
   const scrollToBottom = useCallback(() => {
-    const el = scrollRef.current
-    if (el && stickyRef.current) {
-      el.scrollTop = el.scrollHeight
-      scrollTopRef.current = el.scrollTop
-    }
+    autoFollowRef.current?.followToBottom()
   }, [])
 
   const follow = useMemo<ScrollFollow>(
     () => ({
       stop: () => {
-        stickyRef.current = false
+        autoFollowRef.current?.pause()
       },
       sync: () => {
-        const el = scrollRef.current
-        if (el) {
-          stickyRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_THRESHOLD
-        }
+        autoFollowRef.current?.sync()
       },
     }),
     []
   )
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (!el) {
+      return
+    }
+    const autoFollow = createAutoFollowScroll(el)
+    autoFollowRef.current = autoFollow
+    autoFollow.followToBottom()
+    return () => {
+      autoFollow.dispose()
+      if (autoFollowRef.current === autoFollow) {
+        autoFollowRef.current = null
+      }
+    }
+  }, [])
 
   useLayoutEffect(() => {
     const content = contentRef.current
@@ -118,10 +125,11 @@ export const MessageList = ({
       if (switcher) {
         scroll.scrollTop += switcher.getBoundingClientRect().top - anchor.top
       }
+      autoFollowRef.current?.pause()
       restoreScrollRef.current = null
       return
     }
-    stickyRef.current = true
+    autoFollowRef.current?.reset(true)
     scrollToBottom()
   }, [session.id, lastMessageId, scrollToBottom])
 
@@ -132,34 +140,11 @@ export const MessageList = ({
         return
       }
       restoreScrollRef.current = { messageId, top: anchorTop }
-      stickyRef.current = false
+      autoFollowRef.current?.pause()
       selectMessageVersion(session.id, messageId)
     },
     [busy, selectMessageVersion, session.id]
   )
-
-  useLayoutEffect(() => {
-    const el = scrollRef.current
-    if (!el) {
-      return
-    }
-    if (stickyRef.current) {
-      scrollToBottom()
-    } else {
-      el.scrollTop = scrollTopRef.current
-    }
-    const onScroll = () => {
-      const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_THRESHOLD
-      if (nearBottom) {
-        stickyRef.current = true
-      } else if (el.scrollTop < scrollTopRef.current) {
-        stickyRef.current = false
-      }
-      scrollTopRef.current = el.scrollTop
-    }
-    el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [scrollToBottom])
 
   const checkpointsByAnchor = useMemo(() => {
     const map = new Map<string, CompactionCheckpoint[]>()
@@ -208,7 +193,7 @@ export const MessageList = ({
     if (!anchor) {
       return
     }
-    stickyRef.current = false
+    autoFollowRef.current?.pause()
     const top =
       anchor.getBoundingClientRect().top -
       scroll.getBoundingClientRect().top +

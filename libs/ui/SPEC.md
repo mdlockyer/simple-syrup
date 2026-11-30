@@ -15,7 +15,7 @@ singletons; designed for clean-slate regeneration from this `SPEC.md`, `spine/`,
 | **Actions**             | `Button`, `LinkButton`, `IconButton`, `Chip`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **Inputs & Selection**  | `TextField`, `PasswordField`, `TextAreaField`, `Select`, `Switch`, `SegmentedControl`, `RadioCardGroup`                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | **Overlays & Floating** | `Dialog`, `Popover`, `MorphMenu`, `Menu`, `ContextMenuHost`, `PanelTitleMenu`, `Tooltip`, `HoverCard`, `ToastViewport`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **Navigation & Motion** | `Minimap`, `readingLineY`, `sectionAt`, `measureSectionTops`, `sectionAtReadingLine`, `createReaderScroll`, `createScrollGlide`, `onScrollIntent`, `Tabs`, `TabList`, `Tab`, `TabPanel`, `HoverGlide`, `useHoverGlide`, `hoverGlideItem`                                                                                                                                                                                                                                                                                                                              |
+| **Navigation & Motion** | `Minimap`, `readingLineY`, `sectionAt`, `measureSectionTops`, `sectionAtReadingLine`, `createReaderScroll`, `createAutoFollowScroll`, `createScrollGlide`, `onScrollIntent`, `Tabs`, `TabList`, `Tab`, `TabPanel`, `HoverGlide`, `useHoverGlide`, `hoverGlideItem`                                                                                                                                                                                                                                                                                                    |
 | **Feedback & Layout**   | `Badge`, `Banner`, `EmptyState`, `Spinner`, `SettingGroup`, `SettingRow`, `SettingInlineConfirm`, `PanelHeader`                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | **Icons & Glyphs**      | Domain-blind `Icon*` SVG components and `FileGlyph` (`document \| pdf \| spreadsheet \| presentation \| image`)                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
@@ -75,12 +75,17 @@ singletons; designed for clean-slate regeneration from this `SPEC.md`, `spine/`,
     `<nav aria-label>` exposes roving-tabindex native buttons (`aria-current="location"`,
     `ArrowUp`/`ArrowDown`/`Home`/`End`/`Enter`). Keeps clear of scrollbars, hides below its gutter
     threshold via `onShownChange`, and jumps in place under reduced motion.
-11. **Reading line & scroll glide.** `readingLineY` moves monotonically top → middle → bottom across
-    scroll progress so every section is current somewhere (non-scrolling content reads at end).
-    `createReaderScroll` distinguishes reader scrolling (drag or within `READER_SCROLL_WINDOW_MS` of
-    input/prior reader scroll) from programmatic glides. `createScrollGlide` drives `scrollTop` via
-    critically damped spring (zero overshoot, clamped, retargetable without velocity reset, fires
-    `onDone` only on landing, jumps under reduced motion).
+11. **Reading line, auto-follow & scroll glide.** `readingLineY` moves monotonically top → middle →
+    bottom across scroll progress so every section is current somewhere (non-scrolling content reads
+    at end). `createReaderScroll` distinguishes reader scrolling (drag or within
+    `READER_SCROLL_WINDOW_MS` of input/prior reader scroll) from programmatic glides.
+    `createAutoFollowScroll` keeps live/streaming containers pinned to the bottom only while
+    following: any upward user input (wheel, touch, key, or upward scroll strictly above the bottom)
+    disengages immediately even inside the bottom zone, bottom rubber-band bounce-back never falsely
+    disengages, and re-attaching requires intentional downward arrival inside `AUTO_FOLLOW_REATTACH_PX`
+    outside the upward-intent cooldown. `createScrollGlide` drives `scrollTop` via critically damped
+    spring (zero overshoot, clamped, retargetable without velocity reset, fires `onDone` only on
+    landing, jumps under reduced motion).
 
 ## Tunable Parameters
 

@@ -1,14 +1,14 @@
 import {
+  createAutoFollowScroll,
   createReaderScroll,
   createScrollGlide,
   measureSectionTops,
   sectionAtReadingLine,
+  type AutoFollowScroll,
   type ScrollGlide,
 } from '@deepseek-chat/lib-ui'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 
-/** Within this distance of the bottom, a live turn's new steps keep the panel at the bottom. */
-const LIVE_STICK_PX = 48
 /** Height of a sticky chapter header; a step brought into view clears it. */
 const CHAPTER_HEADER_PX = 44
 
@@ -27,9 +27,6 @@ const chapterAtLine = (el: HTMLElement): string | null => {
   const index = sectionAtReadingLine(el, measureSectionTops(el, chapters))
   return chapters[index]?.dataset.chapterId ?? null
 }
-
-const isAtBottom = (el: HTMLElement) =>
-  el.scrollHeight - el.scrollTop - el.clientHeight <= LIVE_STICK_PX
 
 /**
  * Keeps one tab's scroll container in step with the panel. The container moves on its own only when
@@ -62,7 +59,7 @@ export const useChapterScroller = ({
   onLineChapter: (messageId: string) => void
 }) => {
   const glideRef = useRef<ScrollGlide | null>(null)
-  const atBottomRef = useRef(true)
+  const autoFollowRef = useRef<AutoFollowScroll | null>(null)
   const [atBottom, setAtBottom] = useState(true)
   const positionedRef = useRef(false)
   const requestRef = useRef<object | null>(null)
@@ -82,10 +79,6 @@ export const useChapterScroller = ({
       onLineRef.current(id)
     }
   }
-  const noteBottom = (el: HTMLElement) => {
-    atBottomRef.current = isAtBottom(el)
-    setAtBottom(atBottomRef.current)
-  }
 
   useEffect(() => {
     const el = containerRef.current
@@ -93,9 +86,12 @@ export const useChapterScroller = ({
       return
     }
     const glide = glideFor(el)
+    const autoFollow = createAutoFollowScroll(el, {
+      onFollowingChange: (following) => setAtBottom(following),
+    })
+    autoFollowRef.current = autoFollow
     const reader = createReaderScroll(el, { onIntent: () => glide.cancel() })
     const onScroll = () => {
-      noteBottom(el)
       if (glide.isActive() || !reader.isReader()) {
         return
       }
@@ -106,11 +102,16 @@ export const useChapterScroller = ({
       }
     }
     const observer = new ResizeObserver(() => {
-      if (liveRef.current && atBottomRef.current && !glide.isActive()) {
-        el.scrollTop = el.scrollHeight
-        report(el)
+      if (glide.isActive()) {
+        return
       }
-      noteBottom(el)
+      if (liveRef.current) {
+        if (autoFollow.followToBottom()) {
+          report(el)
+        }
+      } else {
+        autoFollow.sync()
+      }
     })
     if (el.firstElementChild) {
       observer.observe(el.firstElementChild)
@@ -119,6 +120,10 @@ export const useChapterScroller = ({
     el.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       reader.dispose()
+      autoFollow.dispose()
+      if (autoFollowRef.current === autoFollow) {
+        autoFollowRef.current = null
+      }
       observer.disconnect()
       el.removeEventListener('scroll', onScroll)
       glide.cancel()
@@ -150,11 +155,18 @@ export const useChapterScroller = ({
     if (first) {
       glideFor(el).to(goal, { instant: true })
       positionedRef.current = true
+      if (goalBottomRef.current) {
+        autoFollowRef.current?.reset(true)
+      } else {
+        autoFollowRef.current?.sync()
+      }
       report(el)
+    } else if (goalBottomRef.current) {
+      glideFor(el).to(goal, { onDone: () => autoFollowRef.current?.sync() })
     } else {
+      autoFollowRef.current?.pause()
       glideFor(el).to(goal)
     }
-    noteBottom(el)
   }, [visible, targetId, request, containerRef])
 
   /** Glides just far enough to show `node` below the sticky chapter header. */
@@ -169,6 +181,7 @@ export const useChapterScroller = ({
       if (top >= el.scrollTop + CHAPTER_HEADER_PX && bottom <= el.scrollTop + el.clientHeight) {
         return
       }
+      autoFollowRef.current?.pause()
       glideFor(el).to(top - CHAPTER_HEADER_PX - 8)
     },
     [containerRef]
@@ -180,7 +193,12 @@ export const useChapterScroller = ({
     if (!el) {
       return
     }
-    glideFor(el).to(el.scrollHeight, { onDone: () => report(el) })
+    glideFor(el).to(el.scrollHeight, {
+      onDone: () => {
+        autoFollowRef.current?.sync()
+        report(el)
+      },
+    })
   }, [containerRef])
 
   return { reveal, toBottom, atBottom }

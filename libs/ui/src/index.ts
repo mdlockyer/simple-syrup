@@ -163,6 +163,23 @@ export {
   type ReaderScroll,
 } from './readingSections.js'
 export {
+  AUTO_FOLLOW_REATTACH_PX,
+  AUTO_FOLLOW_UPWARD_COOLDOWN_MS,
+  createAutoFollowScroll,
+  createAutoFollowScrollState,
+  onAutoFollowDownwardIntent,
+  onAutoFollowScrollEvent,
+  onAutoFollowUpwardIntent,
+  pauseAutoFollow,
+  recordProgrammaticFollow,
+  resetAutoFollow,
+  syncAutoFollow,
+  type AutoFollowScroll,
+  type AutoFollowScrollOptions,
+  type AutoFollowScrollState,
+  type ScrollMetrics,
+} from './autoFollowScroll.js'
+export {
   createScrollGlide,
   onScrollIntent,
   type ScrollGlide,

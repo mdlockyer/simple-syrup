@@ -117,6 +117,15 @@ describe('MCP tool approval policies, session grants, and subagent attenuation',
     }
     const createRes1 = await pendingCreate
     assert.equal(createRes1.status, 'ok')
+    assert.equal(
+      createRes1.frontStageNote,
+      undefined,
+      'approved MCP tool calls must not emit front-stage transcript notes'
+    )
+    assert.equal(
+      (createRes1.payload as { approvalOutcome?: string } | undefined)?.approvalOutcome,
+      'allow-session'
+    )
 
     // Second call in same session runs automatically via session grant.
     const createRes2 = await slice.capability.run(
@@ -141,6 +150,11 @@ describe('MCP tool approval policies, session grants, and subagent attenuation',
     const deniedRes = await pendingAfterDelete
     assert.equal(deniedRes.status, 'error')
     assert.match(deniedRes.content, /declined/i)
+    assert.equal(
+      deniedRes.frontStageNote,
+      undefined,
+      'declined MCP tool calls must not emit front-stage transcript notes'
+    )
 
     // 4. Shell / destructiveHint tools render calmly with unescaped arguments, ordered
     //    [Deny] -> [Allow for this chat] -> [Allow once], zero warning banners, and honor chat grants.

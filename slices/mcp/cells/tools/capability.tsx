@@ -2,7 +2,6 @@ import type {
   ActivityStepDetailProps,
   ComposerToggleSubItem,
   DeliveredFileRef,
-  FrontStageNote,
   ToolCallRecord,
   ToolCapability,
   ToolResultRecord,
@@ -352,7 +351,6 @@ export const createMcpToolsCell = (params: {
       })
 
       let approvalOutcome: McpApprovalDecision | undefined
-      let frontStageNote: FrontStageNote | undefined
 
       if (approvalCheck.decision === 'ask') {
         if (ctx.caller.kind === 'agent') {
@@ -386,10 +384,6 @@ export const createMcpToolsCell = (params: {
             status: 'error',
             content: `User declined to run ${server.name}: ${toolTitle}.`,
             durationMs: Date.now() - startedAt,
-            frontStageNote: {
-              status: 'skipped',
-              items: [{ id: call.id, label: server.name, question: toolTitle, value: 'Declined' }],
-            },
             payload: {
               serverId: server.id,
               serverName: server.name,
@@ -398,17 +392,6 @@ export const createMcpToolsCell = (params: {
               approvalOutcome: 'deny',
             } satisfies McpToolResultPayload,
           }
-        }
-        frontStageNote = {
-          status: 'done',
-          items: [
-            {
-              id: call.id,
-              label: server.name,
-              question: toolTitle,
-              value: decision === 'allow-session' ? 'Allowed for chat' : 'Allowed once',
-            },
-          ],
         }
       }
 
@@ -539,7 +522,6 @@ export const createMcpToolsCell = (params: {
         durationMs: Date.now() - startedAt,
         ...(extracted.images.length > 0 ? { images: extracted.images } : {}),
         ...(files.length > 0 ? { files } : {}),
-        ...(frontStageNote ? { frontStageNote } : {}),
         payload,
       }
     },
