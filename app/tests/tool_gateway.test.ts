@@ -425,12 +425,11 @@ describe('app wiring: composed ToolRegistry', () => {
       assert.equal(subState?.agents?.[0]?.title, 'SSA overview')
       assert.equal(subState?.agents?.[0]?.state.status, 'finished')
     }
-    // Deep Research implied web-research for the turn without mutating chat-demo:search,
-    // and auto-disarmed itself upon completing the report.
+    // Deep Research remains enabled across completed turns without mutating chat-demo:search.
     assert.equal(
       runtime.slices.deepResearch?.isEnabled(),
-      false,
-      'Deep Research auto-disarmed on done'
+      true,
+      'Deep Research stays enabled after completing a turn'
     )
     assert.equal(store.get('chat-demo:search'), null, 'saved Web Search toggle was never mutated')
     runtime.dispose()
@@ -947,7 +946,7 @@ describe('app wiring: composed ToolRegistry', () => {
     }
 
     const runtime = createAppRuntime({
-      store: memoryStore({ 'chat-demo:search': 'false', 'chat-demo:deep-research': 'true' }),
+      store: memoryStore({ 'chat-demo:search': 'true', 'chat-demo:deep-research': 'true' }),
       provider: customProvider,
       autoTitle: false,
       desktop: {
@@ -967,7 +966,7 @@ describe('app wiring: composed ToolRegistry', () => {
 
     assert.ok(stragglerRunId.startsWith('agent-2-'), 'captured straggler runId from spawn result')
     assert.equal(slowAborted, true, 'straggler agent abort signal fired via stop_subagent')
-    assert.equal(runtime.slices.deepResearch?.isEnabled(), false, 'Deep Research auto-disarmed')
+    assert.equal(runtime.slices.deepResearch?.isEnabled(), true, 'Deep Research stays enabled')
 
     const sid = runtime.slices.conversations.getState().activeId
     assert.ok(sid)
@@ -994,7 +993,7 @@ describe('app wiring: composed ToolRegistry', () => {
     runtime.dispose()
   })
 
-  it('degrades Deep Research cleanly to single-agent web tools when Subagents is disabled in Settings', async () => {
+  it('respects Web Search toggle and degrades Deep Research cleanly when Subagents is disabled in Settings', async () => {
     const store = memoryStore({
       'chat-demo:deep-research': 'true',
       'chat-demo:search': 'false',
@@ -1053,21 +1052,31 @@ describe('app wiring: composed ToolRegistry', () => {
     }
 
     const runtime = createAppRuntime({ store, provider, autoTitle: false })
-    const enabledCapabilities = { 'deep-research': true, 'web-research': false }
-    const declaredNames = runtime.tools
-      .declare({ questionText: 'Compare databases', enabledCapabilities })
+    const webOffCapabilities = { 'deep-research': true, 'web-research': false }
+    const webOffNames = runtime.tools
+      .declare({ questionText: 'Compare databases', enabledCapabilities: webOffCapabilities })
       .map((t) => t.name)
 
-    assert.ok(declaredNames.includes('web_search'), 'Deep Research implies web_search')
-    assert.ok(declaredNames.includes('web_scrape'), 'Deep Research implies web_scrape')
-    assert.ok(!declaredNames.includes('subagent'), 'Subagents Setting OFF hides subagent')
-    assert.ok(!declaredNames.includes('stop_subagent'), 'Subagents Setting OFF hides stop_subagent')
-
-    const sections = runtime.tools.instructions(
-      new Set(declaredNames),
-      'reply',
-      enabledCapabilities
+    assert.ok(
+      !webOffNames.includes('web_search'),
+      'Deep Research respects Web Search OFF and does not silently declare web_search'
     )
+    assert.ok(
+      !webOffNames.includes('web_scrape'),
+      'Deep Research respects Web Search OFF and does not silently declare web_scrape'
+    )
+    assert.ok(!webOffNames.includes('subagent'), 'Subagents Setting OFF hides subagent')
+    assert.ok(!webOffNames.includes('stop_subagent'), 'Subagents Setting OFF hides stop_subagent')
+
+    const webOnCapabilities = { 'deep-research': true, 'web-research': true }
+    const webOnNames = runtime.tools
+      .declare({ questionText: 'Compare databases', enabledCapabilities: webOnCapabilities })
+      .map((t) => t.name)
+    assert.ok(webOnNames.includes('web_search'), 'Web Search ON declares web_search')
+    assert.ok(webOnNames.includes('web_scrape'), 'Web Search ON declares web_scrape')
+    assert.ok(!webOnNames.includes('subagent'), 'Subagents Setting OFF hides subagent')
+
+    const sections = runtime.tools.instructions(new Set(webOnNames), 'reply', webOnCapabilities)
     assert.ok(
       sections.some((s) => s.includes('Deep Research')),
       'Deep Research workflow prompt still fires in single-agent mode'
@@ -1080,8 +1089,8 @@ describe('app wiring: composed ToolRegistry', () => {
 
     assert.equal(
       runtime.slices.deepResearch?.isEnabled(),
-      false,
-      'Deep Research still auto-disarms after completing in single-agent mode'
+      true,
+      'Deep Research stays enabled after completing in single-agent mode'
     )
     assert.equal(store.get('chat-demo:search'), 'false', 'Web Search toggle stayed untouched')
     runtime.dispose()

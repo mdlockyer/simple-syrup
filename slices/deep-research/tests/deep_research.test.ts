@@ -15,13 +15,14 @@ const seeded = (seed: number) => {
   }
 }
 
-describe('deep-research: toggle lifecycle, auto-disarm, and profile declaration', () => {
-  it('persists chat-demo:deep-research, declares the research profile only when armed, and auto-disarms only on completed Deep Research turns', () => {
+describe('deep-research: toggle lifecycle and profile declaration', () => {
+  it('defaults on, persists chat-demo:deep-research without auto-disarm, and declares the research profile only when enabled', () => {
     const store = memoryStore()
     const slice = createDeepResearchSlice({ store })
 
     assert.equal(slice.capability.id, 'deep-research')
-    assert.equal(slice.isEnabled(), false)
+    assert.equal(slice.isEnabled(), true)
+    assert.equal(slice.capability.turnHooks, undefined)
     assert.equal(
       slice.capability.declareAgentProfiles?.({
         questionText: 'test',
@@ -35,15 +36,6 @@ describe('deep-research: toggle lifecycle, auto-disarm, and profile declaration'
       null
     )
 
-    let notifications = 0
-    const unsub = slice.subscribe(() => {
-      notifications += 1
-    })
-    slice.setEnabled(true)
-    assert.equal(slice.isEnabled(), true)
-    assert.equal(store.get('chat-demo:deep-research'), 'true')
-    assert.equal(notifications, 1)
-
     const profiles = slice.capability.declareAgentProfiles?.({
       questionText: 'broad survey',
       enabledCapabilities: { 'deep-research': true },
@@ -55,39 +47,27 @@ describe('deep-research: toggle lifecycle, auto-disarm, and profile declaration'
     const instructions = slice.capability.instructions(new Set(), 'reply', {
       'deep-research': true,
     })
-    assert.ok(instructions && instructions.includes('Deep Research mode'))
+    assert.ok(instructions && instructions.includes('Deep Research'))
     assert.ok(!instructions.includes('—'), 'workflow instructions contain zero em dashes')
     assert.equal(slice.capability.instructions(new Set(), 'agent', { 'deep-research': true }), null)
 
-    const settle = (
-      reason: 'done' | 'user' | 'interrupted' | 'roundLimit',
-      enabledCapabilities: Record<string, boolean>
-    ) =>
-      slice.capability.turnHooks?.onTurnSettled?.({
-        sessionId: 's1',
-        replyId: 'r1',
-        reason,
-        readReplyState: () => undefined,
-        writeReplyState: () => undefined,
-        enabledCapabilities,
-      })
-
-    // Non-done outcomes keep Deep Research armed so retry works cleanly.
-    settle('user', { 'deep-research': true })
-    assert.equal(slice.isEnabled(), true)
-    settle('interrupted', { 'deep-research': true })
-    assert.equal(slice.isEnabled(), true)
-    settle('roundLimit', { 'deep-research': true })
-    assert.equal(slice.isEnabled(), true)
-
-    // A normal turn finishing while the user pre-armed Deep Research must NOT disarm it.
-    settle('done', { 'deep-research': false })
-    assert.equal(slice.isEnabled(), true)
-
-    // Completing an actual Deep Research turn auto-disarms cleanly.
-    settle('done', { 'deep-research': true })
+    let notifications = 0
+    const unsub = slice.subscribe(() => {
+      notifications += 1
+    })
+    slice.setEnabled(false)
     assert.equal(slice.isEnabled(), false)
     assert.equal(store.get('chat-demo:deep-research'), 'false')
+    assert.equal(notifications, 1)
+
+    // A fresh instance reading the same store honors the persisted off state.
+    const reloaded = createDeepResearchSlice({ store })
+    assert.equal(reloaded.isEnabled(), false)
+    reloaded.dispose()
+
+    slice.setEnabled(true)
+    assert.equal(slice.isEnabled(), true)
+    assert.equal(store.get('chat-demo:deep-research'), 'true')
     assert.equal(notifications, 2)
 
     unsub()

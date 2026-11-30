@@ -15,8 +15,8 @@ export type { DeepResearchParams }
 const DEEP_RESEARCH_TOGGLE_KEY = 'chat-demo:deep-research'
 
 const DEEP_RESEARCH_WORKFLOW_INSTRUCTIONS = [
-  'Deep Research mode is active for this turn:',
-  'Act as a lead researcher orchestrating a thorough, primary-source investigation of the user’s topic, then synthesize a grounded report. Follow this five-step workflow:',
+  'Deep Research:',
+  'Deep Research is available for thorough, multi-source investigations, literature or market surveys, deep technical comparisons, and grounded reports. Keep everyday questions, quick lookups, coding help, and casual chat fast and direct without launching a full research workflow. Step into this five-step workflow when the user explicitly asks for deep research or a comprehensive report, or when answering responsibly requires gathering and cross-checking evidence across multiple primary sources:',
   '1. Orient first: clarify scope only if the request is genuinely ambiguous; never stall on obvious prompts. If the topic is unfamiliar, run one quick initial search to map the landscape. For narrow topics, use 1 to 2 tracks; for broad surveys or multi-angle comparisons, decompose into 3 to 5 non-overlapping sub-questions.',
   '2. Gather evidence across distinct angles: keep every track non-overlapping by assigning clear boundaries, time frames, and source scopes (budgeting roughly 8 to 12 tool steps per track). If parallel delegation tools are unavailable, execute the non-overlapping research tracks directly yourself.',
   '3. Keep evidence primary: verify claims against primary pages (official docs, original papers, filings, raw numbers) rather than search snippets alone. Keep exact quotes and figures, and report partial verified findings plus remaining gaps if a track hits its budget rather than looping.',
@@ -33,7 +33,7 @@ export const createDeepResearchSlice = (deps: DeepResearchSliceDeps) => {
   const params: DeepResearchParams = { ...DEFAULT_DEEP_RESEARCH_PARAMS, ...deps.params }
   const researchProfile = createResearchProfile(params)
 
-  let enabled = deps.store.get(DEEP_RESEARCH_TOGGLE_KEY) === 'true'
+  let enabled = deps.store.get(DEEP_RESEARCH_TOGGLE_KEY) !== 'false'
   const listeners = new Set<() => void>()
 
   const isEnabled = () => enabled
@@ -78,13 +78,6 @@ export const createDeepResearchSlice = (deps: DeepResearchSliceDeps) => {
       status: 'error',
       content: `Unknown tool: ${call.name}`,
     }),
-    turnHooks: {
-      onTurnSettled: ({ reason, enabledCapabilities }) => {
-        if (reason === 'done' && enabledCapabilities?.['deep-research']) {
-          setEnabled(false)
-        }
-      },
-    },
   }
 
   return {

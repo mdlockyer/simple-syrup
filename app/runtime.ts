@@ -122,9 +122,7 @@ export type AppRuntimeConfig = {
   readonly syncDocumentTheme?: boolean
 }
 
-export const IMPLIED_CAPABILITIES: Readonly<Record<string, readonly string[]>> = {
-  'deep-research': ['web-research'],
-}
+export const IMPLIED_CAPABILITIES: Readonly<Record<string, readonly string[]>> = {}
 
 /**
  * Static cross-capability prompt guidance emitted only when all required capabilities are active
@@ -160,22 +158,22 @@ export const COMPOSITION_PROMPT_NOTES: readonly CompositionPromptNote[] = [
   {
     requires: ['deep-research', 'ask-user'],
     audience: 'reply',
-    text: 'Deep Research scope clarification: use `ask_user` before fanning out only when the prompt has genuine scope ambiguity (such as unclear audience, timeframe, or evaluation criteria). Skip `ask_user` when the request is already specific.',
+    text: 'Deep Research scope clarification: before fanning out on a Deep Research investigation, use `ask_user` only when the prompt has genuine scope ambiguity (such as unclear audience, timeframe, or evaluation criteria). Skip `ask_user` when the request is already specific.',
   },
   {
     requires: ['deep-research', 'subagents'],
     audience: 'reply',
-    text: 'Deep Research delegation: spawn 3 to 5 concurrent `subagent` runs with `profile: "research"` (1 to 2 for narrow topics), giving each a concise `title`, distinct `boundaries`, and an 8 to 12 call budget (`effort: "standard"` or `"thorough"`). Collect findings incrementally with `wait({ until: "any" })`, cancel a stalled straggler with `stop_subagent` once the other tracks finish, and spawn one clean-context verification `subagent` (`profile: "general"`) on high-stakes or data-heavy reports to audit key numbers and contradictions.',
+    text: 'Deep Research delegation: when running a Deep Research investigation, spawn 3 to 5 concurrent `subagent` runs with `profile: "research"` (1 to 2 for narrow topics), giving each a concise `title`, distinct `boundaries`, and an 8 to 12 call budget (`effort: "standard"` or `"thorough"`). Collect findings incrementally with `wait({ until: "any" })`, cancel a stalled straggler with `stop_subagent` once the other tracks finish, and spawn one clean-context verification `subagent` (`profile: "general"`) on high-stakes or data-heavy reports to audit key numbers and contradictions.',
   },
   {
     requires: ['deep-research', 'workspace-files'],
     audience: 'reply',
-    text: 'Deep Research report delivery: deliver the complete standalone report with `present_file` (opening with a 2-sentence top-line summary, using clickable Markdown links `[Source](url)`, and ending with a brief Unresolved section for conflicting or missing data). Keep the chat reply to a concise executive takeaway (citing top sources with `[ref:N]` so the Sources panel populates) plus a pointer to the report in File Preview.',
+    text: 'Deep Research report delivery: when completing a Deep Research investigation, deliver the complete standalone report with `present_file` (opening with a 2-sentence top-line summary, using clickable Markdown links `[Source](url)`, and ending with a brief Unresolved section for conflicting or missing data). Keep the chat reply to a concise executive takeaway (citing top sources with `[ref:N]` so the Sources panel populates) plus a pointer to the report in File Preview.',
   },
   {
     requires: ['deep-research', 'browser'],
     audience: 'reply',
-    text: 'Deep Research with the Built-in Browser: if one research sub-question requires an interactive, login-gated, or live-rendered page that headless `web_scrape` cannot read, investigate that specific thread directly with the Built-in Browser from the lead while parallel subagents cover public sources.',
+    text: 'Deep Research with the Built-in Browser: during a Deep Research investigation, if one research sub-question requires an interactive, login-gated, or live-rendered page that headless `web_scrape` cannot read, investigate that specific thread directly with the Built-in Browser from the lead while parallel subagents cover public sources.',
   },
   {
     requires: ['mcp', 'workspace-files'],
