@@ -245,9 +245,15 @@ const TEXT_CONTRAST_PAIRS = [
 ]
 
 const UI_CONTRAST_PAIRS = [
+  ['--ui-border-control', '--ui-surface-canvas'],
+  ['--ui-border-control', '--ui-surface-overlay'],
+  ['--ui-border-control', '--ui-surface-sunken'],
   ['--ui-focus-ring', '--ui-surface-canvas'],
   ['--ui-focus-ring', '--ui-surface-overlay'],
   ['--ui-focus-ring', '--ui-surface-sunken'],
+  ['--ui-focus-ring-danger', '--ui-surface-canvas'],
+  ['--ui-focus-ring-danger', '--ui-surface-overlay'],
+  ['--ui-focus-ring-danger', '--ui-surface-sunken'],
   ['--ui-accent-border', '--ui-surface-canvas'],
   ['--ui-danger-border', '--ui-surface-canvas'],
   ['--ui-handle-fill', '--ui-surface-sunken'],

@@ -113,6 +113,8 @@
     --ui-border-subtle: light-dark(oklch(0.15 0.006 267 / 0.06), oklch(1 0 0 / 0.06));
     --ui-border-default: light-dark(oklch(0.15 0.006 267 / 0.11), oklch(1 0 0 / 0.11));
     --ui-border-strong: light-dark(oklch(0.15 0.006 267 / 0.2), oklch(1 0 0 / 0.18));
+    /* Interactive control border (>= 3:1 WCAG 1.4.11 on canvas, sunken, raised-1, and overlay). */
+    --ui-border-control: light-dark(var(--_p-neutral-500), var(--_p-neutral-600));
     --ui-border-on-scrim: oklch(1 0 0 / 0.4);
 
     /* Accent — the only colour that means "you can act on this". */
@@ -305,6 +307,7 @@
     --ui-duration-panel-close: 220ms;
     --ui-duration-slow: 300ms;
     --ui-duration-spring: 440ms;
+    --ui-duration-spin: 750ms;
     --ui-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
     --ui-ease-panel: cubic-bezier(0.32, 0.72, 0, 1);
     /* Decelerating curve for opacity fades: quick to start, soft to settle. */
@@ -357,5 +360,6 @@
     --ui-duration-panel-close: 1ms;
     --ui-duration-slow: 1ms;
     --ui-duration-spring: 1ms;
+    --ui-duration-spin: 1800ms;
   }
 }

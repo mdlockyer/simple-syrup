@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
-import { IconCheckOutline16 } from './icons.js'
+import { IconCheckOutline16, IconToastError16, IconWarningOutline16 } from './icons.js'
 import { uiMessages } from './messages.js'
 import styles from './Feedback.module.css'
 
@@ -22,15 +22,28 @@ const BADGE_TONE_CLASS: Record<BadgeTone, string> = {
 }
 
 /**
- * Success shares a green family with the accent, so success badges and banners always show a
- * check mark (unless the caller passes its own icon): the colour is never the only signal.
+ * Status badges and banners pair colour with a shape cue (check, warning, or error icon)
+ * so colour is never the sole channel conveying status (WCAG 1.4.1).
  */
-const withSuccessIcon = (tone: string, icon: ReactNode | undefined): ReactNode =>
-  icon ?? (tone === 'success' ? <IconCheckOutline16 /> : undefined)
+const withStatusIcon = (tone: string, icon: ReactNode | undefined): ReactNode => {
+  if (icon !== undefined) {
+    return icon
+  }
+  if (tone === 'success') {
+    return <IconCheckOutline16 />
+  }
+  if (tone === 'warning') {
+    return <IconWarningOutline16 />
+  }
+  if (tone === 'error' || tone === 'danger') {
+    return <IconToastError16 />
+  }
+  return undefined
+}
 
 export const Badge = ({ tone = 'neutral', icon, className, children }: BadgeProps) => (
   <span className={clsx(styles.badge, BADGE_TONE_CLASS[tone], className)}>
-    {withSuccessIcon(tone, icon)}
+    {withStatusIcon(tone, icon)}
     <span>{children}</span>
   </span>
 )
@@ -63,7 +76,7 @@ export const Banner = ({
   className,
   children,
 }: BannerProps) => {
-  const bannerIcon = withSuccessIcon(tone, icon)
+  const bannerIcon = withStatusIcon(tone, icon)
   return (
     <div
       role={role ?? (tone === 'error' ? 'alert' : 'status')}

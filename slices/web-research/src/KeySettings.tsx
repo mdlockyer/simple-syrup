@@ -269,6 +269,7 @@ export const KeySettings = ({
                 </Button>
                 <SettingInlineConfirm
                   confirming={phase.kind === 'confirmingRemove' || clearing}
+                  align="start"
                   triggerLabel={tr('keyRemove')}
                   confirmLabel={tr('keyRemoveConfirm')}
                   cancelLabel={tr('cancel')}

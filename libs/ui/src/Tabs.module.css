@@ -44,6 +44,11 @@
       }
     }
 
+    &:active:not(:disabled) {
+      background-color: var(--ui-interactive-active);
+      color: var(--ui-text-primary);
+    }
+
     &:focus-visible {
       outline: 2px solid var(--ui-focus-ring);
       outline-offset: 2px;
@@ -72,6 +77,7 @@
   }
 
   .underline {
+    flex-wrap: wrap;
     gap: var(--ui-space-4);
 
     .tab {

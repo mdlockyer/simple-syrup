@@ -1,12 +1,13 @@
 @layer components {
   .group {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--ui-space-0-5);
     box-sizing: border-box;
     padding: var(--ui-space-0-5);
     border-radius: var(--ui-radius-sm);
-    border: 1px solid var(--ui-border-default);
+    border: 1px solid var(--ui-border-control);
     background-color: var(--ui-surface-sunken);
   }
 
@@ -16,7 +17,7 @@
     justify-content: center;
     gap: var(--ui-space-1);
     box-sizing: border-box;
-    height: 24px;
+    min-height: var(--ui-control-xs);
     padding: 0 var(--ui-space-2-5);
     border: none;
     border-radius: calc(var(--ui-radius-sm) - 2px);
@@ -38,6 +39,10 @@
       }
     }
 
+    &:active:not(:disabled) {
+      background-color: var(--ui-interactive-active);
+    }
+
     &:focus-visible {
       outline: 2px solid var(--ui-focus-ring);
       outline-offset: 1px;
@@ -50,7 +55,7 @@
   }
 
   .md .item {
-    height: var(--ui-control-xs);
+    min-height: var(--ui-control-sm);
     padding: 0 var(--ui-space-3);
     font: var(--ui-type-caption-strong);
   }
@@ -58,7 +63,7 @@
   .active {
     background-color: var(--ui-surface-overlay);
     color: var(--ui-text-primary);
-    box-shadow: var(--ui-elevation-1);
+    box-shadow: 0 0 0 1px var(--ui-border-control);
 
     @media (hover: hover) {
       &:hover:not(:disabled) {
