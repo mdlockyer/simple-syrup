@@ -211,6 +211,85 @@ describe('MCP 2026-07-28 & legacy 2025-* dual-era HTTP protocol (web host)', () 
     assert.equal(sawSessionHeaderOnToolsList, true)
     slice.dispose()
   })
+
+  it('falls back from -32002 pre-init rejection, omits protocol header on initialize, and keeps tools if resources/list fails', async () => {
+    let sawProtocolHeaderOnInit: boolean | null = null
+    const mockFetch: HttpFetch = async (_url, init) => {
+      const headers = new Headers(init?.headers)
+      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+
+      if (body.method === 'server/discover') {
+        return jsonResponse({
+          jsonrpc: '2.0',
+          id: body.id,
+          error: { code: -32002, message: 'Server has not completed MCP initialization' },
+        })
+      }
+      if (body.method === 'initialize') {
+        sawProtocolHeaderOnInit = headers.has('MCP-Protocol-Version')
+        return jsonResponse(
+          {
+            jsonrpc: '2.0',
+            id: body.id,
+            result: {
+              protocolVersion: '2025-06-18',
+              serverInfo: { name: 'preinit-srv', version: '1.0.0' },
+              capabilities: { tools: {}, resources: {} },
+            },
+          },
+          { 'Mcp-Session-Id': 'sess-preinit' }
+        )
+      }
+      if (body.method === 'notifications/initialized') {
+        return new Response(null, { status: 202 })
+      }
+      if (body.method === 'tools/list') {
+        return jsonResponse({
+          jsonrpc: '2.0',
+          id: body.id,
+          result: {
+            tools: [{ name: 'ping', inputSchema: { type: 'object', properties: {} } }],
+          },
+        })
+      }
+      if (body.method === 'resources/list') {
+        return jsonResponse({
+          jsonrpc: '2.0',
+          id: body.id,
+          error: { code: -32603, message: 'resources backend unavailable' },
+        })
+      }
+      return jsonResponse({ jsonrpc: '2.0', id: body.id, result: {} })
+    }
+
+    const slice = createMcpSlice({
+      log: new EventLog(),
+      host: null,
+      fetch: mockFetch,
+      store: memoryStore(),
+      panel: createMemoryPanelSlot().slot,
+      openSettings: () => undefined,
+      openExternal: async () => undefined,
+      newId: () => 'preinit-1',
+    })
+
+    const server = await slice.addServer({
+      name: 'PreInit Server',
+      enabled: true,
+      approvalPolicy: 'ask-changes',
+      config: { transport: 'http', url: 'https://preinit.example.test/mcp', headers: {} },
+      disabledTools: [],
+    })
+    const rt = slice.getRuntime(server.id)
+    assert.equal(rt.phase, 'ready')
+    if (rt.phase === 'ready') {
+      assert.equal(rt.era, '2025-06-18')
+      assert.equal(rt.tools.length, 1)
+      assert.equal(rt.tools[0]?.name, 'ping')
+    }
+    assert.equal(sawProtocolHeaderOnInit, false)
+    slice.dispose()
+  })
 })
 
 describe('MCP wire naming, native summary preservation, and em-dash hygiene', () => {

@@ -59,6 +59,7 @@ pub struct McpState {
     http_sessions: Mutex<HashMap<String, HttpSessionState>>,
     inflight_cancels: Mutex<HashMap<String, ActiveCancel>>,
     oauth_cancels: Mutex<HashMap<String, oneshot::Sender<()>>>,
+    last_stderr: Mutex<HashMap<String, String>>,
     staged_apps: Mutex<VecDeque<(String, StagedMcpApp)>>,
 }
 
@@ -71,6 +72,7 @@ impl Default for McpState {
             http_sessions: Mutex::new(HashMap::new()),
             inflight_cancels: Mutex::new(HashMap::new()),
             oauth_cancels: Mutex::new(HashMap::new()),
+            last_stderr: Mutex::new(HashMap::new()),
             staged_apps: Mutex::new(VecDeque::new()),
         }
     }
@@ -436,7 +438,7 @@ pub async fn mcp_connect<R: tauri::Runtime>(
         } => {
             let merged_env = merge_env(&env, &stored.env);
             let emitter = make_stdio_emitter(app.clone());
-            let (handle, result) = StdioServerHandle::spawn_and_connect(
+            match StdioServerHandle::spawn_and_connect(
                 clean_id.clone(),
                 &command,
                 &args,
@@ -444,11 +446,26 @@ pub async fn mcp_connect<R: tauri::Runtime>(
                 cwd.as_deref(),
                 emitter,
             )
-            .await?;
-            if let Ok(mut map) = state.stdio_handles.lock() {
-                map.insert(clean_id, handle);
+            .await
+            {
+                Ok((handle, result)) => {
+                    if let Ok(mut map) = state.last_stderr.lock() {
+                        map.remove(&clean_id);
+                    }
+                    if let Ok(mut map) = state.stdio_handles.lock() {
+                        map.insert(clean_id, handle);
+                    }
+                    Ok(result)
+                }
+                Err(err) => {
+                    if !err.stderr.trim().is_empty()
+                        && let Ok(mut map) = state.last_stderr.lock()
+                    {
+                        map.insert(clean_id, err.stderr);
+                    }
+                    Err(err.message)
+                }
             }
-            Ok(result)
         }
         McpServerConfig::Http { url, headers } => {
             let merged_headers = merge_headers(&headers, &stored.headers);
@@ -512,7 +529,7 @@ pub async fn mcp_list_primitives<R: tauri::Runtime>(
         snapshot.cache_scope = scope;
     }
     if include_resources {
-        let (resources, ttl, scope) = paginate_list(
+        if let Ok((resources, ttl, scope)) = paginate_list(
             &app,
             &state,
             &clean_id,
@@ -520,13 +537,15 @@ pub async fn mcp_list_primitives<R: tauri::Runtime>(
             "resources/list",
             "resources",
         )
-        .await?;
-        snapshot.resources = resources;
-        if snapshot.ttl_ms.is_none() {
-            snapshot.ttl_ms = ttl;
-        }
-        if snapshot.cache_scope.is_none() {
-            snapshot.cache_scope = scope;
+        .await
+        {
+            snapshot.resources = resources;
+            if snapshot.ttl_ms.is_none() {
+                snapshot.ttl_ms = ttl;
+            }
+            if snapshot.cache_scope.is_none() {
+                snapshot.cache_scope = scope;
+            }
         }
         let (templates, _, _) = paginate_list(
             &app,
@@ -540,9 +559,10 @@ pub async fn mcp_list_primitives<R: tauri::Runtime>(
         .unwrap_or_default();
         snapshot.resource_templates = templates;
     }
-    if include_prompts {
-        let (prompts, ttl, scope) =
-            paginate_list(&app, &state, &clean_id, &config, "prompts/list", "prompts").await?;
+    if include_prompts
+        && let Ok((prompts, ttl, scope)) =
+            paginate_list(&app, &state, &clean_id, &config, "prompts/list", "prompts").await
+    {
         snapshot.prompts = prompts;
         if snapshot.ttl_ms.is_none() {
             snapshot.ttl_ms = ttl;
@@ -984,7 +1004,13 @@ pub async fn mcp_get_diagnostics<R: tauri::Runtime>(
     {
         (Some(session.era), String::new())
     } else {
-        (None, String::new())
+        let saved = state
+            .last_stderr
+            .lock()
+            .ok()
+            .and_then(|map| map.get(&clean_id).cloned())
+            .unwrap_or_default();
+        (None, saved)
     };
 
     Ok(McpDiagnostics {
@@ -1418,5 +1444,219 @@ mod tests {
                 .and_then(|v| v.to_str().ok()),
             Some("no-store")
         );
+    }
+
+    #[tokio::test]
+    async fn stdio_falls_back_to_initialize_when_server_rejects_discover_with_not_initialized() {
+        let script = r#"
+import json, sys
+initialized = False
+for line in sys.stdin:
+    msg = json.loads(line)
+    method = msg.get("method")
+    rpc_id = msg.get("id")
+    if method == "notifications/initialized":
+        initialized = True
+        continue
+    if method == "initialize":
+        print(json.dumps({
+            "jsonrpc": "2.0",
+            "id": rpc_id,
+            "result": {
+                "protocolVersion": "2025-06-18",
+                "serverInfo": {"name": "LegacyStdio", "version": "1.0.0"},
+                "capabilities": {"tools": {}}
+            }
+        }), flush=True)
+    elif not initialized:
+        print(json.dumps({
+            "jsonrpc": "2.0",
+            "id": rpc_id,
+            "error": {"code": -32002, "message": "Server has not completed MCP initialization"}
+        }), flush=True)
+    elif method == "tools/list":
+        print(json.dumps({
+            "jsonrpc": "2.0",
+            "id": rpc_id,
+            "result": {"tools": [{"name": "list_files", "inputSchema": {"type": "object"}}]}
+        }), flush=True)
+"#;
+        let emitter: StdioEventEmitter = Arc::new(|_| {});
+        let args = vec!["-u".to_string(), "-c".to_string(), script.to_string()];
+        let (handle, connected) = StdioServerHandle::spawn_and_connect(
+            "legacy_stdio".to_string(),
+            "python3",
+            &args,
+            &HashMap::new(),
+            None,
+            emitter,
+        )
+        .await
+        .expect("should fall back from -32002 to legacy initialize");
+
+        match connected {
+            McpConnectResult::Ready {
+                era,
+                server_info,
+                capabilities,
+                ..
+            } => {
+                assert_eq!(era, McpProtocolEra::V20250618);
+                assert_eq!(server_info.name, "LegacyStdio");
+                assert!(capabilities.tools);
+            }
+            McpConnectResult::AuthRequired { .. } => panic!("unexpected auth required"),
+        }
+
+        let (_, rx) = handle
+            .request_with_id("tools/list", Value::Object(Map::new()), None)
+            .await
+            .unwrap();
+        let tools_res = rx.await.unwrap().unwrap();
+        assert_eq!(tools_res["tools"][0]["name"], "list_files");
+        handle.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn stdio_respawns_for_initialize_when_strict_legacy_server_exits_on_discover() {
+        let script = r#"
+import json, sys
+for line in sys.stdin:
+    msg = json.loads(line)
+    method = msg.get("method")
+    rpc_id = msg.get("id")
+    if method == "server/discover":
+        sys.exit(0)
+    if method == "initialize":
+        print(json.dumps({
+            "jsonrpc": "2.0",
+            "id": rpc_id,
+            "result": {
+                "protocolVersion": "2025-03-26",
+                "serverInfo": {"name": "StrictLegacy", "version": "0.1.0"},
+                "capabilities": {"tools": {}}
+            }
+        }), flush=True)
+"#;
+        let emitter: StdioEventEmitter = Arc::new(|_| {});
+        let args = vec!["-u".to_string(), "-c".to_string(), script.to_string()];
+        let (handle, connected) = StdioServerHandle::spawn_and_connect(
+            "strict_stdio".to_string(),
+            "python3",
+            &args,
+            &HashMap::new(),
+            None,
+            emitter,
+        )
+        .await
+        .expect("should respawn into initialize after exit on server/discover");
+
+        match connected {
+            McpConnectResult::Ready {
+                era, server_info, ..
+            } => {
+                assert_eq!(era, McpProtocolEra::V20250326);
+                assert_eq!(server_info.name, "StrictLegacy");
+            }
+            McpConnectResult::AuthRequired { .. } => panic!("unexpected auth required"),
+        }
+        handle.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn http_falls_back_on_32602_and_omits_protocol_header_on_legacy_initialize() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+
+        let server_task = tokio::spawn(async move {
+            // 1. Reject server/discover with -32602 (Python mcp SDK / FastMCP pre-init error).
+            {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut buf = [0u8; 4096];
+                let _ = socket.read(&mut buf).await.unwrap();
+                let body = serde_json::json!({
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Received request before initialization was complete"
+                    }
+                })
+                .to_string();
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                );
+                socket.write_all(resp.as_bytes()).await.unwrap();
+            }
+            // 2. Assert legacy initialize omits MCP-Protocol-Version header, negotiate 2025-06-18.
+            {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut buf = [0u8; 4096];
+                let n = socket.read(&mut buf).await.unwrap();
+                let req = String::from_utf8_lossy(&buf[..n]).to_ascii_lowercase();
+                assert!(
+                    !req.contains("mcp-protocol-version:"),
+                    "legacy initialize must not send MCP-Protocol-Version header:\n{req}"
+                );
+                let body = serde_json::json!({
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "result": {
+                        "protocolVersion": "2025-06-18",
+                        "serverInfo": { "name": "FastMcpLegacy", "version": "1.2.0" },
+                        "capabilities": { "tools": {} }
+                    }
+                })
+                .to_string();
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nMcp-Session-Id: sess-py\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                );
+                socket.write_all(resp.as_bytes()).await.unwrap();
+            }
+            // 3. Assert notifications/initialized includes negotiated header + session ID.
+            {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut buf = [0u8; 4096];
+                let n = socket.read(&mut buf).await.unwrap();
+                let req = String::from_utf8_lossy(&buf[..n]).to_ascii_lowercase();
+                assert!(
+                    req.contains("mcp-protocol-version: 2025-06-18"),
+                    "expected negotiated protocol header on notifications/initialized:\n{req}"
+                );
+                assert!(
+                    req.contains("mcp-session-id: sess-py"),
+                    "expected Mcp-Session-Id on notifications/initialized:\n{req}"
+                );
+                let resp =
+                    "HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+                socket.write_all(resp.as_bytes()).await.unwrap();
+            }
+        });
+
+        let client = build_http_client().unwrap();
+        let (connected, session) = connect_http_server(
+            &client,
+            &format!("http://{addr}/mcp"),
+            None,
+            &HashMap::new(),
+        )
+        .await
+        .expect("should fall back from -32602 to initialize");
+
+        match connected {
+            McpConnectResult::Ready {
+                era, server_info, ..
+            } => {
+                assert_eq!(era, McpProtocolEra::V20250618);
+                assert_eq!(server_info.name, "FastMcpLegacy");
+            }
+            McpConnectResult::AuthRequired { .. } => panic!("unexpected auth challenge"),
+        }
+        assert_eq!(session.unwrap().session_id.as_deref(), Some("sess-py"));
+        server_task.await.unwrap();
     }
 }

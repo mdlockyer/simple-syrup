@@ -195,7 +195,7 @@ export const createWebMcpHost = (httpFetch: HttpFetch): McpHost => {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Accept: 'application/json, text/event-stream',
-      'MCP-Protocol-Version': era,
+      ...(era === MODERN_VERSION || method !== 'initialize' ? { 'MCP-Protocol-Version': era } : {}),
       ...(era === MODERN_VERSION
         ? {
             'Mcp-Method': method,
@@ -390,30 +390,38 @@ export const createWebMcpHost = (httpFetch: HttpFetch): McpHost => {
   return {
     supportsStdio: false,
     connect: async (serverId, config): Promise<McpConnectResult> => {
-      const discover = await sendRpc(
-        serverId,
-        config,
-        'server/discover',
-        {},
-        { eraOverride: MODERN_VERSION }
-      )
-      if (discover.kind === 'authRequired') {
-        return { status: 'authRequired', challenge: discover.challenge }
-      }
-      if (discover.kind === 'ok') {
-        sessions.set(serverId, { era: MODERN_VERSION, sessionId: null })
-        return {
-          status: 'ready',
-          era: MODERN_VERSION,
-          serverInfo: parseServerInfo(discover.result),
-          capabilities: parseCapabilities(discover.result.capabilities),
-          instructions:
-            typeof discover.result.instructions === 'string' ? discover.result.instructions : null,
-          ttlMs: typeof discover.result.ttlMs === 'number' ? discover.result.ttlMs : null,
+      try {
+        const discover = await sendRpc(
+          serverId,
+          config,
+          'server/discover',
+          {},
+          { eraOverride: MODERN_VERSION }
+        )
+        if (discover.kind === 'authRequired') {
+          return { status: 'authRequired', challenge: discover.challenge }
         }
-      }
-      if (discover.code !== -32601 && discover.code !== -32022 && discover.code !== -32600) {
-        throw new Error(`MCP server/discover failed (${discover.code}): ${discover.message}`)
+        if (discover.kind === 'ok') {
+          sessions.set(serverId, { era: MODERN_VERSION, sessionId: null })
+          return {
+            status: 'ready',
+            era: MODERN_VERSION,
+            serverInfo: parseServerInfo(discover.result),
+            capabilities: parseCapabilities(discover.result.capabilities),
+            instructions:
+              typeof discover.result.instructions === 'string'
+                ? discover.result.instructions
+                : null,
+            ttlMs: typeof discover.result.ttlMs === 'number' ? discover.result.ttlMs : null,
+          }
+        }
+        // Any JSON-RPC error on `server/discover` (including `-32002` / `-32602` pre-init errors
+        // on `2025-*` servers) falls through to the legacy `initialize` handshake.
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        if (!/HTTP (?:400|404|405|422|500|501)\b/.test(message)) {
+          throw error
+        }
       }
       const init = await sendRpc(
         serverId,
@@ -473,20 +481,21 @@ export const createWebMcpHost = (httpFetch: HttpFetch): McpHost => {
       sessions.delete(serverId)
     },
     listPrimitives: async (serverId, config, options): Promise<McpPrimitivesSnapshot> => {
+      const empty = { items: [] as Record<string, unknown>[], ttlMs: null, cacheScope: null }
       const tools = options.includeTools
         ? await paginate(serverId, config, 'tools/list', 'tools')
-        : { items: [], ttlMs: null, cacheScope: null }
+        : empty
       const resources = options.includeResources
-        ? await paginate(serverId, config, 'resources/list', 'resources')
-        : { items: [], ttlMs: null, cacheScope: null }
+        ? await paginate(serverId, config, 'resources/list', 'resources').catch(() => empty)
+        : empty
       const templates = options.includeResources
         ? await paginate(serverId, config, 'resources/templates/list', 'resourceTemplates').catch(
-            () => ({ items: [], ttlMs: null, cacheScope: null })
+            () => empty
           )
-        : { items: [], ttlMs: null, cacheScope: null }
+        : empty
       const prompts = options.includePrompts
-        ? await paginate(serverId, config, 'prompts/list', 'prompts')
-        : { items: [], ttlMs: null, cacheScope: null }
+        ? await paginate(serverId, config, 'prompts/list', 'prompts').catch(() => empty)
+        : empty
       return {
         tools: tools.items,
         resources: resources.items,

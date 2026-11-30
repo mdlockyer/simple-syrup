@@ -52,6 +52,39 @@ pub struct StdioServerHandle {
     _child: Arc<AsyncMutex<Option<Child>>>,
 }
 
+#[derive(Debug, Clone)]
+pub struct StdioConnectError {
+    pub message: String,
+    pub stderr: String,
+}
+
+#[cfg(unix)]
+fn resolve_latest_nvm_bin(home: &str) -> Option<String> {
+    let versions_dir = std::path::Path::new(home).join(".nvm/versions/node");
+    let entries = std::fs::read_dir(&versions_dir).ok()?;
+    let mut dirs: Vec<(Vec<u64>, std::path::PathBuf)> = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_dir() {
+            continue;
+        }
+        let name = entry.file_name();
+        let raw = name.to_string_lossy();
+        let trimmed = raw.strip_prefix('v').unwrap_or(&raw);
+        let parts: Vec<u64> = trimmed
+            .split('.')
+            .filter_map(|p| p.parse::<u64>().ok())
+            .collect();
+        let bin = path.join("bin");
+        if bin.is_dir() {
+            dirs.push((parts, bin));
+        }
+    }
+    dirs.sort_by(|a, b| a.0.cmp(&b.0));
+    dirs.pop()
+        .and_then(|(_, bin)| bin.to_str().map(ToString::to_string))
+}
+
 /// Resolves a usable `PATH` for GUI-launched macOS/Unix bundles where `PATH` defaults to `/usr/bin:/bin`.
 pub fn resolve_user_path() -> &'static str {
     static RESOLVED_PATH: OnceLock<String> = OnceLock::new();
@@ -81,14 +114,28 @@ pub fn resolve_user_path() -> &'static str {
                     }
                 }
                 let home = std::env::var("HOME").unwrap_or_default();
-                let fallbacks = [
+                let mut fallbacks = vec![
                     "/opt/homebrew/bin".to_string(),
                     "/opt/homebrew/sbin".to_string(),
                     "/usr/local/bin".to_string(),
-                    format!("{home}/.volta/bin"),
-                    format!("{home}/.local/bin"),
-                    format!("{home}/.cargo/bin"),
                 ];
+                if !home.is_empty() {
+                    if let Some(nvm_bin) = resolve_latest_nvm_bin(&home) {
+                        fallbacks.push(nvm_bin);
+                    }
+                    fallbacks.extend([
+                        format!("{home}/.fnm/current/bin"),
+                        format!("{home}/.volta/bin"),
+                        format!("{home}/.bun/bin"),
+                        format!("{home}/Library/pnpm"),
+                        format!("{home}/Library/pnpm/bin"),
+                        format!("{home}/.pyenv/shims"),
+                        format!("{home}/.asdf/shims"),
+                        format!("{home}/.local/share/mise/shims"),
+                        format!("{home}/.local/bin"),
+                        format!("{home}/.cargo/bin"),
+                    ]);
+                }
                 for entry in fallbacks {
                     if !entry.is_empty()
                         && std::path::Path::new(&entry).exists()
@@ -128,15 +175,14 @@ fn signal_child_group(pid: u32, sig: libc::c_int) {
 }
 
 impl StdioServerHandle {
-    #[allow(clippy::too_many_arguments)]
-    pub async fn spawn_and_connect(
+    fn spawn_process(
         server_id: String,
         command: &str,
         args: &[String],
         env: &HashMap<String, String>,
         cwd: Option<&str>,
         emitter: StdioEventEmitter,
-    ) -> Result<(Arc<Self>, McpConnectResult), String> {
+    ) -> Result<Self, String> {
         let trimmed_cmd = command.trim();
         if trimmed_cmd.is_empty() {
             return Err("Local MCP server command cannot be empty".to_string());
@@ -200,8 +246,8 @@ impl StdioServerHandle {
 
         // Background stdout JSON-RPC line router.
         let pending_clone = Arc::clone(&pending);
-        let sid_clone = server_id.clone();
-        let emitter_clone = Arc::clone(&emitter);
+        let sid_clone = server_id;
+        let emitter_clone = emitter;
         tokio::spawn(async move {
             let mut lines = BufReader::new(stdout).lines();
             while let Ok(Some(line)) = lines.next_line().await {
@@ -323,7 +369,7 @@ impl StdioServerHandle {
             }
         });
 
-        let mut handle = Self {
+        Ok(Self {
             era: McpProtocolEra::V20260728,
             stdin: stdin_arc,
             pending,
@@ -331,9 +377,34 @@ impl StdioServerHandle {
             stderr_buf,
             child_pid,
             _child: Arc::new(AsyncMutex::new(Some(child))),
-        };
+        })
+    }
 
-        // Dual-era discovery: probe `server/discover` (`2026-07-28`), fall back to `initialize` (`2025-*`).
+    #[allow(clippy::too_many_arguments)]
+    pub async fn spawn_and_connect(
+        server_id: String,
+        command: &str,
+        args: &[String],
+        env: &HashMap<String, String>,
+        cwd: Option<&str>,
+        emitter: StdioEventEmitter,
+    ) -> Result<(Arc<Self>, McpConnectResult), StdioConnectError> {
+        let mut handle = Self::spawn_process(
+            server_id.clone(),
+            command,
+            args,
+            env,
+            cwd,
+            Arc::clone(&emitter),
+        )
+        .map_err(|message| StdioConnectError {
+            message,
+            stderr: String::new(),
+        })?;
+
+        // Dual-era discovery: probe `server/discover` (`2026-07-28`), fall back automatically to
+        // legacy `initialize` (`2025-*`) on any JSON-RPC rejection (including `-32002` "not
+        // initialized", `-32602` pre-init error, `-32601`, `-32600`, `-32022`) or child exit.
         let connect_result = match handle
             .raw_request(
                 "server/discover",
@@ -357,57 +428,97 @@ impl StdioServerHandle {
                     ttl_ms: result.get("ttlMs").and_then(Value::as_u64),
                 }
             }
-            Err((code, message, data)) => {
-                let mut preferred = McpProtocolEra::V20251125;
+            Err((code, discover_msg, data)) => {
+                let mut candidates: Vec<McpProtocolEra> = Vec::new();
                 if code == -32022
                     && let Some(supported) = data
                         .as_ref()
                         .and_then(|d| d.get("supported"))
                         .and_then(Value::as_array)
-                    && let Some(found) = supported
+                {
+                    for era in supported
                         .iter()
                         .filter_map(Value::as_str)
                         .filter_map(McpProtocolEra::from_version)
-                        .find(|e| !e.is_modern())
-                {
-                    preferred = found;
-                } else if code != -32601 && code != -32600 && code != -32022 {
-                    handle.shutdown().await;
-                    let diag = handle.stderr_snapshot();
-                    let detail = if diag.trim().is_empty() {
-                        message
-                    } else {
-                        format!("{message}\n{diag}")
-                    };
-                    return Err(detail);
+                        .filter(|e| !e.is_modern())
+                    {
+                        if !candidates.contains(&era) {
+                            candidates.push(era);
+                        }
+                    }
+                }
+                for ver in MCP_LEGACY_PROTOCOL_VERSIONS {
+                    if let Some(era) = McpProtocolEra::from_version(ver)
+                        && !candidates.contains(&era)
+                    {
+                        candidates.push(era);
+                    }
                 }
 
-                let init_params = serde_json::json!({
-                    "protocolVersion": preferred.as_str(),
-                    "capabilities": client_capabilities_value(),
-                    "clientInfo": {
-                        "name": MCP_CLIENT_NAME,
-                        "version": MCP_CLIENT_VERSION,
-                    },
-                });
-                let init_res = handle
-                    .raw_request("initialize", init_params, preferred, None)
-                    .await
-                    .map_err(|(_, msg, _)| {
-                        let diag = handle.stderr_snapshot();
-                        if diag.trim().is_empty() {
-                            format!("MCP initialize failed: {msg}")
-                        } else {
-                            format!("MCP initialize failed: {msg}\n{diag}")
-                        }
-                    })?;
+                // Some strict `2025-*` stdio servers close stdout/exit if the very first message
+                // isn't `initialize`; respawn cleanly once and open directly with `initialize`.
+                if code == -32000 {
+                    let prior_stderr = handle.stderr_snapshot();
+                    handle.shutdown().await;
+                    handle = Self::spawn_process(server_id, command, args, env, cwd, emitter)
+                        .map_err(|message| StdioConnectError {
+                            message,
+                            stderr: prior_stderr,
+                        })?;
+                }
 
-                let negotiated = init_res
-                    .get("protocolVersion")
-                    .and_then(Value::as_str)
-                    .and_then(McpProtocolEra::from_version)
-                    .filter(|e| MCP_LEGACY_PROTOCOL_VERSIONS.contains(&e.as_str()) || e.is_modern())
-                    .unwrap_or(preferred);
+                let mut last_err: Option<(i64, String)> = None;
+                let mut initialized: Option<(McpProtocolEra, Value)> = None;
+                for &candidate in &candidates {
+                    let init_params = serde_json::json!({
+                        "protocolVersion": candidate.as_str(),
+                        "capabilities": client_capabilities_value(),
+                        "clientInfo": {
+                            "name": MCP_CLIENT_NAME,
+                            "version": MCP_CLIENT_VERSION,
+                        },
+                    });
+                    match handle
+                        .raw_request("initialize", init_params, candidate, None)
+                        .await
+                    {
+                        Ok(init_res) => {
+                            let negotiated = init_res
+                                .get("protocolVersion")
+                                .and_then(Value::as_str)
+                                .and_then(McpProtocolEra::from_version)
+                                .filter(|e| {
+                                    MCP_LEGACY_PROTOCOL_VERSIONS.contains(&e.as_str())
+                                        || e.is_modern()
+                                })
+                                .unwrap_or(candidate);
+                            initialized = Some((negotiated, init_res));
+                            break;
+                        }
+                        Err((err_code, msg, _)) => {
+                            let retryable_version = err_code == -32022
+                                || msg.to_ascii_lowercase().contains("protocol")
+                                || msg.to_ascii_lowercase().contains("version");
+                            last_err = Some((err_code, msg));
+                            if !retryable_version {
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                let Some((negotiated, init_res)) = initialized else {
+                    let stderr = handle.stderr_snapshot();
+                    handle.shutdown().await;
+                    let reason = last_err.map(|(_, msg)| msg).unwrap_or_else(|| discover_msg);
+                    let message = if stderr.trim().is_empty() {
+                        format!("MCP initialize failed: {reason}")
+                    } else {
+                        format!("MCP initialize failed: {reason}\n{}", stderr.trim())
+                    };
+                    return Err(StdioConnectError { message, stderr });
+                };
+
                 handle.era = negotiated;
                 let _ = handle
                     .send_notification("notifications/initialized", None)

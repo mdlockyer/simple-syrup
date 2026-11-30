@@ -383,7 +383,7 @@ export const createMcpSettings = (client: McpClientPort) => {
             <p className={styles.subtitle}>{t('mcpSettingsSubtitle')}</p>
           </div>
           {servers.length > 0 ? (
-            <Button variant="primary" size="m" onClick={openAdd}>
+            <Button variant="primary" size="m" className={styles.headerAction} onClick={openAdd}>
               {t('mcpAddServer')}
             </Button>
           ) : null}

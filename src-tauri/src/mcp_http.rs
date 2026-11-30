@@ -74,10 +74,12 @@ fn build_headers(
         ACCEPT,
         HeaderValue::from_static("application/json, text/event-stream"),
     );
-    headers.insert(
-        HeaderName::from_static("mcp-protocol-version"),
-        HeaderValue::from_static(era.as_str()),
-    );
+    if era.is_modern() || method != "initialize" {
+        headers.insert(
+            HeaderName::from_static("mcp-protocol-version"),
+            HeaderValue::from_static(era.as_str()),
+        );
+    }
     if era.is_modern() {
         if let Ok(val) = HeaderValue::from_str(method) {
             headers.insert(HeaderName::from_static("mcp-method"), val);
@@ -445,40 +447,41 @@ pub async fn connect_http_server(
                 }),
             ));
         }
-        Ok((
-            HttpRpcOutcome::RpcError {
-                code,
-                data,
-                message,
-            },
-            _,
-        )) => {
-            // `-32022` UnsupportedProtocolVersionError carries `data.supported`.
+        Ok((HttpRpcOutcome::RpcError { code, data, .. }, _)) => {
+            // `-32022` UnsupportedProtocolVersionError may advertise `data.supported`;
+            // any other JSON-RPC error (including `-32002` / `-32602` pre-init rejections on
+            // `2025-*` servers) falls through to the legacy `initialize` handshake.
             if code == -32022
                 && let Some(supported) = data
                     .as_ref()
                     .and_then(|d| d.get("supported"))
                     .and_then(Value::as_array)
             {
-                let parsed: Vec<McpProtocolEra> = supported
+                let mut prioritized: Vec<McpProtocolEra> = supported
                     .iter()
                     .filter_map(Value::as_str)
                     .filter_map(McpProtocolEra::from_version)
                     .filter(|e| !e.is_modern())
                     .collect();
-                if !parsed.is_empty() {
-                    fallback_versions = parsed;
+                for era in &fallback_versions {
+                    if !prioritized.contains(era) {
+                        prioritized.push(*era);
+                    }
                 }
-            } else if code != -32601 && code != -32600 && code != -32022 && code != -32000 {
-                return Err(format!("MCP server/discover error ({code}): {message}"));
+                if !prioritized.is_empty() {
+                    fallback_versions = prioritized;
+                }
             }
         }
         Err(err) => {
-            // Only fall back to legacy initialize on HTTP 400/404/405/422; surface network errors directly.
+            // Only fall back to legacy initialize on HTTP 400/404/405/422/500/501; surface
+            // transport/DNS/TLS errors directly.
             if !(err.contains("HTTP 400")
                 || err.contains("HTTP 404")
                 || err.contains("HTTP 405")
-                || err.contains("HTTP 422"))
+                || err.contains("HTTP 422")
+                || err.contains("HTTP 500")
+                || err.contains("HTTP 501"))
             {
                 return Err(err);
             }
@@ -486,75 +489,82 @@ pub async fn connect_http_server(
     }
 
     // 2. Legacy era fallback: `initialize` -> `notifications/initialized`.
-    let preferred_legacy = fallback_versions
-        .first()
-        .copied()
-        .unwrap_or(McpProtocolEra::V20251125);
-    let init_params = serde_json::json!({
-        "protocolVersion": preferred_legacy.as_str(),
-        "capabilities": client_capabilities_value(),
-        "clientInfo": {
-            "name": MCP_CLIENT_NAME,
-            "version": MCP_CLIENT_VERSION,
-        },
-    });
-    let (outcome, session_id) = send_http_rpc(
-        client,
-        url_raw,
-        preferred_legacy,
-        None,
-        bearer_token,
-        extra_headers,
-        2,
-        "initialize",
-        None,
-        init_params,
-        None,
-        None,
-        &mut callbacks,
-    )
-    .await?;
+    let mut last_error: Option<String> = None;
+    for (rpc_id, preferred_legacy) in (2_u64..).zip(fallback_versions) {
+        let init_params = serde_json::json!({
+            "protocolVersion": preferred_legacy.as_str(),
+            "capabilities": client_capabilities_value(),
+            "clientInfo": {
+                "name": MCP_CLIENT_NAME,
+                "version": MCP_CLIENT_VERSION,
+            },
+        });
+        let (outcome, session_id) = send_http_rpc(
+            client,
+            url_raw,
+            preferred_legacy,
+            None,
+            bearer_token,
+            extra_headers,
+            rpc_id,
+            "initialize",
+            None,
+            init_params,
+            None,
+            None,
+            &mut callbacks,
+        )
+        .await?;
 
-    match outcome {
-        HttpRpcOutcome::AuthRequired(challenge) => {
-            Ok((McpConnectResult::AuthRequired { challenge }, None))
-        }
-        HttpRpcOutcome::RpcError { code, message, .. } => {
-            Err(format!("MCP initialize failed ({code}): {message}"))
-        }
-        HttpRpcOutcome::Result(result) => {
-            let negotiated = result
-                .get("protocolVersion")
-                .and_then(Value::as_str)
-                .and_then(McpProtocolEra::from_version)
-                .unwrap_or(preferred_legacy);
-            let _ = send_http_notification(
-                client,
-                url_raw,
-                negotiated,
-                session_id.as_deref(),
-                bearer_token,
-                extra_headers,
-                "notifications/initialized",
-            )
-            .await;
-            let caps = result.get("capabilities").unwrap_or(&Value::Null);
-            Ok((
-                McpConnectResult::Ready {
-                    era: negotiated,
-                    server_info: parse_server_info(&result),
-                    capabilities: parse_server_capabilities(caps),
-                    instructions: result
-                        .get("instructions")
-                        .and_then(Value::as_str)
-                        .map(ToString::to_string),
-                    ttl_ms: None,
-                },
-                Some(HttpSessionState {
-                    era: negotiated,
-                    session_id,
-                }),
-            ))
+        match outcome {
+            HttpRpcOutcome::AuthRequired(challenge) => {
+                return Ok((McpConnectResult::AuthRequired { challenge }, None));
+            }
+            HttpRpcOutcome::RpcError { code, message, .. } => {
+                let retryable_version = code == -32022
+                    || message.to_ascii_lowercase().contains("protocol")
+                    || message.to_ascii_lowercase().contains("version");
+                last_error = Some(format!("MCP initialize failed ({code}): {message}"));
+                if !retryable_version {
+                    break;
+                }
+            }
+            HttpRpcOutcome::Result(result) => {
+                let negotiated = result
+                    .get("protocolVersion")
+                    .and_then(Value::as_str)
+                    .and_then(McpProtocolEra::from_version)
+                    .unwrap_or(preferred_legacy);
+                let _ = send_http_notification(
+                    client,
+                    url_raw,
+                    negotiated,
+                    session_id.as_deref(),
+                    bearer_token,
+                    extra_headers,
+                    "notifications/initialized",
+                )
+                .await;
+                let caps = result.get("capabilities").unwrap_or(&Value::Null);
+                return Ok((
+                    McpConnectResult::Ready {
+                        era: negotiated,
+                        server_info: parse_server_info(&result),
+                        capabilities: parse_server_capabilities(caps),
+                        instructions: result
+                            .get("instructions")
+                            .and_then(Value::as_str)
+                            .map(ToString::to_string),
+                        ttl_ms: None,
+                    },
+                    Some(HttpSessionState {
+                        era: negotiated,
+                        session_id,
+                    }),
+                ));
+            }
         }
     }
+
+    Err(last_error.unwrap_or_else(|| "MCP initialize failed".to_string()))
 }
