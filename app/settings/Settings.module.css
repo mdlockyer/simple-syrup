@@ -11,7 +11,9 @@
     display: flex;
     flex: 1;
     min-height: 0;
-    overflow: hidden;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
     color: var(--ui-text-primary);
   }
 

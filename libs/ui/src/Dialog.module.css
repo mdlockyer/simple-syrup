@@ -142,6 +142,8 @@
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
+    margin-inline: calc(var(--ui-space-1) * -1);
+    padding-inline: var(--ui-space-1);
     overflow-y: auto;
     color: var(--ui-text-secondary);
   }
