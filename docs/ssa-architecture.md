@@ -10,7 +10,7 @@ mechanical CI verification.
 ```mermaid
 flowchart TD
   App["app/ (Thin Factory Composition Root + Shell)"]
-  Slices["slices/* (12 Sealed Feature Slices — zero lateral imports)"]
+  Slices["slices/* (13 Sealed Feature Slices — zero lateral imports)"]
   Contracts["libs/chat-archive-contract (Tier-1c Opt-In Contract: conversations + history-backup)"]
   Libs["libs/* (5 Domain-Free Libraries: agent, markdown, stage, tools, ui)"]
   Spine["spine/ (EventLog Runtime, Ports, Semantic Design Tokens, Instance-Scoped i18n, 7 Active Facts)"]
@@ -26,7 +26,7 @@ flowchart TD
   Libs --> Spine
 ```
 
-## The 12 Sealed Slices
+## The 13 Sealed Slices
 
 | Slice             | Package                                | Role                                                                                               | Optional? | Owns                                                                     |
 | :---------------- | :------------------------------------- | :------------------------------------------------------------------------------------------------- | :-------- | :----------------------------------------------------------------------- |
@@ -40,6 +40,7 @@ flowchart TD
 | `workspace-files` | `@deepseek-chat/slice-workspace-files` | Depth-1: `present_file`, `edit_file`, `read_file`, `list_files`, File Preview panel                | Yes       | Artifact versions, `HeaderToggle`, `PreviewPanel`                        |
 | `browser`         | `@deepseek-chat/slice-browser`         | Depth-2 (`kernel/` + 3 cells: `runtime`, `tools`, `panel`): desktop multi-tab browser & tools      | Yes       | `chat-demo:browser`, `chat-demo:browser-allow-localhost`, `HeaderToggle` |
 | `ask-user`        | `@deepseek-chat/slice-ask-user`        | `ask_user` clarifying question tool & composer dock                                                | Yes       | `ComposerDock`, Front Stage summary notes                                |
+| `mcp`             | `@deepseek-chat/slice-mcp`             | Depth-2 (`kernel/` + 4 cells: `client`, `tools`, `apps`, `views`): MCP `2026-07-28` + legacy host  | Yes       | `chat-demo:mcp-*`, Settings MCP tab, `ComposerDock`, `AppPanel`          |
 | `subagents`       | `@deepseek-chat/slice-subagents`       | General-purpose read-only `subagent`, shared board, `wait`, `post`, `stop_subagent`                | Yes       | `chat-demo:subagents`, `SubagentsSetting`, `TurnLifecycleHooks`          |
 | `history-backup`  | `@deepseek-chat/slice-history-backup`  | Export/import v3 ZIP archives & Settings Data tab                                                  | Yes       | Delegates tool serialization to `serializeForArchive`                    |
 
@@ -94,6 +95,10 @@ complexity justify shrinking the per-task Working Set Radius:
   pure session lifecycle, `HistoryPhase` / `SessionActivity` sum types, LRU eviction pinning, and
   `historyEpoch` in `kernel/`; non-serializable `AbortController` handles stay strictly out of
   Zustand; `TurnSessionGateway` decouples `turn-loop` from `compaction`.
+- **`slices/mcp`** (`kernel/` + `cells/{client,tools,apps,views}`): pure 64-char wire naming,
+  approval & MRTR form validation, deny-by-default MCP Apps CSP builder, and forgiving `mcpServers`
+  JSON/argv config parsers in `kernel/`; zero secret values in `KeyValueStore`; `PanelSlot` owns
+  MCP Apps side-panel visibility.
 - **`slices/workspace-files`** deliberately stays flat at Depth-1 (~3.2K LOC, compact `state.ts`,
   already uses `PanelSlot` as sole owner with zero state duplication).
 

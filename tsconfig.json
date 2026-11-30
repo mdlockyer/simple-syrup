@@ -80,6 +80,12 @@
       "path": "./slices/history-backup/tsconfig.test.json"
     },
     {
+      "path": "./slices/mcp"
+    },
+    {
+      "path": "./slices/mcp/tsconfig.test.json"
+    },
+    {
       "path": "./slices/preferences"
     },
     {

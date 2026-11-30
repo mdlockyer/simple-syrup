@@ -31,6 +31,7 @@ const OPTIONAL_SLICES: readonly {
 }[] = [
   { key: 'workspaceFiles', label: 'workspace-files', role: 'Preview panel & file tools' },
   { key: 'askUser', label: 'ask-user', role: 'Interactive composer dock' },
+  { key: 'mcp', label: 'mcp', role: 'External MCP 2026-07-28 tools, resources, prompts & apps' },
   { key: 'webResearch', label: 'web-research', role: 'Everyday Firecrawl search & local scrape' },
   { key: 'deepResearch', label: 'deep-research', role: 'Deep Research workflow & quote verifier' },
   { key: 'python', label: 'python', role: 'Python sandbox toggle & runner' },
@@ -50,6 +51,7 @@ const FULL_SLICES: Required<EnabledSlices> = {
   workspaceFiles: true,
   browser: true,
   askUser: true,
+  mcp: true,
   subagents: true,
   historyBackup: true,
 }
@@ -63,6 +65,7 @@ const BARE_SLICES: Required<EnabledSlices> = {
   workspaceFiles: false,
   browser: false,
   askUser: false,
+  mcp: false,
   subagents: false,
   historyBackup: false,
 }

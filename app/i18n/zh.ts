@@ -4,6 +4,7 @@ export const zh = {
   settingDialogAsideGeneralOptionLabel: '通用设置',
   settingDialogAsideDataOptionLabel: '数据管理',
   settingDialogAsideApiKeyOptionLabel: 'API 密钥',
+  settingDialogAsideMcpOptionLabel: 'MCP 服务器',
   retry: '重试',
   errorBoundaryTitle: '界面渲染出错',
   errorBoundaryDescription: '发生意外错误，请重试或重新加载应用。',

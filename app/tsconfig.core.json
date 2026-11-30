@@ -45,6 +45,9 @@
       "path": "../slices/history-backup"
     },
     {
+      "path": "../slices/mcp"
+    },
+    {
       "path": "../slices/preferences"
     },
     {

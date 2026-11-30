@@ -382,6 +382,26 @@ if (
   )
 }
 
+const mcpPolicyPairs = [
+  [
+    'MAX_MCP_TOOL_OUTPUT_BYTES',
+    /\bpub\s+const\s+MAX_MCP_TOOL_OUTPUT_BYTES\s*:\s*usize\s*=\s*([^;]+);/,
+  ],
+  ['MAX_MCP_STDERR_BYTES', /\bpub\s+const\s+MAX_MCP_STDERR_BYTES\s*:\s*usize\s*=\s*([^;]+);/],
+  ['MAX_MCP_UI_HTML_BYTES', /\bpub\s+const\s+MAX_MCP_UI_HTML_BYTES\s*:\s*usize\s*=\s*([^;]+);/],
+]
+for (const [name, rustPattern] of mcpPolicyPairs) {
+  const rustVal = readConstant(path.join(rustSrcDir, 'mcp_types.rs'), rustPattern, name)
+  const tsVal = readConstant(
+    path.join(root, 'slices', 'mcp', 'kernel', 'types.ts'),
+    new RegExp(`\\bexport\\s+const\\s+${name}\\s*=\\s*([^\\n;]+)`),
+    name
+  )
+  if (rustVal !== null && tsVal !== null && rustVal !== tsVal) {
+    fail('POLICY', `${name} mismatch: Rust (${rustVal}) !== slices/mcp (${tsVal})`)
+  }
+}
+
 if (errors.length > 0) {
   process.stderr.write(
     `IPC parity check FAILED (${errors.length} violation(s)):\n${errors
@@ -392,5 +412,5 @@ if (errors.length > 0) {
 }
 
 process.stdout.write(
-  `IPC parity check passed: ${registeredCommands.size} command(s), ${emittedEvents.size} event(s), 4 shared policy invariants verified.\n`
+  `IPC parity check passed: ${registeredCommands.size} command(s), ${emittedEvents.size} event(s), 7 shared policy invariants verified.\n`
 )

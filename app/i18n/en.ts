@@ -6,6 +6,7 @@ export const en = {
   settingDialogAsideGeneralOptionLabel: 'General',
   settingDialogAsideDataOptionLabel: 'Data',
   settingDialogAsideApiKeyOptionLabel: 'API key',
+  settingDialogAsideMcpOptionLabel: 'MCP',
   retry: 'Retry',
   errorBoundaryTitle: 'Something went wrong',
   errorBoundaryDescription: 'An unexpected error occurred. Try again or reload the app.',

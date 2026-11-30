@@ -2,6 +2,7 @@ import {
   Dialog,
   IconDataOutline16,
   IconKeyOutline16,
+  IconPlugOutline16,
   IconSettingsOutline16,
   Tab,
   TabList,
@@ -9,7 +10,6 @@ import {
   Tabs,
   useIsMobile,
 } from '@deepseek-chat/lib-ui'
-import type { SettingsSection } from '@deepseek-chat/slice-conversations'
 import type {
   DataSettingsController,
   HistoryBackupSlice,
@@ -17,6 +17,7 @@ import type {
 import type { WebResearchSlice } from '@deepseek-chat/slice-web-research'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslate, type TranslationKey } from '../i18n/index.js'
+import type { AppSettingsSection } from '../runtime.js'
 import { useAppRuntime } from '../RuntimeContext.js'
 import styles from './Settings.module.css'
 
@@ -90,48 +91,62 @@ const SettingsContent = ({
   dataSettings,
   historyBackup,
 }: {
-  initialSection: SettingsSection
+  initialSection: AppSettingsSection
   dataSettings: DataSettingsController | null
   historyBackup: HistoryBackupSlice | null
 }) => {
   const t = useTranslate()
   const isMobile = useIsMobile()
   const { platform, slices } = useAppRuntime()
-  const { account, browser, preferences, python, subagents, voice, webResearch } = slices
+  const { account, browser, mcp, preferences, python, subagents, voice, webResearch } = slices
 
   const hasGeneral = Boolean(
     preferences || voice || subagents || (platform === 'desktop' && (browser || python))
   )
-  const availableSections: { value: SettingsSection; label: TranslationKey; icon: ReactNode }[] = [
-    ...(hasGeneral
-      ? [
-          {
-            value: 'general' as const,
-            label: 'settingDialogAsideGeneralOptionLabel' as const,
-            icon: <IconSettingsOutline16 />,
-          },
-        ]
-      : []),
-    {
-      value: 'apiKey',
-      label: 'settingDialogAsideApiKeyOptionLabel',
-      icon: <IconKeyOutline16 />,
-    },
-    ...(historyBackup && dataSettings
-      ? [
-          {
-            value: 'data' as const,
-            label: 'settingDialogAsideDataOptionLabel' as const,
-            icon: <IconDataOutline16 />,
-          },
-        ]
-      : []),
-  ]
+  const hasMcp = Boolean(mcp)
+  const availableSections: { value: AppSettingsSection; label: TranslationKey; icon: ReactNode }[] =
+    [
+      ...(hasGeneral
+        ? [
+            {
+              value: 'general' as const,
+              label: 'settingDialogAsideGeneralOptionLabel' as const,
+              icon: <IconSettingsOutline16 />,
+            },
+          ]
+        : []),
+      {
+        value: 'apiKey',
+        label: 'settingDialogAsideApiKeyOptionLabel',
+        icon: <IconKeyOutline16 />,
+      },
+      ...(hasMcp
+        ? [
+            {
+              value: 'mcp' as const,
+              label: 'settingDialogAsideMcpOptionLabel' as const,
+              icon: <IconPlugOutline16 />,
+            },
+          ]
+        : []),
+      ...(historyBackup && dataSettings
+        ? [
+            {
+              value: 'data' as const,
+              label: 'settingDialogAsideDataOptionLabel' as const,
+              icon: <IconDataOutline16 />,
+            },
+          ]
+        : []),
+    ]
 
   const hasData = Boolean(historyBackup && dataSettings)
-  const resolveSection = (wanted: SettingsSection): SettingsSection => {
+  const resolveSection = (wanted: AppSettingsSection): AppSettingsSection => {
     if (wanted === 'general' && hasGeneral) {
       return 'general'
+    }
+    if (wanted === 'mcp' && hasMcp) {
+      return 'mcp'
     }
     if (wanted === 'data' && hasData) {
       return 'data'
@@ -142,21 +157,23 @@ const SettingsContent = ({
     return hasGeneral ? 'general' : 'apiKey'
   }
 
-  const [section, setSection] = useState<SettingsSection>(() => resolveSection(initialSection))
+  const [section, setSection] = useState<AppSettingsSection>(() => resolveSection(initialSection))
 
   useEffect(() => {
     setSection(
       initialSection === 'general' && hasGeneral
         ? 'general'
-        : initialSection === 'data' && hasData
-          ? 'data'
-          : initialSection === 'apiKey'
-            ? 'apiKey'
-            : hasGeneral
-              ? 'general'
-              : 'apiKey'
+        : initialSection === 'mcp' && hasMcp
+          ? 'mcp'
+          : initialSection === 'data' && hasData
+            ? 'data'
+            : initialSection === 'apiKey'
+              ? 'apiKey'
+              : hasGeneral
+                ? 'general'
+                : 'apiKey'
     )
-  }, [hasData, hasGeneral, initialSection])
+  }, [hasData, hasGeneral, hasMcp, initialSection])
 
   const accountEditor = account.useKeyEditor()
 
@@ -202,6 +219,11 @@ const SettingsContent = ({
         <account.KeySettings editor={accountEditor} />
         {webResearch ? <WebResearchKeyPanel webResearch={webResearch} /> : null}
       </TabPanel>
+      {mcp ? (
+        <TabPanel value="mcp" className={styles.content}>
+          <mcp.Settings />
+        </TabPanel>
+      ) : null}
       {historyBackup && dataSettings ? (
         <TabPanel value="data" className={styles.content}>
           <historyBackup.DataSettings controller={dataSettings} />

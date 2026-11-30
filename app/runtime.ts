@@ -37,6 +37,7 @@ import {
   createHistoryBackupSlice,
   type HistoryBackupSlice,
 } from '@deepseek-chat/slice-history-backup'
+import { createMcpSlice, type McpHost, type McpSlice } from '@deepseek-chat/slice-mcp'
 import { createPreferencesSlice, type PreferencesSlice } from '@deepseek-chat/slice-preferences'
 import {
   createPythonSlice,
@@ -58,7 +59,7 @@ import {
 import { createLocaleStore, type LocaleStore } from '@deepseek-chat/spine/i18n'
 import type { BlobStore, HttpFetch, KeyValueStore, SecretSlot } from '@deepseek-chat/spine/ports'
 import { EventLog } from '@deepseek-chat/spine/runtime'
-import type { ComponentType } from 'react'
+import { createElement, type ComponentType } from 'react'
 import { create } from 'zustand'
 import { createSiderLayoutController, type SiderLayoutController } from './layout.js'
 import type { DesktopMenuAction } from './platform/desktop.js'
@@ -67,6 +68,8 @@ import { createId } from './utils/id.js'
 import { workspaceViews } from './workspaceViews.js'
 
 const PYODIDE_VERSION = '314.0.8'
+
+export type AppSettingsSection = SettingsSection | 'mcp'
 
 export type EnabledSlices = {
   readonly preferences?: boolean
@@ -77,6 +80,7 @@ export type EnabledSlices = {
   readonly workspaceFiles?: boolean
   readonly browser?: boolean
   readonly askUser?: boolean
+  readonly mcp?: boolean
   readonly subagents?: boolean
   readonly historyBackup?: boolean
 }
@@ -84,6 +88,7 @@ export type EnabledSlices = {
 export type DesktopHostAdapters = {
   readonly browserHost?: BrowserHost | null
   readonly previewHost?: PreviewHost | null
+  readonly mcpHost?: McpHost | null
   readonly pythonNative?: NativePythonHost | null
   readonly localScrape?: LocalScraper | null
   readonly accountSecret?: SecretSlot | null
@@ -197,6 +202,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     workspaceFiles: config.enabledSlices?.workspaceFiles ?? true,
     browser: config.enabledSlices?.browser ?? true,
     askUser: config.enabledSlices?.askUser ?? true,
+    mcp: config.enabledSlices?.mcp ?? true,
     subagents: config.enabledSlices?.subagents ?? true,
     historyBackup: config.enabledSlices?.historyBackup ?? true,
   }
@@ -224,11 +230,11 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const contextMenu = createContextMenuCoordinator()
   const rightPanel: RightPanelController = createRightPanelController(store, log)
 
-  const useSettingsDialog = create<{ open: boolean; section: SettingsSection }>(() => ({
+  const useSettingsDialog = create<{ open: boolean; section: AppSettingsSection }>(() => ({
     open: false,
     section: 'general',
   }))
-  const openSettings = (section: SettingsSection = 'general') =>
+  const openSettings = (section: AppSettingsSection = 'general') =>
     useSettingsDialog.setState({ open: true, section })
   const closeSettings = () => useSettingsDialog.setState({ open: false })
   const openSettingsFromShortcut = () => {
@@ -339,6 +345,25 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
 
   const askUser: AskUserSlice | null = enabled.askUser ? createAskUserSlice({ log }) : null
 
+  const mcp: McpSlice | null = enabled.mcp
+    ? createMcpSlice({
+        log,
+        host: desktop.mcpHost ?? null,
+        fetch: httpFetch,
+        store,
+        blobs,
+        panel: rightPanel.createSlot('mcp-app'),
+        openSettings: () => openSettings('mcp'),
+        openExternal,
+        sendFollowUp: (sessionId, text) => {
+          conversations.commands.setDraft(sessionId, text)
+          return conversations.commands.send(sessionId)
+        },
+        notify: notices,
+        newId: createId,
+      })
+    : null
+
   // Non-subagent capabilities form the eager read-only host for child agents (non-recursive by construction).
   const baseCapabilities: ToolCapability[] = [
     ...(workspaceFiles ? [workspaceFiles.capability] : []),
@@ -347,6 +372,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     ...(deepResearch ? [deepResearch.capability] : []),
     ...(python ? [python.capability] : []),
     ...(browser ? [browser.capability] : []),
+    ...(mcp ? [mcp.capability] : []),
     ...(config.extraCapabilities ?? []),
   ]
   const childToolHost = createToolRegistry(
@@ -374,7 +400,30 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const headerActions: ComponentType<{ readonly sessionId: string }>[] = [
     ...(workspaceFiles ? [workspaceFiles.HeaderToggle] : []),
     ...(browser ? [browser.HeaderToggle] : []),
+    ...(mcp ? [mcp.HeaderToggle] : []),
   ]
+
+  const useHasComposerDock =
+    askUser || mcp
+      ? (sessionId: string) => {
+          const hasAsk = askUser ? askUser.useHasPending(sessionId) : false
+          const hasMcp = mcp ? mcp.useHasPendingDock(sessionId) : false
+          return hasAsk || hasMcp
+        }
+      : undefined
+
+  const ComposerDock:
+    | ComponentType<{ readonly sessionId: string; readonly onStopReply: () => void }>
+    | undefined =
+    askUser || mcp
+      ? ({ sessionId, onStopReply }) => {
+          const hasAsk = askUser ? askUser.useHasPending(sessionId) : false
+          if (hasAsk && askUser) {
+            return createElement(askUser.ComposerDock, { sessionId, onStopReply })
+          }
+          return mcp ? createElement(mcp.ComposerDock, { sessionId, onStopReply }) : null
+        }
+      : undefined
 
   const conversations: ConversationsSlice = createConversationsSlice({
     log,
@@ -402,8 +451,10 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
           }
         : null,
       headerActions,
-      composerDock: askUser?.ComposerDock,
-      useHasComposerDock: askUser?.useHasPending,
+      composerDock: ComposerDock,
+      useHasComposerDock,
+      composerActions: mcp?.composerActions,
+      slashCommands: mcp?.slashCommands,
       openFile: workspaceFiles
         ? (sessionId: string, file: ChatFile) => {
             if (file.kind === 'delivered') {
@@ -457,6 +508,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     await Promise.all([
       account.hydrate(),
       webResearch?.hydrate() ?? Promise.resolve(),
+      mcp?.hydrate() ?? Promise.resolve(),
       conversations.commands.init(),
     ])
   }
@@ -475,6 +527,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     historyBackup?.dispose()
     conversations.dispose()
     subagents?.dispose()
+    mcp?.dispose()
     askUser?.dispose()
     browser?.dispose()
     workspaceFiles?.dispose()
@@ -536,6 +589,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       workspaceFiles,
       browser,
       askUser,
+      mcp,
       subagents,
       conversations,
       historyBackup,

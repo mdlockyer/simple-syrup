@@ -8,7 +8,7 @@ import type { KeyValueStore, PanelLayout, PanelSlot } from '@deepseek-chat/spine
 import type { EventLog } from '@deepseek-chat/spine/runtime'
 import { create } from 'zustand'
 
-export type RightPanelKind = 'preview' | 'browser' | 'activity'
+export type RightPanelKind = 'preview' | 'browser' | 'activity' | 'mcp-app'
 
 export type PanelRevealPolicy = 'auto' | 'user_overridden'
 
@@ -273,7 +273,7 @@ export const createRightPanelController = (store: KeyValueStore, log: EventLog) 
     const activeKind = getActiveRightPanel(state.activeSessionId, state)
     const animate =
       !state.panelResizing &&
-      (activeKind === 'browser' || activeKind === 'preview') &&
+      (activeKind === 'browser' || activeKind === 'preview' || activeKind === 'mcp-app') &&
       clamped !== state.width
     store.set(WIDTH_KEY, String(clamped))
     set({ width: clamped, ...(animate ? { panelAnimating: true } : {}) })

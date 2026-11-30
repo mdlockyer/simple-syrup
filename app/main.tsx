@@ -10,6 +10,7 @@ import {
   desktopBrowserHost,
   desktopEditAction,
   desktopFetch,
+  desktopMcpHost,
   desktopPreviewHost,
   desktopScrape,
   isDesktopApp,
@@ -66,6 +67,7 @@ if (__DEV__ && new URLSearchParams(window.location.search).get('workbench') === 
       ? {
           browserHost: desktopBrowserHost,
           previewHost: desktopPreviewHost,
+          mcpHost: desktopMcpHost,
           pythonNative: {
             run: pythonRun,
             interrupt: pythonInterrupt,

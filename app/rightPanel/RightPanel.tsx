@@ -23,7 +23,7 @@ export const RightPanel = () => {
   const isMobile = useIsMobile()
   const runtime = useAppRuntime()
   const { rightPanel, slices, platform } = runtime
-  const { browser, workspaceFiles, conversations } = slices
+  const { browser, workspaceFiles, conversations, mcp } = slices
 
   const activeSessionId = rightPanel.useStore((state) => state.activeSessionId)
   const activePanels = rightPanel.useStore((state) => state.activePanels)
@@ -38,6 +38,9 @@ export const RightPanel = () => {
     }
     if (kind === 'activity') {
       return conversations.activity !== null
+    }
+    if (kind === 'mcp-app') {
+      return mcp !== null
     }
     return false
   }
@@ -120,6 +123,8 @@ export const RightPanel = () => {
         <workspaceFiles.PreviewPanel />
       ) : shownKind === 'activity' && conversations.activity ? (
         <conversations.ActivityPanel topActions={activityWidthToggle} />
+      ) : shownKind === 'mcp-app' && mcp ? (
+        <mcp.AppPanel />
       ) : null}
     </SidePanel>
   )
