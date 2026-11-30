@@ -1,12 +1,14 @@
 import { BackupError, fail } from './errors.js'
 import {
   EXPORT_FORMAT_VERSION,
+  LEGACY_EXPORT_FORMAT_VERSION,
   type ChatMessage,
   type FileEntry,
   type Fragment,
   type SearchResult,
   type SessionFile,
   type SessionIndexEntry,
+  type SupportedExportFormatVersion,
 } from './format.js'
 
 /**
@@ -227,14 +229,15 @@ const sessionId: Read<string> = (value) => {
 }
 
 /** 版本号用于校验归档格式兼容性；字段结构由各字段的校验函数保证。 */
-export const checkManifest = (value: unknown): void => {
+export const checkManifest = (value: unknown): SupportedExportFormatVersion => {
   const version = record(value).export_format_version
   if (typeof version === 'number' && version > EXPORT_FORMAT_VERSION) {
     fail('backupNewerVersion')
   }
-  if (version !== EXPORT_FORMAT_VERSION) {
-    fail('backupInvalidVersion')
+  if (version === LEGACY_EXPORT_FORMAT_VERSION || version === EXPORT_FORMAT_VERSION) {
+    return version
   }
+  return fail('backupInvalidVersion')
 }
 
 const optionalBoolean: Read<boolean> = (value) => (value === undefined ? false : boolean(value))

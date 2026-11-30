@@ -87,8 +87,12 @@ export const createDataSettingsViews = (actions: DataSettingsActions) => {
           key: count === 1 ? 'historyImportedOne' : 'historyImported',
           params: { count },
         })
-      } catch {
-        setImportStatus({ key: 'historyImportFailed', error: true })
+      } catch (error) {
+        setImportStatus(
+          error instanceof BackupError
+            ? { key: error.key, error: true }
+            : { key: 'historyImportFailed', error: true }
+        )
       } finally {
         importingRef.current = false
         setImportBusy(false)

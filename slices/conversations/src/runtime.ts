@@ -659,7 +659,8 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       sessionLoads.clear()
       await waitForIdle()
 
-      const { sessions: nextSessions, blobs: nextBlobs } = await prepare()
+      const { sessions: rawSessions, blobs: nextBlobs } = await prepare()
+      const nextSessions = rawSessions.map(settleInterrupted)
       await deps.blobs.replaceAll(nextBlobs)
       const summaries = await sessionStore.replaceAll(nextSessions)
 

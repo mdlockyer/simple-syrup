@@ -24,8 +24,7 @@ export const historyBackupMessages = defineMessages({
       '文件导入失败，可能是文件格式错误或使用了旧版的对话导出 ZIP 文件，请前往 DeepSeek 重新导出历史对话文件后再次导入。',
     historyExportFailed: '导出失败：{message}',
     exportAllLabel: '导出所有历史对话',
-    historyExportDescription:
-      '包含所有历史对话及本地图片原件；其他附件仅保留文件信息，不包含 API Key。',
+    historyExportDescription: '包含所有历史对话、附件、生成文件与工具记录，不包含 API Key。',
     exportAllDownload: '下载',
     deleteAllSessions: '删除所有对话',
     deleteAllSessionsModalTitle: '删除后，所有对话都将被清空且无法找回',
@@ -60,7 +59,7 @@ export const historyBackupMessages = defineMessages({
     historyExportFailed: 'Export failed: {message}',
     exportAllLabel: 'Export all chats',
     historyExportDescription:
-      'Includes all chat history and locally stored images. Other attachments retain file details only. Your API Key is not included.',
+      'Includes all chats, attachments, generated files, and tool history. Your API Key is not included.',
     exportAllDownload: 'Download',
     deleteAllSessions: 'Delete all chats',
     deleteAllSessionsModalTitle: 'Once deleted, all chats will be cleared and cannot be recovered.',

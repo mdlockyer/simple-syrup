@@ -91,6 +91,40 @@ const buildTestZip = (
   return new File([out], fileName, { type: 'application/zip' })
 }
 
+/** Reads stored entries from a test-exported ZIP via its central directory (supports data descriptors). */
+const readTestZipEntries = async (blob: Blob): Promise<Map<string, Uint8Array>> => {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const decoder = new TextDecoder('utf-8')
+  const entries = new Map<string, Uint8Array>()
+
+  let eocd = bytes.length - 22
+  while (eocd >= 0 && view.getUint32(eocd, true) !== 0x06054b50) {
+    eocd -= 1
+  }
+  assert.ok(eocd >= 0, 'ZIP must contain EOCD record')
+  const entryCount = view.getUint16(eocd + 10, true)
+  const cdOffset = view.getUint32(eocd + 16, true)
+
+  let cursor = cdOffset
+  for (let i = 0; i < entryCount; i += 1) {
+    assert.equal(view.getUint32(cursor, true), 0x02014b50)
+    const compSize = view.getUint32(cursor + 20, true)
+    const nameLen = view.getUint16(cursor + 28, true)
+    const extraLen = view.getUint16(cursor + 30, true)
+    const commentLen = view.getUint16(cursor + 32, true)
+    const localOffset = view.getUint32(cursor + 42, true)
+    const name = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLen))
+
+    const localNameLen = view.getUint16(localOffset + 26, true)
+    const localExtraLen = view.getUint16(localOffset + 28, true)
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen
+    entries.set(name, bytes.subarray(dataStart, dataStart + compSize))
+    cursor += 46 + nameLen + extraLen + commentLen
+  }
+  return entries
+}
+
 // ---------- fixtures & helpers ----------
 
 const pngHeader = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
@@ -256,15 +290,29 @@ describe('slice-history-backup: round-trip export, import, clear, custom & unkno
     const reply = sessions[0]?.messages[1]
     assert.equal(reply?.role, 'assistant')
     if (reply?.role === 'assistant') {
-      const text = reply.blocks
-        .filter((b) => b.type === 'text')
-        .map((b) => b.text)
-        .join('')
-      assert.match(text, /```calc\n6\*7 = 42\n```/)
-      // Unrecognized tool falls back gracefully to fenced Markdown containing code input & text output.
-      assert.match(text, /```\nx = 1\n```/)
-      assert.match(text, /```text\nmystery-out\n```/)
+      // Lossless v4 restore keeps structured tool blocks intact instead of flattening them.
+      assert.ok(reply.blocks.some((b) => b.type === 'tool_use' && b.name === 'calc'))
+      assert.ok(
+        reply.blocks.some(
+          (b) => b.type === 'tool_result' && b.tool_use_id === 'c1' && b.content === '42'
+        )
+      )
+      assert.ok(reply.blocks.some((b) => b.type === 'tool_use' && b.name === 'unknown_tool'))
+      assert.ok(
+        reply.blocks.some(
+          (b) => b.type === 'tool_result' && b.tool_use_id === 'c2' && b.content === 'mystery-out'
+        )
+      )
     }
+
+    // Portable v3 layer inside the same v4 ZIP still delegates to serializeToolBlock & fallback.
+    const zipEntries = await readTestZipEntries(exported.blob)
+    const v3Json = zipEntries.get('chat_sessions/sess-1.json')
+    assert.ok(v3Json, 'v4 archive must include portable v3 chat_sessions entry')
+    const v3Text = new TextDecoder('utf-8').decode(v3Json)
+    assert.match(v3Text, /```calc\\n6\*7 = 42\\n```/)
+    assert.match(v3Text, /```\\nx = 1\\n```/)
+    assert.match(v3Text, /```text\\nmystery-out\\n```/)
 
     // Rejects invalid ZIP before invoking replaceHistory
     let replaceCalled = false
@@ -710,7 +758,7 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
         )
         assert.equal(replaceCalls, beforeReplaceCalls, 'truncation must fail pre-flight')
       } else if (attack === 1) {
-        const badVersions = [0, 1, 2, 4, '3', null]
+        const badVersions = [0, 1, 2, 5, '4', null]
         const badVer = badVersions[nextInt(badVersions.length)]
         const zip = buildTestZip(
           [{ name: 'manifest.json', content: JSON.stringify({ export_format_version: badVer }) }],
@@ -873,6 +921,379 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
     await slice.importHistory(legacyZip)
     assert.equal(sessions.length, 1)
     assert.equal(Boolean(sessions[0]?.pinned), false)
+    slice.dispose()
+  })
+
+  it('losslessly round-trips non-image uploads, multi-version artifacts, Python plots, checkpoints, capabilityState, and citations while scrubbing remote IDs without duplicating images', async () => {
+    const pdfBytes = new TextEncoder().encode('%PDF-1.4 sample')
+    const htmlV1 = new TextEncoder().encode('<h1>v1</h1>')
+    const htmlV2 = new TextEncoder().encode('<h1>v2</h1>')
+    const csvOut = new TextEncoder().encode('x,y\n1,2\n')
+    const blobs = memoryBlobStore([
+      { id: 'img-1', blob: new Blob([pngHeader], { type: 'image/png' }) },
+      { id: 'pdf-1', blob: new Blob([pdfBytes], { type: 'application/pdf' }) },
+      { id: 'art-v1', blob: new Blob([htmlV1], { type: 'text/html' }) },
+      { id: 'art-v2', blob: new Blob([htmlV2], { type: 'text/html' }) },
+      { id: 'py-csv', blob: new Blob([csvOut], { type: 'text/csv' }) },
+    ])
+
+    let sessions: BackupSession[] = [
+      {
+        id: 'sess-full',
+        title: 'Full Fidelity Session',
+        titleLocked: true,
+        pinned: true,
+        createdAt: 1_700_000_000_000,
+        updatedAt: 1_700_000_020_000,
+        rootMessageId: 'u1',
+        checkpoints: [
+          {
+            id: 'cp-1',
+            anchorMessageId: 'a1',
+            afterBlockIndex: 2,
+            trigger: 'manual',
+            createdAt: 1_700_000_015_000,
+            renderedWireText: '<summary>Compacted context</summary>',
+            summary: 'Goal: Verify lossless backup.\nNext Steps: Inspect artifacts.',
+            keptMessagesCount: 2,
+            droppedMessagesCount: 0,
+            droppedReasoning: true,
+            tokensBefore: 12000,
+            tokensAfter: 1800,
+          },
+        ],
+        messages: [
+          {
+            id: 'u1',
+            parentId: null,
+            selectedChildId: 'a1',
+            role: 'user',
+            content: 'Analyze both files',
+            createdAt: 1_700_000_000_000,
+            files: [
+              {
+                id: 'img-1',
+                serverId: 'file-api-secret-img',
+                serverProvider: 'deepseek',
+                name: 'chart.png',
+                size: pngHeader.byteLength,
+                isImage: true,
+                mimeType: 'image/png',
+              },
+              {
+                id: 'pdf-1',
+                serverId: 'file-api-secret-pdf',
+                serverProvider: 'deepseek',
+                name: 'spec.pdf',
+                size: pdfBytes.byteLength,
+                isImage: false,
+                mimeType: 'application/pdf',
+              },
+            ],
+          },
+          {
+            id: 'a1',
+            parentId: 'u1',
+            role: 'assistant',
+            createdAt: 1_700_000_010_000,
+            model: 'deepseek-flash',
+            provider: 'deepseek',
+            thinking: true,
+            enabledCapabilities: { python: true, 'workspace-files': true, subagents: true },
+            status: 'done',
+            capabilityState: { subagents: { runs: [{ runId: 'r1', status: 'done' }] } },
+            environmentContext: '<environment_context>desktop</environment_context>',
+            usage: {
+              input_tokens: 500,
+              cache_creation_input_tokens: 100,
+              cache_read_input_tokens: 200,
+              output_tokens: 300,
+            },
+            blocks: [
+              {
+                type: 'thinking',
+                thinking: 'Plan the output',
+                signature: 'sig-1',
+                elapsedSeconds: 2,
+              },
+              {
+                type: 'tool_use',
+                id: 'tc-art-1',
+                name: 'present_file',
+                input: { path: 'report.html', content: '<h1>v1</h1>' },
+              },
+              {
+                type: 'tool_result',
+                tool_use_id: 'tc-art-1',
+                capability: 'workspace-files',
+                content: 'Saved report.html',
+                status: 'ok',
+                startedAt: 1_700_000_002_000,
+                durationMs: 14,
+                files: [
+                  {
+                    id: 'art-v1',
+                    name: 'report.html',
+                    path: 'report.html',
+                    title: 'Report',
+                    version: 1,
+                    size: htmlV1.byteLength,
+                    mimeType: 'text/html',
+                    producer: 'workspace-files',
+                  },
+                ],
+              },
+              {
+                type: 'tool_use',
+                id: 'tc-art-2',
+                name: 'edit_file',
+                input: { path: 'report.html', edits: [{ old_text: 'v1', new_text: 'v2' }] },
+              },
+              {
+                type: 'tool_result',
+                tool_use_id: 'tc-art-2',
+                capability: 'workspace-files',
+                content: 'Updated report.html',
+                status: 'ok',
+                durationMs: 9,
+                files: [
+                  {
+                    id: 'art-v2',
+                    name: 'report.html',
+                    path: 'report.html',
+                    title: 'Report',
+                    version: 2,
+                    size: htmlV2.byteLength,
+                    mimeType: 'text/html',
+                    producer: 'workspace-files',
+                  },
+                ],
+              },
+              {
+                type: 'tool_use',
+                id: 'tc-py',
+                name: 'run_python',
+                input: { code: 'print(1)' },
+              },
+              {
+                type: 'tool_result',
+                tool_use_id: 'tc-py',
+                capability: 'python',
+                content: '1',
+                status: 'ok',
+                durationMs: 42,
+                images: ['data:image/jpeg;base64,/9j/4AAQ'],
+                imageFileIds: ['file-api-remote-plot'],
+                files: [
+                  {
+                    id: 'py-csv',
+                    name: 'data.csv',
+                    path: 'data.csv',
+                    size: csvOut.byteLength,
+                    mimeType: 'text/csv',
+                    producer: 'python',
+                  },
+                ],
+                frontStageNote: {
+                  status: 'done',
+                  items: [{ id: 'i1', label: 'Format', value: 'CSV' }],
+                },
+              },
+              { type: 'text', text: 'Done — see report [ref:1].' },
+            ],
+          },
+        ],
+      },
+    ]
+
+    const slice = createHistoryBackupSlice({
+      blobs,
+      notify: memoryNoticePort(),
+      now: () => new Date(2026, 10, 29),
+      sessions: {
+        snapshotForExport: () => ({
+          summaries: sessions.map(({ id, title, createdAt, updatedAt, pinned }) => ({
+            id,
+            title,
+            createdAt,
+            updatedAt,
+            ...(pinned ? { pinned: true } : {}),
+          })),
+          loadSession: async (id) => sessions.find((s) => s.id === id),
+        }),
+        replaceHistory: async (prepare) => {
+          const next = await prepare()
+          sessions = [...next.sessions]
+          await blobs.replaceAll(next.blobs as BlobEntry[])
+          return sessions.length
+        },
+        useState: () => ({ replacing: false, empty: sessions.length === 0 }),
+      },
+    })
+
+    const exported = await slice.exportHistory()
+    const zipEntries = await readTestZipEntries(exported.blob)
+    const manifestRaw = JSON.parse(
+      new TextDecoder('utf-8').decode(zipEntries.get('manifest.json'))
+    ) as { export_format_version: number }
+    assert.equal(manifestRaw.export_format_version, 4)
+    // Image stored once under chat_sessions/{id}_files/, never duplicated into snapshot/blobs/.
+    assert.ok(
+      [...zipEntries.keys()].some((k) => k.startsWith('chat_sessions/sess-full_files/img-1_'))
+    )
+    assert.ok(![...zipEntries.keys()].some((k) => k.startsWith('snapshot/blobs/img-1_')))
+    // Remote server file IDs must not appear in snapshot JSON.
+    const snapText = new TextDecoder('utf-8').decode(
+      zipEntries.get('snapshot/sessions/sess-full.json')
+    )
+    assert.ok(!snapText.includes('file-api-secret'))
+    assert.ok(!snapText.includes('file-api-remote-plot'))
+
+    await slice.clearHistory()
+    assert.equal(await blobs.get('pdf-1'), undefined)
+    assert.equal(await blobs.get('art-v2'), undefined)
+
+    const count = await slice.importHistory(
+      new File([exported.blob], exported.name, { type: 'application/zip' })
+    )
+    assert.equal(count, 1)
+
+    const restored = sessions[0]
+    assert.ok(restored)
+    assert.equal(restored.titleLocked, true)
+    assert.equal(restored.pinned, true)
+    assert.equal(restored.checkpoints?.length, 1)
+    assert.equal(
+      restored.checkpoints?.[0]?.summary,
+      'Goal: Verify lossless backup.\nNext Steps: Inspect artifacts.'
+    )
+
+    const userMsg = restored.messages[0]
+    assert.equal(userMsg?.role, 'user')
+    if (userMsg?.role === 'user') {
+      assert.equal(userMsg.files[0]?.serverId, null)
+      assert.equal(userMsg.files[0]?.serverProvider, undefined)
+      assert.equal(userMsg.files[1]?.id, 'pdf-1')
+      assert.equal(userMsg.files[1]?.mimeType, 'application/pdf')
+    }
+
+    const assistantMsg = restored.messages[1]
+    assert.equal(assistantMsg?.role, 'assistant')
+    if (assistantMsg?.role === 'assistant') {
+      assert.equal(assistantMsg.model, 'deepseek-flash')
+      assert.equal(assistantMsg.provider, 'deepseek')
+      assert.deepEqual(assistantMsg.capabilityState, {
+        subagents: { runs: [{ runId: 'r1', status: 'done' }] },
+      })
+      assert.equal(assistantMsg.usage?.cache_read_input_tokens, 200)
+      const pyResult = assistantMsg.blocks.find(
+        (b) => b.type === 'tool_result' && b.tool_use_id === 'tc-py'
+      )
+      assert.equal(pyResult?.type, 'tool_result')
+      if (pyResult?.type === 'tool_result') {
+        assert.deepEqual(pyResult.images, ['data:image/jpeg;base64,/9j/4AAQ'])
+        assert.equal(pyResult.imageFileIds, undefined)
+        assert.equal(pyResult.frontStageNote?.status, 'done')
+      }
+      const textBlock = assistantMsg.blocks.find((b) => b.type === 'text')
+      assert.equal(textBlock?.type === 'text' ? textBlock.text : '', 'Done — see report [ref:1].')
+    }
+
+    assert.equal(await (await blobs.get('pdf-1'))?.text(), '%PDF-1.4 sample')
+    assert.equal((await blobs.get('pdf-1'))?.type, 'application/pdf')
+    assert.equal(await (await blobs.get('art-v1'))?.text(), '<h1>v1</h1>')
+    assert.equal(await (await blobs.get('art-v2'))?.text(), '<h1>v2</h1>')
+    assert.equal(await (await blobs.get('py-csv'))?.text(), 'x,y\n1,2\n')
+    assert.equal((await blobs.get('py-csv'))?.type, 'text/csv')
+    slice.dispose()
+  })
+
+  it('rejects malformed v4 archives (missing declared blob, cyclic branches, or version > 4) without touching existing state', async () => {
+    let replaceCalls = 0
+    const slice = createHistoryBackupSlice({
+      blobs: memoryBlobStore(),
+      notify: memoryNoticePort(),
+      sessions: {
+        snapshotForExport: () => ({ summaries: [], loadSession: async () => undefined }),
+        replaceHistory: async (prepare) => {
+          replaceCalls += 1
+          const next = await prepare()
+          return next.sessions.length
+        },
+        useState: () => ({ replacing: false, empty: true }),
+      },
+    })
+
+    // Version 5 fails pre-flight before replaceHistory is ever invoked.
+    const newerZip = buildTestZip([
+      { name: 'manifest.json', content: JSON.stringify({ export_format_version: 5 }) },
+    ])
+    await assert.rejects(
+      () => slice.importHistory(newerZip),
+      (err: unknown) => slice.historyErrorText(err)?.('en-US').includes('newer version') ?? false
+    )
+    assert.equal(replaceCalls, 0)
+
+    // Missing declared blob fails cleanly inside prepare.
+    const missingBlobZip = buildTestZip([
+      { name: 'manifest.json', content: JSON.stringify({ export_format_version: 4 }) },
+      {
+        name: 'snapshot/sessions/s1.json',
+        content: JSON.stringify({
+          id: 's1',
+          title: 'Missing Blob',
+          createdAt: 1,
+          updatedAt: 2,
+          rootMessageId: null,
+          messages: [],
+        }),
+      },
+      {
+        name: 'snapshot/index.json',
+        content: JSON.stringify({
+          sessions: ['s1'],
+          blobs: [
+            {
+              id: 'b1',
+              path: 'snapshot/blobs/b1_doc.pdf',
+              mimeType: 'application/pdf',
+              isImage: false,
+            },
+          ],
+        }),
+      },
+    ])
+    await assert.rejects(
+      () => slice.importHistory(missingBlobZip),
+      (err: unknown) => slice.historyErrorText(err) !== null
+    )
+
+    // Cyclic parentId branch tree fails with backupInvalidBranches.
+    const cyclicZip = buildTestZip([
+      { name: 'manifest.json', content: JSON.stringify({ export_format_version: 4 }) },
+      {
+        name: 'snapshot/sessions/s1.json',
+        content: JSON.stringify({
+          id: 's1',
+          title: 'Cycle',
+          createdAt: 1,
+          updatedAt: 2,
+          rootMessageId: null,
+          messages: [
+            { id: 'm1', parentId: 'm2', role: 'user', content: 'a', files: [], createdAt: 1 },
+            { id: 'm2', parentId: 'm1', role: 'user', content: 'b', files: [], createdAt: 2 },
+          ],
+        }),
+      },
+      {
+        name: 'snapshot/index.json',
+        content: JSON.stringify({ sessions: ['s1'], blobs: [] }),
+      },
+    ])
+    await assert.rejects(
+      () => slice.importHistory(cyclicZip),
+      (err: unknown) => slice.historyErrorText(err)?.('en-US').includes('branches') ?? false
+    )
     slice.dispose()
   })
 })

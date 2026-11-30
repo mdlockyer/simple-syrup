@@ -463,9 +463,12 @@ describe('SSA Proof 3: Zero-touch drop-in synthetic capability slice', () => {
     assert.ok(snap)
     assert.ok(snap.blocks.some((b) => b.type === 'tool_result' && b.content === '42'))
 
-    // 4. History Backup calls drop-in serializeForArchive and round-trips through clear + import.
+    // 4. History Backup calls drop-in serializeForArchive for the portable v3 layer and
+    //    losslessly round-trips structured tool blocks through clear + import.
     assert.ok(runtime.slices.historyBackup)
     const exported = await runtime.slices.historyBackup.exportHistory()
+    const zipBytes = new Uint8Array(await exported.blob.arrayBuffer())
+    assert.match(new TextDecoder('utf-8').decode(zipBytes), /Calculated 6 \* 7 = 42/)
     const zipFile = new File([exported.blob], exported.name, { type: 'application/zip' })
     await runtime.slices.historyBackup.clearHistory()
     assert.equal(runtime.slices.conversations.getState().sessions.length, 0)
@@ -481,14 +484,10 @@ describe('SSA Proof 3: Zero-touch drop-in synthetic capability slice', () => {
     }
     const restoredReply = runtime.slices.conversations.getChatMessages(sid).at(-1)
     assert.equal(restoredReply?.role, 'assistant')
-    const restoredText =
-      restoredReply?.role === 'assistant'
-        ? restoredReply.blocks
-            .filter((b) => b.type === 'text')
-            .map((b) => b.text)
-            .join('\n')
-        : ''
-    assert.match(restoredText, /Calculated 6 \* 7 = 42/)
+    if (restoredReply?.role === 'assistant') {
+      assert.ok(restoredReply.blocks.some((b) => b.type === 'tool_use' && b.name === 'calculate'))
+      assert.ok(restoredReply.blocks.some((b) => b.type === 'tool_result' && b.content === '42'))
+    }
 
     // 6. Session deletion cleans up only the deleted sessionId via Spine SessionDeleted fact.
     runtime.log.publish<SessionDeleted>({ type: 'SessionDeleted', sessionId: 'unrelated-session' })

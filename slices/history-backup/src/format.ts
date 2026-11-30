@@ -9,10 +9,28 @@
 /** 2026-11-11T02:33:23.270Z */
 export type Iso8601Utc = string
 
-export const EXPORT_FORMAT_VERSION = 3
+export const LEGACY_EXPORT_FORMAT_VERSION = 3
+export const EXPORT_FORMAT_VERSION = 4
+export type SupportedExportFormatVersion =
+  | typeof LEGACY_EXPORT_FORMAT_VERSION
+  | typeof EXPORT_FORMAT_VERSION
 
 /** manifest.json，ZIP 的第一个条目 */
-export type Manifest = { export_format_version: typeof EXPORT_FORMAT_VERSION }
+export type Manifest = { export_format_version: SupportedExportFormatVersion }
+
+/** snapshot/index.json 中记录的本地二进制文件条目 */
+export type SnapshotBlobEntry = {
+  id: string
+  path: string
+  mimeType: string
+  isImage: boolean
+}
+
+/** snapshot/index.json：v4 无损快照索引 */
+export type SnapshotIndex = {
+  sessions: string[]
+  blobs: SnapshotBlobEntry[]
+}
 
 /** chat_session_index.json 的一项，只列出成功写出的会话；位于全部会话 JSON 之后、图片之前 */
 export type SessionIndexEntry = {
