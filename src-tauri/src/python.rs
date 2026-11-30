@@ -197,6 +197,7 @@ struct PythonManager {
     active_pgid: AtomicI32,
     run_seq: AtomicU64,
     workspace_seq: AtomicU64,
+    skip_managed_download: bool,
 }
 
 impl Default for PythonManager {
@@ -207,6 +208,7 @@ impl Default for PythonManager {
             active_pgid: AtomicI32::new(0),
             run_seq: AtomicU64::new(0),
             workspace_seq: AtomicU64::new(1),
+            skip_managed_download: false,
         }
     }
 }
@@ -214,6 +216,19 @@ impl Default for PythonManager {
 #[derive(Default)]
 pub struct PythonState {
     manager: Arc<PythonManager>,
+}
+
+impl PythonState {
+    /// Creates a `PythonState` that resolves an already-installed or system Python interpreter
+    /// without attempting network downloads (used by automated IPC/smoke tests).
+    pub fn without_managed_download() -> Self {
+        Self {
+            manager: Arc::new(PythonManager {
+                skip_managed_download: true,
+                ..PythonManager::default()
+            }),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -548,7 +563,11 @@ pub async fn python_run<R: tauri::Runtime>(
             .clamp(MIN_TIMEOUT_MS, MAX_TIMEOUT_MS),
     );
     let manager = Arc::clone(&state.manager);
-    let app_data_dir = app.path().app_data_dir().ok();
+    let app_data_dir = if manager.skip_managed_download {
+        None
+    } else {
+        app.path().app_data_dir().ok()
+    };
 
     tauri::async_runtime::spawn_blocking(move || {
         let mut guard = manager

@@ -75,6 +75,18 @@ pub struct PreviewState {
     context_menu_monitor_installed: AtomicBool,
 }
 
+impl PreviewState {
+    #[cfg(test)]
+    pub(crate) fn set_content_for_test(&self, bytes: Vec<u8>, mime_type: &str) {
+        if let Ok(mut guard) = self.bytes.lock() {
+            *guard = bytes;
+        }
+        if let Ok(mut guard) = self.mime_type.lock() {
+            *guard = mime_type.to_string();
+        }
+    }
+}
+
 impl Default for PreviewState {
     fn default() -> Self {
         Self {
@@ -115,11 +127,11 @@ fn is_allowed_preview_navigation(url: &Url) -> bool {
     false
 }
 
-pub fn handle_protocol<R: tauri::Runtime>(
-    ctx: UriSchemeContext<'_, R>,
-    _request: tauri::http::Request<Vec<u8>>,
+pub(crate) fn render_preview_protocol_response(
+    webview_label: &str,
+    state: &PreviewState,
 ) -> tauri::http::Response<Vec<u8>> {
-    if ctx.webview_label() != PREVIEW_WEBVIEW_LABEL {
+    if webview_label != PREVIEW_WEBVIEW_LABEL {
         return tauri::http::Response::builder()
             .status(403)
             .header("Content-Type", "text/plain; charset=utf-8")
@@ -127,7 +139,6 @@ pub fn handle_protocol<R: tauri::Runtime>(
             .expect("valid forbidden response");
     }
 
-    let state = ctx.app_handle().state::<PreviewState>();
     let bytes = state
         .bytes
         .lock()
@@ -149,6 +160,14 @@ pub fn handle_protocol<R: tauri::Runtime>(
     }
 
     builder.body(bytes).expect("valid preview response")
+}
+
+pub fn handle_protocol<R: tauri::Runtime>(
+    ctx: UriSchemeContext<'_, R>,
+    _request: tauri::http::Request<Vec<u8>>,
+) -> tauri::http::Response<Vec<u8>> {
+    let state = ctx.app_handle().state::<PreviewState>();
+    render_preview_protocol_response(ctx.webview_label(), &state)
 }
 
 fn ensure_preview_webview(

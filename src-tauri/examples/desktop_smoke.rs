@@ -1,0 +1,362 @@
+//! Real desktop E2E smoke test harness for `DeepSeek` (`Wry` + `WKWebView` / `WebKitGTK`).
+//!
+//! Boots the real built `dist/` frontend inside a live Tauri window using the shared production
+//! builder, `capabilities/default.json`, CSP, `ds-preview://` scheme, and all 35 real IPC
+//! commands, verifies native menus, child webviews, macOS AppKit autoresizing masks, SSRF
+//! blocking, and sandboxed Python execution over IPC, then exits `0` (or `1` on failure).
+//!
+//! Run via:
+//!   `pnpm test:desktop:smoke`
+//! (which executes `pnpm build && cargo run --manifest-path src-tauri/Cargo.toml --example desktop_smoke --features tauri/custom-protocol`).
+
+use std::sync::Mutex;
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::time::Duration;
+
+use serde::Deserialize;
+use tauri::{Emitter, Manager};
+
+const WATCHDOG_TIMEOUT: Duration = Duration::from_secs(45);
+const STEP_TIMEOUT: Duration = Duration::from_secs(20);
+
+#[derive(Debug, Clone, Deserialize)]
+struct SmokeMessage {
+    kind: String,
+    step: String,
+    detail: Option<String>,
+}
+
+struct SmokeChannel {
+    tx: Mutex<Sender<SmokeMessage>>,
+}
+
+#[tauri::command]
+fn smoke_report(
+    state: tauri::State<'_, SmokeChannel>,
+    kind: String,
+    step: String,
+    detail: Option<String>,
+) -> Result<(), String> {
+    if let Ok(tx) = state.tx.lock() {
+        let _ = tx.send(SmokeMessage { kind, step, detail });
+    }
+    Ok(())
+}
+
+fn wait_for_step(rx: &Receiver<SmokeMessage>, expected_step: &str) -> Result<(), String> {
+    let deadline = std::time::Instant::now() + STEP_TIMEOUT;
+    loop {
+        let remaining = deadline
+            .checked_duration_since(std::time::Instant::now())
+            .ok_or_else(|| format!("timed out waiting for step '{expected_step}'"))?;
+        let msg = rx
+            .recv_timeout(remaining)
+            .map_err(|_| format!("timed out waiting for step '{expected_step}'"))?;
+        if msg.kind == "error" {
+            return Err(format!(
+                "step '{}' failed: {}",
+                msg.step,
+                msg.detail.unwrap_or_else(|| "unknown error".into())
+            ));
+        }
+        if msg.kind == "ok" && msg.step == expected_step {
+            return Ok(());
+        }
+    }
+}
+
+fn eval_step(webview: &tauri::Webview, step: &str, async_body: &str) -> Result<(), String> {
+    let script = format!(
+        r#"(async () => {{
+  const invoke = window.__TAURI_INTERNALS__.invoke;
+  try {{
+    {async_body}
+    await invoke('smoke_report', {{ kind: 'ok', step: {step:?}, detail: null }});
+  }} catch (err) {{
+    const detail = err instanceof Error ? `${{err.message}}\n${{err.stack || ''}}` : String(err);
+    await invoke('smoke_report', {{ kind: 'error', step: {step:?}, detail }});
+  }}
+}})();"#,
+        async_body = async_body,
+        step = step,
+    );
+    webview
+        .eval(&script)
+        .map_err(|e| format!("eval for step '{step}' failed: {e}"))
+}
+
+fn run_smoke_sequence(app: &tauri::AppHandle, rx: &Receiver<SmokeMessage>) -> Result<(), String> {
+    let main = app
+        .get_webview(deepseek_chat_lib::MAIN_WEBVIEW_LABEL)
+        .ok_or_else(|| "main webview not found".to_string())?;
+
+    // 1. Verify native macOS main-webview autoresizing mask immediately after setup.
+    #[cfg(target_os = "macos")]
+    {
+        let flags = deepseek_chat_lib::inspect_macos_webview_autoresizing(&main)?;
+        if !flags.width_sizable || !flags.height_sizable || flags.min_y_margin {
+            return Err(format!(
+                "unexpected macOS main webview autoresizing mask: {flags:?}"
+            ));
+        }
+        println!("[smoke] ok: macos-main-autoresizing ({flags:?})");
+    }
+
+    // 2. Wait until dist/ React UI has mounted with __TAURI_INTERNALS__ available.
+    let mount_deadline = std::time::Instant::now() + STEP_TIMEOUT;
+    loop {
+        if std::time::Instant::now() > mount_deadline {
+            return Err("timed out waiting for frontend React app mount".into());
+        }
+        let _ = main.eval(
+            r#"(() => {
+  if (window.__SMOKE_MOUNT_REPORTED) return;
+  const root = document.getElementById('root');
+  if (root && root.childElementCount > 0 && window.__TAURI_INTERNALS__) {
+    window.__SMOKE_MOUNT_REPORTED = true;
+    window.__SMOKE_ERRORS = [];
+    window.addEventListener('error', (e) => window.__SMOKE_ERRORS.push(String(e.message || e.error)));
+    window.addEventListener('unhandledrejection', (e) => window.__SMOKE_ERRORS.push(String(e.reason)));
+    window.__TAURI_INTERNALS__.invoke('smoke_report', { kind: 'ok', step: 'mount', detail: null });
+  }
+})();"#,
+        );
+        if let Ok(msg) = rx.recv_timeout(Duration::from_millis(150)) {
+            if msg.kind == "error" {
+                return Err(format!("mount failed: {:?}", msg.detail));
+            }
+            if msg.kind == "ok" && msg.step == "mount" {
+                break;
+            }
+        }
+    }
+    println!("[smoke] ok: frontend-mount");
+
+    // 3. Window appearance IPC (valid themes + invalid theme rejection).
+    eval_step(
+        &main,
+        "appearance",
+        r#"
+    await invoke('set_window_appearance', { theme: 'dark', backgroundColor: [22, 23, 27, 255] });
+    await invoke('set_window_appearance', { theme: 'light', backgroundColor: [255, 255, 255, 255] });
+    await invoke('set_window_appearance', { theme: 'system', backgroundColor: null });
+    let rejected = false;
+    try {
+      await invoke('set_window_appearance', { theme: 'bogus', backgroundColor: null });
+    } catch {
+      rejected = true;
+    }
+    if (!rejected) throw new Error('invalid theme must reject');
+"#,
+    )?;
+    wait_for_step(rx, "appearance")?;
+    println!("[smoke] ok: window-appearance-ipc");
+
+    // Allow dynamic `@tauri-apps/api/event` listeners in `App` to finish binding after mount.
+    std::thread::sleep(Duration::from_millis(200));
+
+    // 4. Native menu event delivery -> React DOM (`app://menu-action` search-chats & `open-settings`).
+    app.emit("app://menu-action", "search-chats")
+        .map_err(|e| format!("emit menu-action failed: {e}"))?;
+    eval_step(
+        &main,
+        "menu-search",
+        r#"
+    const waitFor = async (pred, label) => {
+      const end = Date.now() + 5000;
+      while (Date.now() < end) {
+        const value = pred();
+        if (value) return value;
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      throw new Error('Timed out waiting for ' + label);
+    };
+    const dialog = await waitFor(() => document.querySelector('dialog[open]'), 'search dialog open');
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await waitFor(() => document.querySelector('dialog[open]') === null, 'search dialog close');
+"#,
+    )?;
+    wait_for_step(rx, "menu-search")?;
+    println!("[smoke] ok: menu-action-search-dialog");
+
+    app.emit("open-settings", ())
+        .map_err(|e| format!("emit open-settings failed: {e}"))?;
+    eval_step(
+        &main,
+        "menu-settings",
+        r#"
+    const waitFor = async (pred, label) => {
+      const end = Date.now() + 5000;
+      while (Date.now() < end) {
+        const value = pred();
+        if (value) return value;
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      throw new Error('Timed out waiting for ' + label);
+    };
+    const dialog = await waitFor(() => document.querySelector('dialog[open]'), 'settings dialog open');
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await waitFor(() => document.querySelector('dialog[open]') === null, 'settings dialog close');
+"#,
+    )?;
+    wait_for_step(rx, "menu-settings")?;
+    println!("[smoke] ok: menu-open-settings");
+
+    // 5. Real `file-preview` child webview & `ds-preview://` protocol + macOS right-panel autoresize.
+    eval_step(
+        &main,
+        "preview-open",
+        r#"
+    await invoke('preview_set_bounds', { bounds: { x: 700, y: 60, width: 460, height: 680 }, zoom: 1 });
+    const html = new TextEncoder().encode('<!doctype html><html><body><h1>Smoke Preview</h1></body></html>');
+    await invoke('preview_set_content', html, { headers: { 'x-mime-type': 'text/html' } });
+    await invoke('preview_set_visible', { visible: true });
+"#,
+    )?;
+    wait_for_step(rx, "preview-open")?;
+    let preview_wv = app
+        .get_webview(deepseek_chat_lib::PREVIEW_WEBVIEW_LABEL)
+        .ok_or_else(|| "file-preview child webview was not created".to_string())?;
+    #[cfg(target_os = "macos")]
+    {
+        let flags = deepseek_chat_lib::inspect_macos_webview_autoresizing(&preview_wv)?;
+        if !flags.min_x_margin || !flags.height_sizable {
+            return Err(format!(
+                "unexpected macOS file-preview autoresizing mask: {flags:?}"
+            ));
+        }
+    }
+    let _ = preview_wv;
+    eval_step(
+        &main,
+        "preview-hide",
+        r#"await invoke('preview_set_visible', { visible: false });"#,
+    )?;
+    wait_for_step(rx, "preview-hide")?;
+    println!("[smoke] ok: file-preview-child-webview");
+
+    // 6. Real `browser-tab-*` child webview, macOS autoresize, and loopback SSRF block.
+    eval_step(
+        &main,
+        "browser-create",
+        r#"
+    await invoke('browser_set_options', { allowLocalhost: false });
+    await invoke('browser_create_tab', {
+      options: {
+        tabId: 'smoke',
+        url: 'about:blank',
+        bounds: { x: 700, y: 60, width: 460, height: 680 },
+        visible: false,
+        zoom: 1,
+        initiator: 'user',
+      },
+    });
+    let ssrfBlocked = false;
+    try {
+      await invoke('browser_navigate', { tabId: 'smoke', url: 'http://127.0.0.1:9/', initiator: 'model' });
+    } catch {
+      ssrfBlocked = true;
+    }
+    if (!ssrfBlocked) throw new Error('expected loopback SSRF navigation to be blocked');
+"#,
+    )?;
+    wait_for_step(rx, "browser-create")?;
+    let tab_wv = app
+        .get_webview("browser-tab-smoke")
+        .ok_or_else(|| "browser-tab-smoke child webview was not created".to_string())?;
+    #[cfg(target_os = "macos")]
+    {
+        let flags = deepseek_chat_lib::inspect_macos_webview_autoresizing(&tab_wv)?;
+        if !flags.min_x_margin || !flags.height_sizable {
+            return Err(format!(
+                "unexpected macOS browser-tab autoresizing mask: {flags:?}"
+            ));
+        }
+    }
+    let _ = tab_wv;
+    eval_step(
+        &main,
+        "browser-close",
+        r#"await invoke('browser_close_tab', { tabId: 'smoke' });"#,
+    )?;
+    wait_for_step(rx, "browser-close")?;
+    println!("[smoke] ok: browser-child-webview-and-ssrf");
+
+    // 7. Real OS-sandboxed Python over Tauri IPC (stage upload -> run -> present_file -> reset).
+    eval_step(
+        &main,
+        "python-ipc",
+        r#"
+    const payload = new TextEncoder().encode('smoke-upload-42');
+    const mounted = await invoke('python_stage_upload', payload, {
+      headers: {
+        'x-session-id': 'smoke-session',
+        'x-file-id': 'smoke-file-1',
+        'x-file-name': 'input.txt',
+      },
+    });
+    if (mounted !== 'input.txt') throw new Error('unexpected mounted name: ' + mounted);
+    const res = await invoke('python_run', {
+      code: "txt = open('uploads/input.txt').read()\nopen('out.txt', 'w').write(txt.upper())\npresent_file('out.txt')\nprint(txt)",
+      sessionId: 'smoke-session',
+      timeoutMs: 30000,
+    });
+    if (res.error) throw new Error('python_run error: ' + res.error);
+    if (res.stdout.trim() !== 'smoke-upload-42') throw new Error('unexpected stdout: ' + res.stdout);
+    if (!Array.isArray(res.files) || res.files.length !== 1 || res.files[0].name !== 'out.txt') {
+      throw new Error('expected presented out.txt, got ' + JSON.stringify(res.files));
+    }
+    await invoke('python_reset');
+    if (Array.isArray(window.__SMOKE_ERRORS) && window.__SMOKE_ERRORS.length > 0) {
+      throw new Error('uncaught frontend errors: ' + window.__SMOKE_ERRORS.join('; '));
+    }
+"#,
+    )?;
+    wait_for_step(rx, "python-ipc")?;
+    println!("[smoke] ok: sandboxed-python-ipc");
+
+    Ok(())
+}
+
+fn main() {
+    let (tx, rx) = mpsc::channel::<SmokeMessage>();
+    let smoke_handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool =
+        tauri::generate_handler![smoke_report];
+
+    // Hard timeout watchdog so CI can never hang if a webview fails to initialize.
+    std::thread::spawn(|| {
+        std::thread::sleep(WATCHDOG_TIMEOUT);
+        eprintln!(
+            "[smoke] FAIL: desktop smoke timed out after {}s",
+            WATCHDOG_TIMEOUT.as_secs()
+        );
+        std::process::exit(1);
+    });
+
+    deepseek_chat_lib::configure_app_builder(tauri::Builder::default(), true)
+        .manage(SmokeChannel { tx: Mutex::new(tx) })
+        .invoke_handler(move |invoke| {
+            if invoke.message.command() == "smoke_report" {
+                smoke_handler(invoke)
+            } else {
+                deepseek_chat_lib::handle_app_ipc(invoke)
+            }
+        })
+        .setup(move |app| {
+            deepseek_chat_lib::run_app_setup(app, false)?;
+            let handle = app.handle().clone();
+            std::thread::spawn(move || match run_smoke_sequence(&handle, &rx) {
+                Ok(()) => {
+                    println!("[smoke] ALL DESKTOP E2E CHECKS PASSED");
+                    handle.exit(0);
+                }
+                Err(err) => {
+                    eprintln!("[smoke] FAIL: {err}");
+                    handle.exit(1);
+                }
+            });
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running desktop_smoke");
+}

@@ -15,6 +15,7 @@
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "test": "node --import ./scripts/test-loader.mjs --test \"app/tests/**/*.test.ts\" \"spine/tests/**/*.test.ts\" \"slices/*/tests/**/*.test.ts\" \"libs/*/tests/**/*.test.ts\" \"scripts/tests/**/*.test.ts\" \"scripts/tests/**/*.test.mjs\"",
+    "test:desktop:smoke": "pnpm build && cargo run --manifest-path src-tauri/Cargo.toml --example desktop_smoke --features tauri/custom-protocol",
     "test:spine": "node --import ./scripts/test-loader.mjs --test \"spine/tests/**/*.test.ts\" \"slices/*/tests/**/*.test.ts\" \"libs/*/tests/**/*.test.ts\"",
     "check:dag": "node scripts/check-dag.mjs",
     "check:ipc": "node scripts/check-ipc.mjs",

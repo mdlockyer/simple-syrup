@@ -81,4 +81,5 @@ objc2-web-kit = { version = "0.3.2", default-features = false, features = [
 ] }
 
 [dev-dependencies]
+tauri = { version = "2.12.5", features = ["test", "unstable"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-util"] }

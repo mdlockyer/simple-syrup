@@ -87,14 +87,56 @@ fn api_key_entry() -> Result<keyring::Entry, String> {
     keyring::Entry::new(KEYCHAIN_SERVICE, API_KEY_ACCOUNT).map_err(|e| e.to_string())
 }
 
-fn key_file_path(app: &tauri::AppHandle, name: &str) -> Result<PathBuf, String> {
+pub const MAIN_WEBVIEW_LABEL: &str = browser::MAIN_WEBVIEW_LABEL;
+pub const PREVIEW_WEBVIEW_LABEL: &str = preview::PREVIEW_WEBVIEW_LABEL;
+
+#[cfg(target_os = "macos")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MacosAutoresizingFlags {
+    pub width_sizable: bool,
+    pub height_sizable: bool,
+    pub min_x_margin: bool,
+    pub min_y_margin: bool,
+}
+
+/// Inspects a live macOS `WKWebView`'s native `NSAutoresizingMaskOptions` flags.
+#[cfg(target_os = "macos")]
+pub fn inspect_macos_webview_autoresizing(
+    webview: &tauri::Webview,
+) -> Result<MacosAutoresizingFlags, String> {
+    use objc2_app_kit::{NSAutoresizingMaskOptions, NSView};
+    use objc2_web_kit::WKWebView;
+    use std::sync::mpsc;
+
+    let (tx, rx) = mpsc::channel();
+    webview
+        .with_webview(move |platform| unsafe {
+            let wk: &WKWebView = &*platform.inner().cast();
+            let view: &NSView = wk;
+            let mask = view.autoresizingMask();
+            let _ = tx.send(MacosAutoresizingFlags {
+                width_sizable: mask.contains(NSAutoresizingMaskOptions::ViewWidthSizable),
+                height_sizable: mask.contains(NSAutoresizingMaskOptions::ViewHeightSizable),
+                min_x_margin: mask.contains(NSAutoresizingMaskOptions::ViewMinXMargin),
+                min_y_margin: mask.contains(NSAutoresizingMaskOptions::ViewMinYMargin),
+            });
+        })
+        .map_err(|e| e.to_string())?;
+    rx.recv_timeout(std::time::Duration::from_secs(5))
+        .map_err(|e| format!("failed to inspect webview autoresizing mask: {e}"))
+}
+
+fn key_file_path<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    name: &str,
+) -> Result<PathBuf, String> {
     app.path()
         .app_data_dir()
         .map(|dir| dir.join(name))
         .map_err(|e| e.to_string())
 }
 
-fn api_key_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+fn api_key_path<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result<PathBuf, String> {
     key_file_path(app, API_KEY_FILE_NAME)
 }
 
@@ -140,9 +182,9 @@ fn write_key_file(path: &Path, key: Option<&str>) -> Result<(), String> {
 /// release builds do not lose access across rebuilds due to macOS Keychain ACLs.
 /// If no local file exists yet, migrates any readable legacy Keychain entry.
 #[tauri::command]
-async fn get_api_key(
-    app: tauri::AppHandle,
-    webview: tauri::Webview,
+async fn get_api_key<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    webview: tauri::Webview<R>,
 ) -> Result<Option<String>, String> {
     browser::ensure_main_webview(&webview)?;
     let path = api_key_path(&app)?;
@@ -175,9 +217,9 @@ async fn get_api_key(
 
 /// Stores the API key; `None` or an empty string clears it.
 #[tauri::command]
-async fn set_api_key(
-    app: tauri::AppHandle,
-    webview: tauri::Webview,
+async fn set_api_key<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    webview: tauri::Webview<R>,
     key: Option<String>,
 ) -> Result<(), String> {
     browser::ensure_main_webview(&webview)?;
@@ -195,9 +237,9 @@ async fn set_api_key(
 
 /// Returns the stored Firecrawl API key, or `None` when none has been saved.
 #[tauri::command]
-async fn get_firecrawl_api_key(
-    app: tauri::AppHandle,
-    webview: tauri::Webview,
+async fn get_firecrawl_api_key<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    webview: tauri::Webview<R>,
 ) -> Result<Option<String>, String> {
     browser::ensure_main_webview(&webview)?;
     let path = key_file_path(&app, FIRECRAWL_API_KEY_FILE_NAME)?;
@@ -210,9 +252,9 @@ async fn get_firecrawl_api_key(
 
 /// Stores the Firecrawl API key; `None` or an empty string clears it.
 #[tauri::command]
-async fn set_firecrawl_api_key(
-    app: tauri::AppHandle,
-    webview: tauri::Webview,
+async fn set_firecrawl_api_key<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    webview: tauri::Webview<R>,
     key: Option<String>,
 ) -> Result<(), String> {
     browser::ensure_main_webview(&webview)?;
@@ -244,8 +286,8 @@ fn parse_window_theme(theme: &str) -> Result<Option<tauri::Theme>, String> {
 /// flowing into `prefers-color-scheme`, while `background_color` keeps both `NSWindow` and
 /// `WKWebView.underPageBackgroundColor` matched to the active canvas during fast resizes.
 #[tauri::command]
-fn set_window_appearance(
-    webview: tauri::Webview,
+fn set_window_appearance<R: tauri::Runtime>(
+    webview: tauri::Webview<R>,
     theme: String,
     background_color: Option<[u8; 4]>,
 ) -> Result<(), String> {
@@ -549,54 +591,71 @@ fn build_macos_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<t
     Ok(menu)
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
-    let builder = tauri::Builder::default()
+/// Production IPC dispatcher for all 35 desktop commands.
+pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
+    let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool = tauri::generate_handler![
+        get_api_key,
+        set_api_key,
+        get_firecrawl_api_key,
+        set_firecrawl_api_key,
+        edit_action,
+        set_window_appearance,
+        save_file,
+        browser::browser_set_options,
+        browser::browser_create_tab,
+        browser::browser_close_tab,
+        browser::browser_set_active_tab,
+        browser::browser_set_bounds,
+        browser::browser_set_zoom,
+        browser::browser_set_visible,
+        browser::browser_navigate,
+        browser::browser_history,
+        browser::browser_get_state,
+        browser::browser_eval_js,
+        browser::browser_take_snapshot,
+        browser::browser_clear_data,
+        browser::browser_open_devtools,
+        preview::preview_set_content,
+        preview::preview_set_bounds,
+        preview::preview_set_visible,
+        preview::preview_reload,
+        preview::preview_take_snapshot,
+        preview::preview_open_devtools,
+        python::python_run,
+        python::python_interrupt,
+        python::python_reset,
+        python::python_stage_upload,
+        python::python_runtime_status,
+        python::python_runtime_reset,
+        scraper::web_scrape_local,
+        scraper::web_scrape_cancel
+    ];
+    handler(invoke)
+}
+
+/// Configures states, `ds-preview://`, plugins, and macOS menu/event wiring on a Tauri builder.
+///
+/// Shared by production `run()` and the `desktop_smoke` harness (which passes `smoke_mode = true`
+/// to disable Sparkle auto-update startup and skip managed-Python network downloads).
+pub fn configure_app_builder(
+    builder: tauri::Builder<tauri::Wry>,
+    smoke_mode: bool,
+) -> tauri::Builder<tauri::Wry> {
+    let python_state = if smoke_mode {
+        python::PythonState::without_managed_download()
+    } else {
+        python::PythonState::default()
+    };
+
+    let builder = builder
         .manage(browser::BrowserState::default())
         .manage(preview::PreviewState::default())
-        .manage(python::PythonState::default())
+        .manage(python_state)
         .manage(scraper::ScraperState::default())
         .register_uri_scheme_protocol("ds-preview", preview::handle_protocol)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
-        .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![
-            get_api_key,
-            set_api_key,
-            get_firecrawl_api_key,
-            set_firecrawl_api_key,
-            edit_action,
-            set_window_appearance,
-            save_file,
-            browser::browser_set_options,
-            browser::browser_create_tab,
-            browser::browser_close_tab,
-            browser::browser_set_active_tab,
-            browser::browser_set_bounds,
-            browser::browser_set_zoom,
-            browser::browser_set_visible,
-            browser::browser_navigate,
-            browser::browser_history,
-            browser::browser_get_state,
-            browser::browser_eval_js,
-            browser::browser_take_snapshot,
-            browser::browser_clear_data,
-            browser::browser_open_devtools,
-            preview::preview_set_content,
-            preview::preview_set_bounds,
-            preview::preview_set_visible,
-            preview::preview_reload,
-            preview::preview_take_snapshot,
-            preview::preview_open_devtools,
-            python::python_run,
-            python::python_interrupt,
-            python::python_reset,
-            python::python_stage_upload,
-            python::python_runtime_status,
-            python::python_runtime_reset,
-            scraper::web_scrape_local,
-            scraper::web_scrape_cancel
-        ]);
+        .plugin(tauri_plugin_opener::init());
 
     #[cfg(target_os = "macos")]
     let builder = builder.menu(build_macos_menu).on_menu_event(|app, event| {
@@ -611,20 +670,36 @@ pub fn run() {
     });
 
     builder
-        .setup(|app| {
-            if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
-            }
-            #[cfg(target_os = "macos")]
-            configure_macos_main_webview_autoresize(app.handle());
-            #[cfg(target_os = "macos")]
-            updater::start(app.handle());
-            Ok(())
-        })
+}
+
+/// Runs the shared app setup hooks (dev logging, macOS main-webview autoresizing, optional Sparkle).
+pub fn run_app_setup(
+    app: &mut tauri::App<tauri::Wry>,
+    enable_updater: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    if cfg!(debug_assertions) {
+        app.handle().plugin(
+            tauri_plugin_log::Builder::default()
+                .level(log::LevelFilter::Info)
+                .build(),
+        )?;
+    }
+    #[cfg(target_os = "macos")]
+    configure_macos_main_webview_autoresize(app.handle());
+    #[cfg(target_os = "macos")]
+    if enable_updater {
+        updater::start(app.handle());
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = enable_updater;
+    Ok(())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    configure_app_builder(tauri::Builder::default(), false)
+        .invoke_handler(handle_app_ipc)
+        .setup(|app| run_app_setup(app, true))
         .run(tauri::generate_context!())
         .expect("error while running the DeepSeek app");
 }
@@ -721,5 +796,259 @@ mod tests {
             assert_eq!(parse_menu_action_id(expected), Some(expected));
         }
         assert_eq!(parse_menu_action_id("unknown-menu-id"), None);
+    }
+
+    #[test]
+    fn preview_protocol_serves_csp_html_only_to_file_preview_webview() {
+        let state = preview::PreviewState::default();
+        state.set_content_for_test(b"<h1>Hi</h1>".to_vec(), "text/html; charset=utf-8");
+
+        let denied_main = preview::render_preview_protocol_response(MAIN_WEBVIEW_LABEL, &state);
+        assert_eq!(denied_main.status(), 403);
+        let denied_tab = preview::render_preview_protocol_response("browser-tab-1", &state);
+        assert_eq!(denied_tab.status(), 403);
+
+        let allowed_html = preview::render_preview_protocol_response(PREVIEW_WEBVIEW_LABEL, &state);
+        assert_eq!(allowed_html.status(), 200);
+        assert_eq!(
+            allowed_html
+                .headers()
+                .get("Cache-Control")
+                .and_then(|v| v.to_str().ok()),
+            Some("no-store")
+        );
+        assert!(
+            allowed_html
+                .headers()
+                .get("Content-Security-Policy")
+                .and_then(|v| v.to_str().ok())
+                .is_some_and(|csp| csp.contains("default-src 'none'")),
+            "HTML preview response must carry strict sandbox CSP"
+        );
+        assert_eq!(allowed_html.body().as_slice(), b"<h1>Hi</h1>");
+
+        state.set_content_for_test(b"%PDF-1.4".to_vec(), "application/pdf");
+        let allowed_pdf = preview::render_preview_protocol_response(PREVIEW_WEBVIEW_LABEL, &state);
+        assert_eq!(allowed_pdf.status(), 200);
+        assert!(
+            allowed_pdf
+                .headers()
+                .get("Content-Security-Policy")
+                .is_none()
+        );
+        assert_eq!(allowed_pdf.body().as_slice(), b"%PDF-1.4");
+    }
+}
+
+#[cfg(test)]
+mod ipc_tests {
+    use super::*;
+    use tauri::http::HeaderMap;
+    use tauri::ipc::InvokeBody;
+    use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
+    use tauri::webview::InvokeRequest;
+
+    fn ipc_origin_url() -> url::Url {
+        if cfg!(any(windows, target_os = "android")) {
+            "http://tauri.localhost"
+        } else {
+            "tauri://localhost"
+        }
+        .parse()
+        .unwrap()
+    }
+
+    fn build_mock_app() -> tauri::App<tauri::test::MockRuntime> {
+        mock_builder()
+            .manage(python::PythonState::without_managed_download())
+            .invoke_handler(tauri::generate_handler![
+                get_api_key,
+                set_api_key,
+                get_firecrawl_api_key,
+                set_firecrawl_api_key,
+                set_window_appearance,
+                python::python_run,
+                python::python_interrupt,
+                python::python_reset,
+                python::python_stage_upload,
+                python::python_runtime_status,
+                python::python_runtime_reset
+            ])
+            .build(mock_context(noop_assets()))
+            .expect("mock tauri app should build")
+    }
+
+    fn json_request(cmd: &str, body: serde_json::Value) -> InvokeRequest {
+        InvokeRequest {
+            cmd: cmd.into(),
+            callback: tauri::ipc::CallbackFn(0),
+            error: tauri::ipc::CallbackFn(1),
+            url: ipc_origin_url(),
+            body: InvokeBody::Json(body),
+            headers: HeaderMap::new(),
+            invoke_key: INVOKE_KEY.to_string(),
+        }
+    }
+
+    fn raw_request(cmd: &str, bytes: Vec<u8>, headers: &[(&str, &str)]) -> InvokeRequest {
+        let mut map = HeaderMap::new();
+        for (name, value) in headers {
+            map.insert(
+                tauri::http::header::HeaderName::from_bytes(name.as_bytes()).unwrap(),
+                tauri::http::header::HeaderValue::from_str(value).unwrap(),
+            );
+        }
+        InvokeRequest {
+            cmd: cmd.into(),
+            callback: tauri::ipc::CallbackFn(0),
+            error: tauri::ipc::CallbackFn(1),
+            url: ipc_origin_url(),
+            body: InvokeBody::Raw(bytes),
+            headers: map,
+            invoke_key: INVOKE_KEY.to_string(),
+        }
+    }
+
+    #[test]
+    fn rejects_privileged_ipc_from_untrusted_child_webviews() {
+        let app = build_mock_app();
+        let main = tauri::WebviewWindowBuilder::new(&app, MAIN_WEBVIEW_LABEL, Default::default())
+            .build()
+            .unwrap();
+        assert!(browser::ensure_main_webview(main.as_ref()).is_ok());
+
+        let browser_tab =
+            tauri::WebviewWindowBuilder::new(&app, "browser-tab-1", Default::default())
+                .build()
+                .unwrap();
+        let preview_wv =
+            tauri::WebviewWindowBuilder::new(&app, PREVIEW_WEBVIEW_LABEL, Default::default())
+                .build()
+                .unwrap();
+
+        for webview in [&browser_tab, &preview_wv] {
+            let guard_err = browser::ensure_main_webview(webview.as_ref())
+                .expect_err("ensure_main_webview must reject child webviews");
+            assert!(guard_err.contains("Unauthorized webview caller"));
+
+            for req in [
+                json_request("get_api_key", serde_json::json!({})),
+                json_request("set_api_key", serde_json::json!({ "key": "sk-evil" })),
+                json_request("get_firecrawl_api_key", serde_json::json!({})),
+                json_request(
+                    "set_window_appearance",
+                    serde_json::json!({ "theme": "dark", "backgroundColor": null }),
+                ),
+                json_request(
+                    "python_run",
+                    serde_json::json!({ "code": "1+1", "sessionId": "s1", "timeoutMs": 5000 }),
+                ),
+                raw_request(
+                    "python_stage_upload",
+                    b"evil".to_vec(),
+                    &[
+                        ("x-session-id", "s1"),
+                        ("x-file-id", "f1"),
+                        ("x-file-name", "evil.txt"),
+                    ],
+                ),
+                json_request("python_interrupt", serde_json::json!({})),
+                json_request("python_reset", serde_json::json!({})),
+            ] {
+                let err = get_ipc_response(webview, req)
+                    .expect_err("non-main webview must be denied privileged IPC");
+                assert!(
+                    err.as_str()
+                        .is_some_and(|msg| msg.contains("Unauthorized webview caller")),
+                    "unexpected error payload for {}: {err}",
+                    webview.label()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn main_webview_window_appearance_ipc_validates_themes() {
+        let app = build_mock_app();
+        let main = tauri::WebviewWindowBuilder::new(&app, MAIN_WEBVIEW_LABEL, Default::default())
+            .build()
+            .unwrap();
+
+        for (theme, bg) in [
+            ("dark", serde_json::json!([22, 23, 27, 255])),
+            ("light", serde_json::json!([255, 255, 255, 255])),
+            ("system", serde_json::Value::Null),
+        ] {
+            let res = get_ipc_response(
+                &main,
+                json_request(
+                    "set_window_appearance",
+                    serde_json::json!({ "theme": theme, "backgroundColor": bg }),
+                ),
+            );
+            assert!(res.is_ok(), "theme {theme} should succeed, got {res:?}");
+        }
+
+        let bad = get_ipc_response(
+            &main,
+            json_request(
+                "set_window_appearance",
+                serde_json::json!({ "theme": "sepia", "backgroundColor": null }),
+            ),
+        )
+        .expect_err("unsupported theme must fail");
+        assert!(
+            bad.as_str()
+                .is_some_and(|msg| msg.contains("Unsupported window theme"))
+        );
+    }
+
+    #[test]
+    fn main_webview_python_ipc_stages_runs_presents_and_resets() {
+        let app = build_mock_app();
+        let main = tauri::WebviewWindowBuilder::new(&app, MAIN_WEBVIEW_LABEL, Default::default())
+            .build()
+            .unwrap();
+
+        let staged_name: String = get_ipc_response(
+            &main,
+            raw_request(
+                "python_stage_upload",
+                b"hello from upload".to_vec(),
+                &[
+                    ("x-session-id", "ipc-test-session"),
+                    ("x-file-id", "up-1"),
+                    ("x-file-name", "note.txt"),
+                ],
+            ),
+        )
+        .expect("python_stage_upload should succeed")
+        .deserialize()
+        .unwrap();
+        assert_eq!(staged_name, "note.txt");
+
+        let run_body = get_ipc_response(
+            &main,
+            json_request(
+                "python_run",
+                serde_json::json!({
+                    "code": "data = open('uploads/note.txt').read()\nopen('out.txt', 'w').write(data.upper())\npresent_file('out.txt')\nprint(data)",
+                    "sessionId": "ipc-test-session",
+                    "timeoutMs": 30000
+                }),
+            ),
+        )
+        .expect("python_run should succeed");
+        let run_json: serde_json::Value = run_body.deserialize().unwrap();
+        assert_eq!(run_json["error"], serde_json::Value::Null);
+        assert_eq!(run_json["stdout"], "hello from upload\n");
+        let files = run_json["files"].as_array().expect("presented files array");
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0]["name"], "out.txt");
+
+        // Reset clears session state cleanly.
+        assert!(
+            get_ipc_response(&main, json_request("python_reset", serde_json::json!({}))).is_ok()
+        );
     }
 }
