@@ -11,8 +11,6 @@ export const en = {
   errorBoundaryTitle: 'Something went wrong',
   errorBoundaryDescription: 'An unexpected error occurred. Try again or reload the app.',
   errorBoundaryReload: 'Reload',
-  widenPanel: 'Widen panel',
-  narrowPanel: 'Narrow panel',
   resizeSidePanel: 'Resize side panel',
   resizeSidebar: 'Resize sidebar',
   cut: 'Cut',

@@ -1,16 +1,7 @@
-import {
-  IconButton,
-  IconPanelContractOutline14,
-  IconPanelExpandOutline14,
-  useIsMobile,
-} from '@deepseek-chat/lib-ui'
 import { useCallback, useEffect, useRef } from 'react'
 import { useAppRuntime } from '../RuntimeContext.js'
-import { useTranslate } from '../i18n/index.js'
 import { SidePanel } from './SidePanel.js'
 import {
-  DEFAULT_ACTIVITY_PANEL_WIDTH,
-  WIDE_ACTIVITY_PANEL_WIDTH,
   getActiveRightPanel,
   getPanelDefaultWidth,
   getPanelMinWidth,
@@ -19,8 +10,6 @@ import {
 
 /** 右侧面板统一宿主：在同一 SidePanel 壳层内切换文件预览、内置浏览器与本轮活动/来源检查器 */
 export const RightPanel = () => {
-  const t = useTranslate()
-  const isMobile = useIsMobile()
   const runtime = useAppRuntime()
   const { rightPanel, slices, platform } = runtime
   const { browser, workspaceFiles, conversations, mcp } = slices
@@ -90,23 +79,6 @@ export const RightPanel = () => {
     [rightPanel, shownKind]
   )
 
-  const activityWide = panelWidth >= (DEFAULT_ACTIVITY_PANEL_WIDTH + WIDE_ACTIVITY_PANEL_WIDTH) / 2
-  const activityWidthToggle =
-    !isMobile && shownKind === 'activity' ? (
-      <IconButton
-        size="xs"
-        icon={activityWide ? <IconPanelContractOutline14 /> : <IconPanelExpandOutline14 />}
-        tooltip={t(activityWide ? 'narrowPanel' : 'widenPanel')}
-        tooltipPlacement="bottom"
-        onClick={() =>
-          rightPanel.setWidthForKind(
-            'activity',
-            activityWide ? DEFAULT_ACTIVITY_PANEL_WIDTH : WIDE_ACTIVITY_PANEL_WIDTH
-          )
-        }
-      />
-    ) : null
-
   return (
     <SidePanel
       open={effectiveKind !== null}
@@ -122,7 +94,7 @@ export const RightPanel = () => {
       ) : shownKind === 'preview' && workspaceFiles ? (
         <workspaceFiles.PreviewPanel />
       ) : shownKind === 'activity' && conversations.activity ? (
-        <conversations.ActivityPanel topActions={activityWidthToggle} />
+        <conversations.ActivityPanel />
       ) : shownKind === 'mcp-app' && mcp ? (
         <mcp.AppPanel />
       ) : null}

@@ -29,7 +29,6 @@ export type SidePanelState = {
 
 export const DEFAULT_SIDE_PANEL_WIDTH = 540
 export const DEFAULT_ACTIVITY_PANEL_WIDTH = 400
-export const WIDE_ACTIVITY_PANEL_WIDTH = 560
 export const MIN_SIDE_PANEL_WIDTH = 360
 export const MIN_ACTIVITY_PANEL_WIDTH = 320
 
