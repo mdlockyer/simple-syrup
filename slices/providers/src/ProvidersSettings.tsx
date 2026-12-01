@@ -157,20 +157,22 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
       setView({ kind: 'custom', endpointId: endpoint?.id ?? null })
     }
 
+    const toggleRow = (
+      <SettingRow
+        label={t('byokToggleLabel')}
+        description={t('byokToggleDescription')}
+        action={
+          <Switch
+            checked={state.enabled}
+            onChange={(next) => port.setEnabled(next)}
+            aria-label={t('byokToggleLabel')}
+          />
+        }
+      />
+    )
+
     if (!state.enabled) {
-      return (
-        <SettingRow
-          label={t('byokToggleLabel')}
-          description={t('byokToggleDescription')}
-          action={
-            <Switch
-              checked={false}
-              onChange={(next) => port.setEnabled(next)}
-              aria-label={t('byokToggleLabel')}
-            />
-          }
-        />
-      )
+      return <>{toggleRow}</>
     }
 
     if (view.kind === 'provider') {
@@ -482,173 +484,140 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
     const availableFeatured = FEATURED_PROVIDER_ORDER.filter((id) => !connectedSet.has(id))
 
     return (
-      <div className={styles.container}>
-        <SettingRow
-          label={t('byokToggleLabel')}
-          description={t('byokToggleDescription')}
-          action={
-            <Switch
-              checked={state.enabled}
-              onChange={(next) => port.setEnabled(next)}
-              aria-label={t('byokToggleLabel')}
-            />
-          }
-        />
-
-        <div className={styles.quickAdd}>
-          <div className={styles.quickAddRow}>
-            <TextField
-              containerClassName={styles.quickAddField}
-              type="password"
-              compact
-              monospace
-              value={quickKey}
-              onChange={(e) => {
-                setQuickKey(e.target.value)
-                setFeedback(null)
-              }}
-              placeholder={t('quickAddPlaceholder')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  void handleQuickConnect()
-                }
-              }}
-            />
-            <Button
-              variant="primary"
-              size="s"
-              disabled={!quickKey.trim() || !effectiveProviderId || verifying}
-              loading={verifying}
-              onClick={() => {
-                void handleQuickConnect()
-              }}
-            >
-              {verifying ? t('quickAddConnecting') : t('quickAddConnect')}
-            </Button>
-          </div>
-
-          {detection.kind === 'exact' ? (
-            <div className={styles.detectedRow}>
-              <Badge tone="accent">
-                {t('quickAddDetected', {
-                  provider: KNOWN_PROVIDERS[detection.providerId]?.name ?? detection.providerId,
-                })}
-              </Badge>
-            </div>
-          ) : quickKey.trim() ? (
-            <div className={styles.detectedRow}>
-              <span>{t('quickAddPickProvider')}</span>
-              {(detection.kind === 'ambiguous'
-                ? detection.candidates
-                : FEATURED_PROVIDER_ORDER
-              ).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={clsx(
-                    styles.candidateChip,
-                    effectiveProviderId === id && styles.candidateChipActive
-                  )}
-                  onClick={() => setChosenProviderId(id)}
-                >
-                  {KNOWN_PROVIDERS[id]?.name ?? id}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          {feedback ? (
-            <div className={feedback.error ? styles.statusError : styles.statusOk}>
-              {feedback.text}
-            </div>
-          ) : null}
-        </div>
-
-        {connectedFeatured.length > 0 ? (
-          <>
-            <div className={styles.sectionHeader}>
-              <span>{t('connectedHeading')}</span>
-              <Button
-                variant="ghost"
-                size="s"
-                icon={<IconRefreshOutline16 />}
-                disabled={refreshingCatalog}
-                onClick={async () => {
-                  setRefreshingCatalog(true)
-                  try {
-                    await port.refreshCatalog(true)
-                  } finally {
-                    setRefreshingCatalog(false)
+      <>
+        {toggleRow}
+        <div className={styles.container}>
+          <div className={styles.quickAdd}>
+            <div className={styles.quickAddRow}>
+              <TextField
+                containerClassName={styles.quickAddField}
+                type="password"
+                compact
+                monospace
+                value={quickKey}
+                onChange={(e) => {
+                  setQuickKey(e.target.value)
+                  setFeedback(null)
+                }}
+                placeholder={t('quickAddPlaceholder')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    void handleQuickConnect()
                   }
                 }}
+              />
+              <Button
+                variant="primary"
+                size="s"
+                disabled={!quickKey.trim() || !effectiveProviderId || verifying}
+                loading={verifying}
+                onClick={() => {
+                  void handleQuickConnect()
+                }}
               >
-                {refreshingCatalog ? t('refreshingCatalog') : t('refreshCatalog')}
+                {verifying ? t('quickAddConnecting') : t('quickAddConnect')}
               </Button>
             </div>
-            <div className={styles.providerList}>
-              {connectedFeatured.map((id) => {
-                const count = state.providers[id]?.enabledModels.length ?? 0
-                return (
+
+            {detection.kind === 'exact' ? (
+              <div className={styles.detectedRow}>
+                <Badge tone="accent">
+                  {t('quickAddDetected', {
+                    provider: KNOWN_PROVIDERS[detection.providerId]?.name ?? detection.providerId,
+                  })}
+                </Badge>
+              </div>
+            ) : quickKey.trim() ? (
+              <div className={styles.detectedRow}>
+                <span>{t('quickAddPickProvider')}</span>
+                {(detection.kind === 'ambiguous'
+                  ? detection.candidates
+                  : FEATURED_PROVIDER_ORDER
+                ).map((id) => (
                   <button
                     key={id}
                     type="button"
-                    className={styles.providerRow}
-                    onClick={() => openProviderDrill(id)}
+                    className={clsx(
+                      styles.candidateChip,
+                      effectiveProviderId === id && styles.candidateChipActive
+                    )}
+                    onClick={() => setChosenProviderId(id)}
                   >
-                    <div className={styles.providerMeta}>
-                      <span className={styles.providerName}>{KNOWN_PROVIDERS[id]?.name ?? id}</span>
-                      <span className={styles.providerSub}>{t('modelsCount', { count })}</span>
-                    </div>
-                    <span className={styles.providerTrailing}>
-                      <IconChevronRightOutline14 />
-                    </span>
+                    {KNOWN_PROVIDERS[id]?.name ?? id}
                   </button>
-                )
-              })}
-            </div>
-          </>
-        ) : null}
-
-        <div className={styles.sectionHeader}>
-          <span>{t('availableHeading')}</span>
-        </div>
-        <div className={styles.providerList}>
-          {availableFeatured.map((id) => (
-            <button
-              key={id}
-              type="button"
-              className={styles.providerRow}
-              onClick={() => openProviderDrill(id)}
-            >
-              <div className={styles.providerMeta}>
-                <span className={styles.providerName}>{KNOWN_PROVIDERS[id]?.name ?? id}</span>
-                <span className={styles.providerSub}>{t('notConnected')}</span>
+                ))}
               </div>
-              <span className={styles.providerTrailing}>
-                <IconChevronRightOutline14 />
-              </span>
-            </button>
-          ))}
-        </div>
+            ) : null}
 
-        <div className={styles.sectionHeader}>
-          <span>{t('customHeading')}</span>
-        </div>
-        {state.customEndpoints.length > 0 ? (
+            {feedback ? (
+              <div className={feedback.error ? styles.statusError : styles.statusOk}>
+                {feedback.text}
+              </div>
+            ) : null}
+          </div>
+
+          {connectedFeatured.length > 0 ? (
+            <>
+              <div className={styles.sectionHeader}>
+                <span>{t('connectedHeading')}</span>
+                <Button
+                  variant="ghost"
+                  size="s"
+                  icon={<IconRefreshOutline16 />}
+                  disabled={refreshingCatalog}
+                  onClick={async () => {
+                    setRefreshingCatalog(true)
+                    try {
+                      await port.refreshCatalog(true)
+                    } finally {
+                      setRefreshingCatalog(false)
+                    }
+                  }}
+                >
+                  {refreshingCatalog ? t('refreshingCatalog') : t('refreshCatalog')}
+                </Button>
+              </div>
+              <div className={styles.providerList}>
+                {connectedFeatured.map((id) => {
+                  const count = state.providers[id]?.enabledModels.length ?? 0
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={styles.providerRow}
+                      onClick={() => openProviderDrill(id)}
+                    >
+                      <div className={styles.providerMeta}>
+                        <span className={styles.providerName}>
+                          {KNOWN_PROVIDERS[id]?.name ?? id}
+                        </span>
+                        <span className={styles.providerSub}>{t('modelsCount', { count })}</span>
+                      </div>
+                      <span className={styles.providerTrailing}>
+                        <IconChevronRightOutline14 />
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          ) : null}
+
+          <div className={styles.sectionHeader}>
+            <span>{t('availableHeading')}</span>
+          </div>
           <div className={styles.providerList}>
-            {state.customEndpoints.map((ep) => (
+            {availableFeatured.map((id) => (
               <button
-                key={ep.id}
+                key={id}
                 type="button"
                 className={styles.providerRow}
-                onClick={() => openCustomDrill(ep)}
+                onClick={() => openProviderDrill(id)}
               >
                 <div className={styles.providerMeta}>
-                  <span className={styles.providerName}>{ep.name}</span>
-                  <span className={styles.providerSub}>
-                    {t('modelsCount', { count: ep.enabledModels.length })}
-                  </span>
+                  <span className={styles.providerName}>{KNOWN_PROVIDERS[id]?.name ?? id}</span>
+                  <span className={styles.providerSub}>{t('notConnected')}</span>
                 </div>
                 <span className={styles.providerTrailing}>
                   <IconChevronRightOutline14 />
@@ -656,18 +625,44 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
               </button>
             ))}
           </div>
-        ) : null}
-        <div className={styles.actionRow}>
-          <Button
-            variant="secondary"
-            size="s"
-            icon={<IconPlusOutline14 />}
-            onClick={() => openCustomDrill(null)}
-          >
-            {t('addCustomButton')}
-          </Button>
+
+          <div className={styles.sectionHeader}>
+            <span>{t('customHeading')}</span>
+          </div>
+          {state.customEndpoints.length > 0 ? (
+            <div className={styles.providerList}>
+              {state.customEndpoints.map((ep) => (
+                <button
+                  key={ep.id}
+                  type="button"
+                  className={styles.providerRow}
+                  onClick={() => openCustomDrill(ep)}
+                >
+                  <div className={styles.providerMeta}>
+                    <span className={styles.providerName}>{ep.name}</span>
+                    <span className={styles.providerSub}>
+                      {t('modelsCount', { count: ep.enabledModels.length })}
+                    </span>
+                  </div>
+                  <span className={styles.providerTrailing}>
+                    <IconChevronRightOutline14 />
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <div className={styles.actionRow}>
+            <Button
+              variant="secondary"
+              size="s"
+              icon={<IconPlusOutline14 />}
+              onClick={() => openCustomDrill(null)}
+            >
+              {t('addCustomButton')}
+            </Button>
+          </div>
         </div>
-      </div>
+      </>
     )
   }
 
