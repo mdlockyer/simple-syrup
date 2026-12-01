@@ -32,6 +32,18 @@ export const loadFirecrawlApiKey = (): Promise<string | null> =>
 export const saveFirecrawlApiKey = (key: string | null): Promise<void> =>
   invoke<null>('set_firecrawl_api_key', { key }).then(() => undefined)
 
+/** Reads a BYOK provider API key from private desktop storage; `null` when unset. */
+export const loadProviderApiKey = (providerId: string): Promise<string | null> =>
+  invoke<string | null>('get_provider_api_key', { providerId })
+
+/** Writes a BYOK provider API key to private desktop storage; `null` removes it. */
+export const saveProviderApiKey = (providerId: string, key: string | null): Promise<void> =>
+  invoke<null>('set_provider_api_key', { providerId, key }).then(() => undefined)
+
+/** Lists provider IDs that currently have a saved BYOK API key on desktop. */
+export const listProviderApiKeyIds = (): Promise<string[]> =>
+  invoke<string[]>('list_provider_api_key_ids')
+
 export type DesktopScrapeResponse = {
   url: string
   title: string | null

@@ -27,6 +27,7 @@ mod mcp_secrets;
 mod mcp_stdio;
 mod mcp_types;
 mod preview;
+mod provider_secrets;
 mod python;
 mod python_runtime;
 mod python_sandbox;
@@ -274,6 +275,52 @@ async fn set_firecrawl_api_key<R: tauri::Runtime>(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Returns the stored BYOK API key for `provider_id`, or `None` when unset.
+#[tauri::command]
+async fn get_provider_api_key<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    webview: tauri::Webview<R>,
+    provider_id: String,
+) -> Result<Option<String>, String> {
+    browser::ensure_main_webview(&webview)?;
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        provider_secrets::read_provider_key(&dir, &provider_id)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Stores or clears (`None`/empty) the BYOK API key for `provider_id`.
+#[tauri::command]
+async fn set_provider_api_key<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    webview: tauri::Webview<R>,
+    provider_id: String,
+    key: Option<String>,
+) -> Result<(), String> {
+    browser::ensure_main_webview(&webview)?;
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        provider_secrets::write_provider_key(&dir, &provider_id, key.as_deref())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Lists provider IDs that currently have a stored BYOK API key on disk.
+#[tauri::command]
+async fn list_provider_api_key_ids<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    webview: tauri::Webview<R>,
+) -> Result<Vec<String>, String> {
+    browser::ensure_main_webview(&webview)?;
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || provider_secrets::list_provider_key_ids(&dir))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Validates the requested native window theme preference (`"system"`, `"light"`, or `"dark"`).
@@ -609,6 +656,9 @@ pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
         set_api_key,
         get_firecrawl_api_key,
         set_firecrawl_api_key,
+        get_provider_api_key,
+        set_provider_api_key,
+        list_provider_api_key_ids,
         edit_action,
         set_window_appearance,
         save_file,
@@ -917,6 +967,9 @@ mod ipc_tests {
                 set_api_key,
                 get_firecrawl_api_key,
                 set_firecrawl_api_key,
+                get_provider_api_key,
+                set_provider_api_key,
+                list_provider_api_key_ids,
                 set_window_appearance,
                 settings_window::show_settings_window,
                 settings_window::settings_bridge_send,
@@ -1005,6 +1058,15 @@ mod ipc_tests {
                 json_request("get_api_key", serde_json::json!({})),
                 json_request("set_api_key", serde_json::json!({ "key": "sk-evil" })),
                 json_request("get_firecrawl_api_key", serde_json::json!({})),
+                json_request(
+                    "get_provider_api_key",
+                    serde_json::json!({ "providerId": "anthropic" }),
+                ),
+                json_request(
+                    "set_provider_api_key",
+                    serde_json::json!({ "providerId": "anthropic", "key": "sk-evil" }),
+                ),
+                json_request("list_provider_api_key_ids", serde_json::json!({})),
                 json_request(
                     "set_window_appearance",
                     serde_json::json!({ "theme": "dark", "backgroundColor": null }),
@@ -1311,8 +1373,11 @@ mod ipc_tests {
             .is_ok()
         );
         assert!(
-            get_ipc_response(&settings, json_request("focus_main_window", serde_json::json!({})))
-                .is_ok()
+            get_ipc_response(
+                &settings,
+                json_request("focus_main_window", serde_json::json!({}))
+            )
+            .is_ok()
         );
 
         for req in [
