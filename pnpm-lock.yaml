@@ -92,6 +92,9 @@ importers:
       '@deepseek-chat/slice-preferences':
         specifier: workspace:*
         version: link:../slices/preferences
+      '@deepseek-chat/slice-providers':
+        specifier: workspace:*
+        version: link:../slices/providers
       '@deepseek-chat/slice-python':
         specifier: workspace:*
         version: link:../slices/python
@@ -453,6 +456,28 @@ importers:
 
   slices/preferences:
     dependencies:
+      '@deepseek-chat/lib-ui':
+        specifier: workspace:*
+        version: link:../../libs/ui
+      '@deepseek-chat/spine':
+        specifier: workspace:*
+        version: link:../../spine
+      clsx:
+        specifier: 2.1.1
+        version: 2.1.1
+      react:
+        specifier: 18.3.1
+        version: 18.3.1
+    devDependencies:
+      '@deepseek-chat/test-support':
+        specifier: workspace:*
+        version: link:../../test-support
+
+  slices/providers:
+    dependencies:
+      '@deepseek-chat/lib-agent':
+        specifier: workspace:*
+        version: link:../../libs/agent
       '@deepseek-chat/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui

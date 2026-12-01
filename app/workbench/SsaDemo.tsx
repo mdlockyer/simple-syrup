@@ -44,6 +44,7 @@ const OPTIONAL_SLICES: readonly {
 
 const FULL_SLICES: Required<EnabledSlices> = {
   preferences: true,
+  providers: true,
   voice: true,
   webResearch: true,
   deepResearch: true,
@@ -58,6 +59,7 @@ const FULL_SLICES: Required<EnabledSlices> = {
 
 const BARE_SLICES: Required<EnabledSlices> = {
   preferences: false,
+  providers: false,
   voice: false,
   webResearch: false,
   deepResearch: false,

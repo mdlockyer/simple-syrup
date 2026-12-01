@@ -17,6 +17,13 @@ import type {
   McpSettingsPort,
 } from '@deepseek-chat/slice-mcp'
 import type { NativeRuntimeStatus } from '@deepseek-chat/slice-python'
+import type {
+  CustomEndpointConfig,
+  ProviderVerifyResult,
+  ProvidersSettingsPort,
+  ProvidersState,
+  WireFormat,
+} from '@deepseek-chat/slice-providers'
 import type { BlobStore, KeyValueStore, NoticePort, SecretSlot } from '@deepseek-chat/spine/ports'
 import { useSyncExternalStore } from 'react'
 import type { AppRuntime } from '../runtime.js'
@@ -101,6 +108,34 @@ export type SettingsRpcMap = {
   'mcp.startOAuth': { readonly params: string; readonly result: null }
   'mcp.cancelOAuth': { readonly params: string; readonly result: null }
   'mcp.signOutOAuth': { readonly params: string; readonly result: null }
+  'providers.setEnabled': { readonly params: boolean; readonly result: null }
+  'providers.verifyAndConnect': {
+    readonly params: readonly [string, string, { readonly baseUrlOverride?: string } | undefined]
+    readonly result: ProviderVerifyResult
+  }
+  'providers.remove': { readonly params: string; readonly result: null }
+  'providers.toggleModel': {
+    readonly params: readonly [string, string, boolean]
+    readonly result: null
+  }
+  'providers.setBaseUrl': { readonly params: readonly [string, string]; readonly result: null }
+  'providers.probeCustom': {
+    readonly params: {
+      readonly baseUrl: string
+      readonly wire: WireFormat
+      readonly apiKey?: string | null
+    }
+    readonly result: ProviderVerifyResult
+  }
+  'providers.saveCustom': {
+    readonly params: readonly [
+      Omit<CustomEndpointConfig, 'id'> & { readonly id?: string },
+      string | null | undefined,
+    ]
+    readonly result: CustomEndpointConfig
+  }
+  'providers.removeCustom': { readonly params: string; readonly result: null }
+  'providers.refreshCatalog': { readonly params: boolean | undefined; readonly result: boolean }
 }
 
 export type SettingsRpcMethod = keyof SettingsRpcMap
@@ -133,6 +168,7 @@ export type SettingsBridgeMessage =
   | { readonly kind: 'mcp-snapshot'; readonly snapshot: McpSettingsSnapshot }
   | { readonly kind: 'history-state'; readonly state: HistorySettingsSnapshot }
   | { readonly kind: 'archived-chats-state'; readonly state: ArchivedChatsSettingsSnapshot }
+  | { readonly kind: 'providers-snapshot'; readonly state: ProvidersState }
   | SettingsRpcRequest
   | SettingsRpcResponse
 
@@ -202,6 +238,17 @@ const EMPTY_ARCHIVED_CHATS_STATE: ArchivedChatsSettingsSnapshot = {
   archived: [],
 }
 
+const EMPTY_PROVIDERS_STATE: ProvidersState = {
+  ready: false,
+  enabled: false,
+  activeModel: null,
+  connectedProviderIds: [],
+  providers: {},
+  customEndpoints: [],
+  catalog: { providers: {} },
+  catalogUpdatedAt: null,
+}
+
 const sameArchivedChatsState = (
   a: ArchivedChatsSettingsSnapshot,
   b: ArchivedChatsSettingsSnapshot
@@ -245,7 +292,8 @@ export const attachSettingsBridgeHost = ({
   readonly saveFile: (name: string, blob: Blob) => Promise<void>
   readonly focusMainWindow?: () => void
 }): (() => void) => {
-  const { account, conversations, historyBackup, mcp, python, webResearch } = runtime.slices
+  const { account, conversations, historyBackup, mcp, providers, python, webResearch } =
+    runtime.slices
   const send = (message: SettingsBridgeMessage) => {
     void transport.send(message).catch(() => undefined)
   }
@@ -290,7 +338,15 @@ export const attachSettingsBridgeHost = ({
     send({ kind: 'archived-chats-state', state: next })
   }
 
+  const pushProvidersSnapshot = () => {
+    if (!peerConnected || !providers) {
+      return
+    }
+    send({ kind: 'providers-snapshot', state: providers.getState() })
+  }
+
   const unsubMcp = mcp ? mcp.settingsPort.subscribe(pushMcpSnapshot) : () => {}
+  const unsubProviders = providers ? providers.subscribe(pushProvidersSnapshot) : () => {}
   const unsubConversations = conversations.subscribe(() => {
     pushHistoryState(false)
     pushArchivedChatsState(false)
@@ -491,6 +547,63 @@ export const attachSettingsBridgeHost = ({
           req.params as SettingsRpcMap['mcp.signOutOAuth']['params']
         )
         return null
+      case 'providers.setEnabled':
+        providers?.setEnabled(req.params as SettingsRpcMap['providers.setEnabled']['params'])
+        return null
+      case 'providers.verifyAndConnect': {
+        if (!providers) {
+          throw new Error('Providers are unavailable')
+        }
+        const [providerId, apiKey, options] =
+          req.params as SettingsRpcMap['providers.verifyAndConnect']['params']
+        return providers.verifyAndConnectProvider(providerId, apiKey, options)
+      }
+      case 'providers.remove':
+        if (!providers) {
+          throw new Error('Providers are unavailable')
+        }
+        await providers.removeProvider(req.params as SettingsRpcMap['providers.remove']['params'])
+        return null
+      case 'providers.toggleModel': {
+        const [providerId, modelId, enabled] =
+          req.params as SettingsRpcMap['providers.toggleModel']['params']
+        providers?.toggleModel(providerId, modelId, enabled)
+        return null
+      }
+      case 'providers.setBaseUrl': {
+        const [providerId, baseUrl] = req.params as SettingsRpcMap['providers.setBaseUrl']['params']
+        providers?.setProviderBaseUrl(providerId, baseUrl)
+        return null
+      }
+      case 'providers.probeCustom':
+        if (!providers) {
+          throw new Error('Providers are unavailable')
+        }
+        return providers.probeCustomEndpoint(
+          req.params as SettingsRpcMap['providers.probeCustom']['params']
+        )
+      case 'providers.saveCustom': {
+        if (!providers) {
+          throw new Error('Providers are unavailable')
+        }
+        const [config, apiKey] = req.params as SettingsRpcMap['providers.saveCustom']['params']
+        return providers.saveCustomEndpoint(config, apiKey)
+      }
+      case 'providers.removeCustom':
+        if (!providers) {
+          throw new Error('Providers are unavailable')
+        }
+        await providers.removeCustomEndpoint(
+          req.params as SettingsRpcMap['providers.removeCustom']['params']
+        )
+        return null
+      case 'providers.refreshCatalog':
+        if (!providers) {
+          return false
+        }
+        return providers.refreshCatalog(
+          req.params as SettingsRpcMap['providers.refreshCatalog']['params']
+        )
     }
   }
 
@@ -501,6 +614,7 @@ export const attachSettingsBridgeHost = ({
     if (raw.kind === 'hello') {
       peerConnected = true
       pushMcpSnapshot()
+      pushProvidersSnapshot()
       pushHistoryState(true)
       pushArchivedChatsState(true)
       return
@@ -530,6 +644,7 @@ export const attachSettingsBridgeHost = ({
   return () => {
     unlisten()
     unsubMcp()
+    unsubProviders()
     unsubConversations()
   }
 }
@@ -543,6 +658,7 @@ export type SettingsBridgeClient = {
     readonly reset: () => Promise<void>
   }
   readonly mcpPort: McpSettingsPort
+  readonly providersPort: ProvidersSettingsPort
   readonly dataSettingsActions: DataSettingsActions
   readonly archivedChatsPort: ArchivedChatsSettingsPort
   readonly ready: () => Promise<void>
@@ -624,6 +740,14 @@ export const createSettingsBridgeClient = ({
     }
   }
 
+  let providersState: ProvidersState = EMPTY_PROVIDERS_STATE
+  const providersListeners = new Set<() => void>()
+  const emitProviders = () => {
+    for (const listener of [...providersListeners]) {
+      listener()
+    }
+  }
+
   const unlisten = transport.listen((raw) => {
     if (!isBridgeMessage(raw)) {
       return
@@ -645,6 +769,11 @@ export const createSettingsBridgeClient = ({
     if (raw.kind === 'archived-chats-state') {
       archivedChatsState = raw.state
       emitArchivedChats()
+      return
+    }
+    if (raw.kind === 'providers-snapshot') {
+      providersState = raw.state
+      emitProviders()
       return
     }
     if (raw.kind === 'rpc-res') {
@@ -774,6 +903,37 @@ export const createSettingsBridgeClient = ({
     notify,
   }
 
+  const providersPort: ProvidersSettingsPort = {
+    getState: () => providersState,
+    subscribe: (listener) => {
+      providersListeners.add(listener)
+      return () => {
+        providersListeners.delete(listener)
+      }
+    },
+    setEnabled: (enabled) => {
+      void call('providers.setEnabled', enabled).catch(() => undefined)
+    },
+    verifyAndConnectProvider: (providerId, apiKey, options) =>
+      call('providers.verifyAndConnect', [providerId, apiKey, options]),
+    removeProvider: (providerId) => call('providers.remove', providerId).then(() => undefined),
+    toggleModel: (providerId, modelId, enabled) => {
+      void call('providers.toggleModel', [providerId, modelId, enabled]).catch(() => undefined)
+    },
+    setProviderBaseUrl: (providerId, baseUrl) => {
+      void call('providers.setBaseUrl', [providerId, baseUrl]).catch(() => undefined)
+    },
+    probeCustomEndpoint: (params) => call('providers.probeCustom', params),
+    saveCustomEndpoint: (config, apiKey) => call('providers.saveCustom', [config, apiKey]),
+    removeCustomEndpoint: (id) => call('providers.removeCustom', id).then(() => undefined),
+    refreshCatalog: (force) => call('providers.refreshCatalog', force),
+    openExternal: async (url) => {
+      if (typeof window !== 'undefined') {
+        window.open(url, '_blank', 'noopener,noreferrer')
+      }
+    },
+  }
+
   const ready = async () => {
     await transport.ready
     await transport.send({ kind: 'hello' }).catch(() => undefined)
@@ -783,6 +943,7 @@ export const createSettingsBridgeClient = ({
     unlisten()
     store.dispose()
     mcpListeners.clear()
+    providersListeners.clear()
     historyListeners.clear()
     archivedChatsListeners.clear()
     for (const entry of pending.values()) {
@@ -797,6 +958,7 @@ export const createSettingsBridgeClient = ({
     firecrawlSecret,
     pythonRuntime,
     mcpPort,
+    providersPort,
     dataSettingsActions,
     archivedChatsPort,
     ready,

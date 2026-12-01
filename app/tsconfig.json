@@ -56,6 +56,9 @@
       "path": "../slices/preferences"
     },
     {
+      "path": "../slices/providers"
+    },
+    {
       "path": "../slices/python"
     },
     {

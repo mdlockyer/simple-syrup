@@ -41,6 +41,11 @@ import {
 import { createMcpSlice, type McpHost, type McpSlice } from '@deepseek-chat/slice-mcp'
 import { createPreferencesSlice, type PreferencesSlice } from '@deepseek-chat/slice-preferences'
 import {
+  createProvidersSlice,
+  type ProviderSecretStore,
+  type ProvidersSlice,
+} from '@deepseek-chat/slice-providers'
+import {
   createPythonSlice,
   type NativePythonHost,
   type PythonSlice,
@@ -74,6 +79,7 @@ export type AppSettingsSection = SettingsSection | 'mcp'
 
 export type EnabledSlices = {
   readonly preferences?: boolean
+  readonly providers?: boolean
   readonly voice?: boolean
   readonly webResearch?: boolean
   readonly deepResearch?: boolean
@@ -94,6 +100,7 @@ export type DesktopHostAdapters = {
   readonly localScrape?: LocalScraper | null
   readonly accountSecret?: SecretSlot | null
   readonly firecrawlSecret?: SecretSlot | null
+  readonly providerSecrets?: ProviderSecretStore | null
   readonly openExternal?: (url: string) => Promise<void>
   readonly editAction?: EditActionHandler | null
   readonly openSettingsWindow?: (section?: AppSettingsSection) => Promise<void>
@@ -209,6 +216,7 @@ const defaultApiOrigin = () =>
 export const createAppRuntime = (config: AppRuntimeConfig) => {
   const enabled: Required<EnabledSlices> = {
     preferences: config.enabledSlices?.preferences ?? true,
+    providers: config.enabledSlices?.providers ?? true,
     voice: config.enabledSlices?.voice ?? true,
     webResearch: config.enabledSlices?.webResearch ?? true,
     deepResearch: config.enabledSlices?.deepResearch ?? true,
@@ -297,13 +305,27 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     apiOrigin,
   })
 
-  const provider: ModelProvider =
+  const providers: ProvidersSlice | null =
+    enabled.providers !== false
+      ? createProvidersSlice({
+          store,
+          fetch: httpFetch,
+          secrets: desktop.providerSecrets ?? null,
+          isDeepSeekConfigured: () => Boolean(account.getApiKey()?.trim()),
+          openExternal,
+        })
+      : null
+
+  const primaryProvider: ModelProvider =
     config.provider ??
     createDeepSeekProvider({
       fetch: httpFetch,
       apiOrigin,
       getApiKey: () => account.getApiKey(),
     })
+
+  const provider: ModelProvider =
+    config.provider ?? (providers ? providers.createRouter(primaryProvider) : primaryProvider)
 
   const voice: VoiceSlice | null = enabled.voice
     ? createVoiceSlice({
@@ -479,6 +501,8 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       headerActions,
       composerDock: ComposerDock,
       useHasComposerDock,
+      composerModelPicker: providers?.ModelPicker,
+      subscribeModelChange: providers?.subscribe,
       composerActions: mcp?.composerActions,
       composerSwitches: preferences ? [preferences.customInstructionsSwitch] : undefined,
       slashCommands: mcp?.slashCommands,
@@ -502,6 +526,10 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
           return !config.provider.isConfigured()
         }
         const state = account.useState()
+        const providersState = providers?.useState()
+        if (providersState?.enabled && provider.isConfigured()) {
+          return false
+        }
         return state.status === 'ready' && !state.apiKey
       },
       openSettings,
@@ -546,6 +574,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const hydrate = async (): Promise<void> => {
     await Promise.all([
       account.hydrate(),
+      providers?.hydrate() ?? Promise.resolve(),
       webResearch?.hydrate() ?? Promise.resolve(),
       mcp?.hydrate() ?? Promise.resolve(),
       conversations.commands.init(),
@@ -574,6 +603,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     deepResearch?.dispose()
     webResearch?.dispose()
     voice?.dispose()
+    providers?.dispose()
     account.dispose()
     preferences?.dispose()
     rightPanel.dispose()
@@ -621,6 +651,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     slices: {
       preferences,
       account,
+      providers,
       voice,
       webResearch,
       deepResearch,

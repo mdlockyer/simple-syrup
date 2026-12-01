@@ -23,6 +23,7 @@ import { createArchivedChatsViews } from '@deepseek-chat/slice-conversations'
 import { createDataSettingsViews } from '@deepseek-chat/slice-history-backup'
 import { createMcpSettings } from '@deepseek-chat/slice-mcp'
 import { createPreferencesSlice } from '@deepseek-chat/slice-preferences'
+import { createProvidersSettingsView } from '@deepseek-chat/slice-providers'
 import { createPythonSlice } from '@deepseek-chat/slice-python'
 import { createSubagentsSlice } from '@deepseek-chat/slice-subagents'
 import { createVoiceSlice } from '@deepseek-chat/slice-voice'
@@ -192,6 +193,10 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
   })
 
   const McpSettings = createMcpSettings(bridge.mcpPort)
+  const ProvidersSettings = createProvidersSettingsView({
+    ...bridge.providersPort,
+    openExternal: openExternalUrl,
+  })
   const dataViews = createDataSettingsViews(bridge.dataSettingsActions)
   const archivedChatsViews = createArchivedChatsViews(bridge.archivedChatsPort)
 
@@ -230,6 +235,7 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
     browser,
     python,
     McpSettings,
+    ProvidersSettings,
     dataViews,
     archivedChatsViews,
     hydrate,
@@ -358,8 +364,17 @@ const SettingsWindowBody = ({
     },
   ]
 
-  const { preferences, voice, subagents, browser, python, account, webResearch, McpSettings } =
-    runtime
+  const {
+    preferences,
+    voice,
+    subagents,
+    browser,
+    python,
+    account,
+    webResearch,
+    McpSettings,
+    ProvidersSettings,
+  } = runtime
 
   return (
     <div className={styles.shell}>
@@ -392,6 +407,7 @@ const SettingsWindowBody = ({
           <div className={styles.contentTopDrag} data-tauri-drag-region="" />
           <account.KeySettings editor={accountEditor} />
           <webResearch.KeySettings editor={firecrawlEditor} />
+          <ProvidersSettings />
         </TabPanel>
 
         <TabPanel value="mcp" className={styles.content}>

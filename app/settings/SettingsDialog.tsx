@@ -151,6 +151,7 @@ const SettingsContent = ({
     conversations,
     mcp,
     preferences,
+    providers,
     python,
     subagents,
     voice,
@@ -277,6 +278,7 @@ const SettingsContent = ({
       <TabPanel value="apiKey" className={styles.content}>
         <account.KeySettings editor={accountEditor} />
         {webResearch ? <WebResearchKeyPanel webResearch={webResearch} /> : null}
+        {providers ? <providers.ProvidersSettings /> : null}
       </TabPanel>
       {mcp ? (
         <TabPanel value="mcp" className={styles.content}>

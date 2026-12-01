@@ -17,6 +17,7 @@
     "@deepseek-chat/slice-history-backup": "workspace:*",
     "@deepseek-chat/slice-mcp": "workspace:*",
     "@deepseek-chat/slice-preferences": "workspace:*",
+    "@deepseek-chat/slice-providers": "workspace:*",
     "@deepseek-chat/slice-python": "workspace:*",
     "@deepseek-chat/slice-subagents": "workspace:*",
     "@deepseek-chat/slice-voice": "workspace:*",
