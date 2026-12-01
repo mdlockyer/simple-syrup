@@ -19,12 +19,16 @@ export {
 export {
   DEEPSEEK_MODELS,
   DEFAULT_DEEPSEEK_MODEL,
+  DEFAULT_REASONING_EFFORT,
   resolveModelSpec,
+  resolveReasoningLevel,
   type ModelCapabilities,
   type ModelId,
   type ModelPricing,
   type ModelSpec,
   type ProviderId,
+  type ReasoningLevel,
+  type ResolvedReasoningEffort,
 } from './models.js'
 export {
   createOpenAICompatProvider,

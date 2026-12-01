@@ -15,6 +15,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-fable-5-2',
           name: 'Claude Fable 5.2',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -31,6 +53,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-haiku-5-5',
           name: 'Claude Haiku 5.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -47,6 +94,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-sonnet-5-5',
           name: 'Claude Sonnet 5.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -63,6 +132,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-opus-5-5',
           name: 'Claude Opus 5.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -79,6 +170,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-fable-5-1',
           name: 'Claude Fable 5.1',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -95,6 +208,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-opus-5',
           name: 'Claude Opus 5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -111,6 +249,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-sonnet-5',
           name: 'Claude Sonnet 5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -127,6 +290,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-fable-5',
           name: 'Claude Fable 5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -143,6 +328,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-opus-4-8',
           name: 'Claude Opus 4.8',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -159,6 +369,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-opus-4-7',
           name: 'Claude Opus 4.7',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -175,6 +410,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-sonnet-4-6',
           name: 'Claude Sonnet 4.6',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -191,6 +447,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-opus-4-6',
           name: 'Claude Opus 4.6',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -207,6 +484,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-haiku-4-5-20251001',
           name: 'Claude Haiku 4.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -223,6 +508,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'claude-haiku-4-5',
           name: 'Claude Haiku 4.5 (latest)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -247,6 +540,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-6-astra-healthcare',
           name: 'GPT-6 Astra Healthcare',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -263,6 +578,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-6.1-sol-healthcare',
           name: 'GPT-6.1 Sol Healthcare',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -279,6 +616,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-6.2-astra-healthcare',
           name: 'GPT-6.2 Astra Healthcare',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -295,6 +654,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-6.2-sol-healthcare',
           name: 'GPT-6.2 Sol Healthcare',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -311,6 +692,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-6.2-astra',
           name: 'GPT-6.2 Astra',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -327,6 +730,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-6.2-sol',
           name: 'GPT-6.2 Sol',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -343,6 +768,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-6.1-terra',
           name: 'GPT-6.1 Terra',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -359,6 +809,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-6.1-sol',
           name: 'GPT-6.1 Sol',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -375,6 +847,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-6-luna',
           name: 'GPT-6 Luna',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -391,6 +888,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-6-sol',
           name: 'GPT-6 Sol',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -407,6 +929,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-6-astra',
           name: 'GPT-6 Astra',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -423,6 +967,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-daybreak-blue-latest',
           name: 'Daybreak Blue',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -439,6 +1008,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-daybreak-red-latest',
           name: 'Daybreak Red',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -455,6 +1049,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-5.6',
           name: 'GPT-5.6',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -471,6 +1090,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-5.6-luna',
           name: 'GPT-5.6 Luna',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -487,6 +1131,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-5.6-sol',
           name: 'GPT-5.6 Sol',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -503,6 +1172,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-5.6-terra',
           name: 'GPT-5.6 Terra',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -519,6 +1213,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-5.5',
           name: 'GPT-5.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -535,6 +1250,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-5.5-pro',
           name: 'GPT-5.5 Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -550,6 +1279,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-5.4-mini',
           name: 'GPT-5.4 mini',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -566,6 +1316,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-5.4',
           name: 'GPT-5.4',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -582,6 +1353,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-5.4-pro',
           name: 'GPT-5.4 Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -597,6 +1382,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-5.2',
           name: 'GPT-5.2',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -613,6 +1419,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gpt-5.2-pro',
           name: 'GPT-5.2 Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -682,6 +1502,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~google/gemini-carbon-latest',
           name: 'Gemini Carbon Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -698,6 +1532,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~google/gemini-hydrogen-latest',
           name: 'Gemini Hydrogen Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -714,6 +1566,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~google/gemini-neon-latest',
           name: 'Gemini Neon Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -730,6 +1600,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~moonshotai/kimi-pro-latest',
           name: 'Kimi Pro Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -746,6 +1633,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'stepfun/step-5',
           name: 'Step 5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -762,6 +1671,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'inclusionai/ling-3.2-air',
           name: 'Ling 3.2 Air',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -778,6 +1695,35 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'upstage/solar-mini-4-5',
           name: 'Solar Mini 4.5 (Preview)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -794,6 +1740,35 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'upstage/solar-pro-4-contributor',
           name: 'Solar Pro 4 Contributor',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -810,6 +1785,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'radixark/daisyrose-27b',
           name: 'DaisyRose 27B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -826,6 +1818,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'thinkingmachines/inkling-2-mini',
           name: 'Inkling 2 Mini',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -842,6 +1859,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'inclusionai/lingsante-3.1-air-vl',
           name: 'LingSante 3.1 Air VL',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -858,6 +1883,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-4-neon',
           name: 'Gemini 4 Neon',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -874,6 +1917,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6.2-astra',
           name: 'GPT-6.2 Astra',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -890,6 +1955,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6.2-astra-pro',
           name: 'GPT-6.2 Astra Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -906,6 +1993,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6.2-sol',
           name: 'GPT-6.2 Sol',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -922,6 +2031,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6.2-sol-pro',
           name: 'GPT-6.2 Sol Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -938,6 +2069,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'tencent/hy4-flash',
           name: 'Hy4 flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -954,6 +2093,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen4-max',
           name: 'Qwen4 Max',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -970,6 +2126,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-4-hydrogen',
           name: 'Gemini 4 Hydrogen',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -986,6 +2160,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'baidu/ernie-5.5-flash-preview:free',
           name: 'ERNIE-5.5-Flash-Preview (free)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -1001,6 +2192,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'baidu/ernie-light-dt-1.0-intl',
           name: 'ERNIE-Light-DT-1.0',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -1017,6 +2225,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-4-carbon',
           name: 'Gemini 4 Carbon',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1033,6 +2255,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-fable-5.2',
           name: 'Claude Fable 5.2',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1049,6 +2293,32 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'meta/muse-ember',
           name: 'Muse Ember',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1096,6 +2366,16 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-omni-1.2-flash',
           name: 'Gemini Omni 1.2 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: false,
           vision: true,
           documents: false,
@@ -1111,6 +2391,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'thinkingmachines/inkling-2-small',
           name: 'Inkling 2 Small',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1127,6 +2429,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'inclusionai/ling-3.2-flash',
           name: 'Ling 3.2 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1143,6 +2453,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'kt/midm-k-3.0-pro',
           name: 'Mi:dm K 3.0 Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -1159,6 +2477,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'tencent/hy4',
           name: 'Hy4',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1175,6 +2506,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'ricursiveai/ripple-65b-preview',
           name: 'Ripple 65B Preview',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -1191,6 +2530,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-5.3-flashx-legal',
           name: 'GLM-5.3-FlashX-Legal',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1207,6 +2560,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'motif-technologies/motif-3',
           name: 'Motif 3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -1223,6 +2584,35 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'particle-ai/particle-1',
           name: 'Particle-1',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1239,6 +2629,35 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'particle-ai/particle-1:free',
           name: 'Particle-1 (free)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1254,6 +2673,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6.1-terra',
           name: 'GPT-6.1 Terra',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1270,6 +2714,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6.1-terra-pro',
           name: 'GPT-6.1 Terra Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1286,6 +2752,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'moonshotai/kimi-k3.1-pro',
           name: 'Kimi K3.1 Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1317,6 +2800,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'minimax/minimax-m3.1-flash',
           name: 'MiniMax-M3.1-Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1333,6 +2838,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek/deepseek-v4.1-flash-1017',
           name: 'DeepSeek V4.1 Flash 1017',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1349,6 +2871,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'elorian/glimpse',
           name: 'Glimpse',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1365,6 +2895,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'prism-ml/ternary-bonsai-2-9b',
           name: 'Ternary Bonsai 2 9B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1381,6 +2919,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'meta/muse-spark-open',
           name: 'Muse Spark Open',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1397,6 +2953,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'nvidia/nemotron-3.5-super-vl',
           name: 'Nemotron 3.5 Super VL',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1413,6 +2977,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'nvidia/nemotron-3.5-super-vl:free',
           name: 'Nemotron 3.5 Super VL (free)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1443,6 +3015,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-4-argon',
           name: 'Gemini 4 Argon',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1490,6 +3076,32 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'meta/muse-wonder',
           name: 'Muse Wonder',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1506,6 +3118,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-haiku-5.5',
           name: 'Claude Haiku 5.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1522,6 +3159,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-nano-banana-2.1',
           name: 'Nano Banana 2.1',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1537,6 +3187,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'reflection/beam-1.0-501b-a23b',
           name: 'Beam 1.0 501B A23B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -1553,6 +3225,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'mistralai/mistral-large-4-0',
           name: 'Mistral Large 4',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1569,6 +3255,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6.1-sol',
           name: 'GPT-6.1 Sol',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1585,6 +3293,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6.1-sol-pro',
           name: 'GPT-6.1 Sol Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1601,6 +3331,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'inclusionai/ling-3.1-flash',
           name: 'Ling 3.1 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -1617,6 +3355,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-sonnet-5.5',
           name: 'Claude Sonnet 5.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1633,6 +3393,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'xiaomi/mimo-v2.6-flash-mopd',
           name: 'MiMo-V2.6-Flash-MOPD',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1649,6 +3417,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'perceptron/perceptron-mk1.5',
           name: 'Perceptron Mk1.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1664,6 +3453,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'aion-labs/aion-3.5',
           name: 'Aion 3.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -1680,6 +3483,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'aion-labs/aion-3.5-mini',
           name: 'Aion 3.5 Mini',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -1696,6 +3513,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-5.3-prime',
           name: 'GLM 5.3 Prime',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -1712,6 +3543,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.8-max-prime',
           name: 'Qwen 3.8 Max Prime',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1728,6 +3581,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-opus-5.5',
           name: 'Claude Opus 5.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1744,6 +3619,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'fireworks/ember-1',
           name: 'Ember-1',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1760,6 +3652,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6-luna',
           name: 'GPT-6 Luna',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1776,6 +3693,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6-luna-pro',
           name: 'GPT-6 Luna Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1792,6 +3734,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6-sol',
           name: 'GPT-6 Sol',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1808,6 +3775,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6-sol-pro',
           name: 'GPT-6 Sol Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1824,6 +3816,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'xiaomi/mimo-v2.6-flash',
           name: 'MiMo-V2.6-Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1840,6 +3840,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'xiaomi/mimo-v2.6-pro',
           name: 'MiMo-V2.6-Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1856,6 +3864,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'xiaomi/mimo-v2.6-pro-ultraspeed',
           name: 'MiMo-V2.6-Pro-UltraSpeed',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1872,6 +3888,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'x-ai/grok-4.7',
           name: 'Grok 4.7',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -1888,6 +3922,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-5.3-flashx',
           name: 'GLM 5.3 FlashX',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1904,6 +3952,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'prism-ml/ternary-bonsai-2-27b',
           name: 'Ternary Bonsai 2 27B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1920,6 +3981,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.8-omni-flash',
           name: 'Qwen3.8 Omni Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1936,6 +4005,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'stepfun/step-5-preview',
           name: 'Step 5 Preview',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1952,6 +4035,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~deepseek/deepseek-flash-latest',
           name: 'DeepSeek Flash Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -1968,6 +4068,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~deepseek/deepseek-pro-latest',
           name: 'DeepSeek Pro Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -1984,6 +4101,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'sakana/fugu-max',
           name: 'Fugu Max',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2000,6 +4131,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'sakana/fugu-ultra-v2',
           name: 'Fugu Ultra v2',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2016,6 +4161,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~openai/gpt-astra-latest',
           name: 'GPT Astra Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2032,6 +4199,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~openai/gpt-luna-latest',
           name: 'GPT Luna Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2048,6 +4240,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~openai/gpt-sol-latest',
           name: 'GPT Sol Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2064,6 +4278,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~openai/gpt-terra-latest',
           name: 'GPT Terra Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2080,6 +4319,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek/deepseek-v4.1-flash',
           name: 'DeepSeek V4.1 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2096,6 +4352,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'inclusionai/ling-3.0-flash-vl',
           name: 'Ling 3.0 Flash VL',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2112,6 +4376,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6-astra',
           name: 'GPT-6 Astra',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2128,6 +4414,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-6-astra-pro',
           name: 'GPT-6 Astra Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2144,6 +4452,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-3.8-flash',
           name: 'Gemini 3.8 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2160,6 +4482,32 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'meta/muse-spark-1.3',
           name: 'Muse Spark 1.3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2176,6 +4524,32 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'meta/muse-spark-1.3-contributor',
           name: 'Muse Spark 1.3 Contributor',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2192,6 +4566,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.8-max-0902',
           name: 'Qwen3.8 Max 0902',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2208,6 +4604,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-fable-5.1',
           name: 'Claude Fable 5.1',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2224,6 +4642,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'tencent/hy4-preview',
           name: 'Hy4 preview',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2240,6 +4671,16 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-omni-1.1-flash',
           name: 'Gemini Omni 1.1 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: false,
           vision: true,
           documents: false,
@@ -2255,6 +4696,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~z-ai/glm-flash-latest',
           name: 'GLM Flash Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2271,6 +4726,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-5.3-flash',
           name: 'GLM-5.3-Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2287,6 +4756,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.8-flash',
           name: 'Qwen3.8 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2303,6 +4780,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'ibm-granite/granite-4.2-8b',
           name: 'Granite 4.2 8B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2319,6 +4809,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek/deepseek-v4-flash-vision-exp',
           name: 'DeepSeek V4 Flash Vision Exp',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2335,6 +4842,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'meta/muse-spark-1.2-contributor',
           name: 'Muse Spark 1.2 Contributor',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2351,6 +4880,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~z-ai/glm-latest',
           name: 'GLM Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2367,6 +4910,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-5.3',
           name: 'GLM-5.3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2383,6 +4940,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.8-27b',
           name: 'Qwen3.8 27B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2399,6 +4973,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek/deepseek-v4-pro-0813',
           name: 'DeepSeek V4 Pro 0813',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2415,6 +5006,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-3.7-flash',
           name: 'Gemini 3.7 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2431,6 +5036,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'x-ai/grok-4.6',
           name: 'Grok 4.6',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2447,6 +5070,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.8-2.4t-a95b',
           name: 'Qwen3.8 2.4T A95B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2463,6 +5100,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'nvidia/nemotron-3.5-lightning:free',
           name: 'Nemotron 3.5 Lightning (free)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2478,6 +5123,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'nvidia/nemotron-3.5-lightning',
           name: 'Nemotron 3.5 Lightning 30B A3B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2494,6 +5147,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'meta/muse-glimmer-30b',
           name: 'Muse Glimmer 30B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2510,6 +5181,35 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'upstage/solar-pro4',
           name: 'Solar Pro 4',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2526,6 +5226,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'meta/muse-spark-1.2',
           name: 'Muse Spark 1.2',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2542,6 +5264,15 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'sakana/sakana-namazu',
           name: 'Sakana Namazu',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2558,6 +5289,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~deepseek/deepseek-v4-flash-latest',
           name: 'DeepSeek V4 Flash Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2574,6 +5322,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek/deepseek-v4-flash-0731',
           name: 'DeepSeek V4 Flash 0731',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2590,6 +5355,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'thinkingmachines/inkling-small',
           name: 'Inkling Small',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2606,6 +5396,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-opus-5',
           name: 'Claude Opus 5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2622,6 +5437,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'inclusionai/ling-3.0-flash',
           name: 'Ling 3.0 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2638,6 +5461,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-3.5-flash-lite',
           name: 'Gemini 3.5 Flash Lite',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2654,6 +5495,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-3.6-flash',
           name: 'Gemini 3.6 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2670,6 +5529,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'moonshotai/kimi-k3',
           name: 'Kimi K3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2686,6 +5562,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'thinkingmachines/inkling',
           name: 'Inkling',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2702,6 +5603,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.7-flash',
           name: 'Qwen3.7 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2718,6 +5627,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.6-luna',
           name: 'GPT-5.6 Luna',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2734,6 +5668,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.6-luna-pro',
           name: 'GPT-5.6 Luna Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2750,6 +5709,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.6-sol',
           name: 'GPT-5.6 Sol',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2766,6 +5750,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.6-sol-pro',
           name: 'GPT-5.6 Sol Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2782,6 +5791,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.6-terra',
           name: 'GPT-5.6 Terra',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2798,6 +5832,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.6-terra-pro',
           name: 'GPT-5.6 Terra Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2814,6 +5873,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'x-ai/grok-4.5',
           name: 'Grok 4.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2830,6 +5903,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~x-ai/grok-latest',
           name: 'Grok Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2846,6 +5937,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'tencent/hy3',
           name: 'Hy3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2862,6 +5966,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-sonnet-5',
           name: 'Claude Sonnet 5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2878,6 +6007,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-3.1-flash-lite-image',
           name: 'Nano Banana 2 Lite',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: false,
           vision: true,
           documents: false,
@@ -2893,6 +6035,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'bytedance-seed/seed-2-1-turbo',
           name: 'Seed 2.1 Turbo',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2908,6 +6058,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'sakana/fugu-ultra',
           name: 'Fugu Ultra',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -2935,6 +6099,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-5.2',
           name: 'GLM-5.2',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -2967,6 +6144,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-fable-5',
           name: 'Claude Fable 5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2983,6 +6182,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~anthropic/claude-fable-latest',
           name: 'Claude Fable Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -2999,6 +6220,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'nvidia/nemotron-3-ultra-550b-a55b:free',
           name: 'Nemotron 3 Ultra (free)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -3014,6 +6248,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'nvidia/nemotron-3-ultra-550b-a55b',
           name: 'Nemotron 3 Ultra 550B A55B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -3030,6 +6277,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.7-plus',
           name: 'Qwen3.7 Plus',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3046,6 +6301,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'minimax/minimax-m3',
           name: 'MiniMax-M3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3062,6 +6325,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'stepfun/step-3.7-flash',
           name: 'Step 3.7 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3078,6 +6355,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-opus-4.8',
           name: 'Claude Opus 4.8',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3094,6 +6396,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-3.1-flash-image',
           name: 'Nano Banana 2',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: false,
           vision: true,
           documents: false,
@@ -3170,6 +6485,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.7-max',
           name: 'Qwen3.7 Max',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -3186,6 +6509,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'cohere/command-a-plus',
           name: 'Command A+',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3202,6 +6533,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-3.5-flash',
           name: 'Gemini 3.5 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3234,6 +6583,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'perceptron/perceptron-mk1',
           name: 'Perceptron Mk1',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: false,
           vision: true,
           documents: false,
@@ -3249,6 +6606,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-3.1-flash-lite',
           name: 'Gemini 3.1 Flash Lite',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3297,6 +6675,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
           name: 'Nemotron 3 Nano Omni (free)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3312,6 +6698,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~anthropic/claude-haiku-latest',
           name: 'Claude Haiku Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3328,6 +6739,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~anthropic/claude-sonnet-latest',
           name: 'Claude Sonnet Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3344,6 +6777,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~google/gemini-flash-latest',
           name: 'Gemini Flash Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3360,6 +6811,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~google/gemini-pro-latest',
           name: 'Gemini Pro Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3376,6 +6841,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~openai/gpt-mini-latest',
           name: 'GPT Mini Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3392,6 +6878,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~moonshotai/kimi-latest',
           name: 'Kimi Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3408,6 +6911,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.5-plus-20260420',
           name: 'Qwen3.5 Plus 2026-04-20',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3423,6 +6934,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.6-flash',
           name: 'Qwen3.6 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3438,6 +6957,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek/deepseek-v4-flash',
           name: 'DeepSeek V4 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -3454,6 +6986,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek/deepseek-v4-pro',
           name: 'DeepSeek V4 Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -3470,6 +7015,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.5',
           name: 'GPT-5.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3486,6 +7052,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.5-pro',
           name: 'GPT-5.5 Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3501,6 +7081,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.6-27b',
           name: 'Qwen3.6 27B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3516,6 +7104,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: '~anthropic/claude-opus-latest',
           name: 'Claude Opus Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3532,6 +7142,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.4-image-2',
           name: 'GPT-5.4 Image 2',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: false,
           vision: true,
           documents: true,
@@ -3559,6 +7190,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'moonshotai/kimi-k2.6',
           name: 'Kimi K2.6',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3575,6 +7214,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'x-ai/grok-4.3',
           name: 'Grok 4.3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3591,6 +7247,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.6-35b-a3b',
           name: 'Qwen3.6 35B-A3B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3607,6 +7271,31 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-opus-4.7',
           name: 'Claude Opus 4.7',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3655,6 +7344,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'meta/muse-spark-1.1',
           name: 'Muse Spark 1.1',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3671,6 +7382,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-5.1',
           name: 'GLM-5.1',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -3687,6 +7406,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemma-4-26b-a4b-it:free',
           name: 'Gemma 4 26B A4B  (free)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3702,6 +7429,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemma-4-26b-a4b-it',
           name: 'Gemma 4 26B A4B IT',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3718,6 +7453,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemma-4-31b-it:free',
           name: 'Gemma 4 31B (free)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3733,6 +7476,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemma-4-31b-it',
           name: 'Gemma 4 31B IT',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3748,6 +7499,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.6-plus',
           name: 'Qwen3.6 Plus',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3763,6 +7522,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-5v-turbo',
           name: 'GLM-5V-Turbo',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3779,6 +7546,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'x-ai/grok-4.20',
           name: 'Grok 4.20',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3795,6 +7570,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'x-ai/grok-4.20-multi-agent',
           name: 'Grok 4.20 Multi-Agent',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: false,
           vision: true,
           documents: true,
@@ -3856,6 +7649,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.4-mini',
           name: 'GPT-5.4 mini',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3872,6 +7686,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.4-nano',
           name: 'GPT-5.4 nano',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3888,6 +7723,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-5-turbo',
           name: 'GLM-5-Turbo',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -3904,6 +7747,15 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'mistralai/mistral-small-2603',
           name: 'Mistral Small 4',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -3920,6 +7772,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'nvidia/nemotron-3-super-120b-a12b',
           name: 'Nemotron 3 Super 120B A12B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -3950,6 +7815,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.4',
           name: 'GPT-5.4',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3966,6 +7852,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.4-pro',
           name: 'GPT-5.4 Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3981,6 +7881,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-3.1-flash-lite-preview',
           name: 'Gemini 3.1 Flash Lite Preview',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -3997,6 +7918,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-3.1-flash-image-preview',
           name: 'Nano Banana 2 Preview',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: false,
           vision: true,
           documents: false,
@@ -4012,6 +7946,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.5-flash-02-23',
           name: 'Qwen3.5-Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4027,6 +7969,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.5-122b-a10b',
           name: 'Qwen3.5 122B-A10B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4042,6 +7992,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.5-27b',
           name: 'Qwen3.5 27B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4057,6 +8015,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.5-35b-a3b',
           name: 'Qwen3.5 35B-A3B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4073,6 +8039,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-3.1-pro-preview',
           name: 'Gemini 3.1 Pro Preview',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4089,6 +8069,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-3.1-pro-preview-customtools',
           name: 'Gemini 3.1 Pro Preview Custom Tools',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4105,6 +8099,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-sonnet-4.6',
           name: 'Claude Sonnet 4.6',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4121,6 +8136,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.5-plus-02-15',
           name: 'Qwen3.5 Plus 2026-02-15',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4136,6 +8159,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.5-397b-a17b',
           name: 'Qwen3.5 397B-A17B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4152,6 +8183,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'bytedance-seed/seed-2.0-lite',
           name: 'Seed 2.0 Lite',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4167,6 +8219,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'bytedance-seed/seed-2.0-mini',
           name: 'Seed 2.0 Mini',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4182,6 +8255,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-5',
           name: 'GLM-5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -4214,6 +8295,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-opus-4.6',
           name: 'Claude Opus 4.6',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4230,6 +8332,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.3-codex',
           name: 'GPT-5.3 Codex',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4277,6 +8400,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'moonshotai/kimi-k2.5',
           name: 'Kimi K2.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4292,6 +8423,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-4.7-flash',
           name: 'GLM-4.7-Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -4307,6 +8446,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-4.7',
           name: 'GLM-4.7',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -4339,6 +8486,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-3-flash-preview',
           name: 'Gemini 3 Flash Preview',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4355,6 +8523,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'nvidia/nemotron-3-nano-30b-a3b',
           name: 'Nemotron 3 Nano 30B A3B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -4371,6 +8547,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.2',
           name: 'GPT-5.2',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4387,6 +8584,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.2-codex',
           name: 'GPT-5.2 Codex',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4403,6 +8618,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.2-pro',
           name: 'GPT-5.2 Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4434,6 +8663,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-4.6v',
           name: 'GLM-4.6V',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4540,6 +8777,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'amazon/nova-2-lite-v1',
           name: 'Nova 2 Lite',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4570,6 +8815,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek/deepseek-v3.2',
           name: 'DeepSeek V3.2',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -4586,6 +8839,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-opus-4.5',
           name: 'Claude Opus 4.5 (latest)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4618,6 +8879,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.1',
           name: 'GPT-5.1',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4634,6 +8912,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.1-codex',
           name: 'GPT-5.1 Codex',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4650,6 +8942,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.1-codex-max',
           name: 'GPT-5.1 Codex Max',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4666,6 +8976,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-5.1-codex-mini',
           name: 'GPT-5.1 Codex mini',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -4697,6 +9021,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-oss-safeguard-20b',
           name: 'GPT OSS Safeguard 20B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -4713,6 +9051,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-haiku-4.5',
           name: 'Claude Haiku 4.5 (latest)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4791,6 +9137,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-4.6',
           name: 'GLM-4.6',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -4807,6 +9161,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-sonnet-4.5',
           name: 'Claude Sonnet 4.5 (latest)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4823,6 +9185,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek/deepseek-v3.2-exp',
           name: 'DeepSeek V3.2 Exp',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -4885,6 +9255,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek/deepseek-v3.1-terminus',
           name: 'DeepSeek V3.1 Terminus',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -4946,6 +9324,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'nousresearch/hermes-4-405b',
           name: 'Hermes 4 405B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: false,
           vision: false,
           documents: false,
@@ -4962,6 +9348,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek/deepseek-chat-v3.1',
           name: 'DeepSeek V3.1',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -4978,6 +9372,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'anthropic/claude-opus-4.1',
           name: 'Claude Opus 4.1 (latest)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -4994,6 +9396,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-oss-120b',
           name: 'GPT OSS 120B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -5010,6 +9426,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-oss-20b',
           name: 'GPT OSS 20B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -5057,6 +9487,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'z-ai/glm-4.5-air',
           name: 'GLM-4.5-Air',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -5290,6 +9728,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3-14b',
           name: 'Qwen3 14B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -5305,6 +9751,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3-30b-a3b',
           name: 'Qwen3 30B A3B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -5320,6 +9774,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3-32b',
           name: 'Qwen3 32B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -5567,6 +10029,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'perplexity/sonar-deep-research',
           name: 'Sonar Deep Research',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: false,
           vision: false,
           documents: false,
@@ -5597,6 +10067,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'perplexity/sonar-reasoning-pro',
           name: 'Sonar Reasoning Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: false,
           vision: true,
           documents: false,
@@ -6218,6 +10696,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-4-neon',
           name: 'Gemini 4 Neon',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6234,6 +10730,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-4-hydrogen',
           name: 'Gemini 4 Hydrogen',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6250,6 +10764,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-4-carbon',
           name: 'Gemini 4 Carbon',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6266,6 +10794,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-4-argon',
           name: 'Gemini 4 Argon',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6282,6 +10824,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-3.8-flash',
           name: 'Gemini 3.8 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6298,6 +10854,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-flash-latest',
           name: 'Gemini Flash Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6314,6 +10884,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-3.5-flash-lite',
           name: 'Gemini 3.5 Flash Lite',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6330,6 +10918,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-3.6-flash',
           name: 'Gemini 3.6 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6346,6 +10952,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-flash-lite-latest',
           name: 'Gemini Flash-Lite Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6362,6 +10986,16 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-3.1-flash-lite-image',
           name: 'Nano Banana 2 Lite',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6392,6 +11026,16 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-3-pro-image',
           name: 'Nano Banana Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: false,
           vision: true,
           documents: false,
@@ -6454,6 +11098,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemma-4-26b-a4b-it',
           name: 'Gemma 4 26B A4B IT',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -6469,6 +11121,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemma-4-31b-it',
           name: 'Gemma 4 31B IT',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -6484,6 +11144,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-3.1-flash-live-preview',
           name: 'Gemini 3.1 Flash Live Preview',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -6521,6 +11199,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-3.1-pro-preview',
           name: 'Gemini 3.1 Pro Preview',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6537,6 +11229,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-3.1-pro-preview-customtools',
           name: 'Gemini 3.1 Pro Preview Custom Tools',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6553,6 +11259,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-pro-latest',
           name: 'Gemini Pro Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6569,6 +11289,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-3-flash-preview',
           name: 'Gemini 3 Flash Preview',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6585,6 +11323,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'gemini-2.5-flash-lite',
           name: 'Gemini 2.5 Flash-Lite',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6609,6 +11355,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'grok-4.7',
           name: 'Grok 4.7',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6625,6 +11389,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'grok-4.6',
           name: 'Grok 4.6',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6641,6 +11423,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'grok-4.5',
           name: 'Grok 4.5',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6657,6 +11457,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'grok-4.3',
           name: 'Grok 4.3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6705,6 +11526,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'grok-4.20-multi-agent-0309',
           name: 'Grok 4.20 Multi-Agent',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: false,
           vision: true,
           documents: true,
@@ -6729,6 +11568,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'qwen/qwen3.8-27b',
           name: 'Qwen3.8 27B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'default',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -6744,6 +11604,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-oss-safeguard-20b',
           name: 'Safety GPT OSS 20B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -6760,6 +11634,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-oss-120b',
           name: 'GPT OSS 120B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -6776,6 +11664,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'openai/gpt-oss-20b',
           name: 'GPT OSS 20B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -6867,6 +11769,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek-v4-1-flash-1017',
           name: 'DeepSeek V4.1 Flash 1017',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -6883,6 +11802,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'mistral-large-latest',
           name: 'Mistral Large (latest)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6899,6 +11832,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'mistral-large-4',
           name: 'Mistral Large 4',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6915,6 +11862,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'zai-glm-5-3-flash',
           name: 'GLM-5.3-Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6931,6 +11892,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'zai-glm-5-3',
           name: 'GLM-5.3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -6947,6 +11922,15 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'mistral-small-latest',
           name: 'Mistral Small (latest)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -6963,6 +11947,15 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'mistral-small-2603',
           name: 'Mistral Small 4',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -7145,6 +12138,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'thinkingmachines/Inkling-2-Small',
           name: 'Inkling 2 Small',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7161,6 +12176,15 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'tencent/Hy4',
           name: 'Hy4',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7193,6 +12217,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'moonshotai/Kimi-K3.1-Pro',
           name: 'Kimi K3.1 Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7209,6 +12254,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'MiniMaxAI/MiniMax-M3.1-Flash',
           name: 'MiniMax-M3.1-Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7225,6 +12292,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek-ai/DeepSeek-V4.1-Flash-1017',
           name: 'DeepSeek V4.1 Flash 1017',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7241,6 +12325,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek-ai/DeepSeek-V4.1-Flash-1017-fast',
           name: 'DeepSeek V4.1 Flash 1017 Fast',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7257,6 +12358,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'elorian-labs/glimpse-1.0',
           name: 'Glimpse 1.0',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7273,6 +12391,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'meta-models/Muse-Spark-Open-816B-A42B',
           name: 'Muse Spark Open',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7289,6 +12428,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'nvidia/NVIDIA-Nemotron-3.5-Super-VL',
           name: 'Nemotron 3.5 Super VL 120B A12B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7305,6 +12452,32 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'reflection/Beam-1.0-501B-A23B',
           name: 'Beam 1.0 501B A23B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -7321,6 +12494,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'deepseek-ai/DeepSeek-V4.1-Flash',
           name: 'DeepSeek V4.1 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7337,6 +12527,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'zai-org/GLM-5.3-Flash',
           name: 'GLM-5.3-Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7353,6 +12557,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'Qwen/Qwen3.8-Flash',
           name: 'Qwen3.8 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7368,6 +12589,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'zai-org/GLM-5.3',
           name: 'GLM-5.3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -7384,6 +12619,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'meta-models/Muse-Glimmer-30B',
           name: 'Muse Glimmer 30B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7400,6 +12653,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'moonshotai/Kimi-K3',
           name: 'Kimi K3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7416,6 +12686,19 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'zai-org/GLM-5.2',
           name: 'GLM-5.2',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -7432,6 +12715,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'Qwen/Qwen3.7-Plus',
           name: 'Qwen3.7 Plus',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -7463,6 +12754,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'Qwen/Qwen3.6-Plus',
           name: 'Qwen3.6 Plus',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -7478,6 +12777,14 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'Qwen/Qwen3.5-9B',
           name: 'Qwen3.5 9B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'on',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7502,6 +12809,32 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/inkling-2-mini',
           name: 'Inkling 2 Mini',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7518,6 +12851,15 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/hy4-flash',
           name: 'Hy4 flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7534,6 +12876,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/qwen4-max',
           name: 'Qwen4 Max',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7550,6 +12909,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/ultramarine-1-flash-us',
           name: 'Ultramarine 1 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7566,6 +12939,35 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/inkling-2-small',
           name: 'Inkling 2 Small',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7582,6 +12984,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/kimi-k3p1-pro',
           name: 'Kimi K3.1 Pro',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7598,6 +13021,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/kimi-k3p1-pro-us',
           name: 'Kimi K3.1 Pro (US)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7614,6 +13058,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/kimi-k3p1-pro-ultrafast',
           name: 'Kimi K3.1 Pro Ultra-fast',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7630,6 +13095,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/kimi-latest',
           name: 'Kimi Latest (Kimi K3.1 Pro)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7646,6 +13132,28 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/minimax-m3p1-flash',
           name: 'MiniMax-M3.1-Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7662,6 +13170,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/deepseek-flash-latest',
           name: 'DeepSeek Flash Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7678,6 +13203,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/deepseek-v4p1-flash-1017',
           name: 'DeepSeek V4.1 Flash 1017',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7694,6 +13236,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/deepseek-v4p1-flash-1017-us',
           name: 'DeepSeek V4.1 Flash 1017 (US)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7710,6 +13269,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/deepseek-v4p1-flash-1017-flex',
           name: 'DeepSeek V4.1 Flash 1017 Flex',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7726,6 +13302,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/deepseek-v4p1-flash-1017-spot',
           name: 'DeepSeek V4.1 Flash 1017 Spot',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7742,6 +13335,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast',
           name: 'DeepSeek V4.1 Flash 1017 Ultra-fast',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7758,6 +13368,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/muse-spark-open',
           name: 'Muse Spark Open',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7774,6 +13402,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/ember-1',
           name: 'Ember-1',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7790,6 +13439,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/deepseek-v4p1-flash',
           name: 'DeepSeek V4.1 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7806,6 +13472,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/deepseek-v4p1-flash-us',
           name: 'DeepSeek V4.1 Flash (US)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7822,6 +13505,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/deepseek-v4p1-flash-spot',
           name: 'DeepSeek V4.1 Flash Spot',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7838,6 +13538,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/glm-5p3-flash',
           name: 'GLM 5.3 Flash',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7854,6 +13568,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/glm-5p3-flash-flex',
           name: 'GLM 5.3 Flash Flex',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7870,6 +13598,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/glm-flash-latest',
           name: 'GLM Flash Latest (GLM 5.3 Flash)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -7886,6 +13628,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/glm-5p3',
           name: 'GLM 5.3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -7902,6 +13658,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/glm-5p3-us',
           name: 'GLM 5.3 (US)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -7918,6 +13688,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/glm-5p3-fast',
           name: 'GLM 5.3 Fast',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -7934,6 +13718,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/glm-fast-latest',
           name: 'GLM 5.3 Fast (Latest)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -7950,6 +13748,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/glm-5p3-flex',
           name: 'GLM 5.3 Flex',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -7966,6 +13778,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/glm-5p3-spot',
           name: 'GLM 5.3 Spot',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -7982,6 +13808,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/glm-latest',
           name: 'GLM Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -7998,6 +13838,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/qwen3p8-2p4t-a95b',
           name: 'Qwen3.8 2.4T A95B',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -8014,6 +13871,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/qwen-max-latest',
           name: 'Qwen Max Latest (Qwen3.8 Max)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -8030,6 +13904,23 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/qwen3p8-max',
           name: 'Qwen3.8 Max',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -8046,6 +13937,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/kimi-fast-latest',
           name: 'Kimi Fast Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -8062,6 +13974,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/kimi-k3',
           name: 'Kimi K3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -8078,6 +14011,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/kimi-k3-us',
           name: 'Kimi K3 (US)',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -8094,6 +14048,27 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/kimi-k3-fast',
           name: 'Kimi K3 Fast',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: false,
@@ -8110,6 +14085,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/routers/minimax-latest',
           name: 'MiniMax Latest',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,
@@ -8126,6 +14115,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'accounts/fireworks/models/minimax-m3',
           name: 'MiniMax-M3',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+          ],
           toolCall: true,
           vision: false,
           documents: false,

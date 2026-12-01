@@ -47,8 +47,6 @@ export type ConversationsViewRuntime = {
   readonly subscribeChatState: (
     listener: (state: ConversationsKernelState, previous: ConversationsKernelState) => void
   ) => () => void
-  readonly useThinking: <T>(selector: (state: { thinking: boolean }) => T) => T
-  readonly setThinking: (thinking: boolean) => void
   readonly useMobileSider: <T>(selector: (state: { open: boolean }) => T) => T
   readonly openMobileSider: () => void
   readonly closeMobileSider: () => void

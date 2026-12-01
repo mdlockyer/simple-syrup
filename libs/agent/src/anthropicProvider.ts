@@ -146,6 +146,9 @@ export const createAnthropicProvider = (deps: AnthropicProviderDeps): ModelProvi
           ? { tool_choice: body.tool_choice }
           : {}),
         ...(thinking ? { thinking } : {}),
+        ...(body.thinking?.type === 'enabled' && body.thinking.effort && spec.capabilities.thinking
+          ? { output_config: { effort: body.thinking.effort } }
+          : {}),
         stream: true,
       }
 

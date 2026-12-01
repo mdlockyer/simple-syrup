@@ -22,6 +22,46 @@ const FEATURED_PROVIDER_IDS = new Set([
   'fireworks-ai',
 ])
 
+const parseReasoningLevels = (m) => {
+  if (!m.reasoning) {
+    return undefined
+  }
+  const opts = Array.isArray(m.reasoning_options) ? m.reasoning_options : []
+  let hasToggle = false
+  const efforts = []
+  for (const opt of opts) {
+    if (!opt || typeof opt !== 'object') {
+      continue
+    }
+    if (opt.type === 'toggle') {
+      hasToggle = true
+    } else if (opt.type === 'effort' && Array.isArray(opt.values)) {
+      for (const v of opt.values) {
+        if (typeof v !== 'string') {
+          continue
+        }
+        if (v === 'none') {
+          hasToggle = true
+        } else if (!efforts.includes(v)) {
+          efforts.push(v)
+        }
+      }
+    }
+  }
+  const levels = []
+  if (hasToggle) {
+    levels.push({ kind: 'off' })
+  }
+  if (efforts.length > 0) {
+    for (const value of efforts) {
+      levels.push({ kind: 'effort', value })
+    }
+  } else if (hasToggle) {
+    levels.push({ kind: 'on' })
+  }
+  return levels.length > 0 ? levels : undefined
+}
+
 const pruneModel = (m) => {
   if (!m || typeof m !== 'object' || typeof m.id !== 'string') {
     return null
@@ -37,10 +77,12 @@ const pruneModel = (m) => {
   const context =
     typeof m.limit?.context === 'number' && m.limit.context > 0 ? m.limit.context : 128_000
   const output = typeof m.limit?.output === 'number' && m.limit.output > 0 ? m.limit.output : 16_384
+  const reasoningLevels = parseReasoningLevels(m)
   return {
     id: m.id,
     name: typeof m.name === 'string' && m.name ? m.name : m.id,
     reasoning: Boolean(m.reasoning),
+    ...(reasoningLevels ? { reasoningLevels } : {}),
     toolCall: m.tool_call !== false,
     vision: inputModalities.includes('image'),
     documents: inputModalities.includes('pdf'),

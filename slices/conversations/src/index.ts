@@ -16,26 +16,36 @@ import {
   ChatMain,
   ChatSaveBanner,
   MobileSider,
+  REASONING_EFFORT_KEY,
   Sider,
   SiderToolbar,
   bindView,
   createArchivedChatsViews,
   createChatHooks,
+  createReasoningEffortSetting,
   describeReply,
+  readReasoningEffort,
   type ArchivedChatsSettingsController,
   type ArchivedChatsSettingsPort,
   type ArchivedChatsSettingsState,
+  type ReasoningEffortSettingPort,
 } from '../cells/views/index.js'
 import { isHistoryReady, isHistoryReplacing, replyingSessionIds } from '../kernel/index.js'
 import { createConversationsRuntime, type ConversationsDeps } from './runtime.js'
 
 export type { ConversationsDeps, ConversationsParams } from './runtime.js'
 export type { ActivitySelection, ActivityTarget, TurnSnapshot }
-export { createArchivedChatsViews }
+export {
+  REASONING_EFFORT_KEY,
+  createArchivedChatsViews,
+  createReasoningEffortSetting,
+  readReasoningEffort,
+}
 export type {
   ArchivedChatsSettingsController,
   ArchivedChatsSettingsPort,
   ArchivedChatsSettingsState,
+  ReasoningEffortSettingPort,
 }
 export { createIndexedDbSessionStore, type SessionStore } from '../cells/storage/index.js'
 export type { ReadingCause, RevealRequest } from '../kernel/index.js'
@@ -160,9 +170,16 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
     /** Notifies listeners whenever session readiness, list, active selection, or streaming state changes. */
     subscribe: (listener: () => void) => runtime.useChatStore.subscribe(() => listener()),
 
-    /** Instance-scoped DeepThink toggle (`chat-demo:thinking`). */
-    getThinking: () => runtime.useThinkingStore.getState().thinking,
-    setThinking: runtime.setThinking,
+    /** Instance-scoped numeric reasoning effort preset (`chat-demo:reasoning-effort`). */
+    getReasoningEffort: () => runtime.useReasoningEffortStore.getState().effort,
+    setReasoningEffort: runtime.setReasoningEffort,
+    ReasoningEffortSetting: createReasoningEffortSetting({
+      getEffort: () => runtime.useReasoningEffortStore.getState().effort,
+      setEffort: runtime.setReasoningEffort,
+      subscribe: (listener) => runtime.useReasoningEffortStore.subscribe(() => listener()),
+      getModelSpec: () => runtime.provider.modelSpec(runtime.provider.defaultModel),
+      subscribeModelChange: deps.ui.subscribeModelChange,
+    }),
 
     /** A loaded chat's visible branch; the React hook re-renders on change. */
     getChatMessages: runtime.getChatMessages,

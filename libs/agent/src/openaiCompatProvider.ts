@@ -245,12 +245,18 @@ export const createOpenAICompatProvider = (deps: OpenAICompatProviderDeps): Mode
     ): AsyncGenerator<MessageStreamEvent> {
       const tools = serializeOpenAITools(body.tools)
       const toolChoice = tools.length > 0 ? serializeOpenAIToolChoice(body.tool_choice) : undefined
+      const spec = modelSpec(body.model)
+      const reasoningEffort =
+        spec.capabilities.thinking && body.thinking?.type === 'enabled' && body.thinking.effort
+          ? body.thinking.effort
+          : undefined
       const wireBody: Record<string, unknown> = {
         model: body.model,
         messages: serializeOpenAIMessages(body.system, body.messages),
         stream: true,
         stream_options: { include_usage: true },
         ...(body.max_tokens !== undefined ? { max_tokens: body.max_tokens } : {}),
+        ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
         ...(tools.length > 0 ? { tools } : {}),
         ...(toolChoice !== undefined ? { tool_choice: toolChoice } : {}),
       }

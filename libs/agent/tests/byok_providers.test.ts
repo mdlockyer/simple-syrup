@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  DEEPSEEK_MODELS,
   applyEvent,
   createAnthropicProvider,
   createDeepSeekProvider,
   createOpenAICompatProvider,
   createProviderRouter,
   emptyTranscript,
+  resolveReasoningLevel,
   type CreateMessageRequest,
   type MessageStreamEvent,
   type ModelSpec,
@@ -351,5 +353,55 @@ describe('ProviderRouter', () => {
     }
     assert.equal(openaiWireModel, 'gpt-4.1')
     assert.ok(out.some((e) => e.type === 'message_stop'))
+  })
+})
+
+describe('resolveReasoningLevel', () => {
+  it('maps 0..3 for deepseek-flash, 1..5 for always-reasoning models, and null for non-reasoning', () => {
+    const flash = DEEPSEEK_MODELS[0]
+    assert.ok(flash)
+    assert.deepEqual(resolveReasoningLevel(flash, 0), {
+      min: 0,
+      max: 3,
+      value: 0,
+      level: { kind: 'off' },
+    })
+    assert.deepEqual(resolveReasoningLevel(flash, 2), {
+      min: 0,
+      max: 3,
+      value: 2,
+      level: { kind: 'effort', value: 'high' },
+    })
+    assert.deepEqual(resolveReasoningLevel(flash, 99), {
+      min: 0,
+      max: 3,
+      value: 3,
+      level: { kind: 'effort', value: 'max' },
+    })
+
+    const fiveLevel: ModelSpec = {
+      ...ANTHROPIC_SPEC,
+      reasoningLevels: [
+        { kind: 'effort', value: 'low' },
+        { kind: 'effort', value: 'medium' },
+        { kind: 'effort', value: 'high' },
+        { kind: 'effort', value: 'xhigh' },
+        { kind: 'effort', value: 'max' },
+      ],
+    }
+    assert.deepEqual(resolveReasoningLevel(fiveLevel, 0), {
+      min: 1,
+      max: 5,
+      value: 1,
+      level: { kind: 'effort', value: 'low' },
+    })
+    assert.deepEqual(resolveReasoningLevel(fiveLevel, 5), {
+      min: 1,
+      max: 5,
+      value: 5,
+      level: { kind: 'effort', value: 'max' },
+    })
+
+    assert.equal(resolveReasoningLevel(OPENAI_SPEC, 2), null)
   })
 })

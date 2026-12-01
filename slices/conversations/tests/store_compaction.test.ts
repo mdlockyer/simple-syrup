@@ -369,7 +369,7 @@ describe('conversations store: compaction triggers (manual, turnStart, betweenRo
       tools: createToolRegistry([bigTool]),
       autoTitle: false,
     })
-    slice.setThinking(true)
+    slice.setReasoningEffort(2)
     await slice.commands.init()
 
     slice.commands.setDraft(null, 'Inspect the huge log')

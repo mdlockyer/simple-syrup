@@ -1,4 +1,4 @@
-import type { ModelProvider } from '@deepseek-chat/lib-agent'
+import { resolveReasoningLevel, type ModelProvider } from '@deepseek-chat/lib-agent'
 import { createToolRegistry, type ToolRegistry } from '@deepseek-chat/lib-tools'
 import type { BrowserControlTakenOver } from '@deepseek-chat/spine/facts/browser'
 import type {
@@ -46,8 +46,10 @@ import {
   type StreamTrace,
 } from '../cells/turn-loop/index.js'
 import {
+  REASONING_EFFORT_KEY,
   createReadingPositions,
   describeReply,
+  readReasoningEffort,
   type ArchiveSessionOptions,
   type ChatFindState,
   type ConversationsViewDeps,
@@ -145,7 +147,6 @@ export type ConversationsDeps = {
   readonly ui: ConversationsViewDeps
 }
 
-const THINKING_TOGGLE_KEY = 'chat-demo:thinking'
 const WELCOME_HISTORY_KEY = 'chat-demo:welcome-history'
 const SESSION_CACHE_LIMIT = 5
 const NO_MESSAGES: readonly Message[] = []
@@ -187,13 +188,19 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     return picked
   }
 
-  const useThinkingStore = create<{ thinking: boolean }>(() => ({
-    thinking: deps.store.get(THINKING_TOGGLE_KEY) === 'true',
+  const useReasoningEffortStore = create<{ effort: number }>(() => ({
+    effort: readReasoningEffort(deps.store),
   }))
-  const setThinking = (thinking: boolean) => {
-    deps.store.set(THINKING_TOGGLE_KEY, String(thinking))
-    useThinkingStore.setState({ thinking })
+  const setReasoningEffort = (effort: number) => {
+    const clamped = Math.max(0, Math.round(effort))
+    deps.store.set(REASONING_EFFORT_KEY, String(clamped))
+    useReasoningEffortStore.setState({ effort: clamped })
   }
+  const unsubEffortStore = deps.store.subscribe?.((key) => {
+    if (key === REASONING_EFFORT_KEY) {
+      useReasoningEffortStore.setState({ effort: readReasoningEffort(deps.store) })
+    }
+  })
 
   const useMobileSider = create<{ open: boolean }>(() => ({ open: false }))
   const openMobileSider = () => useMobileSider.setState({ open: true })
@@ -466,6 +473,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     params,
     getLocationLabel: deps.getLocationLabel,
     getCustomInstructions: deps.getCustomInstructions,
+    getReasoningEffort: () => useReasoningEffortStore.getState().effort,
     onStreamTrace: deps.onStreamTrace,
     newId,
     session: {
@@ -501,13 +509,21 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     },
   })
 
+  const isReasoningEnabledForActiveModel = () => {
+    const resolved = resolveReasoningLevel(
+      provider.modelSpec(provider.defaultModel),
+      useReasoningEffortStore.getState().effort
+    )
+    return Boolean(resolved && resolved.level.kind !== 'off')
+  }
+
   const createReply = (): AssistantMessage => ({
     id: newId(),
     role: 'assistant',
     createdAt: Date.now(),
     model: provider.defaultModel,
     provider: provider.id,
-    thinking: useThinkingStore.getState().thinking,
+    thinking: isReasoningEnabledForActiveModel(),
     enabledCapabilities: tools.snapshotEnabled(),
     status: 'pending',
     blocks: [],
@@ -1529,7 +1545,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       ...base,
       model: previous.model ?? provider.defaultModel,
       provider: previous.provider ?? provider.id,
-      thinking: previous.thinking ?? useThinkingStore.getState().thinking,
+      thinking: previous.thinking ?? isReasoningEnabledForActiveModel(),
       enabledCapabilities: previous.enabledCapabilities ?? tools.snapshotEnabled(),
       status: 'pending',
       stopReason: undefined,
@@ -1730,6 +1746,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
   ]
 
   const dispose = () => {
+    unsubEffortStore?.()
     cancelPendingReveal()
     activity?.dispose()
     autoTitleRunner.cancel()
@@ -1762,8 +1779,6 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     useChatState: useChatStore,
     getChatState: get,
     subscribeChatState: useChatStore.subscribe,
-    useThinking: useThinkingStore,
-    setThinking,
     useMobileSider,
     openMobileSider,
     closeMobileSider,
@@ -1807,7 +1822,9 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     ...viewRuntime,
     getLocale: localeStore.get,
     useChatStore,
-    useThinkingStore,
+    useReasoningEffortStore,
+    setReasoningEffort,
+    provider,
     waitForIdle,
     replaceSessions,
     snapshotForExport,

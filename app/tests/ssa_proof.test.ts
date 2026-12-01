@@ -235,12 +235,12 @@ describe('SSA Proof 1: Multi-instance isolation in the same process', () => {
     const apiB = makeSseFetch(() => ({ text: 'Reply from B' }))
 
     const runtimeA = createAppRuntime({
-      store: memoryStore({ 'chat-demo:api-key': 'sk-a', 'chat-demo:thinking': 'false' }),
+      store: memoryStore({ 'chat-demo:api-key': 'sk-a', 'chat-demo:reasoning-effort': '0' }),
       fetch: apiA.fetch,
       autoTitle: false,
     })
     const runtimeB = createAppRuntime({
-      store: memoryStore({ 'chat-demo:api-key': 'sk-b', 'chat-demo:thinking': 'false' }),
+      store: memoryStore({ 'chat-demo:api-key': 'sk-b', 'chat-demo:reasoning-effort': '0' }),
       fetch: apiB.fetch,
       autoTitle: false,
     })
@@ -250,7 +250,7 @@ describe('SSA Proof 1: Multi-instance isolation in the same process', () => {
     // Mutate locale, theme, thinking, toggles, and send a message ONLY in Runtime A.
     runtimeA.slices.preferences?.setLocale('zh-CN')
     runtimeA.slices.preferences?.setThemePreference('dark')
-    runtimeA.slices.conversations.setThinking(true)
+    runtimeA.slices.conversations.setReasoningEffort(3)
     runtimeA.tools.toggles.find((t) => t.id === 'web-research')?.setEnabled(true)
     runtimeA.slices.conversations.commands.setDraft(null, 'Hello A')
     assert.equal(runtimeA.slices.conversations.commands.send(null), true)
@@ -263,8 +263,8 @@ describe('SSA Proof 1: Multi-instance isolation in the same process', () => {
     assert.equal(runtimeB.slices.preferences?.getThemePreference(), 'system')
     assert.equal(runtimeA.slices.conversations.getState().sessions.length, 1)
     assert.equal(runtimeB.slices.conversations.getState().sessions.length, 0)
-    assert.equal(runtimeA.slices.conversations.getThinking(), true)
-    assert.equal(runtimeB.slices.conversations.getThinking(), false)
+    assert.equal(runtimeA.slices.conversations.getReasoningEffort(), 3)
+    assert.equal(runtimeB.slices.conversations.getReasoningEffort(), 0)
     assert.equal(
       runtimeB.tools.toggles.find((t) => t.id === 'web-research')?.isEnabled(),
       false,

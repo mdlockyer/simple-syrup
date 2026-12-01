@@ -1,4 +1,4 @@
-import type { ModelSpec } from '@deepseek-chat/lib-agent'
+import type { ModelSpec, ReasoningLevel } from '@deepseek-chat/lib-agent'
 import type { CatalogModel, CatalogProvider, CatalogSnapshot, WireFormat } from './types.js'
 
 export type KnownProviderMeta = {
@@ -152,6 +152,7 @@ export const catalogModelToSpec = (providerId: string, model: CatalogModel): Mod
     promptCaching: model.cost?.cacheRead !== undefined,
     deferredTools: false,
   },
+  ...(model.reasoningLevels ? { reasoningLevels: model.reasoningLevels } : {}),
   ...(model.cost
     ? {
         pricing: {
@@ -253,10 +254,46 @@ export const parseLiveModelsDevCatalog = (
         m.cost && typeof m.cost === 'object'
           ? (m.cost as { input?: unknown; output?: unknown; cache_read?: unknown })
           : undefined
+      const reasoningLevels: ReasoningLevel[] = []
+      if (Boolean(m.reasoning) && Array.isArray(m.reasoning_options)) {
+        let hasToggle = false
+        const efforts: string[] = []
+        for (const opt of m.reasoning_options) {
+          if (!opt || typeof opt !== 'object') {
+            continue
+          }
+          const o = opt as { type?: unknown; values?: unknown }
+          if (o.type === 'toggle') {
+            hasToggle = true
+          } else if (o.type === 'effort' && Array.isArray(o.values)) {
+            for (const v of o.values) {
+              if (typeof v !== 'string') {
+                continue
+              }
+              if (v === 'none') {
+                hasToggle = true
+              } else if (!efforts.includes(v)) {
+                efforts.push(v)
+              }
+            }
+          }
+        }
+        if (hasToggle) {
+          reasoningLevels.push({ kind: 'off' })
+        }
+        if (efforts.length > 0) {
+          for (const value of efforts) {
+            reasoningLevels.push({ kind: 'effort', value })
+          }
+        } else if (hasToggle) {
+          reasoningLevels.push({ kind: 'on' })
+        }
+      }
       parsedModels.push({
         id: m.id,
         name: typeof m.name === 'string' && m.name ? m.name : m.id,
         reasoning: Boolean(m.reasoning),
+        ...(reasoningLevels.length > 0 ? { reasoningLevels } : {}),
         toolCall: m.tool_call !== false,
         vision: inputMods.includes('image'),
         documents: inputMods.includes('pdf'),

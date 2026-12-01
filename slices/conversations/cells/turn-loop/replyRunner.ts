@@ -1,5 +1,7 @@
 import {
+  DEFAULT_REASONING_EFFORT,
   isRetryableApiError,
+  resolveReasoningLevel,
   type ChatModel,
   type ClientTool,
   type CreateMessageRequest,
@@ -140,6 +142,7 @@ export type TurnSessionGateway = {
   readonly params: ReplyRunnerParams
   readonly getLocationLabel: (locale: Locale) => string
   readonly getCustomInstructions?: () => string
+  readonly getReasoningEffort?: () => number
   readonly onStreamTrace?: (trace: StreamTrace) => void
   readonly newId: () => string
   readonly session: {
@@ -1112,12 +1115,22 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
             ...(deferredToolsContext !== undefined ? { deferredToolsContext } : {}),
             inlineBlobs: prepared.inlineBlobs,
           }
+          const resolvedEffort = resolveReasoningLevel(
+            modelSpec,
+            host.getReasoningEffort?.() ?? DEFAULT_REASONING_EFFORT
+          )
+          const thinkingPayload: CreateMessageRequest['thinking'] =
+            !initial.thinking || !resolvedEffort || resolvedEffort.level.kind === 'off'
+              ? { type: 'disabled' }
+              : resolvedEffort.level.kind === 'effort'
+                ? { type: 'enabled', effort: resolvedEffort.level.value }
+                : { type: 'enabled' }
           const events = host.provider.streamMessage(
             {
               model,
               system,
               messages,
-              thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
+              thinking: thinkingPayload,
               tools: declaredTools,
             },
             controller.signal

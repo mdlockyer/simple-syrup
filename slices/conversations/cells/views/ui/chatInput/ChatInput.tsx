@@ -1,10 +1,5 @@
 import type { ToolRegistry } from '@deepseek-chat/lib-tools'
-import {
-  IconSendOutline16,
-  IconStopFill16,
-  IconThinkOutline16,
-  useIsMobile,
-} from '@deepseek-chat/lib-ui'
+import { IconSendOutline16, IconStopFill16, useIsMobile } from '@deepseek-chat/lib-ui'
 import { useLocale } from '@deepseek-chat/spine/i18n'
 import clsx from 'clsx'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -207,12 +202,9 @@ const Input = ({
   const {
     deps,
     tools,
-    provider,
     useChatState,
     getChatState,
     subscribeChatState,
-    useThinking,
-    setThinking,
     drafts,
     uploads,
     sendMessage,
@@ -231,7 +223,6 @@ const Input = ({
   const session = useChatState((state) => getCachedSession(state, sessionId))
   const streaming = useChatState((state) => isSessionStreaming(state, sessionId))
   const compacting = useChatState((state) => isSessionCompacting(state, sessionId))
-  const thinking = useThinking((state) => state.thinking)
   const importingHistory = useChatState(isHistoryReplacing)
   const isMobile = useIsMobile()
   const capabilitySwitches = useCapabilityToggles(tools)
@@ -411,31 +402,7 @@ const Input = ({
     }
   }
 
-  const [, setModelVersion] = useState(0)
-  const subscribeModelChange = deps.ui.subscribeModelChange
-  useEffect(() => {
-    if (!subscribeModelChange) {
-      return
-    }
-    return subscribeModelChange(() => setModelVersion((v) => v + 1))
-  }, [subscribeModelChange])
-
-  const supportsThinking = provider.modelSpec(provider.defaultModel).capabilities.thinking
-  const composerTools: ComposerToolSwitch[] = [
-    ...(supportsThinking
-      ? [
-          {
-            key: 'thinking',
-            label: t('thinkingSwitch'),
-            icon: <IconThinkOutline16 />,
-            checked: thinking,
-            onToggle: () => setThinking(!thinking),
-          },
-        ]
-      : []),
-    ...capabilitySwitches,
-    ...extraComposerSwitches,
-  ]
+  const composerTools: ComposerToolSwitch[] = [...capabilitySwitches, ...extraComposerSwitches]
   const ComposerModelPicker = deps.ui.composerModelPicker
 
   return (

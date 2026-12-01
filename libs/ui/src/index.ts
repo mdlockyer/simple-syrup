@@ -99,6 +99,7 @@ export {
   type TextFieldProps,
 } from './Field.js'
 export { Switch, type SwitchProps } from './Switch.js'
+export { DetentSlider, type DetentSliderProps } from './DetentSlider.js'
 export {
   SegmentedControl,
   type SegmentedControlProps,

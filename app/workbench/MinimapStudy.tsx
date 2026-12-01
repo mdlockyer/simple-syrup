@@ -121,7 +121,7 @@ export const MinimapStudy = () => {
     const chats = runtime.slices.conversations
     void (async () => {
       await chats.commands.init()
-      chats.setThinking(true)
+      chats.setReasoningEffort(2)
       for (let i = 0; i < Number(LENGTH); i += 1) {
         const turn = MINIMAP_STUDY_TURNS[i % MINIMAP_STUDY_TURNS.length]
         if (cancelled || !turn) {

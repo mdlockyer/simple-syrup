@@ -9,20 +9,20 @@ import { memorySessionStore } from './memorySessionStore.js'
 
 describe('conversations: multi-instance isolation & dispose', () => {
   it('supports multiple isolated instances in the same process without cross-talk', async () => {
-    const storeA = memoryStore({ 'chat-demo:thinking': 'true' })
-    const storeB = memoryStore({ 'chat-demo:thinking': 'false' })
+    const storeA = memoryStore({ 'chat-demo:reasoning-effort': '3' })
+    const storeB = memoryStore({ 'chat-demo:reasoning-effort': '0' })
     const sliceA = createTestSlice({ store: storeA })
     const sliceB = createTestSlice({ store: storeB })
 
-    assert.equal(sliceA.getThinking(), true)
-    assert.equal(sliceB.getThinking(), false)
+    assert.equal(sliceA.getReasoningEffort(), 3)
+    assert.equal(sliceB.getReasoningEffort(), 0)
 
-    sliceA.setThinking(false)
-    sliceB.setThinking(true)
-    assert.equal(storeA.get('chat-demo:thinking'), 'false')
-    assert.equal(storeB.get('chat-demo:thinking'), 'true')
-    assert.equal(sliceA.getThinking(), false)
-    assert.equal(sliceB.getThinking(), true)
+    sliceA.setReasoningEffort(0)
+    sliceB.setReasoningEffort(2)
+    assert.equal(storeA.get('chat-demo:reasoning-effort'), '0')
+    assert.equal(storeB.get('chat-demo:reasoning-effort'), '2')
+    assert.equal(sliceA.getReasoningEffort(), 0)
+    assert.equal(sliceB.getReasoningEffort(), 2)
 
     await sliceA.commands.init()
     await sliceB.commands.init()

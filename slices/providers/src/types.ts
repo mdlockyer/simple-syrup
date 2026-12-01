@@ -1,3 +1,5 @@
+import type { ReasoningLevel } from '@deepseek-chat/lib-agent'
+
 export type WireFormat = 'anthropic' | 'openai'
 
 export type CatalogModelCost = {
@@ -10,6 +12,7 @@ export type CatalogModel = {
   readonly id: string
   readonly name: string
   readonly reasoning: boolean
+  readonly reasoningLevels?: readonly ReasoningLevel[]
   readonly toolCall: boolean
   readonly vision: boolean
   readonly documents: boolean

@@ -66,7 +66,7 @@ export type CreateMessageRequest = {
   system: string
   messages: MessageParam[]
   max_tokens?: number
-  thinking?: { type: 'enabled' | 'disabled'; budget_tokens?: number }
+  thinking?: { type: 'enabled' | 'disabled'; budget_tokens?: number; effort?: string }
   tools: ClientTool[]
   tool_choice?: ToolChoice
 }
