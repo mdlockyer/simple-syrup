@@ -92,6 +92,12 @@
       "path": "./slices/preferences/tsconfig.test.json"
     },
     {
+      "path": "./slices/providers"
+    },
+    {
+      "path": "./slices/providers/tsconfig.test.json"
+    },
+    {
       "path": "./slices/python"
     },
     {

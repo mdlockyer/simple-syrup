@@ -1,0 +1,238 @@
+@layer slice {
+  .container {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-4);
+    margin-top: var(--ui-space-2);
+  }
+
+  .quickAdd {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-2);
+    padding: var(--ui-space-3);
+    border-radius: var(--ui-radius-md);
+    border: 1px solid var(--ui-border-default);
+    background-color: var(--ui-surface-raised-1);
+  }
+
+  .quickAddRow {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ui-space-2);
+  }
+
+  .quickAddField {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .detectedRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-space-2);
+    font: var(--ui-type-micro);
+    color: var(--ui-text-secondary);
+  }
+
+  .candidateChip {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 var(--ui-space-2-5);
+    border-radius: var(--ui-radius-pill);
+    border: 1px solid var(--ui-border-control);
+    background-color: var(--ui-surface-canvas);
+    color: var(--ui-text-primary);
+    font: var(--ui-type-micro);
+    cursor: pointer;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      border-color var(--ui-duration-fast) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--ui-interactive-hover);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .candidateChipActive {
+    border-color: var(--ui-accent-solid);
+    background-color: var(--ui-accent-subtle);
+    color: var(--ui-accent-text);
+  }
+
+  .statusOk {
+    font: var(--ui-type-micro);
+    color: var(--ui-success-text);
+  }
+
+  .statusError {
+    font: var(--ui-type-micro);
+    color: var(--ui-danger-text);
+  }
+
+  .sectionHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+    font: var(--ui-type-micro);
+    font-weight: 500;
+    color: var(--ui-text-muted);
+  }
+
+  .providerList {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--ui-border-default);
+    border-radius: var(--ui-radius-md);
+    overflow: hidden;
+  }
+
+  .providerRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-3);
+    width: 100%;
+    padding: var(--ui-space-2-5) var(--ui-space-3);
+    border: 0;
+    border-bottom: 1px solid var(--ui-border-default);
+    background-color: transparent;
+    color: var(--ui-text-primary);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--ui-duration-fast) var(--ui-ease-standard);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--ui-interactive-hover);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .providerMeta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .providerName {
+    font: var(--ui-type-label);
+    font-weight: 500;
+    color: var(--ui-text-primary);
+  }
+
+  .providerSub {
+    font: var(--ui-type-micro);
+    color: var(--ui-text-muted);
+  }
+
+  .providerTrailing {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    flex-shrink: 0;
+    color: var(--ui-text-muted);
+  }
+
+  .drillHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+  }
+
+  .drillTitle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    font: var(--ui-type-h3);
+    font-weight: 500;
+    color: var(--ui-text-primary);
+  }
+
+  .formStack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-3);
+  }
+
+  .actionRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-space-2);
+  }
+
+  .modelList {
+    display: flex;
+    flex-direction: column;
+    max-height: 260px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--ui-border-default);
+    border-radius: var(--ui-radius-md);
+  }
+
+  .modelRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-3);
+    padding: var(--ui-space-2) var(--ui-space-3);
+    border-bottom: 1px solid var(--ui-border-default);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .modelInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .modelName {
+    font: var(--ui-type-label);
+    color: var(--ui-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .modelId {
+    font: var(--ui-type-micro);
+    color: var(--ui-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .emptyModels {
+    padding: var(--ui-space-4);
+    text-align: center;
+    font: var(--ui-type-micro);
+    color: var(--ui-text-muted);
+  }
+}

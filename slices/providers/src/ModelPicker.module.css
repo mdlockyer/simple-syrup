@@ -1,0 +1,107 @@
+@layer slice {
+  .trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-1);
+    height: 30px;
+    max-width: 190px;
+    padding: 0 var(--ui-space-2-5);
+    border: 1px solid var(--ui-border-default);
+    border-radius: var(--ui-radius-pill);
+    background-color: transparent;
+    color: var(--ui-text-secondary);
+    font: var(--ui-type-micro);
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
+
+    &:active {
+      transform: scale(0.97);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--ui-interactive-hover);
+        color: var(--ui-text-primary);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .triggerLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .popover {
+    width: 280px;
+    padding: var(--ui-space-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-2);
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1);
+    max-height: 280px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .groupLabel {
+    padding: var(--ui-space-1) var(--ui-space-2);
+    font: var(--ui-type-micro);
+    font-weight: 500;
+    color: var(--ui-text-muted);
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+    width: 100%;
+    padding: var(--ui-space-1-5) var(--ui-space-2);
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-text-primary);
+    font: var(--ui-type-label);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--ui-duration-fast) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--ui-interactive-hover);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .itemLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .check {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--ui-accent-text);
+  }
+}

@@ -1,0 +1,295 @@
+import type { ModelSpec } from '@deepseek-chat/lib-agent'
+import type { CatalogModel, CatalogProvider, CatalogSnapshot, WireFormat } from './types.js'
+
+export type KnownProviderMeta = {
+  readonly id: string
+  readonly name: string
+  readonly baseUrl: string
+  readonly wire: WireFormat
+  readonly keyUrl: string
+  readonly curatedModels: readonly string[]
+  readonly extraHeaders?: Readonly<Record<string, string>>
+}
+
+/**
+ * Canonical endpoints, wire formats, console key URLs, and curated default chat models for the
+ * featured BYOK providers. DeepSeek is handled by the primary `account` + `DeepSeekProvider` path.
+ */
+export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
+  anthropic: {
+    id: 'anthropic',
+    name: 'Anthropic',
+    baseUrl: 'https://api.anthropic.com',
+    wire: 'anthropic',
+    keyUrl: 'https://console.anthropic.com/settings/keys',
+    curatedModels: ['claude-sonnet-4-5', 'claude-opus-4-1', 'claude-haiku-4-5'],
+  },
+  openai: {
+    id: 'openai',
+    name: 'OpenAI',
+    baseUrl: 'https://api.openai.com/v1',
+    wire: 'openai',
+    keyUrl: 'https://platform.openai.com/api-keys',
+    curatedModels: ['gpt-4.1', 'gpt-4.1-mini', 'o4-mini'],
+  },
+  openrouter: {
+    id: 'openrouter',
+    name: 'OpenRouter',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    wire: 'openai',
+    keyUrl: 'https://openrouter.ai/keys',
+    curatedModels: ['anthropic/claude-sonnet-4.5', 'openai/gpt-4.1', 'google/gemini-2.5-pro'],
+    extraHeaders: {
+      'HTTP-Referer': 'https://github.com/mdlockyer/deepseek-chat',
+      'X-Title': 'DeepSeek Chat',
+    },
+  },
+  google: {
+    id: 'google',
+    name: 'Google Gemini',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    wire: 'openai',
+    keyUrl: 'https://aistudio.google.com/apikey',
+    curatedModels: ['gemini-2.5-pro', 'gemini-2.5-flash'],
+  },
+  xai: {
+    id: 'xai',
+    name: 'xAI',
+    baseUrl: 'https://api.x.ai/v1',
+    wire: 'openai',
+    keyUrl: 'https://console.x.ai/',
+    curatedModels: ['grok-3', 'grok-3-mini'],
+  },
+  groq: {
+    id: 'groq',
+    name: 'Groq',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    wire: 'openai',
+    keyUrl: 'https://console.groq.com/keys',
+    curatedModels: ['llama-3.3-70b-versatile', 'qwen-qwq-32b'],
+  },
+  mistral: {
+    id: 'mistral',
+    name: 'Mistral',
+    baseUrl: 'https://api.mistral.ai/v1',
+    wire: 'openai',
+    keyUrl: 'https://console.mistral.ai/api-keys',
+    curatedModels: ['mistral-large-latest', 'mistral-small-latest'],
+  },
+  togetherai: {
+    id: 'togetherai',
+    name: 'Together AI',
+    baseUrl: 'https://api.together.xyz/v1',
+    wire: 'openai',
+    keyUrl: 'https://api.together.xyz/settings/api-keys',
+    curatedModels: ['meta-llama/Llama-3.3-70B-Instruct-Turbo'],
+  },
+  'fireworks-ai': {
+    id: 'fireworks-ai',
+    name: 'Fireworks AI',
+    baseUrl: 'https://api.fireworks.ai/inference/v1',
+    wire: 'openai',
+    keyUrl: 'https://fireworks.ai/account/api-keys',
+    curatedModels: ['accounts/fireworks/models/llama-v3p3-70b-instruct'],
+  },
+}
+
+export const FEATURED_PROVIDER_ORDER: readonly string[] = Object.keys(KNOWN_PROVIDERS)
+
+export const makeQualifiedModelId = (providerId: string, modelId: string): string =>
+  `${providerId}/${modelId}`
+
+export const parseQualifiedModelId = (
+  qualifiedId: string
+): { readonly providerId: string; readonly modelId: string } | null => {
+  const slash = qualifiedId.indexOf('/')
+  if (slash <= 0 || slash === qualifiedId.length - 1) {
+    return null
+  }
+  return {
+    providerId: qualifiedId.slice(0, slash),
+    modelId: qualifiedId.slice(slash + 1),
+  }
+}
+
+export const resolveProviderBaseUrl = (
+  providerId: string,
+  catalog: CatalogSnapshot,
+  override?: string
+): string => {
+  const trimmedOverride = override?.trim()
+  if (trimmedOverride) {
+    return trimmedOverride.replace(/\/+$/, '')
+  }
+  const known = KNOWN_PROVIDERS[providerId]
+  if (known) {
+    return known.baseUrl
+  }
+  const fromCatalog = catalog.providers[providerId]?.api?.trim()
+  return fromCatalog ? fromCatalog.replace(/\/+$/, '') : ''
+}
+
+export const resolveProviderWire = (providerId: string, catalog: CatalogSnapshot): WireFormat => {
+  const known = KNOWN_PROVIDERS[providerId]
+  if (known) {
+    return known.wire
+  }
+  const npm = catalog.providers[providerId]?.npm ?? ''
+  return npm.includes('anthropic') ? 'anthropic' : 'openai'
+}
+
+export const catalogModelToSpec = (providerId: string, model: CatalogModel): ModelSpec => ({
+  id: model.id,
+  provider: providerId,
+  label: model.name,
+  contextWindow: model.context,
+  maxOutputTokens: model.output,
+  capabilities: {
+    thinking: model.reasoning,
+    vision: model.vision,
+    documents: model.documents,
+    tools: model.toolCall,
+    promptCaching: model.cost?.cacheRead !== undefined,
+    deferredTools: false,
+  },
+  ...(model.cost
+    ? {
+        pricing: {
+          inputPerMillion: model.cost.input,
+          outputPerMillion: model.cost.output,
+          ...(model.cost.cacheRead !== undefined
+            ? { cacheReadPerMillion: model.cost.cacheRead }
+            : {}),
+        },
+      }
+    : {}),
+})
+
+/**
+ * Picks 2-3 flagship chat/tool models for a newly connected provider so the user can chat
+ * immediately without manually browsing dozens of models.
+ */
+export const pickCuratedDefaultModels = (
+  providerId: string,
+  catalog: CatalogSnapshot,
+  availableIds?: readonly string[]
+): string[] => {
+  const catalogModels = catalog.providers[providerId]?.models ?? []
+  const availableSet = availableIds && availableIds.length > 0 ? new Set(availableIds) : null
+  const isAvailable = (id: string) => !availableSet || availableSet.has(id)
+
+  const known = KNOWN_PROVIDERS[providerId]
+  const picked: string[] = []
+  if (known) {
+    for (const wanted of known.curatedModels) {
+      const exact = catalogModels.find((m) => m.id === wanted && isAvailable(m.id))
+      if (exact) {
+        picked.push(exact.id)
+      }
+    }
+  }
+  if (picked.length > 0) {
+    return picked.slice(0, 3)
+  }
+
+  const toolCapable = catalogModels.filter((m) => m.toolCall && isAvailable(m.id))
+  const pool = toolCapable.length > 0 ? toolCapable : catalogModels.filter((m) => isAvailable(m.id))
+  if (pool.length > 0) {
+    return pool.slice(0, 3).map((m) => m.id)
+  }
+  if (availableIds && availableIds.length > 0) {
+    return [...availableIds.slice(0, 3)]
+  }
+  return []
+}
+
+/**
+ * Parses a live `https://models.dev/api.json` payload into our compact `CatalogSnapshot`,
+ * keeping all featured providers plus any extra providers already present in `fallback`.
+ */
+export const parseLiveModelsDevCatalog = (
+  raw: unknown,
+  fallback: CatalogSnapshot
+): CatalogSnapshot => {
+  if (!raw || typeof raw !== 'object') {
+    return fallback
+  }
+  const source = raw as Record<string, unknown>
+  const providers: Record<string, CatalogProvider> = { ...fallback.providers }
+
+  for (const id of FEATURED_PROVIDER_ORDER) {
+    const entry = source[id]
+    if (!entry || typeof entry !== 'object') {
+      continue
+    }
+    const rec = entry as Record<string, unknown>
+    const modelsObj = rec.models
+    if (!modelsObj || typeof modelsObj !== 'object') {
+      continue
+    }
+    const parsedModels: CatalogModel[] = []
+    for (const rawModel of Object.values(modelsObj as Record<string, unknown>)) {
+      if (!rawModel || typeof rawModel !== 'object') {
+        continue
+      }
+      const m = rawModel as Record<string, unknown>
+      if (typeof m.id !== 'string' || m.status === 'deprecated') {
+        continue
+      }
+      const modalities =
+        m.modalities && typeof m.modalities === 'object'
+          ? (m.modalities as { input?: unknown; output?: unknown })
+          : undefined
+      const outputMods = Array.isArray(modalities?.output) ? modalities.output : ['text']
+      if (!outputMods.includes('text')) {
+        continue
+      }
+      const inputMods = Array.isArray(modalities?.input) ? modalities.input : ['text']
+      const limit =
+        m.limit && typeof m.limit === 'object'
+          ? (m.limit as { context?: unknown; output?: unknown })
+          : undefined
+      const cost =
+        m.cost && typeof m.cost === 'object'
+          ? (m.cost as { input?: unknown; output?: unknown; cache_read?: unknown })
+          : undefined
+      parsedModels.push({
+        id: m.id,
+        name: typeof m.name === 'string' && m.name ? m.name : m.id,
+        reasoning: Boolean(m.reasoning),
+        toolCall: m.tool_call !== false,
+        vision: inputMods.includes('image'),
+        documents: inputMods.includes('pdf'),
+        context: typeof limit?.context === 'number' && limit.context > 0 ? limit.context : 128_000,
+        output: typeof limit?.output === 'number' && limit.output > 0 ? limit.output : 16_384,
+        ...(typeof m.release_date === 'string' ? { releaseDate: m.release_date } : {}),
+        ...(typeof cost?.input === 'number' && typeof cost?.output === 'number'
+          ? {
+              cost: {
+                input: cost.input,
+                output: cost.output,
+                ...(typeof cost.cache_read === 'number' ? { cacheRead: cost.cache_read } : {}),
+              },
+            }
+          : {}),
+      })
+    }
+    parsedModels.sort(
+      (a, b) =>
+        (b.releaseDate ?? '').localeCompare(a.releaseDate ?? '') || a.name.localeCompare(b.name)
+    )
+    if (parsedModels.length > 0) {
+      providers[id] = {
+        id,
+        name:
+          typeof rec.name === 'string' && rec.name ? rec.name : (KNOWN_PROVIDERS[id]?.name ?? id),
+        ...(typeof rec.api === 'string' && rec.api ? { api: rec.api } : {}),
+        ...(typeof rec.npm === 'string' && rec.npm ? { npm: rec.npm } : {}),
+        ...(typeof rec.doc === 'string' && rec.doc ? { doc: rec.doc } : {}),
+        models: parsedModels,
+      }
+    }
+  }
+
+  return { providers }
+}
