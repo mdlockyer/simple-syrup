@@ -22,12 +22,32 @@ const FEATURED_PROVIDER_IDS = new Set([
   'fireworks-ai',
 ])
 
-const parseReasoningLevels = (m) => {
+const DEFAULT_BUDGET_TIERS = [2048, 8192, 16384, 32768]
+
+const buildBudgetTiers = (minOpt, maxOpt, modelOutput) => {
+  const min = typeof minOpt === 'number' && minOpt > 0 ? minOpt : 1024
+  const fallbackMax =
+    typeof modelOutput === 'number' && modelOutput > 0
+      ? Math.min(32768, Math.max(min, Math.floor(modelOutput / 2)))
+      : 32768
+  const max = typeof maxOpt === 'number' && maxOpt >= min ? maxOpt : fallbackMax
+  const tiers = []
+  for (const candidate of DEFAULT_BUDGET_TIERS) {
+    const clamped = Math.min(max, Math.max(min, candidate))
+    if (!tiers.includes(clamped)) {
+      tiers.push(clamped)
+    }
+  }
+  return tiers.length > 0 ? tiers : [min]
+}
+
+const parseReasoningLevels = (m, modelOutput) => {
   if (!m.reasoning) {
     return undefined
   }
   const opts = Array.isArray(m.reasoning_options) ? m.reasoning_options : []
   let hasToggle = false
+  let budgetOpt = null
   const efforts = []
   for (const opt of opts) {
     if (!opt || typeof opt !== 'object') {
@@ -35,6 +55,8 @@ const parseReasoningLevels = (m) => {
     }
     if (opt.type === 'toggle') {
       hasToggle = true
+    } else if (opt.type === 'budget_tokens') {
+      budgetOpt = opt
     } else if (opt.type === 'effort' && Array.isArray(opt.values)) {
       for (const v of opt.values) {
         if (typeof v !== 'string') {
@@ -55,6 +77,10 @@ const parseReasoningLevels = (m) => {
   if (efforts.length > 0) {
     for (const value of efforts) {
       levels.push({ kind: 'effort', value })
+    }
+  } else if (budgetOpt) {
+    for (const tokens of buildBudgetTiers(budgetOpt.min, budgetOpt.max, modelOutput)) {
+      levels.push({ kind: 'budget', tokens })
     }
   } else if (hasToggle) {
     levels.push({ kind: 'on' })
@@ -77,7 +103,7 @@ const pruneModel = (m) => {
   const context =
     typeof m.limit?.context === 'number' && m.limit.context > 0 ? m.limit.context : 128_000
   const output = typeof m.limit?.output === 'number' && m.limit.output > 0 ? m.limit.output : 16_384
-  const reasoningLevels = parseReasoningLevels(m)
+  const reasoningLevels = parseReasoningLevels(m, output)
   return {
     id: m.id,
     name: typeof m.name === 'string' && m.name ? m.name : m.id,

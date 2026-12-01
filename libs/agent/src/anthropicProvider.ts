@@ -115,16 +115,27 @@ export const createAnthropicProvider = (deps: AnthropicProviderDeps): ModelProvi
     streamMessage: async function* (body: CreateMessageRequest, signal: AbortSignal) {
       const spec = modelSpec(body.model)
       const supportsDeferred = Boolean(spec.capabilities.deferredTools)
-      const maxTokens =
+      const requestedBudget =
+        body.thinking?.type === 'enabled' && spec.capabilities.thinking
+          ? body.thinking.budget_tokens
+          : undefined
+      const baseMaxTokens =
         body.max_tokens ??
         Math.min(spec.maxOutputTokens || DEFAULT_MAX_TOKENS_CAP, DEFAULT_MAX_TOKENS_CAP)
+      const maxTokens =
+        requestedBudget !== undefined
+          ? Math.min(
+              spec.maxOutputTokens || Math.max(baseMaxTokens, requestedBudget + 4096),
+              Math.max(baseMaxTokens, requestedBudget + 4096)
+            )
+          : baseMaxTokens
 
       const thinking =
         body.thinking?.type === 'enabled' && spec.capabilities.thinking
           ? {
               type: 'enabled' as const,
               budget_tokens: Math.min(
-                body.thinking.budget_tokens ?? Math.max(1024, Math.floor(maxTokens / 2)),
+                requestedBudget ?? Math.max(1024, Math.floor(maxTokens / 2)),
                 Math.max(1024, maxTokens - 1024)
               ),
             }

@@ -1124,7 +1124,9 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
               ? { type: 'disabled' }
               : resolvedEffort.level.kind === 'effort'
                 ? { type: 'enabled', effort: resolvedEffort.level.value }
-                : { type: 'enabled' }
+                : resolvedEffort.level.kind === 'budget'
+                  ? { type: 'enabled', budget_tokens: resolvedEffort.level.tokens }
+                  : { type: 'enabled' }
           const events = host.provider.streamMessage(
             {
               model,

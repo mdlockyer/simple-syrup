@@ -14,6 +14,7 @@ export type ReasoningLevel =
   | { readonly kind: 'off' }
   | { readonly kind: 'on' }
   | { readonly kind: 'effort'; readonly value: string }
+  | { readonly kind: 'budget'; readonly tokens: number }
 
 export type ResolvedReasoningEffort = {
   readonly min: number

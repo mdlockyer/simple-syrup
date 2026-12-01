@@ -489,7 +489,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
               kind: 'off',
             },
             {
-              kind: 'on',
+              kind: 'budget',
+              tokens: 2048,
+            },
+            {
+              kind: 'budget',
+              tokens: 8192,
+            },
+            {
+              kind: 'budget',
+              tokens: 16384,
+            },
+            {
+              kind: 'budget',
+              tokens: 32000,
             },
           ],
           toolCall: true,
@@ -513,7 +526,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
               kind: 'off',
             },
             {
-              kind: 'on',
+              kind: 'budget',
+              tokens: 2048,
+            },
+            {
+              kind: 'budget',
+              tokens: 8192,
+            },
+            {
+              kind: 'budget',
+              tokens: 16384,
+            },
+            {
+              kind: 'budget',
+              tokens: 32000,
             },
           ],
           toolCall: true,
@@ -3986,7 +4012,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
               kind: 'off',
             },
             {
-              kind: 'on',
+              kind: 'budget',
+              tokens: 2048,
+            },
+            {
+              kind: 'budget',
+              tokens: 8192,
+            },
+            {
+              kind: 'budget',
+              tokens: 16384,
+            },
+            {
+              kind: 'budget',
+              tokens: 32768,
             },
           ],
           toolCall: true,
@@ -4761,7 +4800,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
               kind: 'off',
             },
             {
-              kind: 'on',
+              kind: 'budget',
+              tokens: 2048,
+            },
+            {
+              kind: 'budget',
+              tokens: 8192,
+            },
+            {
+              kind: 'budget',
+              tokens: 16384,
+            },
+            {
+              kind: 'budget',
+              tokens: 32768,
             },
           ],
           toolCall: true,
@@ -5608,7 +5660,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
               kind: 'off',
             },
             {
-              kind: 'on',
+              kind: 'budget',
+              tokens: 2048,
+            },
+            {
+              kind: 'budget',
+              tokens: 8192,
+            },
+            {
+              kind: 'budget',
+              tokens: 16384,
+            },
+            {
+              kind: 'budget',
+              tokens: 32768,
             },
           ],
           toolCall: true,
@@ -6680,7 +6745,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
               kind: 'off',
             },
             {
-              kind: 'on',
+              kind: 'budget',
+              tokens: 2048,
+            },
+            {
+              kind: 'budget',
+              tokens: 8192,
+            },
+            {
+              kind: 'budget',
+              tokens: 16384,
+            },
+            {
+              kind: 'budget',
+              tokens: 32768,
             },
           ],
           toolCall: true,
@@ -9667,6 +9745,24 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           id: 'google/gemini-2.5-pro-preview',
           name: 'Gemini 2.5 Pro Preview 06-05',
           reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'budget',
+              tokens: 2048,
+            },
+            {
+              kind: 'budget',
+              tokens: 8192,
+            },
+            {
+              kind: 'budget',
+              tokens: 16384,
+            },
+            {
+              kind: 'budget',
+              tokens: 32768,
+            },
+          ],
           toolCall: true,
           vision: true,
           documents: true,
@@ -11328,7 +11424,20 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
               kind: 'off',
             },
             {
-              kind: 'on',
+              kind: 'budget',
+              tokens: 2048,
+            },
+            {
+              kind: 'budget',
+              tokens: 8192,
+            },
+            {
+              kind: 'budget',
+              tokens: 16384,
+            },
+            {
+              kind: 'budget',
+              tokens: 24576,
             },
           ],
           toolCall: true,

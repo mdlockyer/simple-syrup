@@ -257,14 +257,17 @@ export const parseLiveModelsDevCatalog = (
       const reasoningLevels: ReasoningLevel[] = []
       if (Boolean(m.reasoning) && Array.isArray(m.reasoning_options)) {
         let hasToggle = false
+        let budgetOpt: { min?: unknown; max?: unknown } | null = null
         const efforts: string[] = []
         for (const opt of m.reasoning_options) {
           if (!opt || typeof opt !== 'object') {
             continue
           }
-          const o = opt as { type?: unknown; values?: unknown }
+          const o = opt as { type?: unknown; values?: unknown; min?: unknown; max?: unknown }
           if (o.type === 'toggle') {
             hasToggle = true
+          } else if (o.type === 'budget_tokens') {
+            budgetOpt = o
           } else if (o.type === 'effort' && Array.isArray(o.values)) {
             for (const v of o.values) {
               if (typeof v !== 'string') {
@@ -284,6 +287,21 @@ export const parseLiveModelsDevCatalog = (
         if (efforts.length > 0) {
           for (const value of efforts) {
             reasoningLevels.push({ kind: 'effort', value })
+          }
+        } else if (budgetOpt) {
+          const modelOutput =
+            typeof limit?.output === 'number' && limit.output > 0 ? limit.output : 16_384
+          const min = typeof budgetOpt.min === 'number' && budgetOpt.min > 0 ? budgetOpt.min : 1024
+          const fallbackMax = Math.min(32_768, Math.max(min, Math.floor(modelOutput / 2)))
+          const max =
+            typeof budgetOpt.max === 'number' && budgetOpt.max >= min ? budgetOpt.max : fallbackMax
+          const seen = new Set<number>()
+          for (const candidate of [2048, 8192, 16_384, 32_768]) {
+            const tokens = Math.min(max, Math.max(min, candidate))
+            if (!seen.has(tokens)) {
+              seen.add(tokens)
+              reasoningLevels.push({ kind: 'budget', tokens })
+            }
           }
         } else if (hasToggle) {
           reasoningLevels.push({ kind: 'on' })
