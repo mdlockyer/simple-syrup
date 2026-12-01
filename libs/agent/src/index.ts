@@ -1,3 +1,4 @@
+export { createAnthropicProvider, type AnthropicProviderDeps } from './anthropicProvider.js'
 export {
   ApiError,
   DEFAULT_REST_TIMEOUT_MS,
@@ -21,9 +22,14 @@ export {
   resolveModelSpec,
   type ModelCapabilities,
   type ModelId,
+  type ModelPricing,
   type ModelSpec,
   type ProviderId,
 } from './models.js'
+export {
+  createOpenAICompatProvider,
+  type OpenAICompatProviderDeps,
+} from './openaiCompatProvider.js'
 export { readMessageEvent } from './parseEvent.js'
 export type {
   AttachmentUpload,
@@ -31,6 +37,11 @@ export type {
   ProviderAttachmentPort,
   UploadQuotaInfo,
 } from './provider.js'
+export {
+  createProviderRouter,
+  type ProviderRouterDeps,
+  type ResolvedModelRoute,
+} from './providerRouter.js'
 export {
   applyEvent,
   emptyTranscript,

@@ -10,6 +10,15 @@ export type ModelCapabilities = {
   readonly deferredTools?: boolean
 }
 
+export type ModelPricing = {
+  /** USD per 1M input tokens. */
+  readonly inputPerMillion: number
+  /** USD per 1M output tokens. */
+  readonly outputPerMillion: number
+  /** USD per 1M cached input tokens when supported. */
+  readonly cacheReadPerMillion?: number
+}
+
 export type ModelSpec = {
   readonly id: ModelId
   readonly provider: ProviderId
@@ -19,6 +28,7 @@ export type ModelSpec = {
   /** Maximum output tokens the model can produce in one response. */
   readonly maxOutputTokens: number
   readonly capabilities: ModelCapabilities
+  readonly pricing?: ModelPricing
 }
 
 export const DEFAULT_DEEPSEEK_MODEL: ModelId = 'deepseek-flash'
