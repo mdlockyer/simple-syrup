@@ -3,6 +3,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--ui-space-1);
+    min-width: 0;
     height: 30px;
     max-width: 190px;
     padding: 0 var(--ui-space-2-5);
@@ -17,6 +18,10 @@
       background-color var(--ui-duration-fast) var(--ui-ease-standard),
       color var(--ui-duration-fast) var(--ui-ease-standard),
       transform var(--ui-duration-fast) var(--ui-ease-panel);
+
+    svg {
+      flex-shrink: 0;
+    }
 
     &:active {
       transform: scale(0.97);

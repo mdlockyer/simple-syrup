@@ -304,7 +304,9 @@
 
   .right {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
+    gap: var(--ui-space-1);
     min-width: 0;
   }
 
@@ -337,6 +339,30 @@
     }
 
     .toolbar > span:empty {
+      display: none;
+    }
+  }
+
+  /* When `.right` holds an extra control (such as the model picker), symmetric centering collides below ~880px. */
+  @container (max-width: 880px) {
+    .toolbar:has(.right > :nth-child(2)) {
+      grid-template-columns: auto minmax(0, 1fr);
+      row-gap: 0;
+    }
+
+    .toolbar:has(.right > :nth-child(2)) .right {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .toolbar:has(.right > :nth-child(2)) .caveat {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      padding-bottom: var(--ui-space-1);
+      white-space: normal;
+    }
+
+    .toolbar:has(.right > :nth-child(2)) > span:empty {
       display: none;
     }
   }

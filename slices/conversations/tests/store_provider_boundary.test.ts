@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import {
   ApiError,
   classifyApiError,
+  createProviderRouter,
   type CreateMessageRequest,
   type MessageStreamEvent,
   type ModelProvider,
@@ -493,6 +494,205 @@ describe('conversations: provider-neutral boundary proof (synthetic inline-base6
     const refused = slice.getChatMessages(sid).at(-1) as AssistantMessage
     assert.equal(refused.stopReason, 'refusal')
     assert.deepEqual(refused.blocks, [])
+
+    slice.dispose()
+  })
+
+  it('inlines tool screenshots and user files when ProviderRouter routes to an inline-only BYOK provider', async () => {
+    const seenRequests: CreateMessageRequest[] = []
+    let primaryUploadCalls = 0
+
+    const primaryModel = {
+      id: 'deepseek-flash',
+      provider: 'deepseek' as const,
+      label: 'DeepSeek Flash',
+      contextWindow: 128_000,
+      maxOutputTokens: 8_192,
+      capabilities: {
+        thinking: true,
+        vision: true,
+        documents: true,
+        tools: true,
+        promptCaching: true,
+      },
+    }
+
+    const byokModel = {
+      id: 'claude-haiku-4-5',
+      provider: 'anthropic' as const,
+      label: 'Claude Haiku 4.5',
+      contextWindow: 200_000,
+      maxOutputTokens: 16_384,
+      capabilities: {
+        thinking: true,
+        vision: true,
+        documents: true,
+        tools: true,
+        promptCaching: true,
+      },
+    }
+
+    const primaryProvider: ModelProvider = {
+      id: 'deepseek',
+      label: 'DeepSeek',
+      defaultModel: 'deepseek-flash',
+      models: [primaryModel],
+      isConfigured: () => true,
+      modelSpec: () => primaryModel,
+      classifyError: classifyApiError,
+      attachments: {
+        upload: async () => {
+          primaryUploadCalls += 1
+          return `file-api-leaked-${primaryUploadCalls}`
+        },
+        invalidatedFileIds: () => null,
+        classifyUploadError: () => null,
+        maxFileSizeMB: () => 32,
+      },
+      streamMessage: () => {
+        throw new Error('primary provider should not be called when BYOK route is active')
+      },
+    }
+
+    let step = 0
+    const byokProvider: ModelProvider = {
+      id: 'anthropic',
+      label: 'Anthropic',
+      defaultModel: 'claude-haiku-4-5',
+      models: [byokModel],
+      isConfigured: () => true,
+      modelSpec: () => byokModel,
+      classifyError: classifyApiError,
+      attachments: undefined,
+      streamMessage: async function* (body) {
+        seenRequests.push(structuredClone(body))
+        step += 1
+        const events =
+          step === 1
+            ? toolCallEvents('call-browser-snap', 'browser_snap', {})
+            : textEvents('Saw the screenshot.')
+        for (const ev of events) {
+          yield ev
+        }
+      },
+    }
+
+    const route = {
+      provider: byokProvider,
+      wireModelId: 'claude-haiku-4-5',
+      publicModelId: 'anthropic/claude-haiku-4-5',
+    }
+    const router = createProviderRouter({
+      primary: primaryProvider,
+      resolveActive: () => route,
+      resolveModel: (id) => (id === route.publicModelId ? route : null),
+    })
+
+    const browserSnapCap: ToolCapability = {
+      id: 'browser',
+      declareTools: () => [
+        {
+          name: 'browser_snap',
+          description: 'Capture browser viewport.',
+          input_schema: { type: 'object', properties: {} },
+        },
+      ],
+      instructions: () => null,
+      handles: (name) => name === 'browser_snap',
+      effectOf: () => 'read',
+      run: async () => ({
+        content: 'Opened https://example.com/',
+        status: 'ok',
+        images: ['data:image/jpeg;base64,/9j/4AAQSkZJRg=='],
+      }),
+    }
+
+    // Pre-seed a session containing a stale DeepSeek file-api-* ID mis-tagged with serverProvider: 'anthropic'.
+    const blobs = memoryBlobStore([
+      { id: 'stale-file-1', blob: new Blob(['stale-doc'], { type: 'text/plain' }) },
+    ])
+    const sessions = memorySessionStore([
+      {
+        id: 'sess-stale',
+        title: 'Stale file test',
+        createdAt: 1,
+        updatedAt: 2,
+        messages: [
+          {
+            id: 'u1',
+            parentId: null,
+            role: 'user',
+            content: 'Earlier file',
+            files: [
+              {
+                id: 'stale-file-1',
+                name: 'notes.txt',
+                size: 9,
+                mimeType: 'text/plain',
+                isImage: false,
+                serverId: 'file-api-stale-should-never-send',
+                serverProvider: 'anthropic',
+              },
+            ],
+            createdAt: 1,
+          },
+          {
+            id: 'a1',
+            parentId: 'u1',
+            role: 'assistant',
+            status: 'done',
+            model: 'anthropic/claude-haiku-4-5',
+            provider: 'anthropic',
+            blocks: [{ type: 'text', text: 'Noted.' }],
+            createdAt: 2,
+          },
+        ],
+      },
+    ])
+
+    const slice = createConversationsSlice({
+      log: new EventLog(),
+      provider: router,
+      store: memoryStore(),
+      blobs,
+      sessions,
+      tools: createToolRegistry([browserSnapCap]),
+      platform: 'web',
+      getLocationLabel: () => '',
+      autoTitle: false,
+      ui: { voice: null, openSettings: () => {}, openInApp: null, saveFile: async () => {} },
+    })
+
+    await slice.commands.init()
+    slice.commands.selectSession('sess-stale')
+    await flushAsync()
+
+    const imgFile = new File([new Uint8Array([9, 8, 7])], 'clip.png', { type: 'image/png' })
+    assert.equal(slice.commands.attach('sess-stale', [imgFile]), null)
+    slice.commands.setDraft('sess-stale', 'Give me a demo')
+    assert.equal(slice.commands.send('sess-stale'), true)
+    await slice.commands.whenIdle()
+    await flushAsync()
+
+    assert.equal(primaryUploadCalls, 0, 'BYOK inline-only provider must never upload to primary')
+    assert.equal(seenRequests.length, 2)
+    for (const req of seenRequests) {
+      assert.equal(
+        JSON.stringify(req.messages).includes('file-api-'),
+        false,
+        'no remote file-api-* source ID may leak into an inline-only BYOK request'
+      )
+    }
+
+    // Both historical stale-tagged file and new tool screenshot must travel as inline base64.
+    const req2 = seenRequests[1]
+    assert.ok(req2)
+    const serialized = JSON.stringify(req2.messages)
+    assert.ok(serialized.includes(btoa('stale-doc')), 'historical file healed to inline base64')
+    assert.ok(
+      serialized.includes('/9j/4AAQSkZJRg=='),
+      'browser screenshot traveled inline as base64'
+    )
 
     slice.dispose()
   })

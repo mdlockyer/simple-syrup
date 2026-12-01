@@ -333,6 +333,7 @@ describe('ProviderRouter', () => {
     byokActive = true
     assert.equal(router.id, 'openai')
     assert.equal(router.defaultModel, 'openai/gpt-4.1')
+    assert.equal(router.attachments, undefined)
     assert.equal(router.modelSpec('openai/gpt-4.1').id, 'openai/gpt-4.1')
     assert.equal(router.modelSpec('openai/gpt-4.1').contextWindow, 1_047_576)
 

@@ -66,21 +66,24 @@ const toFileBlocks = (
   inlineBlobs?: ReadonlyMap<string, InlineAttachmentData>
 ): FileBlockParam[] =>
   files.flatMap((file): FileBlockParam[] => {
+    if (inlineBlobs) {
+      const inline = inlineBlobs.get(file.id)
+      if (inline) {
+        return [
+          {
+            type: file.isImage ? 'image' : 'document',
+            source: { type: 'base64', media_type: inline.mediaType, data: inline.base64 },
+          },
+        ]
+      }
+      return []
+    }
     const remoteId = serverIdForProvider(file, providerId)
     if (remoteId) {
       return [
         {
           type: file.isImage ? 'image' : 'document',
           source: { type: 'file', file_id: remoteId },
-        },
-      ]
-    }
-    const inline = inlineBlobs?.get(file.id)
-    if (inline) {
-      return [
-        {
-          type: file.isImage ? 'image' : 'document',
-          source: { type: 'base64', media_type: inline.mediaType, data: inline.base64 },
         },
       ]
     }

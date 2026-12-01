@@ -136,16 +136,19 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
     const router = slice.createRouter(primary)
     assert.equal(router.id, 'anthropic')
     assert.equal(router.defaultModel, `anthropic/${enabledModels[0]}`)
+    assert.equal(router.attachments, undefined)
 
     // Turning BYOK off snaps cleanly to DeepSeek without erasing keys
     slice.setEnabled(false)
     assert.equal(router.id, 'deepseek')
     assert.equal(router.defaultModel, 'deepseek-flash')
+    assert.ok(router.attachments)
     assert.equal(secrets.map.get('anthropic'), 'sk-ant-valid')
 
     // Turning BYOK back on restores routing
     slice.setEnabled(true)
     assert.equal(router.id, 'anthropic')
+    assert.equal(router.attachments, undefined)
 
     slice.dispose()
   })

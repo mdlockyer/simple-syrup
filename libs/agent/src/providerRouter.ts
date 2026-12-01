@@ -37,19 +37,27 @@ export const createProviderRouter = (deps: ProviderRouterDeps): ModelProvider =>
 
   return {
     get id() {
-      return activeRoute()?.provider.id ?? deps.primary.id
+      const route = activeRoute()
+      return route ? route.provider.id : deps.primary.id
     },
     get label() {
-      return activeRoute()?.provider.label ?? deps.primary.label
+      const route = activeRoute()
+      return route ? route.provider.label : deps.primary.label
     },
     get defaultModel() {
-      return activeRoute()?.publicModelId ?? deps.primary.defaultModel
+      const route = activeRoute()
+      return route ? route.publicModelId : deps.primary.defaultModel
     },
     get models() {
-      return deps.listModels?.() ?? activeRoute()?.provider.models ?? deps.primary.models
+      if (deps.listModels) {
+        return deps.listModels()
+      }
+      const route = activeRoute()
+      return route ? route.provider.models : deps.primary.models
     },
     get attachments(): ProviderAttachmentPort | undefined {
-      return activeRoute()?.provider.attachments ?? deps.primary.attachments
+      const route = activeRoute()
+      return route ? route.provider.attachments : deps.primary.attachments
     },
     isConfigured: () => {
       const route = activeRoute()
