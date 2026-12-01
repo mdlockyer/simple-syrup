@@ -98,6 +98,10 @@ export type ConversationsViewDeps = {
     readonly sessionId: string
     readonly onStopReply: () => void
   }>
+  /** Optional compact model selector pill rendered beside the composer Tools pill (BYOK). */
+  readonly composerModelPicker?: ComponentType
+  /** Optional listener notified when the active model/provider changes (re-evaluates capabilities). */
+  readonly subscribeModelChange?: (listener: () => void) => () => void
   readonly useHasComposerDock?: (sessionId: string) => boolean
   /** Optional extra items rendered inside the composer's `+` menu. */
   readonly composerActions?: readonly ComposerActionSlot[]

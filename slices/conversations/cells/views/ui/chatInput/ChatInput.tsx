@@ -207,6 +207,7 @@ const Input = ({
   const {
     deps,
     tools,
+    provider,
     useChatState,
     getChatState,
     subscribeChatState,
@@ -410,17 +411,32 @@ const Input = ({
     }
   }
 
+  const [, setModelVersion] = useState(0)
+  const subscribeModelChange = deps.ui.subscribeModelChange
+  useEffect(() => {
+    if (!subscribeModelChange) {
+      return
+    }
+    return subscribeModelChange(() => setModelVersion((v) => v + 1))
+  }, [subscribeModelChange])
+
+  const supportsThinking = provider.modelSpec(provider.defaultModel).capabilities.thinking
   const composerTools: ComposerToolSwitch[] = [
-    {
-      key: 'thinking',
-      label: t('thinkingSwitch'),
-      icon: <IconThinkOutline16 />,
-      checked: thinking,
-      onToggle: () => setThinking(!thinking),
-    },
+    ...(supportsThinking
+      ? [
+          {
+            key: 'thinking',
+            label: t('thinkingSwitch'),
+            icon: <IconThinkOutline16 />,
+            checked: thinking,
+            onToggle: () => setThinking(!thinking),
+          },
+        ]
+      : []),
     ...capabilitySwitches,
     ...extraComposerSwitches,
   ]
+  const ComposerModelPicker = deps.ui.composerModelPicker
 
   return (
     <div className={styles.composer}>
@@ -560,6 +576,7 @@ const Input = ({
           <span />
         )}
         <div className={styles.right}>
+          {ComposerModelPicker ? <ComposerModelPicker /> : null}
           <ToolsMenu tools={composerTools} disabled={importingHistory} />
         </div>
       </div>
