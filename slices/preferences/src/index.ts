@@ -21,6 +21,11 @@ export const createPreferencesSlice = (deps: PreferencesDeps) => {
     getCustomInstructions: preferences.getCustomInstructions,
     setCustomInstructions: preferences.setCustomInstructions,
     useCustomInstructions: views.useCustomInstructions,
+    getCustomInstructionsEnabled: preferences.getCustomInstructionsEnabled,
+    setCustomInstructionsEnabled: preferences.setCustomInstructionsEnabled,
+    useCustomInstructionsEnabled: views.useCustomInstructionsEnabled,
+    getEffectiveCustomInstructions: preferences.getEffectiveCustomInstructions,
+    customInstructionsSwitch: views.customInstructionsSwitch,
     /** Notified when theme, location, or custom instructions change. */
     subscribe: preferences.subscribe,
     /** The location in words for the model; `''` when unset. */

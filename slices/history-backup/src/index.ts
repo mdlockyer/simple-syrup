@@ -8,15 +8,22 @@ import { BackupError } from './errors.js'
 import { exportArchive } from './exportArchive.js'
 import { checkArchiveFormat, importArchive } from './importArchive.js'
 import { historyBackupMessages, type HistoryBackupMessageKey } from './messages.js'
-import type { BackupSession, HistoryBackupDeps } from './types.js'
+import type {
+  BackupCustomInstructions,
+  BackupSession,
+  HistoryBackupDeps,
+  HistoryPreferencesPort,
+} from './types.js'
 
 export { BackupError, createDataSettingsViews }
 export type {
+  BackupCustomInstructions,
   BackupSession,
   DataSettingsActions,
   DataSettingsController,
   HistoryBackupDeps,
   HistoryBackupMessageKey,
+  HistoryPreferencesPort,
 }
 
 const formatDate = (date: Date) =>
@@ -50,6 +57,7 @@ export const createHistoryBackupSlice = (deps: HistoryBackupDeps) => {
       const blob = await exportArchive(readSessions(), (id) => deps.blobs.get(id), {
         serializeToolBlock: deps.serializeToolBlock,
         describeReplyNotice: deps.sessions.describeReplyNotice,
+        customInstructions: deps.preferences?.snapshotForExport() ?? null,
       })
       return { name: backupFileName(now()), blob }
     })
@@ -57,7 +65,16 @@ export const createHistoryBackupSlice = (deps: HistoryBackupDeps) => {
   const importHistory = (file: File): Promise<number> =>
     enqueue(async () => {
       await checkArchiveFormat(file)
-      return deps.sessions.replaceHistory(() => importArchive(file))
+      let importedCustomInstructions: BackupCustomInstructions | undefined
+      const count = await deps.sessions.replaceHistory(async () => {
+        const imported = await importArchive(file)
+        importedCustomInstructions = imported.customInstructions
+        return { sessions: imported.sessions, blobs: imported.blobs }
+      })
+      if (importedCustomInstructions !== undefined) {
+        deps.preferences?.restoreFromImport(importedCustomInstructions)
+      }
+      return count
     })
 
   const clearHistory = (): Promise<void> =>

@@ -37,6 +37,7 @@ export type {
   ChatFile,
   ComposerActionSlot,
   ComposerDraftBridge,
+  ComposerSwitchSlot,
   ConversationsViewDeps,
   SettingsSection,
   SiderMode,

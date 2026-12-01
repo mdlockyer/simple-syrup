@@ -27,9 +27,15 @@ export type SnapshotBlobEntry = {
 }
 
 /** snapshot/index.json：v4 无损快照索引 */
+export type SnapshotCustomInstructions = {
+  readonly text: string
+  readonly enabled: boolean
+}
+
 export type SnapshotIndex = {
   sessions: string[]
   blobs: SnapshotBlobEntry[]
+  customInstructions?: SnapshotCustomInstructions
 }
 
 /** chat_session_index.json 的一项，只列出成功写出的会话；位于全部会话 JSON 之后、图片之前 */

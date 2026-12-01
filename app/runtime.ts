@@ -462,7 +462,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     activityPanel: rightPanel.createSlot('activity'),
     platform,
     getLocationLabel: (locale) => preferences?.getLocationLabel(locale) ?? '',
-    getCustomInstructions: () => preferences?.getCustomInstructions() ?? '',
+    getCustomInstructions: () => preferences?.getEffectiveCustomInstructions() ?? '',
     onStreamTrace: config.onStreamTrace,
     autoTitle: config.autoTitle,
     notify: notices,
@@ -480,6 +480,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       composerDock: ComposerDock,
       useHasComposerDock,
       composerActions: mcp?.composerActions,
+      composerSwitches: preferences ? [preferences.customInstructionsSwitch] : undefined,
       slashCommands: mcp?.slashCommands,
       openFile: workspaceFiles
         ? (sessionId: string, file: ChatFile) => {
@@ -524,6 +525,18 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
           useState: conversations.useHistoryState,
           describeReplyNotice: conversations.describeReplyNotice,
         },
+        preferences: preferences
+          ? {
+              snapshotForExport: () => {
+                const text = preferences.getCustomInstructions()
+                return text ? { text, enabled: preferences.getCustomInstructionsEnabled() } : null
+              },
+              restoreFromImport: ({ text, enabled }) => {
+                preferences.setCustomInstructions(text)
+                preferences.setCustomInstructionsEnabled(enabled)
+              },
+            }
+          : undefined,
         serializeToolBlock: toolRegistry.serializeForArchive,
         notify: notices,
         saveFile,

@@ -495,6 +495,54 @@ describe('conversations: persistent custom instructions (KV-cache safety & compa
 
     env.slice.dispose()
   })
+
+  it('freezes custom instructions once per turn across tool rounds and picks up updates on the next turn', async () => {
+    let instructions = 'INITIAL_TURN_DIRECTIVE'
+    const env = createStoreEnv({
+      toolNames: ['ping'],
+      getCustomInstructions: () => instructions,
+    })
+    await env.slice.commands.init()
+
+    let round = 0
+    env.respondWith(() => {
+      round += 1
+      if (round === 1) {
+        return { calls: [{ name: 'ping', input: {} }] }
+      }
+      return { text: 'Finished.' }
+    })
+    env.runToolsWith(async () => {
+      instructions = 'UPDATED_NEXT_TURN_DIRECTIVE'
+      return { content: 'pong', status: 'ok' }
+    })
+
+    env.slice.commands.setDraft(null, 'Run ping')
+    assert.equal(env.slice.commands.send(null), true)
+    await env.slice.commands.whenIdle()
+
+    assert.equal(env.requests.length, 2)
+    assert.match(env.requests[0]?.system ?? '', /INITIAL_TURN_DIRECTIVE/)
+    assert.equal(
+      env.requests[1]?.system,
+      env.requests[0]?.system,
+      'system prompt must stay byte-identical across tool rounds within the same turn'
+    )
+    assert.doesNotMatch(env.requests[1]?.system ?? '', /UPDATED_NEXT_TURN_DIRECTIVE/)
+
+    // Next turn picks up the updated instructions
+    const sessionId = env.slice.getState().activeId
+    assert.ok(sessionId)
+    env.slice.commands.setDraft(sessionId, 'Follow up')
+    assert.equal(env.slice.commands.send(sessionId), true)
+    await env.slice.commands.whenIdle()
+
+    assert.equal(env.requests.length, 3)
+    assert.match(env.requests[2]?.system ?? '', /UPDATED_NEXT_TURN_DIRECTIVE/)
+    assert.doesNotMatch(env.requests[2]?.system ?? '', /INITIAL_TURN_DIRECTIVE/)
+
+    env.slice.dispose()
+  })
 })
 
 describe('conversations: archived chats invariants', () => {

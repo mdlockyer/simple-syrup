@@ -23,6 +23,7 @@ import {
 import type {
   ComposerActionSlot,
   ComposerDraftBridge,
+  ComposerSwitchSlot,
   SlashCommandItem,
   SlashCommandSource,
 } from '../../views.js'
@@ -101,6 +102,37 @@ const useComposerExtraActions = (
       icon: slot.icon,
       label: slot.label(locale),
       onSelect: () => slot.onSelect(draftBridge),
+    }))
+}
+
+const useComposerExtraSwitches = (
+  slots: readonly ComposerSwitchSlot[] | undefined
+): ComposerToolSwitch[] => {
+  const locale = useLocale()
+  const [, setVersion] = useState(0)
+  useEffect(() => {
+    if (!slots?.length) {
+      return
+    }
+    const unsubs = slots.map((slot) => slot.subscribe(() => setVersion((v) => v + 1)))
+    return () => {
+      for (const unsub of unsubs) {
+        unsub()
+      }
+    }
+  }, [slots])
+
+  if (!slots?.length) {
+    return []
+  }
+  return slots
+    .filter((slot) => slot.isVisible())
+    .map((slot) => ({
+      key: slot.id,
+      icon: slot.icon,
+      label: slot.label(locale),
+      checked: slot.isChecked(),
+      onToggle: slot.onToggle,
     }))
 }
 
@@ -259,6 +291,7 @@ const Input = ({
     [drafts, getChatState, sessionId, showNotice]
   )
   const extraComposerActions = useComposerExtraActions(deps.ui.composerActions, draftBridge)
+  const extraComposerSwitches = useComposerExtraSwitches(deps.ui.composerSwitches)
   const slashQuery = extractSlashQuery(text)
   const slashMatches = useSlashMatches(deps.ui.slashCommands, slashQuery)
   const [slashDismissedFor, setSlashDismissedFor] = useState<string | null>(null)
@@ -386,6 +419,7 @@ const Input = ({
       onToggle: () => setThinking(!thinking),
     },
     ...capabilitySwitches,
+    ...extraComposerSwitches,
   ]
 
   return (

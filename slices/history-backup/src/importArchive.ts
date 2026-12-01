@@ -21,7 +21,7 @@ import {
 import { checkManifest, readSessionFile, readSessionIndex } from './schema.js'
 import { readSnapshotIndex, readSnapshotSession } from './snapshotSchema.js'
 import { toLocalSession } from './toLocal.js'
-import type { BackupSession } from './types.js'
+import type { BackupCustomInstructions, BackupSession } from './types.js'
 import {
   ArchiveError,
   isZipFile,
@@ -91,7 +91,11 @@ export const checkArchiveFormat = async (file: File): Promise<SupportedExportFor
 
 export const importArchive = async (
   file: File
-): Promise<{ readonly sessions: BackupSession[]; readonly blobs: BlobEntry[] }> => {
+): Promise<{
+  readonly sessions: BackupSession[]
+  readonly blobs: BlobEntry[]
+  readonly customInstructions?: BackupCustomInstructions
+}> => {
   if (!(await isZipFile(file))) {
     fail('backupUnrecognized')
   }
@@ -280,5 +284,11 @@ export const importArchive = async (
       }
     }
   }
-  return { sessions, blobs }
+  return {
+    sessions,
+    blobs,
+    ...(snapshotIndex.customInstructions !== undefined
+      ? { customInstructions: snapshotIndex.customInstructions }
+      : {}),
+  }
 }

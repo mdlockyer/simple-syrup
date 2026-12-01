@@ -62,6 +62,17 @@ export type ComposerActionSlot = {
   readonly Overlay?: ComponentType<{ readonly draft: ComposerDraftBridge }>
 }
 
+/** Domain-blind toggle switch contributed into the composer's Tools menu by an optional slice. */
+export type ComposerSwitchSlot = {
+  readonly id: string
+  readonly icon: ReactNode
+  readonly label: (locale: Locale) => string
+  readonly isVisible: () => boolean
+  readonly isChecked: () => boolean
+  readonly subscribe: (listener: () => void) => () => void
+  readonly onToggle: () => void
+}
+
 /** Domain-blind slash command entry surfaced when the user types `/` at the start of a draft. */
 export type SlashCommandItem = {
   readonly id: string
@@ -90,6 +101,8 @@ export type ConversationsViewDeps = {
   readonly useHasComposerDock?: (sessionId: string) => boolean
   /** Optional extra items rendered inside the composer's `+` menu. */
   readonly composerActions?: readonly ComposerActionSlot[]
+  /** Optional extra switches rendered inside the composer's Tools menu. */
+  readonly composerSwitches?: readonly ComposerSwitchSlot[]
   /** Optional slash-command provider queried when a draft starts with `/`. */
   readonly slashCommands?: SlashCommandSource
   /** Optional preview opener for delivered/uploaded files; falls back to `saveFile` when absent. */

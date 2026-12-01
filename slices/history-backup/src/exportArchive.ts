@@ -16,8 +16,12 @@ import {
 } from './paths.js'
 import { sanitizeMimeType, sanitizeSessionForSnapshot } from './snapshotSchema.js'
 import { toIndexEntry, toSessionFile, type ToSessionFileOptions } from './toArchive.js'
-import type { BackupSession } from './types.js'
+import type { BackupCustomInstructions, BackupSession } from './types.js'
 import { writeArchive } from './zipWriter.js'
+
+export type ExportArchiveOptions = ToSessionFileOptions & {
+  readonly customInstructions?: BackupCustomInstructions | null
+}
 
 const json = (value: unknown) => new Blob([JSON.stringify(value)], { type: 'application/json' })
 
@@ -47,7 +51,7 @@ const allocateUniquePath = (candidate: string, used: Set<string>): string => {
 export const exportArchive = async (
   sessions: Iterable<BackupSession> | AsyncIterable<BackupSession>,
   loadBlob: (id: string) => Promise<Blob | undefined>,
-  options: ToSessionFileOptions = {}
+  options: ExportArchiveOptions = {}
 ): Promise<Blob> => {
   const manifest: Manifest = { export_format_version: EXPORT_FORMAT_VERSION }
   const v3SessionEntries: { name: string; blob: Blob }[] = []
@@ -184,6 +188,7 @@ export const exportArchive = async (
   const snapshotIndex: SnapshotIndex = {
     sessions: snapshotSessionIds,
     blobs: [...snapshotBlobs.values()],
+    ...(options.customInstructions ? { customInstructions: options.customInstructions } : {}),
   }
 
   // Order puts `snapshot/index.json` ahead of all binary blob entries so v4 streaming import

@@ -74,12 +74,14 @@ IndexedDB `deepseek-sessions`), optional `tools` (`ToolRegistry`), optional `act
    with the turn's `enabledCapabilities`; `onReplyHydrated` normalizes persisted `capabilityState[id]`.
 5. **Static prompt.** `system` is assembled via `buildReplySystemPrompt` (core assistant identity +
    `tools.instructions(names, 'reply', enabledCapabilities)` + optional static `User preferences`
-   tail from `getCustomInstructions()`), free of em dashes and byte-identical across reply turns,
-   auto-titling, and manual/automatic compaction with the same declared tools and instructions.
-   When `getCustomInstructions()` is empty/whitespace, `system` omits the tail entirely.
+   tail from `getCustomInstructions()`, frozen once at turn start across all tool rounds), free of
+   em dashes and byte-identical across reply turns, auto-titling, and manual/automatic compaction
+   with the same declared tools and instructions. When `getCustomInstructions()` is
+   empty/whitespace, `system` omits the tail entirely.
 6. **Composer & DeepThink.** DeepThink persists under `chat-demo:thinking`; sibling toggles come
-   from `tools.toggles`. The composer holds only draft/attachments/send-stop; `+` (upload &
-   compaction) and the tools pill open as corner-anchored `MorphMenu`s with no context meter.
+   from `tools.toggles` and optional domain-blind `ui.composerSwitches`. The composer holds only
+   draft/attachments/send-stop; `+` (upload & compaction) and the tools pill open as
+   corner-anchored `MorphMenu`s with no context meter.
 7. **Branches.** Messages form a tree: send appends to the visible leaf; edit/regenerate create
    sibling branches; switching versions updates `selectedChildId` and re-publishes
    `SessionFilesChanged`.

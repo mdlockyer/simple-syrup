@@ -8,9 +8,12 @@ const KEYS = {
   theme: 'chat-demo:theme-preference',
   location: 'chat-demo:location',
   customInstructions: 'chat-demo:custom-instructions',
+  customInstructionsEnabled: 'chat-demo:custom-instructions-enabled',
 } as const
 
 export const MAX_CUSTOM_INSTRUCTIONS_CHARS = 2_000
+
+const parseCustomInstructionsEnabled = (raw: string | null | undefined): boolean => raw !== 'false'
 
 const normalizeCustomInstructions = (raw: string | null | undefined): string => {
   if (!raw) {
@@ -68,6 +71,9 @@ export const createPreferences = ({ store, browserLanguage, locale }: Preference
   }
   let location = loadLocation()
   let customInstructions = normalizeCustomInstructions(store.get(KEYS.customInstructions))
+  let customInstructionsEnabled = parseCustomInstructionsEnabled(
+    store.get(KEYS.customInstructionsEnabled)
+  )
 
   const listeners = new Set<() => void>()
   const notify = () => {
@@ -113,6 +119,14 @@ export const createPreferences = ({ store, browserLanguage, locale }: Preference
           customInstructions = next
           notify()
         }
+        return
+      }
+      if (key === KEYS.customInstructionsEnabled) {
+        const next = parseCustomInstructionsEnabled(store.get(KEYS.customInstructionsEnabled))
+        if (next !== customInstructionsEnabled) {
+          customInstructionsEnabled = next
+          notify()
+        }
       }
     }) ?? (() => {})
 
@@ -144,6 +158,15 @@ export const createPreferences = ({ store, browserLanguage, locale }: Preference
         notify()
       }
     },
+    getCustomInstructionsEnabled: () => customInstructionsEnabled,
+    setCustomInstructionsEnabled: (enabled: boolean) => {
+      store.set(KEYS.customInstructionsEnabled, enabled ? null : 'false')
+      if (enabled !== customInstructionsEnabled) {
+        customInstructionsEnabled = enabled
+        notify()
+      }
+    },
+    getEffectiveCustomInstructions: () => (customInstructionsEnabled ? customInstructions : ''),
     subscribe: (listener: () => void) => {
       listeners.add(listener)
       return () => {

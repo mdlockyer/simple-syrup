@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { BlobEntry } from '@deepseek-chat/spine/ports'
 import { memoryBlobStore, memoryNoticePort } from '@deepseek-chat/test-support'
-import { createHistoryBackupSlice, type BackupSession } from '@deepseek-chat/slice-history-backup'
+import {
+  BackupError,
+  createHistoryBackupSlice,
+  type BackupSession,
+} from '@deepseek-chat/slice-history-backup'
 
 // ---------- test-local minimal ZIP builder (stored entries + real CRC32) ----------
 
@@ -1444,6 +1448,125 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
     assert.equal(v3Count, 2)
     assert.equal(sessions.find((s) => s.id === 'v3-arch')?.archived, true)
     assert.equal(Boolean(sessions.find((s) => s.id === 'v3-legacy')?.archived), false)
+
+    slice.dispose()
+  })
+
+  it('round-trips custom instructions in v4 snapshot/index.json, preserves local preferences on legacy imports and clearHistory, and rejects malformed entries', async () => {
+    const blobs = memoryBlobStore()
+    let sessions: BackupSession[] = [
+      makeSession('sess-ci', 'Prefs Backup Chat', [{ type: 'text', text: 'Hello' }]),
+    ]
+    let savedInstructions = { text: 'Prefer concise Rust examples.', enabled: false }
+
+    const slice = createHistoryBackupSlice({
+      blobs,
+      notify: memoryNoticePort(),
+      now: () => new Date(2026, 10, 30),
+      preferences: {
+        snapshotForExport: () => (savedInstructions.text ? { ...savedInstructions } : null),
+        restoreFromImport: (value) => {
+          savedInstructions = { ...value }
+        },
+      },
+      sessions: {
+        snapshotForExport: () => ({
+          summaries: sessions.map(({ id, title, createdAt, updatedAt }) => ({
+            id,
+            title,
+            createdAt,
+            updatedAt,
+          })),
+          loadSession: async (id) => sessions.find((s) => s.id === id),
+        }),
+        replaceHistory: async (prepare) => {
+          const next = await prepare()
+          sessions = [...next.sessions]
+          await blobs.replaceAll(next.blobs as BlobEntry[])
+          return sessions.length
+        },
+        useState: () => ({ replacing: false, empty: sessions.length === 0 }),
+      },
+    })
+
+    const exported = await slice.exportHistory()
+    const entries = await readTestZipEntries(exported.blob)
+    const snapIndexBytes = entries.get('snapshot/index.json')
+    assert.ok(snapIndexBytes)
+    const snapIndex = JSON.parse(new TextDecoder().decode(snapIndexBytes)) as {
+      customInstructions?: { text: string; enabled: boolean }
+    }
+    assert.deepEqual(snapIndex.customInstructions, {
+      text: 'Prefer concise Rust examples.',
+      enabled: false,
+    })
+
+    // Clearing chat history must NOT erase custom instructions
+    await slice.clearHistory()
+    assert.equal(sessions.length, 0)
+    assert.deepEqual(savedInstructions, {
+      text: 'Prefer concise Rust examples.',
+      enabled: false,
+    })
+
+    // Overwrite local preferences, then re-import v4 ZIP and verify restoration
+    savedInstructions = { text: 'Temporary override', enabled: true }
+    const count = await slice.importHistory(
+      new File([exported.blob], exported.name, { type: 'application/zip' })
+    )
+    assert.equal(count, 1)
+    assert.deepEqual(savedInstructions, {
+      text: 'Prefer concise Rust examples.',
+      enabled: false,
+    })
+
+    // Importing a v4 ZIP without customInstructions leaves existing preferences untouched
+    const legacyV4Zip = buildTestZip([
+      { name: 'manifest.json', content: JSON.stringify({ export_format_version: 4 }) },
+      {
+        name: 'snapshot/sessions/sess-plain.json',
+        content: JSON.stringify(
+          makeSession('sess-plain', 'Plain Chat', [{ type: 'text', text: 'Hi' }])
+        ),
+      },
+      {
+        name: 'snapshot/index.json',
+        content: JSON.stringify({ sessions: ['sess-plain'], blobs: [] }),
+      },
+    ])
+    assert.equal(await slice.importHistory(legacyV4Zip), 1)
+    assert.deepEqual(savedInstructions, {
+      text: 'Prefer concise Rust examples.',
+      enabled: false,
+    })
+
+    // Malformed customInstructions in snapshot/index.json fails cleanly without mutating state
+    const badV4Zip = buildTestZip([
+      { name: 'manifest.json', content: JSON.stringify({ export_format_version: 4 }) },
+      {
+        name: 'snapshot/sessions/sess-bad.json',
+        content: JSON.stringify(
+          makeSession('sess-bad', 'Bad Chat', [{ type: 'text', text: 'Hi' }])
+        ),
+      },
+      {
+        name: 'snapshot/index.json',
+        content: JSON.stringify({
+          sessions: ['sess-bad'],
+          blobs: [],
+          customInstructions: { text: 123, enabled: 'yes' },
+        }),
+      },
+    ])
+    await assert.rejects(
+      () => slice.importHistory(badV4Zip),
+      (error: unknown) => error instanceof BackupError && error.key === 'backupIncomplete'
+    )
+    assert.equal(sessions[0]?.id, 'sess-plain')
+    assert.deepEqual(savedInstructions, {
+      text: 'Prefer concise Rust examples.',
+      enabled: false,
+    })
 
     slice.dispose()
   })

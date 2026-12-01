@@ -9,6 +9,7 @@ const LOCALE = 'chat-demo:locale'
 const THEME = 'chat-demo:theme-preference'
 const LOCATION = 'chat-demo:location'
 const CUSTOM_INSTRUCTIONS = 'chat-demo:custom-instructions'
+const CUSTOM_INSTRUCTIONS_ENABLED = 'chat-demo:custom-instructions-enabled'
 
 // Fixture codes from the province/city table: 440000 广东省 contains 440100 广州市;
 // 110000 北京市 contains 110100, which is not in 广东省.
@@ -199,6 +200,55 @@ describe('preferences: custom instructions', () => {
     assert.equal(prefs.getCustomInstructions(), '')
     assert.equal(store.get(CUSTOM_INSTRUCTIONS), null)
     assert.equal(seen.length, 2)
+  })
+
+  it('supports pausing without erasing stored text, persists enabled flag, and drives composer switch visibility', () => {
+    const { prefs, store } = slice()
+    const { prefs: other } = slice()
+
+    // Defaults to enabled, composer switch hidden while no instructions exist
+    assert.equal(prefs.getCustomInstructionsEnabled(), true)
+    assert.equal(prefs.getEffectiveCustomInstructions(), '')
+    assert.equal(prefs.customInstructionsSwitch.isVisible(), false)
+    assert.equal(prefs.customInstructionsSwitch.isChecked(), true)
+
+    // Saving instructions makes the composer switch visible and effective
+    prefs.setCustomInstructions('Use metric units.')
+    assert.equal(prefs.getEffectiveCustomInstructions(), 'Use metric units.')
+    assert.equal(prefs.customInstructionsSwitch.isVisible(), true)
+    assert.equal(prefs.customInstructionsSwitch.isChecked(), true)
+
+    // Pausing via composer switch suppresses effective instructions while preserving stored text
+    let notifications = 0
+    const unsub = prefs.customInstructionsSwitch.subscribe(() => {
+      notifications += 1
+    })
+    prefs.customInstructionsSwitch.onToggle()
+    assert.equal(notifications, 1)
+    assert.equal(prefs.getCustomInstructionsEnabled(), false)
+    assert.equal(store.get(CUSTOM_INSTRUCTIONS_ENABLED), 'false')
+    assert.equal(prefs.getCustomInstructions(), 'Use metric units.')
+    assert.equal(prefs.getEffectiveCustomInstructions(), '')
+    assert.equal(prefs.customInstructionsSwitch.isVisible(), true)
+    assert.equal(prefs.customInstructionsSwitch.isChecked(), false)
+    assert.equal(other.getCustomInstructionsEnabled(), true)
+
+    // Re-enabling removes the storage key and restores effective instructions
+    prefs.setCustomInstructionsEnabled(true)
+    assert.equal(notifications, 2)
+    assert.equal(store.get(CUSTOM_INSTRUCTIONS_ENABLED), null)
+    assert.equal(prefs.getEffectiveCustomInstructions(), 'Use metric units.')
+
+    // Hydrating with persisted 'false' starts paused
+    const paused = slice({
+      [CUSTOM_INSTRUCTIONS]: 'Keep it brief.',
+      [CUSTOM_INSTRUCTIONS_ENABLED]: 'false',
+    }).prefs
+    assert.equal(paused.getCustomInstructions(), 'Keep it brief.')
+    assert.equal(paused.getCustomInstructionsEnabled(), false)
+    assert.equal(paused.getEffectiveCustomInstructions(), '')
+
+    unsub()
   })
 })
 

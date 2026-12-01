@@ -217,6 +217,21 @@ describe('app runtime wiring: custom instructions flow to lead replies only', ()
       'child subagent must keep its own prompt without lead custom instructions'
     )
 
+    // Pausing custom instructions omits them from lead requests without deleting stored text
+    runtime.slices.preferences.setCustomInstructionsEnabled(false)
+    assert.equal(runtime.slices.preferences.getCustomInstructions(), 'UNIQUE_USER_STYLE_DIRECTIVE')
+    const countBeforePausedTurn = seenRequests.length
+    const activeSessionId = runtime.slices.conversations.getState().activeId
+    assert.ok(activeSessionId)
+    runtime.slices.conversations.commands.setDraft(activeSessionId, 'Paused check')
+    assert.equal(runtime.slices.conversations.commands.send(activeSessionId), true)
+    await runtime.slices.conversations.commands.whenIdle()
+    assert.ok(seenRequests.length > countBeforePausedTurn)
+    assert.doesNotMatch(
+      seenRequests[countBeforePausedTurn]?.system ?? '',
+      /UNIQUE_USER_STYLE_DIRECTIVE/
+    )
+
     runtime.dispose()
   })
 })

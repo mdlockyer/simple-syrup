@@ -200,14 +200,22 @@ describe('native settings window routing & cross-window bridge', () => {
     settingsPrefs.setThemePreference('dark')
     settingsPrefs.setLocale('zh-CN')
     settingsPrefs.setCustomInstructions('Always answer concisely.')
+    settingsPrefs.setCustomInstructionsEnabled(false)
     settingsVoice.setTtsVoice('tide')
     settingsSubagents.setEnabled(false)
 
     assert.equal(runtime.slices.preferences?.getThemePreference(), 'dark')
     assert.equal(runtime.slices.preferences?.getLocale(), 'zh-CN')
     assert.equal(runtime.slices.preferences?.getCustomInstructions(), 'Always answer concisely.')
+    assert.equal(runtime.slices.preferences?.getCustomInstructionsEnabled(), false)
+    assert.equal(runtime.slices.preferences?.getEffectiveCustomInstructions(), '')
     assert.equal(runtime.slices.voice?.getTtsVoice(), 'tide')
     assert.equal(runtime.slices.subagents?.isEnabled(), false)
+
+    // Re-enabling from main syncs back to the Settings window immediately
+    runtime.slices.preferences?.setCustomInstructionsEnabled(true)
+    assert.equal(settingsPrefs.getCustomInstructionsEnabled(), true)
+    assert.equal(settingsPrefs.getEffectiveCustomInstructions(), 'Always answer concisely.')
 
     // 2. Python runtime status + reset proxy cleanly through main.
     const pyStatus = await client.pythonRuntime.status()

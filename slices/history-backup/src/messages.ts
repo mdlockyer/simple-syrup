@@ -25,7 +25,7 @@ export const historyBackupMessages = defineMessages({
     historyExportFailed: '导出失败：{message}',
     exportAllLabel: '导出所有历史对话',
     historyExportDescription:
-      '包含所有对话（含已归档）、附件、生成文件与工具记录，不包含 API Key。',
+      '包含所有对话（含已归档）、附件、生成文件、工具记录与自定义指令，不包含 API Key。',
     exportAllDownload: '下载',
     deleteAllSessions: '删除所有对话',
     deleteAllSessionsModalTitle: '删除后，所有对话都将被清空且无法找回',
@@ -61,7 +61,7 @@ export const historyBackupMessages = defineMessages({
     historyExportFailed: 'Export failed: {message}',
     exportAllLabel: 'Export all chats',
     historyExportDescription:
-      'Includes all active and archived chats, attachments, generated files, and tool history. Your API Key is not included.',
+      'Includes all active and archived chats, attachments, generated files, tool history, and custom instructions. Your API Key is not included.',
     exportAllDownload: 'Download',
     deleteAllSessions: 'Delete all chats',
     deleteAllSessionsModalTitle: 'Once deleted, all chats will be cleared and cannot be recovered.',

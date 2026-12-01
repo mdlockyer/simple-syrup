@@ -923,6 +923,7 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
     let networkRetries = 0
     let lineCompactionFailed = false
     let overflowRetried = false
+    const turnCustomInstructions = host.getCustomInstructions?.() ?? ''
     try {
       for (let attempt = 0; ; attempt += 1) {
         let preparing = true
@@ -1005,7 +1006,7 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
           const system = buildReplySystemPrompt(
             SYSTEM_PROMPT,
             host.tools.instructions(declaredClientNames, 'reply', enabledCapabilities),
-            host.getCustomInstructions?.()
+            turnCustomInstructions
           )
           const includeInProgressThinking =
             Boolean(initial.thinking) &&

@@ -35,9 +35,20 @@ export type ToolBlockSerializer = (
   result: ToolResultRecord | undefined
 ) => readonly ArchiveFragment[] | null
 
+export type BackupCustomInstructions = {
+  readonly text: string
+  readonly enabled: boolean
+}
+
+export type HistoryPreferencesPort = {
+  readonly snapshotForExport: () => BackupCustomInstructions | null
+  readonly restoreFromImport: (value: BackupCustomInstructions) => void
+}
+
 export type HistoryBackupDeps = {
   readonly blobs: BlobStore
   readonly sessions: HistorySessionsPort
+  readonly preferences?: HistoryPreferencesPort
   readonly serializeToolBlock?: ToolBlockSerializer
   readonly notify?: NoticePort
   readonly saveFile?: (name: string, blob: Blob) => Promise<void>

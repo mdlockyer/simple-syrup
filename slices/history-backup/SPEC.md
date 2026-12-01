@@ -43,7 +43,10 @@ serialization through `serializeToolBlock`.
      `archivedAt`, message tree
      and branch selections, `checkpoints`, structured `tool_use` / `tool_result` blocks (including
      delivered file versions, inline images/previewImages, `sources`, `frontStageNote`, `payload`,
-     `capabilityState`, `usage`, `model`, `provider`, and `[ref:N]` citations), and all local image,
+     `capabilityState`, `usage`, `model`, `provider`, and `[ref:N]` citations), optional
+     `customInstructions` (`{ text, enabled }`, stored in `snapshot/index.json` via the optional
+     `preferences` port; legacy `v3` and `v4` archives without `customInstructions` leave existing
+     preferences untouched, and `clearHistory()` never clears preferences), and all local image,
      non-image upload, and delivered artifact blobs. Remote account-scoped file IDs (`serverId`,
      `serverProvider`, `imageFileIds`) and transient `progress` are scrubbed and never exported.
 4. **Backward-compatible `v3` import & open tool serialization.** Importing a `v3` archive (such as

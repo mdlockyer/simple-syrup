@@ -20,7 +20,7 @@ import type {
   FrontStageNoteItem,
 } from '@deepseek-chat/lib-tools'
 import { fail } from './errors.js'
-import type { SnapshotBlobEntry, SnapshotIndex } from './format.js'
+import type { SnapshotBlobEntry, SnapshotCustomInstructions, SnapshotIndex } from './format.js'
 import { SNAPSHOT_BLOBS_DIR } from './paths.js'
 import type { BackupSession } from './types.js'
 
@@ -543,7 +543,18 @@ export const readSnapshotIndex = (value: unknown): SnapshotIndex => {
     seenPaths.add(path)
     return { id, path, mimeType, isImage }
   })(raw.blobs)
-  return { sessions, blobs }
+  const customInstructions = optional((entry): SnapshotCustomInstructions => {
+    const item = record(entry)
+    return {
+      text: string(item.text),
+      enabled: boolean(item.enabled),
+    }
+  })(raw.customInstructions)
+  return {
+    sessions,
+    blobs,
+    ...(customInstructions !== undefined ? { customInstructions } : {}),
+  }
 }
 
 /**
