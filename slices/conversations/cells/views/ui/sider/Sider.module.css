@@ -279,7 +279,7 @@
     padding: 0 var(--ui-space-1);
     transform: translateX(var(--collapsed-sider-left, 96px));
     transition: transform var(--ui-duration-panel-close) var(--ui-ease-panel);
-    animation: toolbar-in var(--ui-duration-normal) var(--ui-ease-standard) both;
+    animation: toolbar-in var(--ui-duration-normal) var(--ui-ease-fade) both;
   }
 
   .toolbarExpanded {
@@ -307,11 +307,13 @@
     pointer-events: none;
     transition:
       opacity var(--ui-duration-panel-close) var(--ui-ease-panel),
-      box-shadow var(--ui-duration-slow) ease;
+      box-shadow var(--ui-duration-slow) var(--ui-ease-panel);
   }
 
-  .toolbar:not(.toolbarExpanded):hover::before {
-    box-shadow: var(--ui-elevation-2);
+  @media (hover: hover) {
+    .toolbar:not(.toolbarExpanded):hover::before {
+      box-shadow: var(--ui-elevation-2);
+    }
   }
 
   .toolbarExpanded::before {
@@ -326,7 +328,7 @@
 
   .toolbarExiting {
     pointer-events: none;
-    animation: toolbar-out var(--ui-duration-fast) var(--ui-ease-standard) both;
+    animation: toolbar-out var(--ui-duration-fast) var(--ui-ease-fade) both;
   }
 
   /* "+" shows only while collapsed; it fades on the same clock as the slide. */
@@ -342,7 +344,7 @@
     opacity: 0;
     visibility: hidden;
     transition:
-      opacity var(--ui-duration-fast) var(--ui-ease-standard),
+      opacity var(--ui-duration-fast) var(--ui-ease-fade),
       visibility 0s linear var(--ui-duration-fast);
   }
 
@@ -386,7 +388,7 @@
     background-color: var(--ui-surface-scrim);
     opacity: 1;
     transition:
-      opacity var(--ui-duration-normal) var(--ui-ease-standard),
+      opacity var(--ui-duration-normal) var(--ui-ease-fade),
       visibility 0s;
   }
 
@@ -395,7 +397,7 @@
     visibility: hidden;
     pointer-events: none;
     transition:
-      opacity var(--ui-duration-panel) var(--ui-ease-standard),
+      opacity var(--ui-duration-panel) var(--ui-ease-fade),
       visibility 0s linear var(--ui-duration-panel);
   }
 

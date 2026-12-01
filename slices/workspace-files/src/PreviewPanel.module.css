@@ -201,8 +201,10 @@
       white-space: nowrap;
     }
 
-    tbody tr:hover td {
-      background-color: var(--ui-interactive-hover);
+    @media (hover: hover) {
+      tbody tr:hover td {
+        background-color: var(--ui-interactive-hover);
+      }
     }
   }
 

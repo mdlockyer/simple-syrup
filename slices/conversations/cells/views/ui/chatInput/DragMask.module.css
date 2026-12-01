@@ -11,7 +11,7 @@
     background-color: var(--ui-surface-glass);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
-    animation: mask-in var(--ui-duration-normal) var(--ui-ease-standard) both;
+    animation: mask-in var(--ui-duration-normal) var(--ui-ease-fade) both;
   }
 
   .wrap {

@@ -67,7 +67,7 @@
   .panelClosed .panelInner {
     opacity: 0;
     pointer-events: none;
-    transition: opacity 80ms var(--ui-ease-standard) 0ms;
+    transition: opacity 80ms var(--ui-ease-fade) 0ms;
   }
 
   .panelContent {
@@ -105,7 +105,12 @@
       transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
     }
 
-    &:hover::after,
+    @media (hover: hover) {
+      &:hover::after {
+        background: var(--ui-accent-solid);
+      }
+    }
+
     &:focus-visible::after,
     &.resizing::after {
       background: var(--ui-accent-solid);

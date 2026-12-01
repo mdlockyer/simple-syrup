@@ -49,12 +49,14 @@
       transform: scale(0.98);
     }
 
-    &:hover {
-      background: var(--ui-interactive-hover);
-      color: var(--ui-accent-text);
-
-      .chevron {
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
         color: var(--ui-accent-text);
+
+        .chevron {
+          color: var(--ui-accent-text);
+        }
       }
     }
 
@@ -68,9 +70,11 @@
     background: var(--ui-accent-subtle);
     color: var(--ui-accent-text);
 
-    &:hover {
-      background: var(--ui-accent-subtle-hover);
-      color: var(--ui-accent-text);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-accent-subtle-hover);
+        color: var(--ui-accent-text);
+      }
     }
   }
 
@@ -82,19 +86,23 @@
       color: var(--ui-text-muted);
     }
 
-    &:hover {
-      color: var(--ui-text-primary);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--ui-text-primary);
 
-      .chevron {
-        color: var(--ui-text-secondary);
+        .chevron {
+          color: var(--ui-text-secondary);
+        }
       }
     }
 
     &.stripButtonActive {
       color: var(--ui-text-primary);
 
-      &:hover {
-        color: var(--ui-text-primary);
+      @media (hover: hover) {
+        &:hover {
+          color: var(--ui-text-primary);
+        }
       }
     }
   }
@@ -145,7 +153,7 @@
     align-items: center;
     flex-shrink: 0;
     color: var(--ui-accent-text);
-    transition: transform var(--ui-duration-spring) var(--ui-ease-spring);
+    transition: transform var(--ui-duration-fast) var(--ui-ease-panel);
   }
 
   .chevronOpen {
@@ -156,7 +164,7 @@
     margin-left: var(--ui-space-2);
     padding-left: var(--ui-space-1-5);
     border-left: 1px solid var(--ui-border-default);
-    animation: detail-in var(--ui-duration-normal) ease-out both;
+    animation: detail-in var(--ui-duration-normal) var(--ui-ease-panel) both;
   }
 
   .liveDetail {
@@ -178,9 +186,11 @@
       background-color var(--ui-duration-fast) var(--ui-ease-standard),
       color var(--ui-duration-fast) var(--ui-ease-standard);
 
-    &:hover {
-      background: var(--ui-interactive-hover);
-      color: var(--ui-text-secondary);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+        color: var(--ui-text-secondary);
+      }
     }
 
     &:focus-visible {
@@ -224,8 +234,10 @@
       background-color var(--ui-duration-fast) var(--ui-ease-standard),
       color var(--ui-duration-fast) var(--ui-ease-standard);
 
-    &:hover {
-      background: var(--ui-interactive-hover);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+      }
     }
 
     &:focus-visible {
@@ -296,9 +308,11 @@
       background-color var(--ui-duration-fast) var(--ui-ease-standard),
       color var(--ui-duration-fast) var(--ui-ease-standard);
 
-    &:hover {
-      background: var(--ui-interactive-hover);
-      color: var(--ui-text-secondary);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+        color: var(--ui-text-secondary);
+      }
     }
 
     &:focus-visible {

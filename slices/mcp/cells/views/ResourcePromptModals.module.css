@@ -29,8 +29,10 @@
     cursor: pointer;
     transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
 
-    &:hover:not(:disabled) {
-      background: var(--ui-interactive-hover);
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: var(--ui-interactive-hover);
+      }
     }
 
     &:focus-visible {
@@ -113,9 +115,11 @@
     font: var(--ui-type-micro);
     cursor: pointer;
 
-    &:hover {
-      background: var(--ui-interactive-hover);
-      color: var(--ui-text-primary);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+        color: var(--ui-text-primary);
+      }
     }
 
     &:focus-visible {

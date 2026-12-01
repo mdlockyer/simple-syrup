@@ -63,9 +63,11 @@
       background-color var(--ui-duration-normal) var(--ui-ease-standard),
       color var(--ui-duration-normal) var(--ui-ease-standard);
 
-    &:hover {
-      background: var(--ui-interactive-hover);
-      color: var(--ui-text-primary);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+        color: var(--ui-text-primary);
+      }
     }
 
     &:focus-visible {

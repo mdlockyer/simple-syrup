@@ -15,6 +15,14 @@
 
   .surface[data-ui-floating][data-state] {
     animation: none;
+    transition: none;
+    opacity: 1;
+    transform: none;
+
+    @starting-style {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   .background {

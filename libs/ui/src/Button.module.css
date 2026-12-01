@@ -16,10 +16,15 @@
     white-space: nowrap;
     user-select: none;
     transition:
-      background-color var(--ui-duration-normal) var(--ui-ease-standard),
-      border-color var(--ui-duration-normal) var(--ui-ease-standard),
-      color var(--ui-duration-normal) var(--ui-ease-standard),
-      opacity var(--ui-duration-normal) var(--ui-ease-standard);
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      border-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      opacity var(--ui-duration-fast) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
+
+    &:active:not(:disabled):not([aria-disabled='true']) {
+      transform: scale(0.97);
+    }
 
     &:focus-visible {
       outline: 2px solid var(--ui-focus-ring);

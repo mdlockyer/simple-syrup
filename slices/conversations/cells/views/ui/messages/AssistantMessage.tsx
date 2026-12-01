@@ -59,6 +59,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   compacting = false,
   busy,
   archived = false,
+  animateEnter = false,
   versions,
   onSelectVersion,
 }: {
@@ -69,6 +70,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   compacting?: boolean
   busy: boolean
   archived?: boolean
+  animateEnter?: boolean
   versions: MessageVersions
   onSelectVersion: SelectMessageVersion
 }) {
@@ -137,7 +139,8 @@ export const AssistantMessage = memo(function AssistantMessage({
 
   return (
     <div
-      className={styles.message}
+      className={clsx(styles.message, animateEnter && styles.entering)}
+      data-stage-message="rest"
       onContextMenu={(event) => {
         if (
           event.defaultPrevented ||

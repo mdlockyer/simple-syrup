@@ -9,7 +9,7 @@
    * animates, so resuming an existing reply does not make every earlier block blink.
    */
   .ds-markdown-streaming > :last-child {
-    animation: ds-markdown-block-in var(--ui-duration-normal) var(--ui-ease-standard) both;
+    animation: ds-markdown-block-in var(--ui-duration-normal) var(--ui-ease-fade) both;
   }
 
   @keyframes ds-markdown-block-in {
@@ -108,7 +108,13 @@
     margin-left: -2px;
     margin-right: -2px;
 
-    &:hover,
+    @media (hover: hover) {
+      &:hover {
+        outline: none;
+        text-decoration: underline var(--ui-accent-text);
+      }
+    }
+
     &:focus {
       outline: none;
       text-decoration: underline var(--ui-accent-text);
@@ -332,8 +338,10 @@
     }
   }
 
-  .ds-markdown-cite:hover {
-    background-color: var(--ui-surface-raised-2);
+  @media (hover: hover) {
+    .ds-markdown-cite:hover {
+      background-color: var(--ui-surface-raised-2);
+    }
   }
 
   .ds-markdown .md-code-block {

@@ -11,9 +11,9 @@
     cursor: pointer;
     font-size: var(--ui-font-size-lg);
     transition:
-      background-color var(--ui-duration-normal) var(--ui-ease-standard),
-      color var(--ui-duration-normal) var(--ui-ease-standard),
-      transform var(--ui-duration-fast) var(--ui-ease-standard);
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
 
     &:active:not(:disabled) {
       background-color: var(--ui-interactive-active);

@@ -81,6 +81,24 @@
     }
   }
 
+  @keyframes browser-progress-pulse {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 0.85;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loadProgress::after {
+      width: 100%;
+      transform: none;
+      animation: browser-progress-pulse var(--ui-duration-spin) var(--ui-ease-fade) infinite;
+    }
+  }
+
   .viewport {
     position: absolute;
     inset: 0;

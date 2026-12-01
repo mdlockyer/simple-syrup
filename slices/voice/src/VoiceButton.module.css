@@ -30,10 +30,13 @@
     background-color: transparent;
     color: var(--ui-text-primary);
     cursor: pointer;
-    transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
 
     &:active:not(.recording):not(.disabled) {
       background-color: var(--ui-interactive-hover);
+      transform: scale(0.97);
     }
 
     @media (hover: hover) {
@@ -69,8 +72,8 @@
     background-color: var(--ui-accent-solid);
     opacity: 0.2;
     animation:
-      haloEnter 0.15s ease-out both,
-      haloBreath 1.8s ease-in-out 0.15s infinite;
+      haloEnter 0.15s var(--ui-ease-panel) both,
+      haloBreath 1.8s var(--ui-ease-standard) 0.15s infinite;
   }
 
   .core {
@@ -79,26 +82,26 @@
     border-radius: var(--ui-radius-pill);
     background-color: var(--ui-accent-solid);
     opacity: 0.75;
-    animation: coreEnter 0.2s ease-out 0.14s both;
+    animation: coreEnter 0.2s var(--ui-ease-panel) 0.14s both;
   }
 
   .outline {
     position: absolute;
     display: flex;
     color: var(--ui-accent-solid);
-    animation: fadeOut 0.12s ease-out 0.14s both;
+    animation: fadeOut 0.12s var(--ui-ease-fade) 0.14s both;
   }
 
   .glyph {
     position: relative;
     display: flex;
     color: var(--ui-accent-on-solid);
-    animation: fadeIn 0.1s ease-out 0.26s both;
+    animation: fadeIn 0.1s var(--ui-ease-fade) 0.26s both;
   }
 
   @keyframes haloEnter {
     from {
-      transform: scale(0.6);
+      transform: scale(0.95);
       opacity: 0;
     }
     to {
@@ -120,7 +123,7 @@
 
   @keyframes coreEnter {
     from {
-      transform: scale(0.6);
+      transform: scale(0.95);
       opacity: 0;
     }
     to {

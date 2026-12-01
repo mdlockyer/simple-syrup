@@ -23,7 +23,7 @@ const EXITS: Record<StageTransition, readonly string[]> = {
   launch: ['brand', 'greeting', 'below'],
   home: ['title', 'actions', 'list'],
   open: ['brand', 'greeting', 'below', 'composer'],
-  swap: ['list'],
+  swap: [],
 }
 
 /** Longest entrance (caveat: 440 ms delay + 180 ms), with margin, before the marker is cleared. */

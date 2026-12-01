@@ -48,6 +48,14 @@ export const MessageList = ({
   const autoFollowRef = useRef<AutoFollowScroll | null>(null)
   const restoreScrollRef = useRef<{ messageId: string; top: number } | null>(null)
   const messages = getVisibleMessages(session)
+  const initialSessionRef = useRef<{ id: string; ids: ReadonlySet<string> } | null>(null)
+  if (initialSessionRef.current?.id !== session.id) {
+    initialSessionRef.current = {
+      id: session.id,
+      ids: new Set(messages.map((message) => message.id)),
+    }
+  }
+  const initialIds = initialSessionRef.current.ids
   const [previousVersions, setPreviousVersions] = useState(() =>
     buildMessageVersions(session, new Map())
   )
@@ -113,7 +121,7 @@ export const MessageList = ({
     observer.observe(content)
     observer.observe(scroll)
     return () => observer.disconnect()
-  }, [scrollToBottom])
+  }, [scrollToBottom, session.id])
 
   useLayoutEffect(() => {
     const anchor = restoreScrollRef.current
@@ -237,10 +245,16 @@ export const MessageList = ({
               contentRef={contentRef}
             />
             <div ref={scrollRef} className={styles.scroll} data-message-scroll>
-              <div ref={contentRef} className={styles.column} data-stage-enter="messages">
+              <div
+                key={session.id}
+                ref={contentRef}
+                className={styles.column}
+                data-stage-enter="messages"
+              >
                 {messages.map((message, index) => {
                   const anchoredCheckpoints = checkpointsByAnchor.get(message.id)
                   const startsTurn = turnStarts.get(message.id)
+                  const animateEnter = !initialIds.has(message.id)
                   return (
                     <Fragment key={message.id}>
                       {startsTurn ? <div data-turn-anchor={startsTurn} /> : null}
@@ -253,6 +267,7 @@ export const MessageList = ({
                           isLast={index === lastIndex || index === lastIndex - 1}
                           busy={busy}
                           archived={archived}
+                          animateEnter={animateEnter}
                           versions={versions.get(message.id) ?? EMPTY_VERSIONS}
                           onSelectVersion={selectVersion}
                         />
@@ -265,6 +280,7 @@ export const MessageList = ({
                           compacting={compacting && index === lastIndex}
                           busy={busy}
                           archived={archived}
+                          animateEnter={animateEnter}
                           versions={versions.get(message.id) ?? EMPTY_VERSIONS}
                           onSelectVersion={selectVersion}
                         />

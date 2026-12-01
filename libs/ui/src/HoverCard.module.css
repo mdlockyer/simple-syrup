@@ -11,13 +11,47 @@
     background-color: var(--ui-surface-overlay);
     color: var(--ui-text-primary);
     box-shadow: var(--ui-elevation-2);
-    animation: ui-hovercard-in 140ms var(--ui-ease-panel) both;
-  }
+    transform-origin: top center;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 140ms var(--ui-ease-fade),
+      transform 140ms var(--ui-ease-panel);
 
-  @keyframes ui-hovercard-in {
-    from {
+    @starting-style {
       opacity: 0;
       transform: scale(0.98);
+    }
+  }
+
+  .card[data-side='top'] {
+    transform-origin: bottom center;
+  }
+
+  .card[data-side='top'][data-align='start'] {
+    transform-origin: bottom left;
+  }
+
+  .card[data-side='top'][data-align='end'] {
+    transform-origin: bottom right;
+  }
+
+  .card[data-side='bottom'][data-align='start'] {
+    transform-origin: top left;
+  }
+
+  .card[data-side='bottom'][data-align='end'] {
+    transform-origin: top right;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card {
+      transition: opacity 120ms var(--ui-ease-fade);
+
+      @starting-style {
+        opacity: 0;
+        transform: none;
+      }
     }
   }
 }

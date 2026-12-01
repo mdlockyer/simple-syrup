@@ -19,8 +19,17 @@
     color: var(--ui-text-on-inverse);
     background-color: var(--ui-surface-inverse);
     box-shadow: var(--ui-elevation-2);
-    animation: ui-toast-enter var(--ui-duration-normal) var(--ui-ease-standard);
-    pointer-events: none;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity var(--ui-duration-normal) var(--ui-ease-fade),
+      transform var(--ui-duration-normal) var(--ui-ease-panel);
+    pointer-events: auto;
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
   }
 
   .error {
@@ -78,25 +87,24 @@
   }
 
   .exiting {
-    animation: ui-toast-exit 160ms var(--ui-ease-standard) both;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition-duration: 160ms;
+    pointer-events: none;
   }
 
-  @keyframes ui-toast-enter {
-    from {
-      opacity: 0;
-      transform: translateY(-8px);
+  @media (prefers-reduced-motion: reduce) {
+    .toast {
+      transition: opacity 120ms var(--ui-ease-fade);
+
+      @starting-style {
+        opacity: 0;
+        transform: none;
+      }
     }
-  }
 
-  @keyframes ui-toast-exit {
-    from {
-      opacity: 1;
+    .exiting {
       transform: none;
-    }
-
-    to {
-      opacity: 0;
-      transform: translateY(-8px);
     }
   }
 }

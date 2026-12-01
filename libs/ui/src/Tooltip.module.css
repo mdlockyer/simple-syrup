@@ -16,27 +16,38 @@
     font-weight: 400;
     line-height: 1.5;
     box-shadow: var(--ui-elevation-2);
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-fade),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
   }
 
   .top {
-    animation: ui-tooltip-in-top var(--ui-duration-fast) var(--ui-ease-panel) both;
-  }
-
-  .bottom {
-    animation: ui-tooltip-in-bottom var(--ui-duration-fast) var(--ui-ease-panel) both;
-  }
-
-  @keyframes ui-tooltip-in-top {
-    from {
+    @starting-style {
       opacity: 0;
       transform: translateY(4px);
     }
   }
 
-  @keyframes ui-tooltip-in-bottom {
-    from {
+  .bottom {
+    @starting-style {
       opacity: 0;
       transform: translateY(-4px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tooltip {
+      transition: opacity 120ms var(--ui-ease-fade);
+    }
+
+    .top,
+    .bottom {
+      @starting-style {
+        opacity: 0;
+        transform: none;
+      }
     }
   }
 }

@@ -13,15 +13,41 @@ import {
 import type { MenuOption } from './Menu.js'
 import type { NoticeBus } from './runtime.js'
 
+export type TooltipWarmGroup = {
+  isWarm(): boolean
+  markOpen(): void
+  markClosed(): void
+}
+
+const TOOLTIP_WARM_WINDOW_MS = 300
+
+const createTooltipWarmGroup = (): TooltipWarmGroup => {
+  let openCount = 0
+  let lastClosedAt = 0
+  return {
+    isWarm: () =>
+      openCount > 0 || (lastClosedAt > 0 && Date.now() - lastClosedAt < TOOLTIP_WARM_WINDOW_MS),
+    markOpen: () => {
+      openCount += 1
+    },
+    markClosed: () => {
+      openCount = Math.max(0, openCount - 1)
+      lastClosedAt = Date.now()
+    },
+  }
+}
+
 type UiContextValue = {
   readonly overlay: OverlayPort
   readonly noticePort: NoticePort
   readonly noticeBus: NoticeBus | null
   readonly contextMenu: ContextMenuCoordinator
   readonly editAction: EditActionHandler | null
+  readonly tooltipWarm: TooltipWarmGroup
 }
 
 const FALLBACK_CONTEXT_MENU = createContextMenuCoordinator()
+const FALLBACK_TOOLTIP_WARM = createTooltipWarmGroup()
 
 const DEFAULT_CONTEXT: UiContextValue = {
   overlay: noopOverlayPort,
@@ -29,6 +55,7 @@ const DEFAULT_CONTEXT: UiContextValue = {
   noticeBus: null,
   contextMenu: FALLBACK_CONTEXT_MENU,
   editAction: null,
+  tooltipWarm: FALLBACK_TOOLTIP_WARM,
 }
 
 const UiContext = createContext<UiContextValue>(DEFAULT_CONTEXT)
@@ -54,6 +81,7 @@ export const UiProvider = ({
   children?: ReactNode
 }) => {
   const defaultContextMenu = useMemo(() => createContextMenuCoordinator(), [])
+  const tooltipWarm = useMemo(() => createTooltipWarmGroup(), [])
   const contextMenu = contextMenuProp ?? defaultContextMenu
   const value = useMemo<UiContextValue>(
     () => ({
@@ -62,8 +90,9 @@ export const UiProvider = ({
       noticeBus: isNoticeBus(notices) ? notices : null,
       contextMenu,
       editAction,
+      tooltipWarm,
     }),
-    [overlay, notices, contextMenu, editAction]
+    [overlay, notices, contextMenu, editAction, tooltipWarm]
   )
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>
 }
@@ -78,6 +107,8 @@ export const useContextMenuCoordinator = (): ContextMenuCoordinator =>
   useContext(UiContext).contextMenu
 
 export const useEditAction = (): EditActionHandler | null => useContext(UiContext).editAction
+
+export const useTooltipWarmGroup = (): TooltipWarmGroup => useContext(UiContext).tooltipWarm
 
 export type ContextMenuEventLike = {
   readonly clientX: number

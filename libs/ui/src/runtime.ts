@@ -74,11 +74,14 @@ export type NoticeSnapshot = {
 export type NoticeBusOptions = {
   readonly defaultDurationMs?: number
   readonly linkDurationMs?: number
+  readonly now?: () => number
 }
 
 export type NoticeBus = NoticePort & {
   getSnapshot(): NoticeSnapshot
   clear(): void
+  /** Pauses auto-dismiss until the returned idempotent release callback is invoked. */
+  pause(): () => void
   subscribe(listener: () => void): () => void
 }
 
@@ -89,9 +92,13 @@ const DEFAULT_LINK_NOTICE_DURATION_MS = 5000
 export const createNoticeBus = ({
   defaultDurationMs = DEFAULT_NOTICE_DURATION_MS,
   linkDurationMs = DEFAULT_LINK_NOTICE_DURATION_MS,
+  now = Date.now,
 }: NoticeBusOptions = {}): NoticeBus => {
   let snapshot: NoticeSnapshot = { id: 0, content: null }
   let timer: ReturnType<typeof setTimeout> | undefined
+  let remainingMs = 0
+  let startedAt = 0
+  let pauseCount = 0
   const listeners = new Set<() => void>()
 
   const emit = (next: NoticeSnapshot) => {
@@ -101,24 +108,60 @@ export const createNoticeBus = ({
     }
   }
 
+  const stopTimer = () => {
+    if (timer !== undefined) {
+      clearTimeout(timer)
+      timer = undefined
+    }
+  }
+
+  const scheduleDismiss = (id: number, delayMs: number) => {
+    stopTimer()
+    remainingMs = Math.max(0, delayMs)
+    startedAt = now()
+    timer = setTimeout(() => {
+      timer = undefined
+      remainingMs = 0
+      if (snapshot.id === id) {
+        emit({ id, content: null })
+      }
+    }, remainingMs)
+  }
+
   return {
     show(content) {
-      clearTimeout(timer)
+      stopTimer()
       const nextId = snapshot.id + 1
+      const durationMs = content.link || content.action ? linkDurationMs : defaultDurationMs
+      remainingMs = durationMs
       emit({ id: nextId, content })
-      timer = setTimeout(
-        () => {
-          if (snapshot.id === nextId) {
-            emit({ id: nextId, content: null })
-          }
-        },
-        content.link || content.action ? linkDurationMs : defaultDurationMs
-      )
+      if (pauseCount === 0) {
+        scheduleDismiss(nextId, durationMs)
+      }
     },
     clear() {
-      clearTimeout(timer)
+      stopTimer()
+      remainingMs = 0
       if (snapshot.content !== null) {
         emit({ id: snapshot.id, content: null })
+      }
+    },
+    pause() {
+      pauseCount += 1
+      if (pauseCount === 1 && timer !== undefined) {
+        stopTimer()
+        remainingMs = Math.max(0, remainingMs - (now() - startedAt))
+      }
+      let released = false
+      return () => {
+        if (released) {
+          return
+        }
+        released = true
+        pauseCount = Math.max(0, pauseCount - 1)
+        if (pauseCount === 0 && snapshot.content !== null && timer === undefined) {
+          scheduleDismiss(snapshot.id, remainingMs)
+        }
       }
     },
     getSnapshot: () => snapshot,

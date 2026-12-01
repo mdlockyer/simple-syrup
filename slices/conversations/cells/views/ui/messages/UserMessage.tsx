@@ -32,6 +32,7 @@ export const UserMessage = memo(function UserMessage({
   isLast,
   busy,
   archived = false,
+  animateEnter = false,
   versions,
   onSelectVersion,
 }: {
@@ -43,6 +44,7 @@ export const UserMessage = memo(function UserMessage({
   isLast: boolean
   busy: boolean
   archived?: boolean
+  animateEnter?: boolean
   versions: MessageVersions
   onSelectVersion: SelectMessageVersion
 }) {
@@ -69,7 +71,10 @@ export const UserMessage = memo(function UserMessage({
   }
 
   return (
-    <div className={clsx(styles.container, isFirst && styles.isFirst)}>
+    <div
+      className={clsx(styles.container, isFirst && styles.isFirst, animateEnter && styles.entering)}
+      data-stage-message={isFirst ? 'first' : 'rest'}
+    >
       {message.files.length > 0 ? (
         <div
           className={clsx(

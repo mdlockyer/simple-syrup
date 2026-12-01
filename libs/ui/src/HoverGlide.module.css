@@ -22,12 +22,12 @@
     opacity: 0;
     pointer-events: none;
     will-change: transform, opacity;
-    transition: opacity var(--hover-glide-fade-out, 100ms) ease-out;
+    transition: opacity var(--hover-glide-fade-out, 100ms) var(--ui-ease-fade);
   }
 
   .indicator[data-glide-visible='true'] {
     opacity: 1;
-    transition: opacity var(--hover-glide-fade-in, 75ms) ease-out;
+    transition: opacity var(--hover-glide-fade-in, 75ms) var(--ui-ease-fade);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -41,7 +41,7 @@
           var(--hover-glide-ease, cubic-bezier(0.2, 0.9, 0.25, 1)),
         border-radius var(--hover-glide-duration, var(--ui-duration-fast))
           var(--hover-glide-ease, cubic-bezier(0.2, 0.9, 0.25, 1)),
-        opacity var(--hover-glide-fade-out, 100ms) ease-out;
+        opacity var(--hover-glide-fade-out, 100ms) var(--ui-ease-fade);
     }
 
     .indicator[data-glide-moving='true'][data-glide-visible='true'] {
@@ -54,7 +54,7 @@
           var(--hover-glide-ease, cubic-bezier(0.2, 0.9, 0.25, 1)),
         border-radius var(--hover-glide-duration, var(--ui-duration-fast))
           var(--hover-glide-ease, cubic-bezier(0.2, 0.9, 0.25, 1)),
-        opacity var(--hover-glide-fade-in, 75ms) ease-out;
+        opacity var(--hover-glide-fade-in, 75ms) var(--ui-ease-fade);
     }
   }
 

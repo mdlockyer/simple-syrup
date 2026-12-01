@@ -113,9 +113,11 @@
     transition: background var(--ui-duration-fast) var(--ui-ease-standard);
   }
 
-  .disclosureButton:hover {
-    background: var(--ui-interactive-hover);
-    color: var(--ui-text-primary);
+  @media (hover: hover) {
+    .disclosureButton:hover {
+      background: var(--ui-interactive-hover);
+      color: var(--ui-text-primary);
+    }
   }
 
   .disclosureButton:active {

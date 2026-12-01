@@ -132,14 +132,14 @@
   }
 
   /* The sent message rises into place from 120 ms while the composer is still travelling. */
-  .stage[data-transition='launch'] [data-stage-enter='messages'] > :first-child {
+  .stage[data-transition='launch'] [data-stage-enter='messages'] > [data-stage-message='first'] {
     transform-origin: 100% 100%;
     animation: stage-bubble-in var(--ui-duration-slow) var(--ui-ease-fade) var(--ui-duration-fast)
       both;
   }
 
   /* The reply's "Thinking" strip follows at 300 ms. */
-  .stage[data-transition='launch'] [data-stage-enter='messages'] > :nth-child(n + 2) {
+  .stage[data-transition='launch'] [data-stage-enter='messages'] > [data-stage-message='rest'] {
     animation: stage-fade-in var(--ui-duration-normal) var(--ui-ease-fade) var(--ui-duration-slow)
       both;
   }
@@ -175,8 +175,7 @@
   .stage[data-transition='open'] [data-stage-enter='actions'],
   .stage[data-transition='open'] .composerSlot:not(.ghost),
   .stage[data-transition='swap'] [data-stage-enter='messages'] {
-    animation: stage-fade-in var(--ui-duration-normal) var(--ui-ease-fade) var(--ui-duration-fast)
-      both;
+    animation: stage-fade-in var(--ui-duration-fast) var(--ui-ease-fade) both;
   }
 
   /* ---- First screen after startup ------------------------------------------------------ */
@@ -234,7 +233,7 @@
     }
 
     .stage[data-transition] [data-stage-enter],
-    .stage[data-transition] [data-stage-enter='messages'] > *,
+    .stage[data-transition] [data-stage-enter='messages'] > [data-stage-message],
     .stage[data-transition='open'] .composerSlot:not(.ghost) {
       animation: stage-fade-in 150ms var(--ui-ease-fade) both;
     }

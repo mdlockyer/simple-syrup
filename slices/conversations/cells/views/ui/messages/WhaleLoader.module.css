@@ -110,4 +110,31 @@
       transform: translate(-0.06em, -0.56em) scale(1.1);
     }
   }
+
+  @keyframes whale-pulse {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+
+    50% {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loader .whale,
+    .tail {
+      animation: none;
+    }
+
+    .bubble {
+      display: none;
+      animation: none;
+    }
+
+    .loader:not(.still) {
+      animation: whale-pulse var(--ui-duration-spin) var(--ui-ease-fade) infinite;
+    }
+  }
 }
