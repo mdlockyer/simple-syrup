@@ -41,6 +41,7 @@ const BYOK_WEB_KEYS_PREFIX = 'chat-demo:byok-key:'
 
 const MODELS_DEV_URL = 'https://models.dev/api.json'
 const CATALOG_TTL_MS = 24 * 60 * 60 * 1000
+const CATALOG_SCHEMA_VERSION = 2
 
 type PersistedConfig = {
   readonly providers: Record<string, ConfiguredProvider>
@@ -48,6 +49,7 @@ type PersistedConfig = {
 }
 
 type PersistedCatalogCache = {
+  readonly schemaVersion?: number
   readonly etag?: string
   readonly updatedAt: number
   readonly catalog: CatalogSnapshot
@@ -155,7 +157,11 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
 
   const loadCachedCatalog = (): { catalog: CatalogSnapshot; updatedAt: number | null } => {
     const cached = readJson<PersistedCatalogCache>(deps.store, BYOK_CATALOG_CACHE_KEY)
-    if (cached?.catalog?.providers && typeof cached.updatedAt === 'number') {
+    if (
+      cached?.schemaVersion === CATALOG_SCHEMA_VERSION &&
+      cached.catalog?.providers &&
+      typeof cached.updatedAt === 'number'
+    ) {
       catalogEtag = cached.etag
       return { catalog: cached.catalog, updatedAt: cached.updatedAt }
     }
@@ -336,7 +342,12 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
         const updatedAt = now()
         deps.store.set(
           BYOK_CATALOG_CACHE_KEY,
-          JSON.stringify({ etag: catalogEtag, updatedAt, catalog: state.catalog })
+          JSON.stringify({
+            schemaVersion: CATALOG_SCHEMA_VERSION,
+            etag: catalogEtag,
+            updatedAt,
+            catalog: state.catalog,
+          })
         )
         setState({ catalogUpdatedAt: updatedAt })
         return false
@@ -351,7 +362,12 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
       catalogEtag = nextEtag
       deps.store.set(
         BYOK_CATALOG_CACHE_KEY,
-        JSON.stringify({ etag: nextEtag, updatedAt, catalog: nextCatalog })
+        JSON.stringify({
+          schemaVersion: CATALOG_SCHEMA_VERSION,
+          etag: nextEtag,
+          updatedAt,
+          catalog: nextCatalog,
+        })
       )
       setState({ catalog: nextCatalog, catalogUpdatedAt: updatedAt })
       return true
