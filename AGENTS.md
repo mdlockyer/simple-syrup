@@ -1,6 +1,6 @@
 # Architecture: Clean-Slate Architecture (CSA) — TypeScript, React + Tauri
 
-Standard: [`docs/clean-slate-architecture/README.md`](docs/clean-slate-architecture/README.md)
+Standard: [`docs/clean-slate-architecture/SPEC.md`](docs/clean-slate-architecture/SPEC.md)
 (pinned submodule; upstream kernel:
 [`docs/clean-slate-architecture/AGENTS.md`](docs/clean-slate-architecture/AGENTS.md)). Tiers, top to
 bottom: `app/` → `slices/*` → `libs/*` (including Tier-`1c` opt-in contracts) → `spine/`.
@@ -27,7 +27,7 @@ Standard, capability contracts, and CI gate matrix.
   `pnpm -s type && pnpm -s test && pnpm -s lint && pnpm -s check:agents && pnpm -s check:dag && pnpm -s check:ipc && pnpm -s check:design && pnpm -s format:check && pnpm -s build`
 
 <!-- csa-kernel:start -->
-<!-- Synced from docs/clean-slate-architecture/AGENTS.md (CSA v1.1.0) — do not edit manually; run `python3 docs/clean-slate-architecture/scripts/sync-agents.py`. -->
+<!-- Synced from docs/clean-slate-architecture/AGENTS.md (CSA v1.2.0) — do not edit manually; run `python3 docs/clean-slate-architecture/scripts/sync-agents.py`. -->
 ## Authoring Rules
 - Code isolation != feature isolation: Zero cross-slice imports controls code dependencies, never product collaboration. Default to top-down composition, typed ports, UI slot inversion, and open Capability registries in app/; use an EventLog only for genuine multi-surface fan-out (never polling loops, NotificationCenter domain buses, or static service locators). If peer slices sync duplicate models or trade back-and-forth callbacks through app/, merge them into one slice; never disguise a horizontal UI/engine layer or God-settings screen as a slice.
 - Working set and Depth-2 cells: Scope tasks to spine/ + slices/<target>/ (SPEC.md, src/, tests/). Keep slices <= ~2.5k LOC flat in src/. Above ~2.5k LOC (or to isolate a heavy SDK), sub-seal once at Depth 2: kernel/ (shared pure types + state, zero I/O) <- cells/<cell>/ (direct kernel/ import, zero internal ports/DTOs/mini-EventLogs, zero peer-cell imports) <- thin src/ facade (sole target visible to app/). Touch app/ only for factory composition, routing, slots, or upstream policy/context gateways—never domain formatting, gating, or callback switchboards.
