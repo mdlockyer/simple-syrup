@@ -1,4 +1,5 @@
 import type { ModelSpec, ProviderId } from './models.js'
+import { clampEffort } from './reasoningEffort.js'
 import type {
   ClientTool,
   CreateMessageRequest,
@@ -175,39 +176,6 @@ export const resolveChatCompletionsDialect = (
     return DIALECTS.fireworks
   }
   return DIALECTS.generic
-}
-
-const EFFORT_RANK: Readonly<Record<string, number>> = {
-  minimal: 0,
-  low: 1,
-  medium: 2,
-  high: 3,
-  xhigh: 4,
-  max: 5,
-}
-
-const clampEffort = (requested: string, allowed: readonly string[]): string => {
-  if (allowed.length === 0 || allowed.includes(requested)) {
-    return requested
-  }
-  const targetRank = EFFORT_RANK[requested]
-  if (targetRank === undefined) {
-    return allowed[Math.floor(allowed.length / 2)] ?? requested
-  }
-  let best = allowed[0] ?? requested
-  let bestDistance = Number.POSITIVE_INFINITY
-  for (const candidate of allowed) {
-    const rank = EFFORT_RANK[candidate]
-    if (rank === undefined) {
-      continue
-    }
-    const distance = Math.abs(rank - targetRank)
-    if (distance < bestDistance) {
-      bestDistance = distance
-      best = candidate
-    }
-  }
-  return best
 }
 
 /**

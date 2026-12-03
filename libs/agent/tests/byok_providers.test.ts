@@ -3,11 +3,14 @@ import { describe, it } from 'node:test'
 import {
   DEEPSEEK_MODELS,
   applyEvent,
+  classifyApiError,
   createAnthropicProvider,
   createDeepSeekProvider,
   createOpenAICompatProvider,
+  createOpenAIResponsesProvider,
   createProviderRouter,
   emptyTranscript,
+  isRetryableApiError,
   resolveReasoningLevel,
   type CreateMessageRequest,
   type MessageStreamEvent,
@@ -974,6 +977,892 @@ describe('OpenAICompatProvider', () => {
       }
       const reduced = await runWithCuts(cuts)
       assert.deepEqual(reduced, baseline, `mismatch on Chat Completions SSE split trial ${trial}`)
+    }
+  })
+})
+
+describe('OpenAIResponsesProvider', () => {
+  const GPT54_SPEC: ModelSpec = {
+    id: 'gpt-5.4',
+    provider: 'openai',
+    label: 'GPT-5.4',
+    contextWindow: 1_050_000,
+    maxOutputTokens: 128_000,
+    capabilities: {
+      thinking: true,
+      vision: true,
+      documents: true,
+      tools: true,
+      promptCaching: true,
+      deferredTools: false,
+    },
+    reasoningLevels: [
+      { kind: 'off', wire: 'none' },
+      { kind: 'effort', value: 'low' },
+      { kind: 'effort', value: 'medium' },
+      { kind: 'effort', value: 'high' },
+      { kind: 'effort', value: 'xhigh' },
+    ],
+  }
+
+  const O3_PRO_SPEC: ModelSpec = {
+    id: 'o3-pro',
+    provider: 'openai',
+    label: 'o3-pro',
+    contextWindow: 200_000,
+    maxOutputTokens: 100_000,
+    capabilities: {
+      thinking: true,
+      vision: true,
+      documents: true,
+      tools: true,
+      promptCaching: true,
+      deferredTools: false,
+    },
+    reasoningLevels: [
+      { kind: 'effort', value: 'low' },
+      { kind: 'effort', value: 'medium' },
+      { kind: 'effort', value: 'high' },
+    ],
+  }
+
+  const sseEvent = (type: string, payload: Record<string, unknown>): string =>
+    `event: ${type}\ndata: ${JSON.stringify({ type, ...payload })}\n\n`
+
+  const drainEvents = async (stream: AsyncIterable<MessageStreamEvent>): Promise<number> => {
+    let count = 0
+    for await (const ev of stream) {
+      if (ev.type) {
+        count += 1
+      }
+    }
+    return count
+  }
+
+  it('serializes Responses requests, separates item.id vs call_id, stitches multi-part summaries, captures encrypted reasoning, and replays it statelessly', async () => {
+    const seenUrls: string[] = []
+    const seenBodies: Record<string, unknown>[] = []
+
+    const provider = createOpenAIResponsesProvider({
+      id: 'openai',
+      label: 'OpenAI',
+      baseUrl: 'https://api.openai.com/v1/',
+      fetch: async (input, init) => {
+        seenUrls.push(String(input))
+        seenBodies.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>)
+
+        if (seenBodies.length === 1) {
+          return sseResponse([
+            sseEvent('response.created', {
+              response: { id: 'resp_1', model: 'gpt-5.4', status: 'in_progress' },
+            }),
+            sseEvent('response.output_item.added', {
+              output_index: 0,
+              item: { id: 'rs_1', type: 'reasoning', summary: [] },
+            }),
+            sseEvent('response.reasoning_summary_text.delta', {
+              item_id: 'rs_1',
+              output_index: 0,
+              summary_index: 0,
+              delta: 'First check the file.',
+            }),
+            sseEvent('response.reasoning_summary_text.done', {
+              item_id: 'rs_1',
+              output_index: 0,
+              summary_index: 0,
+              text: 'First check the file.',
+            }),
+            sseEvent('response.reasoning_summary_text.delta', {
+              item_id: 'rs_1',
+              output_index: 0,
+              summary_index: 1,
+              delta: 'Then fetch weather.',
+            }),
+            sseEvent('response.output_item.done', {
+              output_index: 0,
+              item: {
+                id: 'rs_1',
+                type: 'reasoning',
+                summary: [
+                  { type: 'summary_text', text: 'First check the file.' },
+                  { type: 'summary_text', text: 'Then fetch weather.' },
+                ],
+                encrypted_content: 'gAAAAAB_enc_payload_1',
+              },
+            }),
+            sseEvent('response.output_item.added', {
+              output_index: 1,
+              item: {
+                id: 'fc_item_1',
+                type: 'function_call',
+                call_id: 'call_real_1',
+                name: 'get_weather',
+                arguments: '',
+              },
+            }),
+            sseEvent('response.function_call_arguments.delta', {
+              item_id: 'fc_item_1',
+              output_index: 1,
+              delta: '{"city":',
+            }),
+            sseEvent('response.function_call_arguments.delta', {
+              item_id: 'fc_item_1',
+              output_index: 1,
+              delta: '"NYC"}',
+            }),
+            sseEvent('response.function_call_arguments.done', {
+              item_id: 'fc_item_1',
+              output_index: 1,
+              arguments: '{"city":"NYC"}',
+            }),
+            sseEvent('response.output_item.done', {
+              output_index: 1,
+              item: {
+                id: 'fc_item_1',
+                type: 'function_call',
+                call_id: 'call_real_1',
+                name: 'get_weather',
+                arguments: '{"city":"NYC"}',
+              },
+            }),
+            sseEvent('response.output_item.added', {
+              output_index: 2,
+              item: {
+                id: 'fc_item_2',
+                type: 'function_call',
+                call_id: 'call_real_2',
+                name: 'get_time',
+                arguments: '',
+              },
+            }),
+            sseEvent('response.function_call_arguments.delta', {
+              item_id: 'fc_item_2',
+              output_index: 2,
+              delta: '{"tz":"UTC"}',
+            }),
+            sseEvent('response.output_item.done', {
+              output_index: 2,
+              item: {
+                id: 'fc_item_2',
+                type: 'function_call',
+                call_id: 'call_real_2',
+                name: 'get_time',
+                arguments: '{"tz":"UTC"}',
+              },
+            }),
+            sseEvent('response.completed', {
+              response: {
+                id: 'resp_1',
+                model: 'gpt-5.4',
+                status: 'completed',
+                usage: {
+                  input_tokens: 1000,
+                  output_tokens: 120,
+                  input_tokens_details: { cached_tokens: 250 },
+                },
+              },
+            }),
+          ])
+        }
+
+        return sseResponse([
+          sseEvent('response.created', {
+            response: { id: 'resp_2', model: 'gpt-5.4', status: 'in_progress' },
+          }),
+          sseEvent('response.output_item.added', {
+            output_index: 0,
+            item: { id: 'msg_2', type: 'message', role: 'assistant', content: [] },
+          }),
+          sseEvent('response.output_text.delta', {
+            item_id: 'msg_2',
+            output_index: 0,
+            content_index: 0,
+            delta: 'Sunny in NYC.',
+          }),
+          sseEvent('response.output_text.done', {
+            item_id: 'msg_2',
+            output_index: 0,
+            content_index: 0,
+            text: 'Sunny in NYC.',
+          }),
+          sseEvent('response.output_item.done', {
+            output_index: 0,
+            item: {
+              id: 'msg_2',
+              type: 'message',
+              role: 'assistant',
+              content: [{ type: 'output_text', text: 'Sunny in NYC.' }],
+            },
+          }),
+          sseEvent('response.completed', {
+            response: {
+              id: 'resp_2',
+              model: 'gpt-5.4',
+              status: 'completed',
+              usage: { input_tokens: 400, output_tokens: 12 },
+            },
+          }),
+        ])
+      },
+      getApiKey: () => 'sk-proj-test',
+      models: [GPT54_SPEC],
+    })
+
+    // Turn 1: PDF + image + tools + effort reasoning
+    let turn1 = emptyTranscript()
+    for await (const ev of provider.streamMessage(
+      {
+        model: 'gpt-5.4',
+        system: 'Be concise.',
+        thinking: { type: 'enabled', effort: 'high' },
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'Check weather and inspect attachments' },
+              {
+                type: 'image',
+                source: { type: 'base64', media_type: 'image/png', data: 'iVBORw==' },
+              },
+              {
+                type: 'document',
+                source: { type: 'base64', media_type: 'application/pdf', data: 'JVBERi0=' },
+              },
+            ],
+          },
+        ],
+        tools: [
+          {
+            name: 'get_weather',
+            description: 'Fetch weather',
+            input_schema: { type: 'object', properties: { city: { type: 'string' } } },
+          },
+        ],
+        tool_choice: { type: 'tool', name: 'get_weather' },
+      },
+      new AbortController().signal
+    )) {
+      turn1 = applyEvent(turn1, ev, 100)
+    }
+
+    assert.equal(seenUrls[0], 'https://api.openai.com/v1/responses')
+    const req1 = seenBodies[0]
+    assert.ok(req1)
+    assert.equal(req1.instructions, 'Be concise.')
+    assert.equal(req1.store, false)
+    assert.deepEqual(req1.include, ['reasoning.encrypted_content'])
+    assert.deepEqual(req1.reasoning, { effort: 'high', summary: 'auto' })
+    assert.equal('max_output_tokens' in req1, false)
+    assert.deepEqual(req1.tools, [
+      {
+        type: 'function',
+        name: 'get_weather',
+        description: 'Fetch weather',
+        parameters: { type: 'object', properties: { city: { type: 'string' } } },
+      },
+    ])
+    assert.deepEqual(req1.tool_choice, { type: 'function', name: 'get_weather' })
+    assert.deepEqual(req1.input, [
+      {
+        type: 'message',
+        role: 'user',
+        content: [
+          { type: 'input_text', text: 'Check weather and inspect attachments' },
+          { type: 'input_image', image_url: 'data:image/png;base64,iVBORw==' },
+          {
+            type: 'input_file',
+            filename: 'document.pdf',
+            file_data: 'data:application/pdf;base64,JVBERi0=',
+          },
+        ],
+      },
+    ])
+
+    // Verify reduced turn 1 transcript
+    assert.equal(turn1.stopReason, 'tool_use')
+    assert.deepEqual(turn1.usage, {
+      input_tokens: 750,
+      cache_read_input_tokens: 250,
+      cache_creation_input_tokens: 0,
+      output_tokens: 120,
+    })
+    assert.equal(turn1.blocks.length, 3)
+    const thinking = turn1.blocks[0]
+    assert.ok(thinking && thinking.type === 'thinking')
+    assert.equal(thinking.thinking, 'First check the file.\n\nThen fetch weather.')
+    assert.equal(thinking.signature, 'oai-rs:gAAAAAB_enc_payload_1')
+    const call1 = turn1.blocks[1]
+    const call2 = turn1.blocks[2]
+    assert.ok(call1 && call1.type === 'tool_use')
+    assert.ok(call2 && call2.type === 'tool_use')
+    assert.equal(call1.id, 'call_real_1')
+    assert.deepEqual(call1.input, { city: 'NYC' })
+    assert.equal(call2.id, 'call_real_2')
+    assert.deepEqual(call2.input, { tz: 'UTC' })
+
+    // Turn 2: replay assistant reasoning + tool calls + tool results + explicit small max_tokens (< 16 clamped to 16)
+    let turn2 = emptyTranscript()
+    for await (const ev of provider.streamMessage(
+      {
+        model: 'gpt-5.4',
+        system: 'Be concise.',
+        max_tokens: 8,
+        thinking: { type: 'enabled', effort: 'high' },
+        messages: [
+          { role: 'user', content: 'Check weather' },
+          {
+            role: 'assistant',
+            content: [
+              {
+                type: 'thinking',
+                thinking: thinking.thinking,
+                signature: thinking.signature,
+              },
+              { type: 'thinking', thinking: 'Foreign Anthropic thought', signature: 'EqoBCg==' },
+              { type: 'text', text: 'Checking now.' },
+              { type: 'tool_use', id: 'call_real_1', name: 'get_weather', input: { city: 'NYC' } },
+            ],
+          },
+          {
+            role: 'user',
+            content: [{ type: 'tool_result', tool_use_id: 'call_real_1', content: '72F sunny' }],
+          },
+        ],
+        tools: [],
+      },
+      new AbortController().signal
+    )) {
+      turn2 = applyEvent(turn2, ev, 200)
+    }
+
+    const req2 = seenBodies[1]
+    assert.ok(req2)
+    assert.equal(req2.max_output_tokens, 16)
+    assert.deepEqual(req2.input, [
+      {
+        type: 'message',
+        role: 'user',
+        content: [{ type: 'input_text', text: 'Check weather' }],
+      },
+      {
+        type: 'reasoning',
+        summary: [{ type: 'summary_text', text: 'First check the file.\n\nThen fetch weather.' }],
+        encrypted_content: 'gAAAAAB_enc_payload_1',
+      },
+      {
+        type: 'message',
+        role: 'assistant',
+        content: [{ type: 'output_text', text: 'Checking now.' }],
+      },
+      {
+        type: 'function_call',
+        call_id: 'call_real_1',
+        name: 'get_weather',
+        arguments: '{"city":"NYC"}',
+      },
+      {
+        type: 'function_call_output',
+        call_id: 'call_real_1',
+        output: '72F sunny',
+      },
+    ])
+    assert.equal(turn2.stopReason, 'end_turn')
+    assert.deepEqual(turn2.blocks, [{ type: 'text', text: 'Sunny in NYC.' }])
+  })
+
+  it('handles reasoning off vs always-reasoning models, effort precedence, and unverified-org summary 400 fallback', async () => {
+    const bodies: Record<string, unknown>[] = []
+    let failFirstSummary = true
+
+    const provider = createOpenAIResponsesProvider({
+      id: 'openai',
+      label: 'OpenAI',
+      baseUrl: 'https://api.openai.com/v1',
+      fetch: async (_input, init) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+        bodies.push(body)
+        const reasoning = body.reasoning as { summary?: string } | undefined
+        if (failFirstSummary && reasoning?.summary === 'auto') {
+          failFirstSummary = false
+          return new Response(
+            JSON.stringify({
+              error: {
+                message: 'Your organization must be verified to generate reasoning summaries.',
+                type: 'invalid_request_error',
+                param: 'reasoning.summary',
+              },
+            }),
+            { status: 400, headers: { 'Content-Type': 'application/json' } }
+          )
+        }
+        return sseResponse([
+          sseEvent('response.created', {
+            response: { id: 'resp_ok', model: String(body.model), status: 'in_progress' },
+          }),
+          sseEvent('response.output_text.delta', {
+            output_index: 0,
+            content_index: 0,
+            delta: 'ok',
+          }),
+          sseEvent('response.completed', {
+            response: { id: 'resp_ok', model: String(body.model), status: 'completed' },
+          }),
+        ])
+      },
+      getApiKey: () => 'sk-test',
+      models: [GPT54_SPEC, O3_PRO_SPEC],
+    })
+
+    // 1) gpt-5.4 disabled -> effort:'none', no summary, no include
+    await drainEvents(
+      provider.streamMessage(
+        {
+          model: 'gpt-5.4',
+          system: '',
+          thinking: { type: 'disabled' },
+          messages: [{ role: 'user', content: 'hi' }],
+          tools: [],
+        },
+        new AbortController().signal
+      )
+    )
+    assert.deepEqual(bodies[0]?.reasoning, { effort: 'none' })
+    assert.equal('include' in (bodies[0] ?? {}), false)
+
+    // 2) o3-pro always-reasoning disabled -> omits reasoning completely
+    await drainEvents(
+      provider.streamMessage(
+        {
+          model: 'o3-pro',
+          system: '',
+          thinking: { type: 'disabled' },
+          messages: [{ role: 'user', content: 'hi' }],
+          tools: [],
+        },
+        new AbortController().signal
+      )
+    )
+    assert.equal('reasoning' in (bodies[1] ?? {}), false)
+    assert.equal('include' in (bodies[1] ?? {}), false)
+
+    // 3) o3-pro enabled with effort:'max' + stray budget_tokens -> clamps to 'high', drops budget,
+    // hits unverified-org 400 on summary:'auto', retries once without summary, and remembers it
+    await drainEvents(
+      provider.streamMessage(
+        {
+          model: 'o3-pro',
+          system: '',
+          thinking: { type: 'enabled', effort: 'max', budget_tokens: 16_000 },
+          messages: [{ role: 'user', content: 'solve' }],
+          tools: [],
+        },
+        new AbortController().signal
+      )
+    )
+    assert.deepEqual(bodies[2]?.reasoning, { effort: 'high', summary: 'auto' })
+    assert.deepEqual(bodies[3]?.reasoning, { effort: 'high' })
+    assert.deepEqual(bodies[3]?.include, ['reasoning.encrypted_content'])
+
+    // 4) Subsequent call on the same instance omits summary immediately without a failed roundtrip
+    await drainEvents(
+      provider.streamMessage(
+        {
+          model: 'gpt-5.4',
+          system: '',
+          thinking: { type: 'enabled', effort: 'medium' },
+          messages: [{ role: 'user', content: 'next' }],
+          tools: [],
+        },
+        new AbortController().signal
+      )
+    )
+    assert.equal(bodies.length, 5)
+    assert.deepEqual(bodies[4]?.reasoning, { effort: 'medium' })
+  })
+
+  it('maps response.incomplete, response.failed error codes, dropped streams, non-SSE 200s, and isolates signatures across providers', async () => {
+    // response.incomplete -> max_tokens
+    const incompleteProvider = createOpenAIResponsesProvider({
+      id: 'openai',
+      label: 'OpenAI',
+      baseUrl: 'https://api.openai.com/v1',
+      fetch: async () =>
+        sseResponse([
+          sseEvent('response.created', {
+            response: { id: 'resp_inc', model: 'gpt-5.4', status: 'in_progress' },
+          }),
+          sseEvent('response.output_item.added', {
+            output_index: 0,
+            item: {
+              id: 'fc_1',
+              type: 'function_call',
+              call_id: 'call_trunc',
+              name: 'write_file',
+              arguments: '',
+            },
+          }),
+          sseEvent('response.function_call_arguments.delta', {
+            item_id: 'fc_1',
+            output_index: 0,
+            delta: '{"path":"a.txt","content":"hel',
+          }),
+          sseEvent('response.incomplete', {
+            response: {
+              id: 'resp_inc',
+              model: 'gpt-5.4',
+              status: 'incomplete',
+              incomplete_details: { reason: 'max_output_tokens' },
+            },
+          }),
+        ]),
+      getApiKey: () => 'sk-test',
+      models: [GPT54_SPEC],
+    })
+    let incTranscript = emptyTranscript()
+    for await (const ev of incompleteProvider.streamMessage(
+      { model: 'gpt-5.4', system: '', messages: [{ role: 'user', content: 'write' }], tools: [] },
+      new AbortController().signal
+    )) {
+      incTranscript = applyEvent(incTranscript, ev, 0)
+    }
+    assert.equal(incTranscript.stopReason, 'max_tokens')
+
+    // response.failed -> mapped conditions
+    for (const [code, message, expectedCondition, expectedRetryable] of [
+      [
+        'context_length_exceeded',
+        'Your input exceeds the context window of this model.',
+        'contextOverflow',
+        false,
+      ],
+      ['rate_limit_exceeded', 'Rate limit reached', 'rateLimited', true],
+      ['server_error', 'Upstream error', 'serverBusy', true],
+      ['insufficient_quota', 'Quota exhausted', 'insufficientBalance', false],
+    ] as const) {
+      const failedProvider = createOpenAIResponsesProvider({
+        id: 'openai',
+        label: 'OpenAI',
+        baseUrl: 'https://api.openai.com/v1',
+        fetch: async () =>
+          sseResponse([
+            sseEvent('response.created', {
+              response: { id: 'resp_f', model: 'gpt-5.4', status: 'in_progress' },
+            }),
+            sseEvent('response.failed', {
+              response: {
+                id: 'resp_f',
+                model: 'gpt-5.4',
+                status: 'failed',
+                error: { code, message },
+              },
+            }),
+          ]),
+        getApiKey: () => 'sk-test',
+        models: [GPT54_SPEC],
+      })
+      await assert.rejects(
+        async () => {
+          await drainEvents(
+            failedProvider.streamMessage(
+              {
+                model: 'gpt-5.4',
+                system: '',
+                messages: [{ role: 'user', content: 'hi' }],
+                tools: [],
+              },
+              new AbortController().signal
+            )
+          )
+        },
+        (err: unknown) =>
+          classifyApiError(err) === expectedCondition &&
+          isRetryableApiError(err) === expectedRetryable
+      )
+    }
+
+    // Dropped stream before terminal event -> interrupted
+    const droppedProvider = createOpenAIResponsesProvider({
+      id: 'openai',
+      label: 'OpenAI',
+      baseUrl: 'https://api.openai.com/v1',
+      fetch: async () =>
+        sseResponse([
+          sseEvent('response.created', {
+            response: { id: 'resp_drop', model: 'gpt-5.4', status: 'in_progress' },
+          }),
+          sseEvent('response.output_text.delta', { output_index: 0, delta: 'Partial' }),
+        ]),
+      getApiKey: () => 'sk-test',
+      models: [GPT54_SPEC],
+    })
+    await assert.rejects(
+      async () => {
+        await drainEvents(
+          droppedProvider.streamMessage(
+            {
+              model: 'gpt-5.4',
+              system: '',
+              messages: [{ role: 'user', content: 'hi' }],
+              tools: [],
+            },
+            new AbortController().signal
+          )
+        )
+      },
+      (err: unknown) =>
+        typeof err === 'object' && err !== null && (err as { kind?: string }).kind === 'interrupted'
+    )
+
+    // Non-SSE HTTP 200 JSON -> protocol error
+    const json200Provider = createOpenAIResponsesProvider({
+      id: 'openai',
+      label: 'OpenAI',
+      baseUrl: 'https://api.openai.com/v1',
+      fetch: async () =>
+        new Response(JSON.stringify({ error: { message: 'Gateway rejected request' } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      getApiKey: () => 'sk-test',
+      models: [GPT54_SPEC],
+    })
+    await assert.rejects(
+      async () => {
+        await drainEvents(
+          json200Provider.streamMessage(
+            {
+              model: 'gpt-5.4',
+              system: '',
+              messages: [{ role: 'user', content: 'hi' }],
+              tools: [],
+            },
+            new AbortController().signal
+          )
+        )
+      },
+      (err: unknown) =>
+        typeof err === 'object' &&
+        err !== null &&
+        (err as { kind?: string }).kind === 'protocol' &&
+        (err as { message?: string }).message === 'Gateway rejected request'
+    )
+
+    // Cross-provider isolation: Anthropic must drop oai-rs: thinking blocks when user switches models
+    let anthropicBody: Record<string, unknown> = {}
+    const anthropic = createAnthropicProvider({
+      baseUrl: 'https://api.anthropic.com',
+      fetch: async (_input, init) => {
+        anthropicBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+        return sseResponse([
+          'data: {"type":"message_start","message":{"id":"m1","model":"claude-sonnet-4-5"}}\n\n',
+          'data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null}}\n\n',
+          'data: {"type":"message_stop"}\n\n',
+        ])
+      },
+      getApiKey: () => 'sk-ant-test',
+      models: [ANTHROPIC_SPEC],
+    })
+    await drainEvents(
+      anthropic.streamMessage(
+        {
+          model: 'claude-sonnet-4-5',
+          system: '',
+          messages: [
+            { role: 'user', content: 'hi' },
+            {
+              role: 'assistant',
+              content: [
+                { type: 'thinking', thinking: 'From OpenAI', signature: 'oai-rs:gAAAAAB_blob' },
+                { type: 'thinking', thinking: 'From Claude', signature: 'EqoBCg==' },
+                { type: 'text', text: 'Done' },
+              ],
+            },
+            { role: 'user', content: 'follow up' },
+          ],
+          tools: [],
+        },
+        new AbortController().signal
+      )
+    )
+    const anthMessages = anthropicBody.messages as {
+      role: string
+      content: { type: string; signature?: string }[]
+    }[]
+    assert.deepEqual(
+      anthMessages[1]?.content.map((b) => [b.type, b.signature]),
+      [
+        ['thinking', 'EqoBCg=='],
+        ['text', undefined],
+      ]
+    )
+  })
+
+  it('produces identical transcripts under arbitrary SSE byte chunk boundaries', async () => {
+    const fullPayload = [
+      sseEvent('response.created', {
+        response: { id: 'resp_fuzz', model: 'gpt-5.4', status: 'in_progress' },
+      }),
+      sseEvent('response.output_item.added', {
+        output_index: 0,
+        item: { id: 'rs_f', type: 'reasoning', summary: [] },
+      }),
+      sseEvent('response.reasoning_summary_text.delta', {
+        item_id: 'rs_f',
+        output_index: 0,
+        summary_index: 0,
+        delta: 'Step 1 — analyze.',
+      }),
+      sseEvent('response.reasoning_summary_text.delta', {
+        item_id: 'rs_f',
+        output_index: 0,
+        summary_index: 1,
+        delta: 'Step 2 — act.',
+      }),
+      sseEvent('response.output_item.done', {
+        output_index: 0,
+        item: { id: 'rs_f', type: 'reasoning', encrypted_content: 'enc_fuzz_1' },
+      }),
+      sseEvent('response.output_item.added', {
+        output_index: 1,
+        item: { id: 'msg_f', type: 'message', role: 'assistant', content: [] },
+      }),
+      sseEvent('response.output_text.delta', {
+        item_id: 'msg_f',
+        output_index: 1,
+        content_index: 0,
+        delta: 'Running tools…',
+      }),
+      sseEvent('response.output_item.done', {
+        output_index: 1,
+        item: {
+          id: 'msg_f',
+          type: 'message',
+          role: 'assistant',
+          content: [{ type: 'output_text', text: 'Running tools…' }],
+        },
+      }),
+      sseEvent('response.output_item.added', {
+        output_index: 2,
+        item: {
+          id: 'fc_a',
+          type: 'function_call',
+          call_id: 'call_a',
+          name: 'search',
+          arguments: '',
+        },
+      }),
+      sseEvent('response.function_call_arguments.delta', {
+        item_id: 'fc_a',
+        output_index: 2,
+        delta: '{"q":"αβγ"}',
+      }),
+      sseEvent('response.output_item.done', {
+        output_index: 2,
+        item: {
+          id: 'fc_a',
+          type: 'function_call',
+          call_id: 'call_a',
+          name: 'search',
+          arguments: '{"q":"αβγ"}',
+        },
+      }),
+      sseEvent('response.output_item.added', {
+        output_index: 3,
+        item: {
+          id: 'fc_b',
+          type: 'function_call',
+          call_id: 'call_b',
+          name: 'fetch',
+          arguments: '',
+        },
+      }),
+      sseEvent('response.function_call_arguments.delta', {
+        item_id: 'fc_b',
+        output_index: 3,
+        delta: '{"url":"https://example.com"}',
+      }),
+      sseEvent('response.output_item.done', {
+        output_index: 3,
+        item: {
+          id: 'fc_b',
+          type: 'function_call',
+          call_id: 'call_b',
+          name: 'fetch',
+          arguments: '{"url":"https://example.com"}',
+        },
+      }),
+      sseEvent('response.completed', {
+        response: {
+          id: 'resp_fuzz',
+          model: 'gpt-5.4',
+          status: 'completed',
+          usage: {
+            input_tokens: 500,
+            output_tokens: 80,
+            input_tokens_details: { cached_tokens: 100 },
+          },
+        },
+      }),
+    ].join('')
+    const bytes = new TextEncoder().encode(fullPayload)
+
+    const runWithCuts = async (cuts: readonly number[]) => {
+      const provider = createOpenAIResponsesProvider({
+        id: 'openai',
+        label: 'OpenAI',
+        baseUrl: 'https://api.openai.com/v1',
+        fetch: async () => {
+          const stream = new ReadableStream<Uint8Array>({
+            start(controller) {
+              let offset = 0
+              for (const cut of cuts) {
+                if (cut > offset && cut < bytes.length) {
+                  controller.enqueue(bytes.subarray(offset, cut))
+                  offset = cut
+                }
+              }
+              if (offset < bytes.length) {
+                controller.enqueue(bytes.subarray(offset))
+              }
+              controller.close()
+            },
+          })
+          return new Response(stream, {
+            status: 200,
+            headers: { 'Content-Type': 'text/event-stream' },
+          })
+        },
+        getApiKey: () => 'sk-test',
+        models: [GPT54_SPEC],
+      })
+      let transcript = emptyTranscript()
+      for await (const ev of provider.streamMessage(
+        { model: 'gpt-5.4', system: '', messages: [{ role: 'user', content: 'Go' }], tools: [] },
+        new AbortController().signal
+      )) {
+        transcript = applyEvent(transcript, ev, 0)
+      }
+      return transcript
+    }
+
+    const baseline = await runWithCuts([])
+    assert.equal(baseline.stopReason, 'tool_use')
+    assert.equal(baseline.blocks.length, 4)
+
+    let state = 0x72ea_5101
+    const nextRand = () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+      return state / 0x1_0000_0000
+    }
+    for (let trial = 0; trial < 20; trial++) {
+      const cuts: number[] = []
+      for (let pos = 1; pos < bytes.length; pos++) {
+        if (nextRand() < 0.08) {
+          cuts.push(pos)
+        }
+      }
+      const reduced = await runWithCuts(cuts)
+      assert.deepEqual(reduced, baseline, `mismatch on Responses SSE split trial ${trial}`)
     }
   })
 })

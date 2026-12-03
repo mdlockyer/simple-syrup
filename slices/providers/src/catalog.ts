@@ -35,7 +35,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     id: 'openai',
     name: 'OpenAI',
     baseUrl: 'https://api.openai.com/v1',
-    wire: 'openai',
+    wire: 'openai-responses',
     keyUrl: 'https://platform.openai.com/api-keys',
     curatedModels: [
       'gpt-6.2-sol',
@@ -169,7 +169,26 @@ export const resolveProviderWire = (providerId: string, catalog: CatalogSnapshot
     return known.wire
   }
   const npm = catalog.providers[providerId]?.npm ?? ''
-  return npm.includes('anthropic') ? 'anthropic' : 'openai'
+  if (npm.includes('anthropic')) {
+    return 'anthropic'
+  }
+  if (npm === '@ai-sdk/openai' || npm === '@ai-sdk/azure') {
+    return 'openai-responses'
+  }
+  return 'openai'
+}
+
+const wireMatchRank = (actual: WireFormat, preferred: WireFormat): number => {
+  if (actual === preferred) {
+    return 0
+  }
+  if (
+    (actual === 'openai' || actual === 'openai-responses') &&
+    (preferred === 'openai' || preferred === 'openai-responses')
+  ) {
+    return 1
+  }
+  return 2
 }
 
 /**
@@ -187,8 +206,8 @@ export const findCatalogModel = (
   }
   const bareNeedle = needle.includes('/') ? needle.slice(needle.lastIndexOf('/') + 1) : needle
   const providerIds = Object.keys(catalog.providers).sort((a, b) => {
-    const aMatch = resolveProviderWire(a, catalog) === preferredWire ? 0 : 1
-    const bMatch = resolveProviderWire(b, catalog) === preferredWire ? 0 : 1
+    const aMatch = wireMatchRank(resolveProviderWire(a, catalog), preferredWire)
+    const bMatch = wireMatchRank(resolveProviderWire(b, catalog), preferredWire)
     if (aMatch !== bMatch) {
       return aMatch - bMatch
     }

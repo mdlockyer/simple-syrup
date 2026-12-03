@@ -399,6 +399,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
               onChange={setCustomWire}
               options={[
                 { value: 'openai', label: t('customWireOpenAI') },
+                { value: 'openai-responses', label: t('customWireResponses') },
                 { value: 'anthropic', label: t('customWireAnthropic') },
               ]}
             />

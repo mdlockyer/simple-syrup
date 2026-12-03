@@ -353,4 +353,117 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
 
     slice.dispose()
   })
+
+  it('routes built-in openai and custom openai-responses endpoints to /responses while preserving legacy wires', async () => {
+    const store = memoryStore()
+    const secrets = memorySecrets()
+    const postedUrls: string[] = []
+
+    const sseOk = () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            const enc = new TextEncoder()
+            controller.enqueue(
+              enc.encode(
+                'event: response.created\ndata: {"type":"response.created","response":{"id":"r1","model":"gpt-5.4","status":"in_progress"}}\n\n' +
+                  'event: response.output_text.delta\ndata: {"type":"response.output_text.delta","output_index":0,"delta":"hi"}\n\n' +
+                  'event: response.completed\ndata: {"type":"response.completed","response":{"id":"r1","model":"gpt-5.4","status":"completed"}}\n\n'
+              )
+            )
+            controller.close()
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } }
+      )
+
+    const fetch: HttpFetch = async (input, init) => {
+      const url = String(input)
+      if (url.includes('models.dev')) {
+        return new Response(null, { status: 304 })
+      }
+      if (init?.method === 'GET' && url.endsWith('/models')) {
+        return new Response(JSON.stringify({ data: [{ id: 'gpt-5.4' }] }), { status: 200 })
+      }
+      postedUrls.push(url)
+      return sseOk()
+    }
+
+    const slice = createProvidersSlice({ store, fetch, secrets })
+    await slice.hydrate()
+    slice.setEnabled(true)
+
+    const verified = await slice.verifyAndConnectProvider('openai', 'sk-proj-valid')
+    assert.equal(verified.kind, 'valid')
+    slice.setActiveModel('openai/gpt-5.4')
+
+    const custom = await slice.saveCustomEndpoint(
+      {
+        name: 'Azure Responses',
+        baseUrl: 'https://my-res.openai.azure.com/openai/v1',
+        wire: 'openai-responses',
+        allowEmptyKey: false,
+        enabledModels: ['gpt-5.4'],
+        discoveredModels: ['gpt-5.4'],
+      },
+      'az-key'
+    )
+
+    const primary = createDeepSeekProvider({
+      apiOrigin: 'https://api.deepseek.test',
+      fetch,
+      getApiKey: () => null,
+    })
+    const router = slice.createRouter(primary)
+
+    // Built-in openai posts to /v1/responses
+    let builtInEvents = 0
+    for await (const ev of router.streamMessage(
+      {
+        model: 'openai/gpt-5.4',
+        system: '',
+        messages: [{ role: 'user', content: 'hi' }],
+        tools: [],
+      },
+      new AbortController().signal
+    )) {
+      if (ev.type) {
+        builtInEvents += 1
+      }
+    }
+    assert.ok(builtInEvents > 0)
+    assert.equal(postedUrls[0], 'https://api.openai.com/v1/responses')
+
+    // Custom openai-responses endpoint persists, enriches from models.dev, and posts to /responses
+    const customSpec = router.modelSpec(`${custom.id}/gpt-5.4`)
+    assert.equal(customSpec.capabilities.thinking, true)
+    assert.ok(customSpec.reasoningLevels?.some((l) => l.kind === 'effort'))
+
+    let customEvents = 0
+    for await (const ev of router.streamMessage(
+      {
+        model: `${custom.id}/gpt-5.4`,
+        system: '',
+        messages: [{ role: 'user', content: 'hi' }],
+        tools: [],
+      },
+      new AbortController().signal
+    )) {
+      if (ev.type) {
+        customEvents += 1
+      }
+    }
+    assert.ok(customEvents > 0)
+    assert.equal(postedUrls[1], 'https://my-res.openai.azure.com/openai/v1/responses')
+    slice.dispose()
+
+    // Reload persisted config from store and verify openai-responses custom endpoint survives hydration
+    const reloaded = createProvidersSlice({ store, fetch, secrets })
+    await reloaded.hydrate()
+    assert.equal(
+      reloaded.getState().customEndpoints.find((e) => e.id === custom.id)?.wire,
+      'openai-responses'
+    )
+    reloaded.dispose()
+  })
 })

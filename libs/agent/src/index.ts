@@ -34,6 +34,10 @@ export {
   createOpenAICompatProvider,
   type OpenAICompatProviderDeps,
 } from './openaiCompatProvider.js'
+export {
+  createOpenAIResponsesProvider,
+  type OpenAIResponsesProviderDeps,
+} from './openaiResponsesProvider.js'
 export { readMessageEvent } from './parseEvent.js'
 export type {
   AttachmentUpload,

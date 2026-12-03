@@ -19,6 +19,7 @@ import type {
   ProviderAttachmentPort,
   UploadQuotaInfo,
 } from './provider.js'
+import { isResponsesReasoningSignature } from './reasoningEffort.js'
 import type {
   ClientTool,
   CreateMessageRequest,
@@ -125,7 +126,13 @@ const serializeDeepSeekMessages = (
         role: 'assistant',
         content: message.content.map((block) =>
           block.type === 'thinking'
-            ? { type: 'thinking', thinking: block.thinking, signature: block.signature ?? '' }
+            ? {
+                type: 'thinking',
+                thinking: block.thinking,
+                signature: isResponsesReasoningSignature(block.signature)
+                  ? ''
+                  : (block.signature ?? ''),
+              }
             : block
         ),
       }

@@ -11,7 +11,7 @@ export type ApiErrorCondition =
   | 'other'
 
 const CONTEXT_OVERFLOW_PATTERN =
-  /maximum context length|context_length_exceeded|prompt is too long|too many tokens|exceeds? (?:the )?(?:model'?s? )?(?:context (?:window|length|limit)|maximum number of tokens)|input (?:is )?too long|reduce the length of the messages|token count exceeds|request too large for model/i
+  /maximum context length|context_length_exceeded|prompt is too long|too many tokens|exceeds? (?:the )?(?:model'?s? )?(?:context (?:window|length|limit)|maximum number of tokens)|input (?:is )?too long|input tokens exceed|reduce the length of the messages|token count exceeds|request too large for model/i
 
 const PAYLOAD_TOO_LARGE_PATTERN =
   /above the API's limit|request (?:entity|body|payload) (?:is )?too large|payload too large/i

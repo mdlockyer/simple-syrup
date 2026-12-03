@@ -483,12 +483,14 @@ describe('libs/agent error classification and timeouts', () => {
         isRetryableApiError(err)
     )
 
-    // HTTP 400 context overflow (Messages + Chat Completions provider wordings)
+    // HTTP 400 context overflow (Messages + Chat Completions + Responses provider wordings)
     for (const msg of [
       "This model's maximum context length is 128000 tokens.",
       'Please reduce the length of the messages.',
       'The input token count exceeds the maximum number of tokens allowed.',
       'Request too large for model gpt-5.4 in organization org-123.',
+      'Your input exceeds the context window of this model.',
+      'Input tokens exceed the configured limit.',
     ]) {
       const overflow = new ApiError('http', msg, 400)
       assert.equal(classifyApiError(overflow), 'contextOverflow', msg)

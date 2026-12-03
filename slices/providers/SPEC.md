@@ -25,7 +25,7 @@ UI, state, or network changes.
 | `toggleModel(providerId, modelId, enabled)`              | Enables/disables one model in the composer picker.                                                     |
 | `setProviderBaseUrl(providerId, baseUrl)`                | Optional base URL override for a built-in provider.                                                    |
 | `probeCustomEndpoint(baseUrl, wire, apiKey?)`            | Probes `<baseUrl>/models` to auto-discover models for Ollama/LM Studio/proxies.                        |
-| `saveCustomEndpoint(config, apiKey?)`                    | Adds or updates a custom OpenAI/Anthropic-compatible endpoint.                                         |
+| `saveCustomEndpoint(config, apiKey?)`                    | Adds or updates a custom Chat Completions, Responses, or Anthropic-compatible endpoint.                |
 | `removeCustomEndpoint(id)`                               | Deletes a custom endpoint and its key.                                                                 |
 | `refreshCatalog(force?)`                                 | Refreshes `models.dev` via `ETag` (only when `enabled` or `force: true`).                              |
 | `createRouter(primary)`                                  | Wraps the primary `DeepSeekProvider` in a `ModelProvider` router that delegates 100% when BYOK is OFF. |
@@ -44,8 +44,10 @@ UI, state, or network changes.
    refresh failures are non-fatal and leave the bundled/cached catalog intact. When parsing
    `models.dev` `reasoning_options`, effort stops always take precedence over `budget_tokens` (never
    mixed), and `'off'` preserves `wire: 'none'` (when `'none'` is in `effort.values`) vs
-   `wire: 'toggle'` (when `{ type: 'toggle' }` is declared) so Chat Completions dialects never send
-   `reasoning_effort: 'none'` to always-reasoning models.
+   `wire: 'toggle'` (when `{ type: 'toggle' }` is declared) so Chat Completions and Responses
+   dialects never send `effort: 'none'` to always-reasoning models. Built-in `openai` routes via
+   `'openai-responses'` (`/v1/responses`), while custom endpoints choose `'openai'`,
+   `'openai-responses'`, or `'anthropic'`.
 5. **Non-destructive disable.** Turning BYOK off resets routing to DeepSeek without erasing saved
    provider keys or model toggles.
 6. **Multi-instance isolation.** Every store, key cache, and abort controller is instance-scoped.

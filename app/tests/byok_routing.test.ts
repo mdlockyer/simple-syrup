@@ -34,10 +34,11 @@ describe('app BYOK opt-in routing & zero-regression DeepSeek default', () => {
       if (url === 'https://api.openai.com/v1/models') {
         return new Response(JSON.stringify({ data: [{ id: 'gpt-4.1' }] }), { status: 200 })
       }
-      if (url === 'https://api.openai.com/v1/chat/completions') {
+      if (url === 'https://api.openai.com/v1/responses') {
         return sseResponse([
-          `data: ${JSON.stringify({ id: 'oai-1', model: 'gpt-4.1', choices: [{ delta: { content: 'Hello from GPT' }, finish_reason: 'stop' }] })}\n\n`,
-          'data: [DONE]\n\n',
+          `event: response.created\ndata: ${JSON.stringify({ type: 'response.created', response: { id: 'resp_1', model: 'gpt-4.1', status: 'in_progress' } })}\n\n`,
+          `event: response.output_text.delta\ndata: ${JSON.stringify({ type: 'response.output_text.delta', output_index: 0, content_index: 0, delta: 'Hello from GPT' })}\n\n`,
+          `event: response.completed\ndata: ${JSON.stringify({ type: 'response.completed', response: { id: 'resp_1', model: 'gpt-4.1', status: 'completed' } })}\n\n`,
         ])
       }
       return new Response('{}', { status: 404 })

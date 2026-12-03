@@ -1,6 +1,7 @@
 import {
   createAnthropicProvider,
   createOpenAICompatProvider,
+  createOpenAIResponsesProvider,
   createProviderRouter,
   type ModelId,
   type ModelProvider,
@@ -149,7 +150,7 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
             typeof e.id === 'string' &&
             typeof e.name === 'string' &&
             typeof e.baseUrl === 'string' &&
-            (e.wire === 'openai' || e.wire === 'anthropic') &&
+            (e.wire === 'openai' || e.wire === 'openai-responses' || e.wire === 'anthropic') &&
             Array.isArray(e.enabledModels)
         )
       : []
@@ -280,15 +281,25 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
               getApiKey: () => apiKeys.get(custom.id) ?? null,
               models,
             })
-          : createOpenAICompatProvider({
-              id: custom.id,
-              label: custom.name,
-              baseUrl: custom.baseUrl,
-              fetch: deps.fetch,
-              getApiKey: () => apiKeys.get(custom.id) ?? null,
-              models,
-              allowEmptyKey: custom.allowEmptyKey,
-            })
+          : custom.wire === 'openai-responses'
+            ? createOpenAIResponsesProvider({
+                id: custom.id,
+                label: custom.name,
+                baseUrl: custom.baseUrl,
+                fetch: deps.fetch,
+                getApiKey: () => apiKeys.get(custom.id) ?? null,
+                models,
+                allowEmptyKey: custom.allowEmptyKey,
+              })
+            : createOpenAICompatProvider({
+                id: custom.id,
+                label: custom.name,
+                baseUrl: custom.baseUrl,
+                fetch: deps.fetch,
+                getApiKey: () => apiKeys.get(custom.id) ?? null,
+                models,
+                allowEmptyKey: custom.allowEmptyKey,
+              })
       adapterCache.set(providerId, adapter)
       return adapter
     }
@@ -316,15 +327,25 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
             models,
             extraHeaders: KNOWN_PROVIDERS[providerId]?.extraHeaders,
           })
-        : createOpenAICompatProvider({
-            id: providerId,
-            label,
-            baseUrl,
-            fetch: deps.fetch,
-            getApiKey: () => apiKeys.get(providerId) ?? null,
-            models,
-            extraHeaders: KNOWN_PROVIDERS[providerId]?.extraHeaders,
-          })
+        : wire === 'openai-responses'
+          ? createOpenAIResponsesProvider({
+              id: providerId,
+              label,
+              baseUrl,
+              fetch: deps.fetch,
+              getApiKey: () => apiKeys.get(providerId) ?? null,
+              models,
+              extraHeaders: KNOWN_PROVIDERS[providerId]?.extraHeaders,
+            })
+          : createOpenAICompatProvider({
+              id: providerId,
+              label,
+              baseUrl,
+              fetch: deps.fetch,
+              getApiKey: () => apiKeys.get(providerId) ?? null,
+              models,
+              extraHeaders: KNOWN_PROVIDERS[providerId]?.extraHeaders,
+            })
     adapterCache.set(providerId, adapter)
     return adapter
   }

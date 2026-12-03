@@ -1,6 +1,6 @@
 import type { ReasoningLevel } from '@deepseek-chat/lib-agent'
 
-export type WireFormat = 'anthropic' | 'openai'
+export type WireFormat = 'anthropic' | 'openai' | 'openai-responses'
 
 export type CatalogModelCost = {
   readonly input: number
