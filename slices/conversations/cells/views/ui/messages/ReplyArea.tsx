@@ -34,6 +34,7 @@ import {
 } from '../../workStrip.js'
 import { FileCard } from '../files/FileCard.js'
 import { ChatMarkdown as Markdown } from './ChatMarkdown.js'
+import { createDisclosureScroll } from './disclosureScroll.js'
 import { readDurationMs, readMotionToken } from './motion.js'
 import styles from './ReplyArea.module.css'
 import { Reveal } from './Reveal.js'
@@ -120,9 +121,17 @@ export const ReplyArea = memo(function ReplyArea({
   }>({ tracks: [], overflow: 0 })
   const [cachedDetail, setCachedDetail] = useState<string | null>(null)
   const [cachedBodyKind, setCachedBodyKind] = useState<Exclude<LiveBodyKind, 'none'>>('detail')
+  const disclosureRef = useRef<HTMLDivElement | null>(null)
   const liveBodyRef = useRef<HTMLDivElement | null>(null)
   const prevBodyRef = useRef<{ kind: LiveBodyKind; height: number }>({ kind: 'none', height: 0 })
   const follow = useScrollFollow()
+  const followRef = useRef(follow)
+  useLayoutEffect(() => {
+    followRef.current = follow
+  }, [follow])
+  const [disclosureScroll] = useState(() => createDisclosureScroll(() => followRef.current))
+
+  useEffect(() => () => disclosureScroll.dispose(), [disclosureScroll])
 
   const tick = useTicker(streaming, 1000)
   const strip = buildTurnWorkStrip(
@@ -202,30 +211,37 @@ export const ReplyArea = memo(function ReplyArea({
         { duration, easing }
       )
       morph.onfinish = () => {
-        if (liveBodyKind === 'trace') {
-          follow.sync()
-        }
+        disclosureScroll.settle()
       }
+    } else if (prev.kind !== 'none' && liveBodyKind !== 'none' && prev.kind !== liveBodyKind) {
+      disclosureScroll.settle()
     }
     prevBodyRef.current = { kind: liveBodyKind, height: nextHeight }
     return () => {
       morph?.cancel()
     }
-  }, [liveBodyKind, follow])
+  }, [liveBodyKind, disclosureScroll])
 
   if (strip.mode === 'hidden' && notes.length === 0) {
     return null
   }
 
   const toggleExpanded = () => {
+    if (liveBodyRef.current) {
+      prevBodyRef.current = {
+        kind: prevBodyRef.current.kind,
+        height: liveBodyRef.current.getBoundingClientRect().height,
+      }
+    }
     if (!expanded) {
-      // Opening is for reading in place: growth below must not pull the list to the bottom.
-      follow.stop()
+      disclosureScroll.beginExpand(disclosureRef.current)
+    } else {
+      disclosureScroll.beginCollapse(disclosureRef.current)
     }
     setExpanded(!expanded)
   }
-  // Once the trace has finished moving, follow new output again only if the reader is at the bottom.
-  const syncFollow = () => follow.sync()
+  // Once the trace has finished moving, finalize scroll tracking and re-sync auto-follow.
+  const syncFollow = () => disclosureScroll.settle()
   const inspectActivity = (callId?: string) =>
     requestTurnInspection(sessionId, message.id, 'activity', callId)
 
@@ -255,7 +271,7 @@ export const ReplyArea = memo(function ReplyArea({
           <span className={styles.headline}>{strip.label}</span>
         </div>
       ) : strip.mode === 'live' ? (
-        <div className={styles.liveWrap}>
+        <div ref={disclosureRef} className={styles.liveWrap}>
           <button
             type="button"
             className={clsx(styles.stripButton, expanded && styles.stripButtonActive)}
@@ -378,7 +394,7 @@ export const ReplyArea = memo(function ReplyArea({
           </Reveal>
         </div>
       ) : strip.mode === 'settled' ? (
-        <div className={styles.liveWrap}>
+        <div ref={disclosureRef} className={styles.liveWrap}>
           <button
             type="button"
             className={clsx(
