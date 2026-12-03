@@ -1119,14 +1119,6 @@
     color: var(--ui-accent-text);
   }
 
-  .cue-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--ui-success-solid);
-    flex-shrink: 0;
-  }
-
   .cue-text {
     min-width: 0;
     white-space: nowrap;
@@ -1865,6 +1857,7 @@
 (() => {
   const DROP_16_SVG = `<svg width="16" height="16" viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M60 10C60 10 24 52 24 77A36 36 0 0 0 96 77C96 52 60 10 60 10ZM47.18 60.82L60.18 73.82A4.5 4.5 0 0 1 60.18 80.18L47.18 93.18A4.5 4.5 0 0 1 40.82 86.82L50.64 77L40.82 67.18A4.5 4.5 0 0 1 47.18 60.82ZM64 86.5H77A4.5 4.5 0 0 1 77 95.5H64A4.5 4.5 0 0 1 64 86.5Z" fill-rule="evenodd" fill="currentColor"/></svg>`;
   const KEY_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l8.5-8.5M16 7l3 3"/></svg>`;
+  const MAC_SVG = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M12.4827 13.9839V15.2741H3.33758V13.9839H12.4827Z" fill="currentColor"/><path d="M13.8586 6.9289C13.8586 5.878 13.8584 5.14055 13.7976 4.57328C13.7381 4.01805 13.6272 3.7012 13.4572 3.46376C13.3198 3.27189 13.1511 3.10413 12.9592 2.96679C12.7217 2.79691 12.4049 2.68587 11.8497 2.62637C11.2824 2.5656 10.545 2.56438 9.49404 2.56438H6.50486C5.45396 2.56438 4.71651 2.56558 4.14923 2.62637C3.59403 2.6859 3.27715 2.79683 3.03972 2.96679C2.84797 3.10407 2.68003 3.27201 2.54274 3.46376C2.37279 3.70119 2.26186 4.01807 2.20232 4.57328C2.14154 5.14055 2.14033 5.878 2.14033 6.9289C2.14033 7.97984 2.14156 8.71721 2.20232 9.28452C2.26183 9.83981 2.37285 10.1566 2.54274 10.394C2.68009 10.5859 2.84784 10.7547 3.03972 10.8921C3.27715 11.062 3.59401 11.1729 4.14923 11.2325C4.71651 11.2933 5.45396 11.2934 6.50486 11.2934H9.49404C10.5449 11.2934 11.2824 11.2932 11.8497 11.2325C12.4048 11.173 12.7217 11.0619 12.9592 10.8921C13.1511 10.7547 13.3198 10.5859 13.4572 10.394C13.627 10.1566 13.7381 9.83971 13.7976 9.28452C13.8584 8.71722 13.8586 7.97982 13.8586 6.9289ZM15.1498 6.9289C15.1498 7.95152 15.1504 8.77008 15.0805 9.42216C15.0094 10.0861 14.8595 10.6536 14.5068 11.1463C14.2871 11.4532 14.0184 11.722 13.7115 11.9417C13.2188 12.2944 12.6512 12.4442 11.9873 12.5154C11.3352 12.5852 10.5166 12.5847 9.49404 12.5847H6.50486C5.48257 12.5847 4.6646 12.5852 4.01265 12.5154C3.34871 12.4442 2.78118 12.2944 2.28848 11.9417C1.98155 11.722 1.71285 11.4532 1.49312 11.1463C1.14044 10.6536 0.989539 10.0861 0.918395 9.42216C0.848541 8.77009 0.850101 7.95148 0.850101 6.9289C0.8501 5.90665 0.848582 5.08862 0.918395 4.43669C0.989539 3.77275 1.14044 3.20522 1.49312 2.71252C1.71285 2.40559 1.98155 2.13689 2.28848 1.91716C2.78118 1.56449 3.34871 1.41358 4.01265 1.34244C4.66458 1.27262 5.48261 1.27414 6.50486 1.27414H9.49404C10.5166 1.27414 11.3352 1.27259 11.9873 1.34244C12.6512 1.41358 13.2188 1.56449 13.7115 1.91716C14.0184 2.13689 14.2871 2.40559 14.5068 2.71252C14.8595 3.20522 15.0094 3.77275 15.0805 4.43669C15.1503 5.08864 15.1498 5.90661 15.1498 6.9289Z" fill="currentColor"/></svg>`;
   const CHEV_SVG = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.25 3.5L8.75 7L5.25 10.5"/></svg>`;
   const ARROW_RIGHT_SVG = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h9M8.8 4.2L12.6 8l-3.8 3.8"/></svg>`;
   const ARROW_UP_SVG = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V3.5M4.2 7.2L8 3.4l3.8 3.8"/></svg>`;
@@ -2455,14 +2448,14 @@
         <div class="cue-stack">
           ${state.simOllama ? `
             <button type="button" class="cue-pill" data-connect-detected="ollama" ${isBusy ? 'disabled' : ''}>
-              <span class="cue-dot" aria-hidden="true"></span>
+              <span class="cue-icon">${MAC_SVG}</span>
               <span class="cue-text">${isBusy && state.verifyingTarget === 'ollama' ? 'Connecting Ollama…' : 'Use <strong>Ollama</strong> on this Mac (4 models)'}</span>
               <span class="cue-arrow">${CHEV_SVG}</span>
             </button>
           ` : ''}
           ${state.simLmStudio ? `
             <button type="button" class="cue-pill" data-connect-detected="lmstudio" ${isBusy ? 'disabled' : ''}>
-              <span class="cue-dot" aria-hidden="true"></span>
+              <span class="cue-icon">${MAC_SVG}</span>
               <span class="cue-text">${isBusy && state.verifyingTarget === 'lmstudio' ? 'Connecting LM Studio…' : 'Use <strong>LM Studio</strong> on this Mac (2 models)'}</span>
               <span class="cue-arrow">${CHEV_SVG}</span>
             </button>
