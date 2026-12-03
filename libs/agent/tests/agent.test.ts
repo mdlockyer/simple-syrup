@@ -491,11 +491,21 @@ describe('libs/agent error classification and timeouts', () => {
       'Request too large for model gpt-5.4 in organization org-123.',
       'Your input exceeds the context window of this model.',
       'Input tokens exceed the configured limit.',
+      'The input token count (1050000) exceeds the maximum number of tokens allowed (1048576).',
     ]) {
       const overflow = new ApiError('http', msg, 400)
       assert.equal(classifyApiError(overflow), 'contextOverflow', msg)
       assert.equal(isRetryableApiError(overflow), false, msg)
     }
+
+    // Gemini returns HTTP 400 with API_KEY_INVALID for invalid API keys
+    const geminiBadKey = new ApiError(
+      'http',
+      'API key not valid. Please pass a valid API key.',
+      400
+    )
+    assert.equal(classifyApiError(geminiBadKey), 'unauthorized')
+    assert.equal(isRetryableApiError(geminiBadKey), false)
 
     // Protocol error: non-SSE response
     await assert.rejects(

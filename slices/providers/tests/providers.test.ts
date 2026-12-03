@@ -466,4 +466,224 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
     )
     reloaded.dispose()
   })
+
+  it('verifies built-in google via /v1beta/models with x-goog-api-key, routes to Interactions API, and persists custom gemini + gemini-interactions endpoints', async () => {
+    const store = memoryStore()
+    const secrets = memorySecrets()
+    const seenRequests: Array<{ url: string; method: string; headers: Record<string, string> }> = []
+
+    const sseBody = (payload: string) =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode(payload))
+            controller.close()
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } }
+      )
+
+    const fetch: HttpFetch = async (input, init) => {
+      const url = String(input)
+      const method = init?.method ?? 'GET'
+      const headers = (init?.headers ?? {}) as Record<string, string>
+      seenRequests.push({ url, method, headers })
+
+      if (url.includes('models.dev')) {
+        return new Response(null, { status: 304 })
+      }
+      if (method === 'GET' && url.endsWith('/models')) {
+        if (headers['x-goog-api-key'] === 'AIzaBadKey') {
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: 400,
+                message: 'API key not valid. Please pass a valid API key.',
+                status: 'INVALID_ARGUMENT',
+              },
+            }),
+            { status: 400, headers: { 'Content-Type': 'application/json' } }
+          )
+        }
+        return new Response(
+          JSON.stringify({
+            models: [
+              {
+                name: 'models/gemini-4-neon',
+                supportedGenerationMethods: ['generateContent', 'countTokens'],
+              },
+              {
+                name: 'models/gemini-3.8-flash',
+                supportedGenerationMethods: ['generateContent'],
+              },
+              {
+                name: 'models/text-embedding-004',
+                supportedGenerationMethods: ['embedContent'],
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      }
+      if (url.endsWith('/interactions')) {
+        return sseBody(
+          'data: {"event_type":"interaction.created","interaction":{"id":"i1","model":"gemini-4-neon","status":"in_progress"}}\n\n' +
+            'data: {"event_type":"step.start","index":0,"step":{"type":"model_output"}}\n\n' +
+            'data: {"event_type":"step.delta","index":0,"delta":{"type":"text","text":"Hi from Interactions"}}\n\n' +
+            'data: {"event_type":"interaction.completed","interaction":{"id":"i1","model":"gemini-4-neon","status":"completed"}}\n\n'
+        )
+      }
+      if (url.includes(':streamGenerateContent')) {
+        return sseBody(
+          'data: {"candidates":[{"content":{"role":"model","parts":[{"text":"Hi from generateContent"}]},"finishReason":"STOP"}]}\n\n'
+        )
+      }
+      return new Response('{}', { status: 404 })
+    }
+
+    const slice = createProvidersSlice({ store, fetch, secrets })
+    await slice.hydrate()
+    slice.setEnabled(true)
+
+    // Invalid Gemini key (HTTP 400 API_KEY_INVALID) maps cleanly to kind: 'invalid'
+    const invalidRes = await slice.verifyAndConnectProvider('google', 'AIzaBadKey')
+    assert.equal(invalidRes.kind, 'invalid')
+
+    // Valid Gemini key discovers models with models/ prefix stripped and non-generateContent filtered out
+    const validRes = await slice.verifyAndConnectProvider('google', 'AIzaGoodKey')
+    assert.equal(validRes.kind, 'valid')
+    if (validRes.kind === 'valid') {
+      assert.deepEqual(validRes.availableModelIds, ['gemini-4-neon', 'gemini-3.8-flash'])
+    }
+    const modelsReqs = seenRequests.filter(
+      (r) =>
+        r.method === 'GET' && r.url === 'https://generativelanguage.googleapis.com/v1beta/models'
+    )
+    assert.deepEqual(
+      modelsReqs.map((r) => r.headers['x-goog-api-key']),
+      ['AIzaBadKey', 'AIzaGoodKey']
+    )
+
+    // Custom generateContent endpoint (Vertex AI) + custom Interactions proxy
+    const vertexCustom = await slice.saveCustomEndpoint(
+      {
+        name: 'Vertex Gemini',
+        baseUrl:
+          'https://us-central1-aiplatform.googleapis.com/v1/projects/p/locations/us-central1/publishers/google',
+        wire: 'gemini',
+        allowEmptyKey: false,
+        enabledModels: ['gemini-4-neon'],
+        discoveredModels: ['gemini-4-neon'],
+      },
+      'ya29.vertex'
+    )
+    const interactionsCustom = await slice.saveCustomEndpoint(
+      {
+        name: 'Gemini Proxy',
+        baseUrl: 'https://gemini-proxy.example.com/v1beta',
+        wire: 'gemini-interactions',
+        allowEmptyKey: false,
+        enabledModels: ['gemini-3.8-flash'],
+        discoveredModels: ['gemini-3.8-flash'],
+      },
+      'AIzaProxy'
+    )
+
+    const primary = createDeepSeekProvider({
+      apiOrigin: 'https://api.deepseek.test',
+      fetch,
+      getApiKey: () => null,
+    })
+    const router = slice.createRouter(primary)
+
+    // Built-in google streams to /v1beta/interactions
+    let builtInCount = 0
+    for await (const ev of router.streamMessage(
+      {
+        model: 'google/gemini-4-neon',
+        system: '',
+        messages: [{ role: 'user', content: 'hi' }],
+        tools: [],
+      },
+      new AbortController().signal
+    )) {
+      if (ev.type) {
+        builtInCount += 1
+      }
+    }
+    assert.ok(builtInCount > 0)
+    assert.ok(
+      seenRequests.some(
+        (r) =>
+          r.method === 'POST' &&
+          r.url === 'https://generativelanguage.googleapis.com/v1beta/interactions'
+      )
+    )
+
+    // Custom Vertex gemini endpoint enriches from models.dev and posts to :streamGenerateContent?alt=sse
+    const vertexSpec = router.modelSpec(`${vertexCustom.id}/gemini-4-neon`)
+    assert.equal(vertexSpec.capabilities.thinking, true)
+    assert.ok(vertexSpec.reasoningLevels?.some((l) => l.kind === 'effort'))
+
+    let vertexCount = 0
+    for await (const ev of router.streamMessage(
+      {
+        model: `${vertexCustom.id}/gemini-4-neon`,
+        system: '',
+        messages: [{ role: 'user', content: 'hi' }],
+        tools: [],
+      },
+      new AbortController().signal
+    )) {
+      if (ev.type) {
+        vertexCount += 1
+      }
+    }
+    assert.ok(vertexCount > 0)
+    assert.ok(
+      seenRequests.some(
+        (r) =>
+          r.method === 'POST' &&
+          r.url ===
+            'https://us-central1-aiplatform.googleapis.com/v1/projects/p/locations/us-central1/publishers/google/models/gemini-4-neon:streamGenerateContent?alt=sse'
+      )
+    )
+
+    // Custom Interactions endpoint posts to /interactions
+    let proxyCount = 0
+    for await (const ev of router.streamMessage(
+      {
+        model: `${interactionsCustom.id}/gemini-3.8-flash`,
+        system: '',
+        messages: [{ role: 'user', content: 'hi' }],
+        tools: [],
+      },
+      new AbortController().signal
+    )) {
+      if (ev.type) {
+        proxyCount += 1
+      }
+    }
+    assert.ok(proxyCount > 0)
+    assert.ok(
+      seenRequests.some(
+        (r) =>
+          r.method === 'POST' && r.url === 'https://gemini-proxy.example.com/v1beta/interactions'
+      )
+    )
+    slice.dispose()
+
+    // Reload persisted config and confirm both gemini wire formats survive hydration
+    const reloaded = createProvidersSlice({ store, fetch, secrets })
+    await reloaded.hydrate()
+    assert.equal(
+      reloaded.getState().customEndpoints.find((e) => e.id === vertexCustom.id)?.wire,
+      'gemini'
+    )
+    assert.equal(
+      reloaded.getState().customEndpoints.find((e) => e.id === interactionsCustom.id)?.wire,
+      'gemini-interactions'
+    )
+    reloaded.dispose()
+  })
 })

@@ -1,6 +1,11 @@
 import type { ReasoningLevel } from '@deepseek-chat/lib-agent'
 
-export type WireFormat = 'anthropic' | 'openai' | 'openai-responses'
+export type WireFormat =
+  | 'anthropic'
+  | 'openai'
+  | 'openai-responses'
+  | 'gemini-interactions'
+  | 'gemini'
 
 export type CatalogModelCost = {
   readonly input: number

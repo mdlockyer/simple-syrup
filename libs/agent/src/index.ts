@@ -10,6 +10,11 @@ export {
 } from './client.js'
 export { createDeepSeekProvider, type DeepSeekProviderDeps } from './deepseekProvider.js'
 export {
+  createGeminiInteractionsProvider,
+  type GeminiProviderDeps,
+} from './geminiInteractionsProvider.js'
+export { createGeminiProvider } from './geminiProvider.js'
+export {
   classifyApiError,
   classifyStatus,
   isContextOverflowMessage,

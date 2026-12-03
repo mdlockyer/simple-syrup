@@ -3,7 +3,7 @@ import { readMessagesEventStream, request } from './client.js'
 import { classifyApiError } from './errors.js'
 import { resolveModelSpec, type ModelId, type ModelSpec, type ProviderId } from './models.js'
 import type { ModelProvider } from './provider.js'
-import { isResponsesReasoningSignature } from './reasoningEffort.js'
+import { isForeignReasoningSignature } from './reasoningEffort.js'
 import type {
   ClientTool,
   CreateMessageRequest,
@@ -121,7 +121,7 @@ const serializeAnthropicMessages = (
         content: message.content.filter(
           (block) =>
             block.type !== 'thinking' ||
-            (typeof block.signature === 'string' && !isResponsesReasoningSignature(block.signature))
+            (typeof block.signature === 'string' && !isForeignReasoningSignature(block.signature))
         ),
       }
     }

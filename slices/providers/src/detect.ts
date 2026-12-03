@@ -45,8 +45,33 @@ export const detectProviderFromKey = (rawKey: string): KeyDetectionResult => {
   return { kind: 'unknown' }
 }
 
+const isGeminiWire = (wire: WireFormat): boolean =>
+  wire === 'gemini' || wire === 'gemini-interactions'
+
+const normalizeGeminiVerifyBase = (baseUrl: string): string => {
+  let clean = baseUrl.trim().replace(/\/+$/, '')
+  try {
+    const parsed = new URL(clean)
+    if (parsed.hostname.toLowerCase() === 'generativelanguage.googleapis.com') {
+      let pathname = parsed.pathname.replace(/\/+$/, '')
+      if (pathname.endsWith('/openai')) {
+        pathname = pathname.slice(0, -'/openai'.length)
+      }
+      if (!pathname) {
+        pathname = '/v1beta'
+      }
+      clean = `${parsed.origin}${pathname}`
+    }
+  } catch {
+    // Non-standard URL: keep trimmed.
+  }
+  return clean
+}
+
 const buildModelsUrl = (baseUrl: string, wire: WireFormat): string => {
-  const clean = baseUrl.replace(/\/+$/, '')
+  const clean = isGeminiWire(wire)
+    ? normalizeGeminiVerifyBase(baseUrl)
+    : baseUrl.replace(/\/+$/, '')
   if (wire === 'anthropic') {
     if (clean.endsWith('/v1/models') || clean.endsWith('/models')) {
       return clean
@@ -70,14 +95,25 @@ const extractModelIds = (payload: unknown): string[] => {
   for (const item of data) {
     if (typeof item === 'string' && item.trim()) {
       ids.push(item.trim())
-    } else if (
-      item &&
-      typeof item === 'object' &&
-      typeof (item as { id?: unknown }).id === 'string'
-    ) {
-      const id = (item as { id: string }).id.trim()
-      if (id) {
-        ids.push(id)
+    } else if (item && typeof item === 'object') {
+      const rec = item as {
+        id?: unknown
+        name?: unknown
+        supportedGenerationMethods?: unknown
+      }
+      if (typeof rec.id === 'string' && rec.id.trim()) {
+        ids.push(rec.id.trim())
+      } else if (typeof rec.name === 'string' && rec.name.trim()) {
+        if (
+          Array.isArray(rec.supportedGenerationMethods) &&
+          !rec.supportedGenerationMethods.includes('generateContent')
+        ) {
+          continue
+        }
+        const cleaned = rec.name.trim().replace(/^models\//, '')
+        if (cleaned) {
+          ids.push(cleaned)
+        }
       }
     }
   }
@@ -154,10 +190,19 @@ export const verifyProviderEndpoint = async ({
             'anthropic-version': ANTHROPIC_VERSION,
             ...(extra ?? {}),
           }
-        : {
-            ...(key ? { Authorization: `Bearer ${key}` } : {}),
-            ...(extra ?? {}),
-          }
+        : isGeminiWire(wire)
+          ? {
+              ...(key
+                ? key.startsWith('ya29.')
+                  ? { Authorization: `Bearer ${key}` }
+                  : { 'x-goog-api-key': key }
+                : {}),
+              ...(extra ?? {}),
+            }
+          : {
+              ...(key ? { Authorization: `Bearer ${key}` } : {}),
+              ...(extra ?? {}),
+            }
 
     const response = await fetchFn(url, {
       method: 'GET',
@@ -169,7 +214,15 @@ export const verifyProviderEndpoint = async ({
       return { kind: 'invalid' }
     }
     if (!response.ok) {
-      return { kind: 'failed', message: await extractErrorMessage(response) }
+      const message = await extractErrorMessage(response)
+      if (
+        isGeminiWire(wire) &&
+        response.status === 400 &&
+        /API key not valid|API_KEY_INVALID/i.test(message)
+      ) {
+        return { kind: 'invalid' }
+      }
+      return { kind: 'failed', message }
     }
     let availableModelIds: string[] = []
     try {

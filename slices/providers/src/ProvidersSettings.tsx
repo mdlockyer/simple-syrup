@@ -401,6 +401,8 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
                 { value: 'openai', label: t('customWireOpenAI') },
                 { value: 'openai-responses', label: t('customWireResponses') },
                 { value: 'anthropic', label: t('customWireAnthropic') },
+                { value: 'gemini-interactions', label: t('customWireGeminiInteractions') },
+                { value: 'gemini', label: t('customWireGemini') },
               ]}
             />
             <TextField

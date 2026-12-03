@@ -68,10 +68,17 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
   google: {
     id: 'google',
     name: 'Google Gemini',
-    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    wire: 'openai',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+    wire: 'gemini-interactions',
     keyUrl: 'https://aistudio.google.com/apikey',
-    curatedModels: ['gemini-4-neon', 'gemini-3.8-flash', 'gemini-2.5-pro', 'gemini-2.5-flash'],
+    curatedModels: [
+      'gemini-4-neon',
+      'gemini-3.8-flash',
+      'gemini-3.6-flash',
+      'gemini-3.1-pro-preview',
+      'gemini-2.5-pro',
+      'gemini-2.5-flash',
+    ],
   },
   xai: {
     id: 'xai',
@@ -172,6 +179,12 @@ export const resolveProviderWire = (providerId: string, catalog: CatalogSnapshot
   if (npm.includes('anthropic')) {
     return 'anthropic'
   }
+  if (npm === '@ai-sdk/google') {
+    return 'gemini-interactions'
+  }
+  if (npm === '@ai-sdk/google-vertex') {
+    return 'gemini'
+  }
   if (npm === '@ai-sdk/openai' || npm === '@ai-sdk/azure') {
     return 'openai-responses'
   }
@@ -185,6 +198,12 @@ const wireMatchRank = (actual: WireFormat, preferred: WireFormat): number => {
   if (
     (actual === 'openai' || actual === 'openai-responses') &&
     (preferred === 'openai' || preferred === 'openai-responses')
+  ) {
+    return 1
+  }
+  if (
+    (actual === 'gemini' || actual === 'gemini-interactions') &&
+    (preferred === 'gemini' || preferred === 'gemini-interactions')
   ) {
     return 1
   }
