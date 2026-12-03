@@ -181,7 +181,7 @@ jobs:
             echo "::error::Expected exactly 1 DMG in bundle/dmg, found ${#dmg_files[@]}"
             exit 1
           fi
-          app_path="src-tauri/target/universal-apple-darwin/release/bundle/macos/DeepSeek.app"
+          app_path="src-tauri/target/universal-apple-darwin/release/bundle/macos/Simple Syrup.app"
           sparkle_path="$app_path/Contents/Frameworks/Sparkle.framework"
           dmg_path="${dmg_files[0]}"
 
@@ -197,7 +197,7 @@ jobs:
           # Package notarized & stapled .app into Sparkle update archive
           sparkle_out="src-tauri/target/universal-apple-darwin/release/bundle/sparkle"
           mkdir -p "$sparkle_out"
-          zip_name="DeepSeek_${APP_VERSION}_universal.zip"
+          zip_name="SimpleSyrup_${APP_VERSION}_universal.zip"
           zip_path="$sparkle_out/$zip_name"
           ditto -c -k --sequesterRsrc --keepParent "$app_path" "$zip_path"
 
@@ -248,7 +248,7 @@ jobs:
           fi
           dmg_path="${dmg_files[0]}"
           sparkle_out="src-tauri/target/universal-apple-darwin/release/bundle/sparkle"
-          zip_path="$sparkle_out/DeepSeek_${APP_VERSION}_universal.zip"
+          zip_path="$sparkle_out/SimpleSyrup_${APP_VERSION}_universal.zip"
           appcast_path="$sparkle_out/appcast.xml"
           for asset in "$dmg_path" "$zip_path" "$appcast_path"; do
             if [ ! -f "$asset" ]; then
@@ -266,13 +266,13 @@ jobs:
           elif [ "$IS_TAG_PUSH" = "true" ]; then
             gh release create "$RELEASE_TAG" "$dmg_path" "$zip_path" "$appcast_path" \
               "${prerelease_flag[@]}" \
-              --title "DeepSeek $RELEASE_TAG" \
+              --title "Simple Syrup $RELEASE_TAG" \
               --generate-notes
           else
             gh release create "$RELEASE_TAG" "$dmg_path" "$zip_path" "$appcast_path" \
               "${prerelease_flag[@]}" \
               --target "${{ github.sha }}" \
-              --title "DeepSeek $RELEASE_TAG" \
+              --title "Simple Syrup $RELEASE_TAG" \
               --generate-notes
           fi
 

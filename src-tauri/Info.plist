@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>DeepSeek uses the microphone to transcribe voice input into text.</string>
+	<string>Simple Syrup uses the microphone to transcribe voice input into text.</string>
 	<key>SUFeedURL</key>
 	<string>https://github.com/mdlockyer/deepseek-chat/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>

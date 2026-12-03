@@ -631,9 +631,9 @@ async fn accept_loopback_callback(
             .map(|(k, v)| (k.into_owned(), v.into_owned()))
             .collect();
         let body = if query.contains_key("error") {
-            "<!doctype html><html><body style='font-family:system-ui;padding:40px;max-width:460px;margin:auto'><h2>Sign-in not completed</h2><p>You can close this tab and return to DeepSeek.</p></body></html>"
+            "<!doctype html><html><body style='font-family:system-ui;padding:40px;max-width:460px;margin:auto'><h2>Sign-in not completed</h2><p>You can close this tab and return to Simple Syrup.</p></body></html>"
         } else {
-            "<!doctype html><html><body style='font-family:system-ui;padding:40px;max-width:460px;margin:auto'><h2>Connected to DeepSeek</h2><p>Sign-in succeeded. You can close this tab and return to DeepSeek.</p></body></html>"
+            "<!doctype html><html><body style='font-family:system-ui;padding:40px;max-width:460px;margin:auto'><h2>Connected to Simple Syrup</h2><p>Sign-in succeeded. You can close this tab and return to Simple Syrup.</p></body></html>"
         };
         let response = format!(
             "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",

@@ -1,4 +1,4 @@
-//! Native side of the DeepSeek desktop app.
+//! Native side of the Simple Syrup desktop app.
 //!
 //! The web UI stays the same as the browser build; this crate replaces the few
 //! browser features that do not work, or are not safe enough, inside a desktop
@@ -795,7 +795,7 @@ pub fn run() {
         .invoke_handler(handle_app_ipc)
         .setup(|app| run_app_setup(app, true))
         .build(tauri::generate_context!())
-        .expect("error while building the DeepSeek app");
+        .expect("error while building the Simple Syrup app");
     app.run(|handle, event| {
         if matches!(event, tauri::RunEvent::Exit) {
             handle.state::<mcp::McpState>().shutdown_all();

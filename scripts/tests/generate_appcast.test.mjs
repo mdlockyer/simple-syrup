@@ -9,7 +9,7 @@ const baseOptions = () => ({
   build: '4',
   minimumSystemVersion: '12.0',
   downloadUrl:
-    'https://github.com/mdlockyer/deepseek-chat/releases/download/v0.3.1/DeepSeek_0.3.1_universal.zip',
+    'https://github.com/mdlockyer/deepseek-chat/releases/download/v0.3.1/SimpleSyrup_0.3.1_universal.zip',
   edSignature: VALID_ED_SIGNATURE,
   length: 27_123_456,
   fullNotesUrl: 'https://github.com/mdlockyer/deepseek-chat/releases/tag/v0.3.1',
@@ -30,10 +30,15 @@ describe('generate-appcast', () => {
       xml,
       /<sparkle:fullReleaseNotesLink>https:\/\/github\.com\/mdlockyer\/deepseek-chat\/releases\/tag\/v0\.3\.1<\/sparkle:fullReleaseNotesLink>/
     )
+    assert.match(xml, /<title>Simple Syrup<\/title>/)
+    assert.match(
+      xml,
+      /<description>Most recent releases of Simple Syrup for macOS\.<\/description>/
+    )
     assert.match(
       xml,
       new RegExp(
-        `<enclosure url="https://github\\.com/mdlockyer/deepseek-chat/releases/download/v0\\.3\\.1/DeepSeek_0\\.3\\.1_universal\\.zip" length="27123456" type="application/octet-stream" sparkle:edSignature="${VALID_ED_SIGNATURE.replaceAll('+', '\\+')}" />`
+        `<enclosure url="https://github\\.com/mdlockyer/deepseek-chat/releases/download/v0\\.3\\.1/SimpleSyrup_0\\.3\\.1_universal\\.zip" length="27123456" type="application/octet-stream" sparkle:edSignature="${VALID_ED_SIGNATURE.replaceAll('+', '\\+')}" />`
       )
     )
   })
@@ -43,14 +48,14 @@ describe('generate-appcast', () => {
 
     const xml = buildAppcastXml({
       ...baseOptions(),
-      channelTitle: 'DeepSeek & Friends <Mac>',
+      channelTitle: 'Simple Syrup & Friends <Mac>',
       downloadUrl:
-        'https://github.com/mdlockyer/deepseek-chat/releases/download/v0.3.1/DeepSeek.zip?a=1&b=2',
+        'https://github.com/mdlockyer/deepseek-chat/releases/download/v0.3.1/SimpleSyrup.zip?a=1&b=2',
     })
-    assert.match(xml, /<title>DeepSeek &amp; Friends &lt;Mac&gt;<\/title>/)
+    assert.match(xml, /<title>Simple Syrup &amp; Friends &lt;Mac&gt;<\/title>/)
     assert.match(
       xml,
-      /url="https:\/\/github\.com\/mdlockyer\/deepseek-chat\/releases\/download\/v0\.3\.1\/DeepSeek\.zip\?a=1&amp;b=2"/
+      /url="https:\/\/github\.com\/mdlockyer\/deepseek-chat\/releases\/download\/v0\.3\.1\/SimpleSyrup\.zip\?a=1&amp;b=2"/
     )
   })
 
