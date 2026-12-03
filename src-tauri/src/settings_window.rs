@@ -80,7 +80,7 @@ pub(crate) fn normalize_section(section: Option<&str>) -> &'static str {
 fn build_init_script(section: &'static str) -> String {
     let section_json = serde_json::to_string(section).unwrap_or_else(|_| "\"general\"".into());
     format!(
-        "window.__DEEPSEEK_WINDOW__='settings';window.__DEEPSEEK_SETTINGS_SECTION__={section_json};"
+        "window.__SIMPLE_SYRUP_WINDOW__='settings';window.__SIMPLE_SYRUP_SETTINGS_SECTION__={section_json};"
     )
 }
 
@@ -346,7 +346,7 @@ mod tests {
     #[test]
     fn init_script_sets_window_kind_and_escaped_section() {
         let script = build_init_script("apiKey");
-        assert!(script.contains("window.__DEEPSEEK_WINDOW__='settings'"));
-        assert!(script.contains("window.__DEEPSEEK_SETTINGS_SECTION__=\"apiKey\""));
+        assert!(script.contains("window.__SIMPLE_SYRUP_WINDOW__='settings'"));
+        assert!(script.contains("window.__SIMPLE_SYRUP_SETTINGS_SECTION__=\"apiKey\""));
     }
 }

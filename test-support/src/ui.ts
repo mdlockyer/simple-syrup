@@ -1,4 +1,4 @@
-import type { NoticeContent, NoticePort } from '@deepseek-chat/spine/ports'
+import type { NoticeContent, NoticePort } from '@simple-syrup/spine/ports'
 
 export type MemoryNoticePort = NoticePort & {
   readonly history: readonly NoticeContent[]

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createLocaleStore, type LocaleStore } from '@deepseek-chat/spine/i18n'
-import type { KeyValueStore } from '@deepseek-chat/spine/ports'
-import { memoryStore } from '@deepseek-chat/test-support'
-import { createPreferencesSlice } from '@deepseek-chat/slice-preferences'
+import { createLocaleStore, type LocaleStore } from '@simple-syrup/spine/i18n'
+import type { KeyValueStore } from '@simple-syrup/spine/ports'
+import { memoryStore } from '@simple-syrup/test-support'
+import { createPreferencesSlice } from '@simple-syrup/slice-preferences'
 
 const LOCALE = 'chat-demo:locale'
 const THEME = 'chat-demo:theme-preference'

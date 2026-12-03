@@ -1,5 +1,5 @@
-import type { CitedSourceMeta } from '@deepseek-chat/lib-tools'
-import type { Locale } from '@deepseek-chat/spine/i18n'
+import type { CitedSourceMeta } from '@simple-syrup/lib-tools'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import { getVisibleMessages } from './branches.js'
 import { formatDate, sessionTitle } from './format.js'
 import { translate } from './messages.js'

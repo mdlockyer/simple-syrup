@@ -7,16 +7,16 @@ import {
   type CreateMessageRequest,
   type MessageStreamEvent,
   type ModelProvider,
-} from '@deepseek-chat/lib-agent'
+} from '@simple-syrup/lib-agent'
 import {
   createToolRegistry,
   type AgentProfileSpec,
   type ToolCapability,
   type ToolRunContext,
-} from '@deepseek-chat/lib-tools'
-import type { SessionDeleted, SessionHistoryReplaced } from '@deepseek-chat/spine/facts/session'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import { createSubagentsSlice } from '@deepseek-chat/slice-subagents'
+} from '@simple-syrup/lib-tools'
+import type { SessionDeleted, SessionHistoryReplaced } from '@simple-syrup/spine/facts/session'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import { createSubagentsSlice } from '@simple-syrup/slice-subagents'
 
 const sse = (events: unknown[]) =>
   new Response(

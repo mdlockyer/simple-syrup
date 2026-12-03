@@ -1,4 +1,4 @@
-import type { PanelLayout } from '@deepseek-chat/spine/ports'
+import type { PanelLayout } from '@simple-syrup/spine/ports'
 import type { BrowserBounds } from './host.js'
 import { getActiveSessionTabs, isBrowserWebviewVisible } from './machine.js'
 import { DEFAULT_BROWSER_BOUNDS, type BrowserKernelState } from './types.js'

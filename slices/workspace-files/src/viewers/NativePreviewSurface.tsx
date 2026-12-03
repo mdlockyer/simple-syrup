@@ -1,5 +1,5 @@
-import { fitViewportToStage, StageFrame, type ViewportSpec } from '@deepseek-chat/lib-stage'
-import { Banner } from '@deepseek-chat/lib-ui'
+import { fitViewportToStage, StageFrame, type ViewportSpec } from '@simple-syrup/lib-stage'
+import { Banner } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useWorkspace } from '../context.js'
@@ -50,7 +50,7 @@ export const NativePreviewSurface = ({
   const resolvedZoomRef = useRef(resolvedZoom)
   resolvedZoomRef.current = resolvedZoom
 
-  // 推送文件内容到 Rust ds-preview 协议，并在首次挂载/内容变更时显示
+  // 推送文件内容到 Rust syrup-preview 协议，并在首次挂载/内容变更时显示
   useEffect(() => {
     let cancelled = false
     setError(null)

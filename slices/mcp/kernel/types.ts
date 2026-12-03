@@ -1,4 +1,4 @@
-import type { DeliveredFileRef } from '@deepseek-chat/lib-tools'
+import type { DeliveredFileRef } from '@simple-syrup/lib-tools'
 
 /** Cross-language policy limits synced with `src-tauri/src/mcp_types.rs` via `scripts/check-ipc.mjs`. */
 export const MAX_MCP_TOOL_OUTPUT_BYTES = 512 * 1024

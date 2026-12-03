@@ -4,9 +4,9 @@
 
 Domain-blind responsive viewport stage, preset/custom dimension selector, and aspect-fit math
 shared by surfaces that preview or host fixed-viewport content (e.g., embedded web previews and
-rendered HTML previews). Depends strictly on `@deepseek-chat/spine` and `@deepseek-chat/lib-ui`.
+rendered HTML previews). Depends strictly on `@simple-syrup/spine` and `@simple-syrup/lib-ui`.
 
-## Public Entrypoint (`@deepseek-chat/lib-stage`)
+## Public Entrypoint (`@simple-syrup/lib-stage`)
 
 - **Components:** `StageFrame`, `ViewportMenu`
 - **Pure Geometry & Parsing:** `fitViewportToStage`, `clampViewportWidth`, `clampViewportHeight`,
@@ -33,7 +33,7 @@ rendered HTML previews). Depends strictly on `@deepseek-chat/spine` and `@deepse
 3. **Strict custom input validation (`parseCustomViewportInput`).** Accepts integer or decimal pixel
    strings (optional `px` suffix) only within bounds, reporting independent `widthInvalid` and
    `heightInvalid` flags on rejection.
-4. **UI & token discipline.** `ViewportMenu` builds on `@deepseek-chat/lib-ui` (`Popover`,
+4. **UI & token discipline.** `ViewportMenu` builds on `@simple-syrup/lib-ui` (`Popover`,
    `Button`, `IconButton`, `Tooltip`), automatically acquires an `OverlayPort` lock while open, and
    uses strictly semantic `--ui-*` tokens inside `@layer components`.
 

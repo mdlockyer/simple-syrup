@@ -8,7 +8,7 @@ import {
   sectionAtReadingLine,
   type MinimapSection,
   type ScrollGlide,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import {
   useCallback,
   useEffect,

@@ -9,7 +9,7 @@ import {
   SettingInlineConfirm,
   SettingRow,
   useIsMobile,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import { useState, useSyncExternalStore } from 'react'
 import type { KeyVerification } from './firecrawl.js'
 import type { KeyStore } from './key.js'

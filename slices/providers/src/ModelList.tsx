@@ -1,4 +1,4 @@
-import { MenuRow, TextField } from '@deepseek-chat/lib-ui'
+import { MenuRow, TextField } from '@simple-syrup/lib-ui'
 import { useState, useSyncExternalStore } from 'react'
 import { providersMessages } from './messages.js'
 import type { ProvidersController } from './providers.js'

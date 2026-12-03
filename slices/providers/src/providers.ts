@@ -9,8 +9,8 @@ import {
   type ModelProvider,
   type ModelSpec,
   type ResolvedModelRoute,
-} from '@deepseek-chat/lib-agent'
-import type { HttpFetch, KeyValueStore } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-agent'
+import type { HttpFetch, KeyValueStore } from '@simple-syrup/spine/ports'
 import {
   FEATURED_PROVIDER_ORDER,
   KNOWN_PROVIDERS,

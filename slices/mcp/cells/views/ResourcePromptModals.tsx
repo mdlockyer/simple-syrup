@@ -6,7 +6,7 @@ import {
   IconDataOutline16,
   IconEditOutline16,
   TextField,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   expandUriTemplate,

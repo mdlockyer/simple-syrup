@@ -15,7 +15,7 @@
     --n0:#FFFFFF; --n25:#F9FAFC; --n50:#F4F5F8; --n100:#ECEEF1; --n300:#C8CAD0; --n400:#A2A4AA;
     --n500:#888B91; --n600:#6A6D73; --n700:#53555B; --n750:#404247; --n850:#2A2B2F; --n900:#212326;
     --n950:#161719; --n975:#121315; --n1000:#0A0B0E;
-    --b50:#F3F7FF; --b400:#8AABFD; --b700:#3964FE; --b800:#3054E3; --b950:#141F40;
+    --b50:#F3F7FF; --b100:#E8EEFE; --b200:#C7D7FD; --b400:#8AABFD; --b700:#3964FE; --b800:#3054E3; --b950:#141F40;
     --c50:#FEEEEA; --c200:#FACBC1; --c250:#FCB7A8; --c500:#E54F36;
     --c400:#F47D67; /* proposed primitive --_p-coral-400 */
     --r600:#D02B31; --g700:#3E7B35;
@@ -118,22 +118,56 @@
   .dg{display:inline-flex;align-items:center;justify-content:center;flex:none}
   .dg svg{display:block;overflow:visible}
   .dg .body,.dg .cover{fill:currentColor}
-  /* The cover is a currentColor rect over the cursor cut-out. Shrinking it from the right reveals
-     the cursor left to right (typing); toggling its opacity hides and shows it (blinking). */
-  .dg .cover{transform-box:fill-box;transform-origin:100% 50%;transform:scaleX(0)}
-  .dg.live .cover{animation:drop-type 1.4s infinite}
-  .dg.turn .cover{animation:drop-blink 1.1s infinite;transform:none}
-  @keyframes drop-type{0%,22%{transform:scaleX(1)}22.01%,44%{transform:scaleX(.64)}44.01%,66%{transform:scaleX(.32)}66.01%,100%{transform:scaleX(0)}}
-  @keyframes drop-blink{0%,50%{opacity:0}50.01%,100%{opacity:1}}
+  /* Working: the whole glyph pulses. It only changes opacity, so reduced motion keeps it. */
+  .dg.live{animation:drop-pulse 1.8s cubic-bezier(.2,0,0,1) infinite}
   @keyframes drop-pulse{0%,100%{opacity:.55}50%{opacity:1}}
-  .reduced .dg.live .cover,.reduced .dg.turn .cover{animation:none;transform:scaleX(0)}
-  .reduced .dg.live{animation:drop-pulse 1.8s cubic-bezier(.2,0,0,1) infinite}
-  @media (prefers-reduced-motion:reduce){.dg.live .cover,.dg.turn .cover{animation:none;transform:scaleX(0)}.dg.live{animation:drop-pulse 1.8s cubic-bezier(.2,0,0,1) infinite}}
+  /* Your turn: a currentColor cover over the cursor cut-out blinks like a text caret, 530 ms on
+     and 530 ms off, starting on. Four cycles, then the cursor holds solid. */
+  .dg .cover{opacity:0}
+  .dg.turn .cover{animation:drop-blink 1.06s step-end 4}
+  @keyframes drop-blink{0%{opacity:0}50%,100%{opacity:1}}
+  /* Launch: the mark and the wordmark fade up 8 px, 100 ms apart. Then the cursor blinks twice,
+     with the same blink as your turn. */
+  .dg.launch svg,.lockup-launch.launch .wm{animation:launch-in 500ms cubic-bezier(.2,0,0,1) both}
+  .lockup-launch.launch .wm{animation-delay:100ms}
+  .dg.launch .cover{animation:drop-blink 1.06s step-end .5s 2}
+  @keyframes launch-in{from{opacity:0;transform:translateY(8px)}}
+  .lockup-launch{display:flex;align-items:center;gap:18px;color:var(--n50)}
+  .lockup-launch .wm{height:40px}
+  /* Reduced motion: no blink and no rise. The working pulse stays because nothing moves. */
+  @keyframes drop-fade{from{opacity:0}}
+  .reduced .dg.turn .cover,.reduced .dg.launch .cover{animation:none}
+  .reduced .dg.launch svg,.reduced .lockup-launch.launch .wm{animation:drop-fade 200ms cubic-bezier(.2,0,0,1) both}
+  @media (prefers-reduced-motion:reduce){
+    .dg.turn .cover,.dg.launch .cover{animation:none}
+    .dg.launch svg,.lockup-launch.launch .wm{animation:drop-fade 200ms cubic-bezier(.2,0,0,1) both}
+  }
 
   /* motion stage */
-  .motion{background:var(--n950);border-radius:16px;min-height:260px;display:flex;align-items:center;justify-content:center;gap:72px;color:var(--c400)}
-  .motion .launch{animation:launch 3s cubic-bezier(.5,0,.2,1) infinite;transform-origin:60px 113px}
-  @keyframes launch{0%{transform:translateY(-34px) scaleY(1.12);opacity:0}6%{opacity:1}14%{transform:translateY(0) scaleY(.93)}18%{transform:translateY(0) scaleY(1.03)}22%,100%{transform:translateY(0) scaleY(1)}}
+  .stage{display:grid;grid-template-columns:1.4fr 1fr;border-radius:16px;overflow:hidden;background:var(--n950);color:var(--n50)}
+  .stage>div{padding:22px 26px 24px;display:flex;flex-direction:column;gap:16px}
+  .stage>div+div{border-left:1px solid rgba(255,255,255,.08)}
+  .stage .label{color:var(--n500)}
+  .stage .show{flex:1;display:flex;align-items:center;justify-content:center;gap:40px;min-height:170px}
+  .demo{font:400 14px/20px var(--sans);color:var(--n300);transition:color 300ms cubic-bezier(.2,0,0,1)}
+  .demo .btnlike{min-width:224px}
+  .demo .tint{color:var(--c400);transition:color 300ms cubic-bezier(.2,0,0,1)}
+  .demo.stopped{color:var(--n300)}
+  .demo.stopped .tint{color:var(--n500)}
+  .ctrls{display:flex;flex-wrap:wrap;gap:8px}
+  .ctrl{font:500 13px/20px var(--sans);color:var(--n300);background:transparent;border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:5px 12px;cursor:pointer;transition:transform 120ms cubic-bezier(.2,0,0,1),background-color 120ms cubic-bezier(.2,0,0,1),color 120ms cubic-bezier(.2,0,0,1),border-color 120ms cubic-bezier(.2,0,0,1)}
+  .ctrl[aria-pressed="true"]{background:var(--n50);border-color:var(--n50);color:var(--n1000)}
+  .ctrl:active{transform:scale(.97)}
+  .ctrl:focus-visible{outline:2px solid var(--b400);outline-offset:2px}
+  @media (hover:hover) and (pointer:fine){.ctrl:not([aria-pressed="true"]):hover{border-color:rgba(255,255,255,.4);color:var(--n50)}}
+  .linkbtn{font:inherit;color:var(--b800);background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+  .linkbtn:focus-visible{outline:2px solid var(--b700);outline-offset:2px;border-radius:2px}
+  .opts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px}
+  .scroll-x{overflow-x:auto}
+  table.spec{min-width:720px}
+  table.spec td:first-child{font-weight:600;color:var(--n1000);white-space:nowrap}
+  table.spec code{white-space:nowrap}
+  table.spec td:nth-child(2){width:20%}table.spec td:nth-child(3){width:36%}table.spec td:nth-child(4){width:20%}
 
   /* states board */
   .states{display:grid;grid-template-columns:1fr 1fr;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
@@ -150,6 +184,8 @@
   .btnlike{display:inline-flex;align-items:center;gap:6px;padding:6px 10px 6px 8px;margin-left:-8px;border-radius:12px}
   .plain{display:inline-flex;align-items:center;gap:8px}
   .lt .btnlike.open{background:var(--b50)} .dk .btnlike.open{background:var(--b950)}
+  .lt .slot:not(.muted){color:var(--c500)} .dk .slot:not(.muted){color:var(--c400)}
+  .lt .second .chev:not(.muted){color:var(--n600)} .dk .second .chev:not(.muted){color:var(--n500)}
   .chev{width:14px;height:14px;flex:none}
 
   /* app window mockups (real token values) */
@@ -171,10 +207,12 @@
   .lock{display:flex;align-items:center;gap:8px;font:600 16px/20px var(--sans);letter-spacing:.01em}
   .appwin.dark .lock svg{color:var(--c400)} .appwin.light .lock svg{color:var(--c500)}
   .appwin .feed{flex:1;padding:8px 32px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden;font-size:14px;line-height:22px}
-  .appwin .bub{align-self:flex-end;max-width:76%;background:var(--c200);color:var(--n1000);padding:8px 14px;border-radius:16px}
-  .appwin.light .bub{background:var(--c50)}
+  .appwin .bub{align-self:flex-end;max-width:76%;background:var(--b200);color:var(--n1000);padding:8px 14px;border-radius:16px}
+  .appwin.light .bub{background:var(--b100)}
   .appwin .act{display:flex;align-items:center;gap:6px;font:400 14px/20px var(--sans)}
-  .appwin.dark .act{color:var(--b400)} .appwin.light .act{color:var(--b800)}
+  .appwin.dark .act{color:var(--n300)} .appwin.light .act{color:var(--n700)}
+  .appwin.dark .act .slot{color:var(--c400)} .appwin.light .act .slot{color:var(--c500)}
+  .appwin.dark .act .chev{color:var(--n500)} .appwin.light .act .chev{color:var(--n600)}
   .appwin .cmp{margin:0 28px 18px;border-radius:16px;padding:10px 10px 10px 16px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
   .appwin.dark .cmp{background:var(--n900);box-shadow:0 0 0 1px rgba(255,255,255,.11);color:var(--n500)}
   .appwin.light .cmp{background:var(--n0);box-shadow:0 0 0 1px rgba(10,11,14,.11),0 2px 6px rgba(10,11,14,.06);color:var(--n600)}
@@ -234,7 +272,8 @@
     h1 .wm{height:42px}.meta{text-align:left}
     .appwin{grid-template-columns:1fr}.appwin aside{display:none}
     .site .h{font-size:36px}
-    .motion{flex-direction:column;gap:32px;padding:32px}
+    .stage{grid-template-columns:1fr}.stage>div+div{border-left:none;border-top:1px solid rgba(255,255,255,.08)}
+    .stage .show{flex-wrap:wrap}
   }
 </style>
 </head>
@@ -282,7 +321,7 @@
     <div>
       <div class="eyebrow">Brand guidelines, version 4</div>
       <div class="brandline"><svg aria-hidden="true"><use href="#m-drop"/></svg><h1><svg class="wm" viewBox="0 0 511.4 100" role="img" aria-label="simple syrup"><use href="#wm"/></svg></h1></div>
-      <p class="lede">The identity system for Simple Syrup, a coding agent built like a chat app. The Drop Cursor mark from version 2 is back, now as a true cut-out. Everything else is built on what the app already has: Google Sans Flex, the OKLCH neutrals, blue for anything you can act on and coral for your own prompts. The brand adds one coral primitive for dark backgrounds and a new working indicator in place of the DeepSeek whale.</p>
+      <p class="lede">The identity system for Simple Syrup, a coding agent built like a chat app. The Drop Cursor mark from version 2 is back, now as a true cut-out. Everything else is built on what the app already has: Google Sans Flex, the OKLCH neutrals, blue for you and coral for Simple Syrup. The brand adds one coral primitive for dark backgrounds, one blue for the dark-mode prompt bubble, and its own working indicator.</p>
     </div>
     <div class="meta">Version 4.0<br>December 3, 2026<br>Primary mark: Drop Cursor<br>Values read from <code>spine/design/tokens.css</code></div>
   </header>
@@ -295,10 +334,11 @@
     <tr><td>The <code>&gt;_</code> Drop Cursor returns</td><td>It is the clearest sign that this is a tool for building things. The story changes: <code>&gt;</code> is the prompt you type into the chat, <code>_</code> is the agent at work. Neither refers to a shell.</td></tr>
     <tr><td>The cut-outs are real holes</td><td>Version 2 painted the prompt and cursor in the background colour, so they showed as white marks on hover fills and tinted surfaces. Version 4 outlines them into the drop's path with an even-odd fill.</td></tr>
     <tr><td>A drawn 16 px cut</td><td>Version 2 promised a 16 px cut with 9-unit strokes but defined only one symbol. Version 4 defines <code>#m-drop-16</code>.</td></tr>
-    <tr><td>The working indicator types</td><td>It replaces <code>WhaleLoader</code> in every reply. The cursor types while the agent works and blinks when it's your turn, which is the motion version 2 described for the mark.</td></tr>
+    <tr><td>The working indicator is the drop</td><td>It appears in every reply. The drop pulses while the agent works, and the cursor blinks when it's your turn. Version 2 described a typing cursor, but at 16 px any motion inside the cursor changes 3 pixels on a 1× display (section 11).</td></tr>
+    <tr><td>Blue is you, coral is Simple Syrup</td><td>The app inherited DeepSeek's split: the provider's blue on the assistant's rows and every control, coral on your prompts. With a coral brand the colours change hands. Your prompts turn blue, the colour of everything you press, and coral marks the agent's work as a shape: the mark, the drop in each activity row and the browser cursor (section 07).</td></tr>
     <tr><td>Still gone: CLI lockup, <code>brew install</code>, terminal mockup</td><td>The product is a chat app, so a monospace <code>syrup_</code> lockup and shell commands would misdescribe it.</td></tr>
     <tr><td>A supplied wordmark</td><td>The lowercase wordmark is now the drawn artwork in <code>simple-syrup-wordmark.svg</code>, which replaces the wordmark typeset in rounded Google Sans Flex.</td></tr>
-    <tr><td>Kept from version 3</td><td>Real tokens from <code>tokens.css</code>, Google Sans Flex, no monospace labels, no middle dots, the titlebar lockup, the unchanged welcome screen, the <code>--_p-coral-400</code> proposal and the bundle identifier warning.</td></tr>
+    <tr><td>Kept from version 3</td><td>Real tokens from <code>tokens.css</code>, Google Sans Flex, no monospace labels, no middle dots, the titlebar lockup, the unchanged welcome screen, the <code>--_p-coral-400</code> proposal and the bundle identifier note.</td></tr>
   </table>
 
   <!-- ============ 01 Brand idea ============ -->
@@ -308,7 +348,7 @@
       <div class="label">The story</div>
       <p class="lede-lg">Two ingredients.<br>One ratio.</p>
       <p>Simple syrup is equal parts sugar and water, and bartenders rely on it because it always works. Simple Syrup the product follows the same recipe: one part your intent, one part the agent's work. You describe what you want in plain words; the agent writes the code, runs it and shows you how it went.</p>
-      <p>In the app those two parts already have colours. Your prompts are coral, and the agent's work sits on calm neutral surfaces with blue only where you can act. The mark is a coral drop with a prompt inside it: the part you add.</p>
+      <p>In the app the two parts have colours. Your part is blue: your prompts and everything you press. The agent's part is coral: a drop at the start of each piece of work, on calm neutral surfaces. The mark is that drop, with your prompt and the agent's cursor cut into it.</p>
     </div>
     <div class="panel">
       <div class="label">Positioning</div>
@@ -329,9 +369,9 @@
 
   <h3>Built on the app</h3>
   <div class="three">
-    <div class="panel"><h4>The app's tokens are the brand's tokens</h4><p>Surfaces, text greys, blue, status colours and the blush prompt bubbles all come from <code>tokens.css</code> unchanged. The brand adds one primitive (<code>--_p-coral-400</code>) and one semantic token (<code>--ui-brand-mark</code>), and both must pass <code>pnpm check:design</code>.</p></div>
-    <div class="panel"><h4>Coral means you, and the brand</h4><p>Coral already marks your prompts: <code>--ui-marker-solid</code> on the minimap and landing rings, <code>--ui-marker-subtle</code> as the bubble. The brand takes the same hue, so a coral drop holding a prompt reads as "what you put in". Coral never carries body text and never signals an error.</p></div>
-    <div class="panel"><h4>Blue means "you can act on this"</h4><p><code>--ui-accent-*</code> stays the app's only action colour: send, links, focus, selection and the activity row. When a product has two brand colours, the higher-contrast one does the interactive work and the other stays decorative (Practical UI, pages 96 to 102).</p></div>
+    <div class="panel"><h4>The app's tokens are the brand's tokens</h4><p>Surfaces, text greys, blue and status colours all come from <code>tokens.css</code>. The brand adds two primitives (<code>--_p-coral-400</code> and <code>--_p-blue-200</code>) and one semantic token (<code>--ui-brand-mark</code>), and all of them must pass <code>pnpm check:design</code>.</p></div>
+    <div class="panel"><h4>Blue is you</h4><p>Your prompt bubbles (<code>--ui-marker-subtle</code>), your ticks on the minimap (<code>--ui-marker-solid</code>), and everything you can press: send, buttons, links, switches, focus, selection and an open activity row (<code>--ui-accent-*</code>). With two brand colours, the higher-contrast one does the interactive work and the other stays decorative (Practical UI, pages 96 to 102).</p></div>
+    <div class="panel"><h4>Coral is Simple Syrup</h4><p>The mark, the app icon, the drop in each activity row, the live dot in the Activity panel and the agent's cursor in the browser (<code>--ui-brand-mark</code>). Coral is always a shape, never text, and never signals an error. The agent's words, the answer and the activity labels, stay neutral.</p></div>
   </div>
 
   <!-- ============ 02 The mark ============ -->
@@ -355,7 +395,7 @@
         <li><b>1</b><span>Apex: one sharp point, so the drop is falling, not dripping.</span></li>
         <li><b>2</b><span>Bowl: a perfect circle that carries the weight and the warmth.</span></li>
         <li><b>3</b><span>Prompt: the <code>&gt;</code> chevron. It stands for the request you type into the chat, the same sign coding tools have always used for "tell the computer what to do".</span></li>
-        <li><b>4</b><span>Cursor: the <code>_</code> bar. It is the agent's side of the conversation: it types while the agent works and blinks when it's your turn.</span></li>
+        <li><b>4</b><span>Cursor: the <code>_</code> bar. It is the agent's side of the conversation: it holds steady while the agent works and blinks when the agent hands the turn back to you.</span></li>
       </ul>
     </div>
     <div class="diagram">
@@ -435,7 +475,7 @@
     <div><div class="tile" style="background:var(--n950);border-color:var(--n950);color:var(--c400)"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Primary</strong>Coral 400 (<code>--_p-coral-400</code>) on the dark canvas (<code>--_p-neutral-950</code>), 6.8:1</div></div>
     <div><div class="tile" style="background:var(--n0);color:var(--c500)"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Light</strong>Coral 500 (<code>--_p-coral-500</code>) on white, 3.8:1. Coral 400 is too faint on white.</div></div>
     <div><div class="tile" style="background:var(--c400);border-color:var(--c400);color:var(--n1000)"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Coral field</strong>Ink (<code>--_p-neutral-1000</code>) on Coral 400, 7.5:1</div></div>
-    <div><div class="tile" style="background:var(--c200);border-color:var(--c200);color:var(--n1000)"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Blush field</strong>Ink on Blush (<code>--_p-coral-200</code>, the dark-mode prompt bubble), 13.5:1</div></div>
+    <div><div class="tile" style="background:var(--b200);border-color:var(--b200);color:var(--n1000)"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Prompt field</strong>Ink on Blue 200 (<code>--_p-blue-200</code>, the dark-mode prompt bubble), 13.7:1</div></div>
     <div><div class="tile" style="background:#fff;color:#000"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>One-colour black</strong>For engraving, stamps and single-colour print</div></div>
     <div><div class="tile" style="background:var(--n700);border-color:var(--n700);color:#fff"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>One-colour white</strong>On photos or partner colours</div></div>
   </div>
@@ -445,11 +485,11 @@
   <div class="four">
     <div><div class="tile" style="background:var(--n0);color:var(--c500)"><span class="mark-no">✕</span><svg style="transform:scaleX(1.45)"><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Don't stretch</strong>Always scale it proportionally.</div></div>
     <div><div class="tile" style="background:var(--n0);color:var(--c500)"><span class="mark-no">✕</span><svg style="transform:rotate(25deg)"><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Don't rotate</strong>The drop always falls straight down.</div></div>
-    <div><div class="tile" style="background:var(--n0);color:var(--b700)"><span class="mark-no">✕</span><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Don't draw the logo in blue</strong>Blue means "act on this". The in-app glyph is the one exception (section 12).</div></div>
+    <div><div class="tile" style="background:var(--n0);color:var(--b700)"><span class="mark-no">✕</span><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Don't draw the logo in blue</strong>Blue is you. The mark is Simple Syrup, so it is coral, ink or white.</div></div>
     <div><div class="tile" style="background:var(--n0);color:var(--c500)"><span class="mark-no">✕</span><svg style="filter:drop-shadow(0 10px 6px rgba(184,67,44,.55)) blur(.6px)"><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>No goo or gloss</strong>No shadows, blurs, highlights or melting.</div></div>
     <div><div class="tile" style="background:var(--n0)"><span class="mark-no">✕</span><svg viewBox="0 0 120 120"><path d="M60 10 C60 10 24 52 24 77 A36 36 0 0 0 96 77 C96 52 60 10 60 10 Z" fill="none" stroke="#E54F36" stroke-width="4"/><polyline points="45,66 57,77 45,88" fill="none" stroke="#E54F36" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><line x1="63" y1="90" x2="77" y2="90" stroke="#E54F36" stroke-width="4" stroke-linecap="round"/></svg></div><div class="tile-cap"><strong>Don't outline</strong>The drop is always a solid shape.</div></div>
     <div><div class="tile" style="background:var(--n0);color:var(--c500)"><span class="mark-no">✕</span><svg><use href="#m-filled"/></svg></div><div class="tile-cap"><strong>Don't fill the prompt</strong>The prompt and cursor always show the background.</div></div>
-    <div><div class="tile" style="background:var(--c200);border-color:var(--c200);color:var(--c400)"><span class="mark-no">✕</span><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Don't put coral on blush</strong>Coral 400 on Blush is 1.8:1 and disappears.</div></div>
+    <div><div class="tile" style="background:var(--b200);border-color:var(--b200);color:var(--c400)"><span class="mark-no">✕</span><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Don't put coral on prompt blue</strong>Coral 400 on Blue 200 is 1.8:1 and disappears.</div></div>
     <div><div class="tile" style="background:var(--n0);color:var(--c500)"><span class="mark-no">✕</span><svg style="width:60px;height:60px"><use href="#m-drop"/></svg><span style="position:absolute;bottom:24px;right:20px;font:600 11px/16px var(--sans);background:var(--n1000);color:#fff;padding:2px 7px;border-radius:4px">New!</span></div><div class="tile-cap"><strong>Don't add elements</strong>No badges, sparkles, extra drips or a <code>$</code> in front of the prompt.</div></div>
   </div>
 
@@ -473,22 +513,22 @@
   <div class="palette">
     <div class="sw" style="background:var(--c400)"><strong>Coral 400</strong>#F47D67<br>new primitive</div>
     <div class="sw" style="background:var(--c500);color:var(--n1000)"><strong>Coral 500</strong>#E54F36<br>coral-500</div>
-    <div class="sw" style="background:var(--c200)"><strong>Blush</strong>#FACBC1<br>coral-200</div>
+    <div class="sw" style="background:var(--b200)"><strong>Blue 200</strong>#C7D7FD<br>new primitive</div>
     <div class="sw" style="background:var(--b700);color:#fff"><strong>Action blue</strong>#3964FE<br>blue-700</div>
     <div class="sw" style="background:var(--n950);color:var(--n50)"><strong>Canvas</strong>#161719<br>neutral-950</div>
     <div class="sw" style="background:var(--n25)"><strong>Sunken</strong>#F9FAFC<br>neutral-25</div>
     <div class="sw" style="background:#fff"><strong>White</strong>#FFFFFF<br>neutral-0</div>
   </div>
-  <div class="callout">Only Coral 400 is new. Version 2's hand-picked hex values land close to the real ramp: its Coral Deep <code>#E05A42</code> is effectively the existing <code>--_p-coral-500</code> (<code>#E54F36</code>), and its Coral <code>#F07A62</code> becomes <code>--_p-coral-400</code> at <code>oklch(0.72 0.15 32)</code>, which is inside the sRGB gamut. The neutrals carry a trace of the accent hue (267), so they read slightly cool, which helps the warm coral stand out.</div>
+  <div class="callout">Coral 400 and Blue 200 are new. Blue 200, <code>oklch(0.88 0.055 267)</code>, is the dark-mode prompt bubble; ink on it is 13.7:1 and links are 5.5:1. Version 2's hand-picked hex values land close to the real ramp: its Coral Deep <code>#E05A42</code> is effectively the existing <code>--_p-coral-500</code> (<code>#E54F36</code>), and its Coral <code>#F07A62</code> becomes <code>--_p-coral-400</code> at <code>oklch(0.72 0.15 32)</code>, which is inside the sRGB gamut. The neutrals carry a trace of the accent hue (267), so they read slightly cool, which helps the warm coral stand out.</div>
   <table class="ct" style="margin-top:20px">
     <tr><th>Name</th><th>Token</th><th>Light mode</th><th>Dark mode</th><th>Role</th></tr>
-    <tr><td><strong>Brand mark</strong> (new)</td><td><code>--ui-brand-mark</code></td><td class="num">coral-500 #E54F36</td><td class="num">coral-400 #F47D67</td><td>The mark in the app: titlebar lockup, About window</td></tr>
-    <tr><td><strong>Marker</strong></td><td><code>--ui-marker-solid</code></td><td class="num">coral-500 #E54F36</td><td class="num">coral-250 #FCB7A8</td><td>Your prompts on the minimap and in landing rings</td></tr>
-    <tr><td><strong>Blush</strong></td><td><code>--ui-marker-subtle</code></td><td class="num">coral-50 #FEEEEA</td><td class="num">coral-200 #FACBC1</td><td>Your prompt bubbles; ink on them uses <code>--ui-marker-on-subtle</code> in both modes</td></tr>
+    <tr><td><strong>Brand mark</strong> (new)</td><td><code>--ui-brand-mark</code></td><td class="num">coral-500 #E54F36</td><td class="num">coral-400 #F47D67</td><td>Simple Syrup as a shape: the titlebar lockup, the About window, the drop in each activity row and the Activity panel's live dot</td></tr>
+    <tr><td><strong>Marker</strong></td><td><code>--ui-marker-solid</code></td><td class="num">blue-700 #3964FE</td><td class="num">blue-400 #8AABFD</td><td>Your prompts on the minimap and in landing rings</td></tr>
+    <tr><td><strong>Prompt blue</strong></td><td><code>--ui-marker-subtle</code></td><td class="num">blue-100 #E8EEFE</td><td class="num">blue-200 #C7D7FD</td><td>Your prompt bubbles; ink on them uses <code>--ui-marker-on-subtle</code> in both modes</td></tr>
     <tr><td><strong>Canvas</strong></td><td><code>--ui-surface-canvas</code></td><td class="num">neutral-0 #FFFFFF</td><td class="num">neutral-950 #161719</td><td>Main surfaces</td></tr>
     <tr><td><strong>Sunken</strong></td><td><code>--ui-surface-sunken</code></td><td class="num">neutral-25 #F9FAFC</td><td class="num">neutral-975 #121315</td><td>Sidebar and secondary surfaces</td></tr>
     <tr><td><strong>Text</strong></td><td><code>--ui-text-primary</code>, <code>--ui-text-muted</code></td><td class="num">#0A0B0E, #6A6D73</td><td class="num">#F4F5F8, #888B91</td><td>All text, including the titlebar name</td></tr>
-    <tr><td><strong>Action blue</strong></td><td><code>--ui-accent-solid</code>, <code>--ui-accent-text</code></td><td class="num">#3964FE, #3054E3</td><td class="num">#3964FE, #8AABFD</td><td>Buttons, links, focus, selection, the activity row</td></tr>
+    <tr><td><strong>Action blue</strong></td><td><code>--ui-accent-solid</code>, <code>--ui-accent-text</code></td><td class="num">#3964FE, #3054E3</td><td class="num">#3964FE, #8AABFD</td><td>Everything you press: send, buttons, links, switches, focus, selection and an open activity row</td></tr>
     <tr><td><strong>Danger</strong></td><td><code>--ui-danger-*</code></td><td class="num">red-600 #D02B31</td><td class="num">red-400, red-300</td><td>Errors only, always with an icon and words</td></tr>
   </table>
   <h3>Token change</h3>
@@ -496,11 +536,17 @@
 <pre class="code"><span class="c">/* spine/design/tokens.css, Layer 1 */</span>
 <span class="k">--_p-coral-400</span>: oklch(0.72 0.15 32); <span class="c">/* #F47D67 */</span>
 
-<span class="c">/* Layer 2, next to the marker tokens.
-   The app's own mark: same hue as the marker,
-   more saturated in dark mode than coral-250. */</span>
+<span class="k">--_p-blue-200</span>: oklch(0.88 0.055 267); <span class="c">/* #C7D7FD */</span>
+
+<span class="c">/* Layer 2: Simple Syrup, as a shape */</span>
 <span class="k">--ui-brand-mark</span>: light-dark(
-  var(--_p-coral-500), var(--_p-coral-400));</pre>
+  var(--_p-coral-500), var(--_p-coral-400));
+
+<span class="c">/* Layer 2: your prompts */</span>
+<span class="k">--ui-marker-solid</span>: light-dark(
+  var(--_p-blue-700), var(--_p-blue-400));
+<span class="k">--ui-marker-subtle</span>: light-dark(
+  var(--_p-blue-100), var(--_p-blue-200));</pre>
 <pre class="code"><span class="c">// scripts/check-design.mjs, UI_CONTRAST_PAIRS (3:1)</span>
 [<span class="k">'--ui-brand-mark'</span>, '--ui-surface-canvas'],
 [<span class="k">'--ui-brand-mark'</span>, '--ui-surface-sunken'],
@@ -517,10 +563,13 @@
     <tr><td><span class="chip" style="background:var(--n950);color:var(--c400)">Coral 400 on dark canvas</span></td><td class="num">6.79:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
     <tr><td><span class="chip" style="background:var(--c400);color:var(--n1000)">Ink on Coral 400</span></td><td class="num">7.46:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
     <tr><td><span class="chip" style="background:var(--c500);color:var(--n1000)">Ink on Coral 500</span></td><td class="num">5.15:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
-    <tr><td><span class="chip" style="background:var(--c200);color:var(--n1000)">Ink on Blush (dark-mode bubble)</span></td><td class="num">13.46:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
+    <tr><td><span class="chip" style="background:var(--b100);color:var(--n1000)">Ink on Blue 100 (light-mode bubble)</span></td><td class="num">16.99:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
+    <tr><td><span class="chip" style="background:var(--b200);color:var(--n1000)">Ink on Blue 200 (dark-mode bubble)</span></td><td class="num">13.67:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
     <tr><td><span class="chip" style="background:#fff;color:var(--c500);box-shadow:inset 0 0 0 1px var(--line)">Coral 500 on white</span></td><td class="num">3.82:1</td><td class="fail">Fail</td><td class="pass">Pass</td></tr>
     <tr><td><span class="chip" style="background:var(--c500);color:#fff">White on Coral 500</span></td><td class="num">3.82:1</td><td class="fail">Fail</td><td class="pass">Pass</td></tr>
-    <tr><td><span class="chip" style="background:var(--c200);color:var(--c400)">Coral 400 on Blush</span></td><td class="num">1.80:1</td><td class="fail">Fail</td><td class="fail">Fail</td></tr>
+    <tr><td><span class="chip" style="background:var(--b50);color:var(--c500)">Coral 500 on an open row</span> (light)</td><td class="num">3.55:1</td><td class="fail">Fail</td><td class="pass">Pass</td></tr>
+    <tr><td><span class="chip" style="background:var(--b950);color:var(--c400)">Coral 400 on an open row</span> (dark)</td><td class="num">6.11:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
+    <tr><td><span class="chip" style="background:var(--b200);color:var(--c400)">Coral 400 on Blue 200</span></td><td class="num">1.83:1</td><td class="fail">Fail</td><td class="fail">Fail</td></tr>
     <tr><td><span class="chip" style="background:var(--b700);color:#fff">White on action blue</span> (app)</td><td class="num">4.75:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
     <tr><td><span class="chip" style="background:#fff;color:var(--b800);box-shadow:inset 0 0 0 1px var(--line)">Accent text on white</span> (app)</td><td class="num">6.00:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
     <tr><td><span class="chip" style="background:var(--n950);color:var(--b400)">Accent text on dark canvas</span> (app)</td><td class="num">7.95:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
@@ -587,84 +636,104 @@
 
   <!-- ============ 11 Motion ============ -->
   <h2><span class="no">11</span>Motion</h2>
-  <div class="two">
-    <div class="motion">
-      <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
-        <svg viewBox="0 0 120 120" style="width:120px;height:120px;overflow:visible" role="img" aria-label="Launch motion: the drop falls in and settles"><use class="launch" href="#m-drop"/></svg>
-        <span class="caption" style="color:var(--n500)">Launch, looped here</span>
+  <p class="lede" style="max-width:820px;margin-bottom:20px">Motion is rare and quiet. In the app the glyph moves for two reasons only: the drop pulses while the agent works, and the cursor blinks when it's your turn. The mark never changes shape.</p>
+  <div class="stage" id="stage">
+    <div class="demo" id="demo">
+      <div class="label">The in-app glyph at 6× and at real size</div>
+      <div class="show">
+        <span class="tint"><span class="dg live" data-size="96" data-cut="16"></span></span>
+        <span class="btnlike"><span class="slot tint"><span class="dg live" data-size="16"></span></span><span id="demo-label">Editing merge.py</span><svg class="chev tint"><use href="#i-chev"/></svg></span>
       </div>
-      <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
-        <span class="dg live" data-size="96" style="color:var(--c400);height:120px"></span>
-        <span class="caption" style="color:var(--n500)">Working: the cursor types</span>
-      </div>
-      <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
-        <span class="dg turn" data-size="96" style="color:var(--c400);height:120px"></span>
-        <span class="caption" style="color:var(--n500)">Your turn: the cursor blinks</span>
+      <div class="ctrls" role="group" aria-label="Glyph state">
+        <button type="button" class="ctrl" data-state="working" data-label="Editing merge.py" aria-pressed="true">Working</button>
+        <button type="button" class="ctrl" data-state="turn" data-label="Waiting for your answer" aria-pressed="false">Your turn</button>
+        <button type="button" class="ctrl" data-state="settled" data-label="2 code runs and 1 file" aria-pressed="false">Settled</button>
+        <button type="button" class="ctrl" data-state="stopped" data-label="Stopped after 2 code runs" aria-pressed="false">Stopped</button>
       </div>
     </div>
-    <div class="panel">
-      <h4>Four motions, and only these</h4>
-      <p><strong>Launch.</strong> In the About window and on the website, the drop falls in, squashes to 93% of its height as it lands, and settles. 600 ms, <code>cubic-bezier(.5, 0, .2, 1)</code>, played once.</p>
-      <p><strong>Working.</strong> The cursor types itself in from left to right in four steps over 1.4 s, holds, and repeats. The prompt and the drop stay still.</p>
-      <p><strong>Your turn.</strong> When the agent is waiting on you, the cursor blinks on a 1.1 s step cycle. A blink always means "your turn" and never appears while the agent works.</p>
-      <p><strong>Settle.</strong> When a reply finishes, the cursor finishes typing over <code>--ui-duration-slow</code> with <code>--ui-ease-fade</code> instead of snapping, the way <code>useSettle</code> eases the whale today.</p>
-      <p>With reduced motion on, nothing types or blinks: the working glyph pulses its opacity between 0.55 and 1 over <code>--ui-duration-spin</code> (1800 ms in that mode), as the whale does now, and "your turn" shows a solid cursor. The mark never wobbles, melts, stretches or drips.</p>
+    <div>
+      <div class="label">Launch: website hero and About window</div>
+      <div class="show"><div class="lockup-launch launch"><span class="dg launch" data-size="50" style="color:var(--c400)"></span><svg class="wm" viewBox="0 0 511.4 100" role="img" aria-label="simple syrup"><use href="#wm"/></svg></div></div>
+      <div class="ctrls"><button type="button" class="ctrl replay">Replay</button></div>
     </div>
   </div>
+  <div class="opts caption"><span>Settled and Stopped ease the drop back to full strength.</span><label><input type="checkbox" class="rm-toggle"> Preview reduced motion</label></div>
+
+  <div class="scroll-x" style="margin-top:20px"><table class="ct spec">
+    <tr><th>Motion</th><th>When</th><th>What happens</th><th>Timing</th><th>Reduced motion</th></tr>
+    <tr><td>Working</td><td>The agent is thinking, running a tool or writing</td><td>The whole glyph pulses between 55% and full opacity.</td><td>1800 ms cycle, <code>--ui-ease-fade</code></td><td>The same; nothing moves</td></tr>
+    <tr><td>Your turn</td><td>The agent is waiting for your answer</td><td>The cursor blinks like a text caret four times, then holds. It blinks again when the window regains focus.</td><td>530 ms on, 530 ms off</td><td>Solid cursor</td></tr>
+    <tr><td>Settle</td><td>The reply finishes or stops</td><td>The glyph eases back to full opacity. A stopped row also eases to <code>--ui-text-muted</code>.</td><td><code>--ui-duration-slow</code>, <code>--ui-ease-fade</code></td><td>Instant</td></tr>
+    <tr><td>Launch</td><td>Website hero and About window, once per load</td><td>The mark fades in as it rises 8 px, and the wordmark follows 100 ms later. Then the cursor blinks twice. The About window shows the mark alone.</td><td>500 ms, <code>cubic-bezier(.2, 0, 0, 1)</code>; blinks start at 500 ms</td><td>A 200 ms fade, with no rise or blink</td></tr>
+  </table></div>
+
+  <div class="two" style="margin-top:20px">
+    <div class="panel">
+      <h4>Rules</h4>
+      <p>The glyph moves only to say that the agent is working or that it's your turn. Nothing on the mark reacts to hover, and the titlebar lockup, app icon and favicon never move.</p>
+      <p>The mark fades, and its cursor blinks. It never squashes, stretches, scales, rotates or picks up effects such as gloss, glow or liquid.</p>
+      <p>Use the app's motion tokens. The brand adds no durations or curves of its own, except the launch's 500 ms, which runs outside the app.</p>
+    </div>
+    <div class="panel">
+      <h4>Why the drop pulses instead of the cursor</h4>
+      <p>At 16 px the cursor cut-out is about 3 by 1.5 px, and any motion inside it changes 3 pixels on a 1× display. A typing cursor would look the same as the blink. The pulse changes the whole drop softly and the blink changes only the cursor, sharply, so the two states are easy to tell apart.</p>
+      <p>The pulse moves nothing, so it stays on with reduced motion and everyone sees the same working state.</p>
+    </div>
+  </div>
+  <div class="callout"><strong>Accessibility.</strong> The blink stops after four cycles, inside the five seconds that WCAG 2.2.2 allows for blinking without a way to stop it. The pulse runs for as long as the agent works; if an audit asks for a way to stop it, add a Reduce motion setting to the app.</div>
 
   <!-- ============ 12 In the app ============ -->
   <h2><span class="no">12</span>In the app</h2>
   <p class="lede" style="max-width:820px;margin-bottom:8px">The brand shows up in three places in the running app. In order of impact: the working indicator in every reply, the titlebar lockup on new chats, and the app icon. The welcome screen and the conversation view keep their current design.</p>
 
-  <h3>The working indicator replaces <code>WhaleLoader</code></h3>
+  <h3>The working indicator</h3>
   <div class="states" id="states">
     <div class="lt">
       <div class="label" style="margin-bottom:6px">Light</div>
-      <div class="srow second"><span class="plain"><span class="slot"><span class="dg live" data-size="16"></span></span>Thinking</span><span class="sub">Waiting, recommended grey</span></div>
-      <div class="srow accent"><span class="btnlike"><span class="slot"><span class="dg live" data-size="16"></span></span>Running 2 tasks<svg class="chev"><use href="#i-chev"/></svg></span><span class="sub">Live row</span></div>
+      <div class="srow second"><span class="plain"><span class="slot"><span class="dg live" data-size="16"></span></span>Thinking</span><span class="sub">Waiting</span></div>
+      <div class="srow second"><span class="btnlike"><span class="slot"><span class="dg live" data-size="16"></span></span>Running 2 tasks<svg class="chev"><use href="#i-chev"/></svg></span><span class="sub">Live row</span></div>
       <div class="srow accent"><span class="btnlike open"><span class="slot"><span class="dg live" data-size="16"></span></span>Editing merge.py<svg class="chev" style="transform:rotate(90deg)"><use href="#i-chev"/></svg></span><span class="sub">Live row, open</span></div>
-      <div class="srow accent"><span class="btnlike"><span class="slot"><span class="dg turn" data-size="16"></span></span>Waiting for your answer<svg class="chev"><use href="#i-chev"/></svg></span><span class="sub">Your turn</span></div>
-      <div class="srow accent"><span class="btnlike"><span class="slot"><span class="dg" data-size="16"></span></span>2 code runs and 1 file<svg class="chev"><use href="#i-chev"/></svg></span><span class="sub">Settled</span></div>
+      <div class="srow second"><span class="btnlike"><span class="slot"><span class="dg turn" data-size="16"></span></span>Waiting for your answer<svg class="chev"><use href="#i-chev"/></svg></span><span class="sub">Your turn</span></div>
+      <div class="srow second"><span class="btnlike"><span class="slot"><span class="dg" data-size="16"></span></span>2 code runs and 1 file<svg class="chev"><use href="#i-chev"/></svg></span><span class="sub">Settled</span></div>
       <div class="srow second"><span class="btnlike"><span class="slot muted"><span class="dg" data-size="16"></span></span>Stopped after 2 code runs<svg class="chev muted"><use href="#i-chev"/></svg></span><span class="sub">Stopped</span></div>
     </div>
     <div class="dk">
       <div class="label" style="margin-bottom:6px;color:var(--n500)">Dark</div>
-      <div class="srow second"><span class="plain"><span class="slot"><span class="dg live" data-size="16"></span></span>Thinking</span><span class="sub">Waiting, recommended grey</span></div>
-      <div class="srow accent"><span class="btnlike"><span class="slot"><span class="dg live" data-size="16"></span></span>Running 2 tasks<svg class="chev"><use href="#i-chev"/></svg></span><span class="sub">Live row</span></div>
+      <div class="srow second"><span class="plain"><span class="slot"><span class="dg live" data-size="16"></span></span>Thinking</span><span class="sub">Waiting</span></div>
+      <div class="srow second"><span class="btnlike"><span class="slot"><span class="dg live" data-size="16"></span></span>Running 2 tasks<svg class="chev"><use href="#i-chev"/></svg></span><span class="sub">Live row</span></div>
       <div class="srow accent"><span class="btnlike open"><span class="slot"><span class="dg live" data-size="16"></span></span>Editing merge.py<svg class="chev" style="transform:rotate(90deg)"><use href="#i-chev"/></svg></span><span class="sub">Live row, open</span></div>
-      <div class="srow accent"><span class="btnlike"><span class="slot"><span class="dg turn" data-size="16"></span></span>Waiting for your answer<svg class="chev"><use href="#i-chev"/></svg></span><span class="sub">Your turn</span></div>
-      <div class="srow accent"><span class="btnlike"><span class="slot"><span class="dg" data-size="16"></span></span>2 code runs and 1 file<svg class="chev"><use href="#i-chev"/></svg></span><span class="sub">Settled</span></div>
+      <div class="srow second"><span class="btnlike"><span class="slot"><span class="dg turn" data-size="16"></span></span>Waiting for your answer<svg class="chev"><use href="#i-chev"/></svg></span><span class="sub">Your turn</span></div>
+      <div class="srow second"><span class="btnlike"><span class="slot"><span class="dg" data-size="16"></span></span>2 code runs and 1 file<svg class="chev"><use href="#i-chev"/></svg></span><span class="sub">Settled</span></div>
       <div class="srow second"><span class="btnlike"><span class="slot muted"><span class="dg" data-size="16"></span></span>Stopped after 2 code runs<svg class="chev muted"><use href="#i-chev"/></svg></span><span class="sub">Stopped</span></div>
     </div>
   </div>
-  <p class="caption" style="margin-top:8px">Live preview at real size. <label><input type="checkbox" id="rm"> Preview reduced motion</label></p>
+  <p class="caption" style="margin-top:8px">Live preview at real size. The your-turn cursor blinks four times and then holds. <button type="button" class="linkbtn" id="replay-turn">Replay the blink</button> <label><input type="checkbox" class="rm-toggle"> Preview reduced motion</label></p>
 
   <div class="two" style="margin-top:20px">
     <div class="panel">
       <h4>The colour rule</h4>
-      <p>The whale is tinted <code>--ui-accent-text</code> while working and once settled, and <code>--ui-text-muted</code> when stopped. Version 2's rule ("blue never appears in the mark") would have forbidden that, so the rule is now precise: <strong>the logo is never blue, and the in-app glyph is an icon that takes the colour of the row it sits in.</strong></p>
-      <p>The activity row is a button that opens the step trace, so blue is right for it under "blue means act". A coral glyph would put your colour on the agent's work and blur what coral means on the minimap.</p>
-      <p>Two rows are tinted blue today but aren't buttons: the first-content wait (<code>.waiting</code> in <code>ReplyArea.module.css</code>) and the mid-answer "Working…" row (<code>.working</code> in <code>AssistantMessage.module.css</code>). The recommendation is <code>--ui-text-secondary</code> for both, so blue strictly means "act". The loader already transitions <code>color</code> over <code>--ui-duration-slow</code>, so the change to blue when the row becomes a button eases instead of jumping. This change is optional and separate from the swap.</p>
+      <p>The drop takes <code>--ui-brand-mark</code> in every state except stopped, where it turns <code>--ui-text-muted</code>. The label stays <code>--ui-text-secondary</code> and the chevron <code>--ui-text-muted</code>; hover darkens the label to <code>--ui-text-primary</code>. <strong>The logo is never blue, and coral is never text.</strong></p>
+      <p>While its step trace is open, the row takes the blue selection fill and a blue label (<code>--ui-accent-subtle</code>, <code>--ui-accent-text</code>), because opening it was your action. The drop stays coral on that fill: 3.55:1 in light mode and 6.11:1 in dark.</p>
     </div>
     <div class="panel">
       <h4>States</h4>
       <table class="ct" style="font-size:13px">
         <tr><th>State</th><th>Source</th><th>Glyph state</th></tr>
-        <tr><td>Waiting for first content</td><td><code>ReplyArea.tsx</code>, <code>.waiting</code></td><td>Working (types)</td></tr>
-        <tr><td>Live row: thinking, tools</td><td><code>ReplyArea.tsx</code>, live strip</td><td>Working (types)</td></tr>
-        <tr><td>Waiting for you</td><td>live strip with <code>waitingForUser</code></td><td>Your turn (blinks)</td></tr>
-        <tr><td>Mid-answer stall</td><td><code>AssistantMessage.tsx</code>, <code>.working</code></td><td>Working (types)</td></tr>
+        <tr><td>Waiting for first content</td><td><code>ReplyArea.tsx</code>, <code>.waiting</code></td><td>Working</td></tr>
+        <tr><td>Live row: thinking, tools</td><td><code>ReplyArea.tsx</code>, live strip</td><td>Working</td></tr>
+        <tr><td>Waiting for you</td><td>live strip with <code>waitingForUser</code></td><td>Your turn</td></tr>
+        <tr><td>Mid-answer stall</td><td><code>AssistantMessage.tsx</code>, <code>.working</code></td><td>Working</td></tr>
         <tr><td>Settled</td><td><code>ReplyArea.tsx</code>, settled strip</td><td>Settled (still)</td></tr>
         <tr><td>Stopped or failed</td><td>settled strip with <code>data-stopped</code></td><td>Settled, muted</td></tr>
       </table>
-      <p class="caption" style="margin-top:10px">The whale switches between 16 px and 15 px today. The drop is narrower, so it can stay 16 px in every state.</p>
+      <p class="caption" style="margin-top:10px">The drop stays 16 px in every state.</p>
     </div>
   </div>
 
   <div class="panel" style="margin-top:20px">
-    <h4>Implementation notes for the swap</h4>
-    <p>Rename <code>WhaleLoader</code> to <code>DropLoader</code> in <code>slices/conversations/cells/views/ui/messages/</code>. Replace the <code>still</code> boolean with a state of <code>'working' | 'your-turn' | 'settled'</code>: the live strip passes <code>'your-turn'</code> where it passes <code>still={strip.waitingForUser}</code> today, and the settled strip passes <code>'settled'</code>. Keep <code>label</code> and the accessibility behaviour: <code>role="status"</code> with a label when it stands alone, <code>aria-hidden</code> beside text. Keep <code>useSettle</code>, pointed at the cursor cover. Delete the bubbles, the tail and <code>whale-swim</code>, and rename <code>--whale-color</code> to <code>--drop-color</code> in the five rules that set it.</p>
-    <p>Draw the glyph from two shapes, both <code>fill="currentColor"</code>: the <code>#m-drop-16</code> path, and a cover rectangle over the cursor cut-out (x 59 to 82, y 86 to 96 on the 120-unit grid). Typing shrinks the cover from its right edge with <code>transform-box: fill-box</code> and <code>transform-origin: 100% 50%</code>; blinking toggles its opacity. The cover is the drop's own colour, so the trick works on every surface, and the cut-outs stay real holes that show <code>--ui-interactive-hover</code> and <code>--ui-accent-subtle</code> when the row is hovered or open. Give <code>.iconSlot</code> a fixed 16 px width; the drop is about 11 px wide where the whale was 22 px.</p>
+    <h4>Implementation notes</h4>
+    <p><code>DropLoader</code> in <code>slices/conversations/cells/views/ui/messages/</code> takes a state of <code>'working' | 'your-turn' | 'settled'</code>. The live strip passes <code>'your-turn'</code> when <code>strip.waitingForUser</code> is true, and the settled strip passes <code>'settled'</code>. With a <code>label</code> it has <code>role="status"</code>; beside visible text it is <code>aria-hidden</code>. <code>useSettle</code> reads the glyph's live opacity, stops the pulse and eases back to full opacity. Rows set the glyph's colour through <code>--drop-color</code>.</p>
+    <p>The glyph is two shapes, both <code>fill="currentColor"</code>: the <code>#m-drop-16</code> path, and a cover rectangle over the cursor cut-out (x 59 to 82, y 86 to 96 on the 120-unit grid). Working pulses the glyph's opacity on an 1800 ms cycle. The your-turn blink toggles the cover's opacity for four cycles and restarts on the window's <code>focus</code> event. Section 11 has the timings. The cover is the drop's own colour, so the trick works on every surface, and the cut-outs stay real holes that show <code>--ui-interactive-hover</code> and <code>--ui-accent-subtle</code> when the row is hovered or open. <code>.iconSlot</code> is a fixed 16 px wide, and the drop is about 11 px wide inside it.</p>
   </div>
 
   <h3>The titlebar lockup</h3>
@@ -675,13 +744,12 @@
       <p class="caption" style="margin-top:10px">Real size: 52 px header, 17 px mark, 16 px name.</p>
     </div>
     <div class="panel">
-      <p><code>WelcomeAbove</code> in <code>Welcome.tsx</code> (the <code>.detailBrand</code> row, level with the traffic lights) and <code>MobileHeader.tsx</code> both render <code>&lt;DeepSeekMark height={17} /&gt;</code> next to <code>t('appName')</code>. Replace the whale with a <code>SimpleSyrupMark</code> component that draws the 16 px cut at 17 px tall.</p>
-      <p>Colour the mark with <code>--ui-brand-mark</code>. Today <code>.brandMark</code> uses <code>--ui-text-primary</code>, and its comment says why: the whale was attribution for the model provider, so it stayed neutral. The new mark is the app's own, so it takes the brand colour. The name stays live text: 16 px, weight 600, tracking 0.01em, <code>--ui-text-primary</code>, with the existing 8 px gap (<code>--ui-space-2</code>). It is not the wordmark; it follows the type scale and translates with <code>appName</code>.</p>
-      <p><code>DeepSeekMark</code> can stay in the codebase as a provider logo, for example next to DeepSeek models in the run menu, but not as the app's identity.</p>
+      <p><code>WelcomeAbove</code> in <code>Welcome.tsx</code> (the <code>.detailBrand</code> row, level with the traffic lights) and <code>MobileHeader.tsx</code> both render <code>&lt;SimpleSyrupMark height={17} /&gt;</code> next to <code>t('appName')</code>. Below 24 px the component draws the 16 px cut.</p>
+      <p><code>.brandMark</code> colours the mark with <code>--ui-brand-mark</code>, because the mark is the app's own. The name stays live text: 16 px, weight 600, tracking 0.01em, <code>--ui-text-primary</code>, with the existing 8 px gap (<code>--ui-space-2</code>). It is not the wordmark; it follows the type scale and translates with <code>appName</code>.</p>
     </div>
   </div>
 
-  <h3>Welcome screen and conversation: unchanged</h3>
+  <h3>Welcome screen and conversation</h3>
   <div class="even">
     <div>
       <div class="appwin light">
@@ -712,14 +780,14 @@
           <div class="cmp"><span>Reply</span><span class="snd">↑</span></div>
         </main>
       </div>
-      <div class="anno"><strong>Conversation</strong>The blush prompt bubbles, blue activity rows and neutral surfaces are unchanged. Only the glyph in the activity row is new.</div>
+      <div class="anno"><strong>Conversation</strong>Your prompts sit in blue bubbles. The agent's activity rows are neutral, each with a coral drop, and the surfaces are unchanged.</div>
     </div>
   </div>
 
   <div class="three" style="margin-top:20px">
     <div class="panel"><h4>Where the mark appears</h4><p>The app icon, the titlebar lockup on new chats (desktop and mobile), the working indicator as an icon, the About window and the favicon. Nowhere else.</p></div>
-    <div class="panel"><h4>What stays as it is</h4><p>Layout, spacing, Google Sans Flex, every colour token, the blue accent, the blush bubbles, the danger red and the empty state. The greeting rotation keeps its form; only its lines shift toward building (section 10).</p></div>
-    <div class="panel"><h4>Rename carefully</h4><p>Change <code>productName</code> and the window <code>title</code> in <code>src-tauri/tauri.conf.json</code> and the <code>&lt;title&gt;</code> in <code>app/index.html</code>. Keep <code>identifier</code> as <code>com.mlockyer.deepseekchat</code> unless you write a migration: it names the Application Support folder that holds API keys, the Keychain service in <code>src-tauri/src/lib.rs</code>, and the webview storage that holds chat history.</p></div>
+    <div class="panel"><h4>What stays as it is</h4><p>Layout, spacing, Google Sans Flex, the blue accent, the danger red and the empty state. Colour tokens change only where section 07 says. The greeting rotation keeps its form; only its lines shift toward building (section 10).</p></div>
+    <div class="panel"><h4>The bundle identifier</h4><p>The <code>identifier</code> in <code>src-tauri/tauri.conf.json</code> is <code>com.mlockyer.simplesyrup</code>. It names the Application Support folder that holds API keys and the webview storage that holds chat history, so the change from the old identifier was a clean break with no migration: move chats across with a history backup and enter API keys again. Sparkle only installs an update whose identifier matches, so installs from before the change need the new DMG once.</p></div>
   </div>
 
   <!-- ============ 13 Beyond the app ============ -->
@@ -765,8 +833,8 @@
   <!-- ============ 14 Checklist ============ -->
   <h2><span class="no">14</span>Before anything ships</h2>
   <div class="three">
-    <div class="panel"><h4>Mark</h4><p>Is it an approved colourway? Is there at least x of clear space, or is it the titlebar lockup? Is it 24 px or larger, or drawn with the 16 px cut? Are the prompt and cursor real holes? Is it Coral 500 on light surfaces and Coral 400 on dark ones?</p></div>
-    <div class="panel"><h4>Colour and type</h4><p>Do all colours come from <code>tokens.css</code>, plus <code>--_p-coral-400</code> and <code>--ui-brand-mark</code>? Does <code>pnpm check:design</code> pass? Is blue only on things you can act on, and is the in-app glyph the only blue drop? Is everything in Google Sans Flex, with monospace only for code and no middle dots?</p></div>
+    <div class="panel"><h4>Mark</h4><p>Is it an approved colourway? Is there at least x of clear space, or is it the titlebar lockup? Is it 24 px or larger, or drawn with the 16 px cut? Are the prompt and cursor real holes? Is it Coral 500 on light surfaces and Coral 400 on dark ones? Does it move only as section 11 allows?</p></div>
+    <div class="panel"><h4>Colour and type</h4><p>Do all colours come from <code>tokens.css</code>, plus <code>--_p-coral-400</code> and <code>--ui-brand-mark</code>? Does <code>pnpm check:design</code> pass? Is blue only on your prompts and the things you press, and is coral only ever a shape? Is everything in Google Sans Flex, with monospace only for code and no middle dots?</p></div>
     <div class="panel"><h4>Voice</h4><p>Is the copy short and specific? Does it describe a chat, not a terminal: no <code>$</code>, no shell commands, no monospace lockup? Is product copy literal, with syrup metaphors kept to marketing? Does it avoid "sticky", "gooey", "magic" and "effortless"?</p></div>
   </div>
 
@@ -777,19 +845,62 @@
 </div>
 
 <script>
-  // Builds the in-app glyph inline so its cursor cover can animate (styles can't reach into <use> clones).
+  // Builds the in-app glyph inline so its cursor cover can animate (styles can't reach into
+  // <use> clones).
   const BODY16 = 'M60 10C60 10 24 52 24 77A36 36 0 0 0 96 77C96 52 60 10 60 10ZM47.18 60.82L60.18 73.82A4.5 4.5 0 0 1 60.18 80.18L47.18 93.18A4.5 4.5 0 0 1 40.82 86.82L50.64 77L40.82 67.18A4.5 4.5 0 0 1 47.18 60.82ZM64 86.5H77A4.5 4.5 0 0 1 77 95.5H64A4.5 4.5 0 0 1 64 86.5Z'
   const BODY = 'M60 10C60 10 24 52 24 77A36 36 0 0 0 96 77C96 52 60 10 60 10ZM47.37 63.42L59.37 74.42A3.5 3.5 0 0 1 59.37 79.58L47.37 90.58A3.5 3.5 0 0 1 42.63 85.42L51.82 77L42.63 68.58A3.5 3.5 0 0 1 47.37 63.42ZM63 86.5H77A3.5 3.5 0 0 1 77 93.5H63A3.5 3.5 0 0 1 63 86.5Z'
   for (const el of document.querySelectorAll('.dg')) {
     const h = Number(el.dataset.size || 16)
-    const small = h < 24
+    // data-cut="16" magnifies the small cut, so the demo shows the shape that ships at 16 px.
+    const small = el.dataset.cut === '16' || h < 24
     const w = Math.round(h * (76 / 107) * 10) / 10
     const cover = small ? '<rect class="cover" x="59" y="86" width="23" height="10"/>' : '<rect class="cover" x="59" y="86" width="22" height="8"/>'
     el.innerHTML = `<svg width="${w}" height="${h}" viewBox="22 8 76 107" aria-hidden="true"><path class="body" fill-rule="evenodd" d="${small ? BODY16 : BODY}"/>${cover}</svg>`
   }
-  document.getElementById('rm').addEventListener('change', (e) => {
-    document.getElementById('states').classList.toggle('reduced', e.target.checked)
-  })
+
+  const reduced = () => document.body.classList.contains('reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Removing and re-adding a class restarts its CSS animation from the first frame.
+  const restart = (el, cls) => { el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls) }
+
+  // Settle, as useSettle will: read the live opacity, stop the pulse, and ease back to full
+  // opacity over --ui-duration-slow with --ui-ease-fade.
+  const settle = (el) => {
+    const wasLive = el.classList.contains('live')
+    const from = getComputedStyle(el).opacity
+    el.classList.remove('live', 'turn')
+    if (wasLive && !reduced()) el.animate([{ opacity: from }, { opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,0,0,1)' })
+  }
+
+  const demo = document.getElementById('demo')
+  const setState = (state) => {
+    for (const el of demo.querySelectorAll('.dg')) {
+      if (state === 'working') { el.classList.remove('turn'); restart(el, 'live') }
+      else if (state === 'turn') { settle(el); restart(el, 'turn') }
+      else settle(el)
+    }
+    demo.classList.toggle('stopped', state === 'stopped')
+  }
+  for (const btn of demo.querySelectorAll('.ctrl')) {
+    btn.addEventListener('click', () => {
+      for (const b of demo.querySelectorAll('.ctrl')) b.setAttribute('aria-pressed', String(b === btn))
+      document.getElementById('demo-label').textContent = btn.dataset.label
+      setState(btn.dataset.state)
+    })
+  }
+
+  const replayLaunch = () => { for (const el of document.querySelectorAll('.dg.launch, .lockup-launch')) restart(el, 'launch') }
+  for (const btn of document.querySelectorAll('.replay')) btn.addEventListener('click', replayLaunch)
+  const replayBlinks = () => { for (const el of document.querySelectorAll('.dg.turn')) restart(el, 'turn') }
+  document.getElementById('replay-turn').addEventListener('click', replayBlinks)
+  // The rule from section 11: the your-turn blink starts again when the window regains focus.
+  window.addEventListener('focus', replayBlinks)
+
+  for (const box of document.querySelectorAll('.rm-toggle')) {
+    box.addEventListener('change', () => {
+      document.body.classList.toggle('reduced', box.checked)
+      for (const other of document.querySelectorAll('.rm-toggle')) other.checked = box.checked
+    })
+  }
 </script>
 </body>
 

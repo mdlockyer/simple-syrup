@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import type { Session } from '@deepseek-chat/slice-conversations'
-import { memoryStore } from '@deepseek-chat/test-support'
+import type { Session } from '@simple-syrup/slice-conversations'
+import { memoryStore } from '@simple-syrup/test-support'
 import {
   DEFAULT_SIDER_WIDTH,
   INITIAL_SIDER_LAYOUT,

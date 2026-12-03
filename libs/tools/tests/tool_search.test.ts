@@ -11,7 +11,7 @@ import {
   type ToolCapability,
   type ToolDefinition,
   type ToolRunContext,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 
 const makeCtx = (overrides: Partial<ToolRunContext> = {}): ToolRunContext => ({
   sessionId: 's1',

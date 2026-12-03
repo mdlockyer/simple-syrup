@@ -7,11 +7,11 @@ import {
   type CreateMessageRequest,
   type MessageStreamEvent,
   type ModelProvider,
-} from '@deepseek-chat/lib-agent'
-import { createToolRegistry, type ToolCapability } from '@deepseek-chat/lib-tools'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import { memoryBlobStore, memoryStore } from '@deepseek-chat/test-support'
-import { createConversationsSlice, type AssistantMessage } from '@deepseek-chat/slice-conversations'
+} from '@simple-syrup/lib-agent'
+import { createToolRegistry, type ToolCapability } from '@simple-syrup/lib-tools'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import { memoryBlobStore, memoryStore } from '@simple-syrup/test-support'
+import { createConversationsSlice, type AssistantMessage } from '@simple-syrup/slice-conversations'
 import { memorySessionStore } from './memorySessionStore.js'
 
 // Hidden page so streaming writes synchronously per event.

@@ -1,4 +1,4 @@
-import type { ClientTool, MessageParam, ModelProvider } from '@deepseek-chat/lib-agent'
+import type { ClientTool, MessageParam, ModelProvider } from '@simple-syrup/lib-agent'
 import {
   TOOL_SEARCH_TOOL,
   TOOL_SEARCH_TOOL_NAME,
@@ -8,7 +8,7 @@ import {
   type ToolCallRecord,
   type ToolRunContext,
   type ToolRunResult,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import { createMessageBoard, formatBoardDigest } from './board.js'
 import { assignChildCitations } from './citations.js'
 import { runAgent, type AgentOutcome, type RunAgentInput } from './runAgent.js'

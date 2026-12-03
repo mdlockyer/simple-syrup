@@ -2,14 +2,14 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { createLocaleStore, LocaleProvider, type Locale } from '@deepseek-chat/spine/i18n'
+import { createLocaleStore, LocaleProvider, type Locale } from '@simple-syrup/spine/i18n'
 import {
   ensureKatex,
   Markdown,
   MermaidDiagram,
   useHighlightedHtml,
   type CitationSource,
-} from '@deepseek-chat/lib-markdown'
+} from '@simple-syrup/lib-markdown'
 
 type Source = CitationSource & { url: string }
 
@@ -150,7 +150,7 @@ describe('markdown: lists and tables', () => {
     const html = render('- [x] done\n- [ ] todo\n- plain')
     assert.match(html, /☑[\s\S]*done/)
     assert.match(html, /□[\s\S]*todo/)
-    assert.equal((html.match(/ds-markdown-task-checkbox/g) ?? []).length, 2)
+    assert.equal((html.match(/syrup-markdown-task-checkbox/g) ?? []).length, 2)
   })
 
   it('pads short table rows to the header column count', () => {

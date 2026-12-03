@@ -9,15 +9,15 @@ import {
   type ModelProvider,
   type ModelSpec,
   type ProviderId,
-} from '@deepseek-chat/lib-agent'
-import type { ToolRegistry, ToolRunResult } from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-agent'
+import type { ToolRegistry, ToolRunResult } from '@simple-syrup/lib-tools'
 import type {
   ReplyLifecycleChanged,
   SessionFileDescriptor,
   ToolFileDelivered,
-} from '@deepseek-chat/spine/facts/session'
-import type { Locale } from '@deepseek-chat/spine/i18n'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/facts/session'
+import type { Locale } from '@simple-syrup/spine/i18n'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import {
   applyEvent,
   buildReplySystemPrompt,

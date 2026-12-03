@@ -3,22 +3,22 @@ import type {
   CompactionLedgerSection,
   DeliveredFileRef,
   ToolCapability,
-} from '@deepseek-chat/lib-tools'
-import { IconBrowseOutline16, IconButton } from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-tools'
+import { IconBrowseOutline16, IconButton } from '@simple-syrup/lib-ui'
 import type {
   SessionDeleted,
   SessionFileDescriptor,
   SessionFilesChanged,
   SessionHistoryReplaced,
   ToolFileDelivered,
-} from '@deepseek-chat/spine/facts/session'
+} from '@simple-syrup/spine/facts/session'
 import {
   noopNoticePort,
   type BlobStore,
   type NoticePort,
   type PanelSlot,
-} from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import { createElement, useMemo, type ComponentType } from 'react'
 import { create } from 'zustand'
 import type { PreviewHost, WorkspaceViews } from './context.js'

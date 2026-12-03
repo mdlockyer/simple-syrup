@@ -49,7 +49,7 @@
     font-size: var(--ui-font-size-lg);
     line-height: var(--ui-leading-md);
     color: var(--ui-marker-on-subtle);
-    /* Tinted with the minimap's marker colour so the blush marks on the map are these bubbles. */
+    /* Tinted with the minimap's marker colour so the blue marks on the map are these bubbles. */
     background-color: var(--ui-marker-subtle);
     word-break: break-word;
   }
@@ -59,11 +59,11 @@
     line-height: var(--ui-leading-md);
     color: var(--ui-marker-on-subtle);
 
-    :global(.ds-markdown-paragraph) {
+    :global(.syrup-markdown-paragraph) {
       margin: var(--ui-space-2) 0;
     }
 
-    a:not(:global(.ds-a)) {
+    a:not(:global(.syrup-a)) {
       color: var(--ui-marker-on-subtle-link);
 
       @media (hover: hover) {
@@ -116,11 +116,11 @@
     }
 
     li::marker,
-    :global(.ds-markdown-task-checkbox) {
+    :global(.syrup-markdown-task-checkbox) {
       color: var(--ui-marker-on-subtle-secondary);
     }
 
-    li > :global(.ds-markdown-paragraph) {
+    li > :global(.syrup-markdown-paragraph) {
       margin: var(--ui-space-1) 0;
     }
 
@@ -153,7 +153,7 @@
   }
 
   /* Arriving at this turn from the minimap, a shortcut or the Activity panel: a soft ring in the
-     bubble's own coral swells and fades so the eye finds where the jump landed. */
+     bubble's own blue swells and fades so the eye finds where the jump landed. */
   .bubble[data-landing] {
     animation: turn-landing calc(var(--ui-duration-slow) * 3) var(--ui-ease-fade);
   }

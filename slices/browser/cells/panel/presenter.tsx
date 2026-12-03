@@ -1,4 +1,4 @@
-import { useLocale, type Locale } from '@deepseek-chat/spine/i18n'
+import { useLocale, type Locale } from '@simple-syrup/spine/i18n'
 import type {
   ActivityStepDetailProps,
   ArchiveFragment,
@@ -6,7 +6,7 @@ import type {
   ToolResultRecord,
   ToolStepPresenter,
   ToolStepVisualArtifact,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import {
   Banner,
   IconBrowserOutline14,
@@ -14,7 +14,7 @@ import {
   IconEyeOutline16,
   IconGlobeLanguageOutline14,
   IconViewportOutline14,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import styles from './BrowserActivity.module.css'
 import {
   BROWSER_EVAL_TOOL_NAME,

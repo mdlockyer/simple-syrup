@@ -3,7 +3,7 @@ import type {
   CompactionLedgerSection,
   DeliveredFileRef,
   ToolRegistry,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import {
   formatSize,
   type FileAttachment,

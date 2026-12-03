@@ -8,7 +8,7 @@ import {
   useContextMenu,
   useUiNotice,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import { memo, useState } from 'react'
 import { useHighlightedHtml } from './highlight.js'
 import { markdownMessages } from './messages.js'

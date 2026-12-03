@@ -1,4 +1,4 @@
-import { Button, EmptyState } from '@deepseek-chat/lib-ui'
+import { Button, EmptyState } from '@simple-syrup/lib-ui'
 import { useWorkspace } from '../context.js'
 import { formatSize, getExtension } from '../format.js'
 import { workspaceMessages } from '../messages.js'

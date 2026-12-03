@@ -8,14 +8,14 @@ import {
   type ToolResultRecord,
   type ToolStepPresenter,
   type ToolStepVisualArtifact,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import {
   Banner,
   IconDataOutline16,
   IconEditOutline16,
   IconPlugOutline14,
-} from '@deepseek-chat/lib-ui'
-import type { Locale } from '@deepseek-chat/spine/i18n'
+} from '@simple-syrup/lib-ui'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import type { ComponentType } from 'react'
 import {
   MAX_MCP_UI_HTML_BYTES,

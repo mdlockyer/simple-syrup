@@ -1,4 +1,4 @@
-import type { DeliveredFileRef } from '@deepseek-chat/lib-tools'
+import type { DeliveredFileRef } from '@simple-syrup/lib-tools'
 import {
   IconBrowseOutline16,
   IconCopyOutline16,
@@ -8,7 +8,7 @@ import {
   useContextMenu,
   useUiNotice,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import type { MouseEvent } from 'react'
 import { activityInspectorMessages } from './messages.js'

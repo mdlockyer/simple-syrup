@@ -2,8 +2,8 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "paths": {
-      "@deepseek-chat/test-support": ["./types/test-support-forbidden.d.ts"],
-      "@deepseek-chat/test-support/*": ["./types/test-support-forbidden.d.ts"]
+      "@simple-syrup/test-support": ["./types/test-support-forbidden.d.ts"],
+      "@simple-syrup/test-support/*": ["./types/test-support-forbidden.d.ts"]
     }
   }
 }

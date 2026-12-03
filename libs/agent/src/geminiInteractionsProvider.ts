@@ -1,4 +1,4 @@
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
 import { ApiError, readErrorResponse, request } from './client.js'
 import { classifyApiError } from './errors.js'
 import { buildGeminiInteractionsBody } from './geminiInteractionsDialect.js'

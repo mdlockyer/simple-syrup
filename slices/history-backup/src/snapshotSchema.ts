@@ -11,14 +11,14 @@ import type {
   ArchiveToolCallPart,
   ArchiveToolResultPart,
   ArchiveUserMessage,
-} from '@deepseek-chat/lib-chat-archive-contract'
-import type { ApiErrorKind, MessageUsage, StopDetails, StopReason } from '@deepseek-chat/lib-agent'
+} from '@simple-syrup/lib-chat-archive-contract'
+import type { ApiErrorKind, MessageUsage, StopDetails, StopReason } from '@simple-syrup/lib-agent'
 import type {
   CitedSourceMeta,
   DeliveredFileRef,
   FrontStageNote,
   FrontStageNoteItem,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import { fail } from './errors.js'
 import type { SnapshotBlobEntry, SnapshotCustomInstructions, SnapshotIndex } from './format.js'
 import { SNAPSHOT_BLOBS_DIR } from './paths.js'

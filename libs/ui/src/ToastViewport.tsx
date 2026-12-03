@@ -1,4 +1,4 @@
-import { useLocale } from '@deepseek-chat/spine/i18n'
+import { useLocale } from '@simple-syrup/spine/i18n'
 import clsx from 'clsx'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { usePresence, type NoticeBus, type NoticeSnapshot } from './runtime.js'

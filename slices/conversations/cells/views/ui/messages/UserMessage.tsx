@@ -8,7 +8,7 @@ import {
   useContextMenu,
   useIsMobile,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { memo, useState } from 'react'
 import { useTranslate, type UserMessage as UserMessageType } from '../../../../kernel/index.js'

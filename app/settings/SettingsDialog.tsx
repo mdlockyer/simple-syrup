@@ -9,13 +9,10 @@ import {
   TabPanel,
   Tabs,
   useIsMobile,
-} from '@deepseek-chat/lib-ui'
-import type { ArchivedChatsSettingsController } from '@deepseek-chat/slice-conversations'
-import type {
-  DataSettingsController,
-  HistoryBackupSlice,
-} from '@deepseek-chat/slice-history-backup'
-import type { WebResearchSlice } from '@deepseek-chat/slice-web-research'
+} from '@simple-syrup/lib-ui'
+import type { ArchivedChatsSettingsController } from '@simple-syrup/slice-conversations'
+import type { DataSettingsController, HistoryBackupSlice } from '@simple-syrup/slice-history-backup'
+import type { WebResearchSlice } from '@simple-syrup/slice-web-research'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslate, type TranslationKey } from '../i18n/index.js'
 import type { AppSettingsSection } from '../runtime.js'

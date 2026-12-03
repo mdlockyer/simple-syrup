@@ -1,4 +1,4 @@
-import { IconLinkOutline14 } from '@deepseek-chat/lib-ui'
+import { IconLinkOutline14 } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import type { CSSProperties } from 'react'
 import { FallbackImage } from './FallbackImage.js'

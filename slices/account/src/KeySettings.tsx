@@ -8,7 +8,7 @@ import {
   SettingInlineConfirm,
   SettingRow,
   useIsMobile,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import { useState, useSyncExternalStore } from 'react'
 import type { Account, KeyCheck } from './account.js'
 import { accountMessages } from './messages.js'

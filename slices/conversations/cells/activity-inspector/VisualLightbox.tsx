@@ -8,7 +8,7 @@ import {
   copyImageFromSrc,
   useContextMenu,
   useUiNotice,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import { useEffect, type MouseEvent } from 'react'
 import { activityInspectorMessages } from './messages.js'
 import type { ActivityVisualItem } from './timeline.js'

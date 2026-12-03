@@ -1,12 +1,12 @@
 import type {
   ArchivedChatsSettingsPort,
   ArchivedChatsSettingsState,
-} from '@deepseek-chat/slice-conversations'
+} from '@simple-syrup/slice-conversations'
 import {
   BackupError,
   type DataSettingsActions,
   type HistoryBackupMessageKey,
-} from '@deepseek-chat/slice-history-backup'
+} from '@simple-syrup/slice-history-backup'
 import type {
   McpDiagnostics,
   McpMutationOptions,
@@ -15,8 +15,8 @@ import type {
   McpServerRecord,
   McpServerRuntimeState,
   McpSettingsPort,
-} from '@deepseek-chat/slice-mcp'
-import type { NativeRuntimeStatus } from '@deepseek-chat/slice-python'
+} from '@simple-syrup/slice-mcp'
+import type { NativeRuntimeStatus } from '@simple-syrup/slice-python'
 import type {
   CustomEndpointConfig,
   ProbeAndSaveCustomEndpointParams,
@@ -25,8 +25,8 @@ import type {
   ProvidersSettingsPort,
   ProvidersState,
   WireFormat,
-} from '@deepseek-chat/slice-providers'
-import type { BlobStore, KeyValueStore, NoticePort, SecretSlot } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/slice-providers'
+import type { BlobStore, KeyValueStore, NoticePort, SecretSlot } from '@simple-syrup/spine/ports'
 import { useSyncExternalStore } from 'react'
 import type { AppRuntime } from '../runtime.js'
 

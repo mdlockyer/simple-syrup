@@ -12,9 +12,9 @@ import type {
   ArchiveToolResultPart,
   ArchiveUserMessage,
   ChatArchiveSessionsPort,
-} from '@deepseek-chat/lib-chat-archive-contract'
-import type { ArchiveFragment, ToolCallRecord, ToolResultRecord } from '@deepseek-chat/lib-tools'
-import type { BlobStore, NoticePort } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-chat-archive-contract'
+import type { ArchiveFragment, ToolCallRecord, ToolResultRecord } from '@simple-syrup/lib-tools'
+import type { BlobStore, NoticePort } from '@simple-syrup/spine/ports'
 
 export type BackupFileAttachment = ArchiveFileAttachment
 export type BackupUserMessage = ArchiveUserMessage

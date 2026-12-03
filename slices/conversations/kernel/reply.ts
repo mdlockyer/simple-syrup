@@ -8,8 +8,8 @@ import {
   type TextBlockParam,
   type ToolResultBlockParam,
   type ToolResultContentBlockParam,
-} from '@deepseek-chat/lib-agent'
-import { EMPTY_DEFERRED_TOOLS_MANIFEST } from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-agent'
+import { EMPTY_DEFERRED_TOOLS_MANIFEST } from '@simple-syrup/lib-tools'
 import { resolveEnvironmentContext } from './environmentContext.js'
 import { CHECKPOINT_ACK } from './compactionPolicy.js'
 import type {

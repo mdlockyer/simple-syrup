@@ -17,10 +17,10 @@ const CATCH_DRIVER_ERROR = `
 const KITE_SOURCE = createKiteCursor.toString()
 
 const SHARED_HELPERS = `
-const __DS_KEY = Symbol.for('__ds_browser_driver__');
-const __dsStore = window[__DS_KEY] || (window[__DS_KEY] = { refs: new Map(), elToRef: new WeakMap(), meta: new Map(), seq: 0 });
-if (!__dsStore.elToRef) __dsStore.elToRef = new WeakMap();
-if (!__dsStore.meta) __dsStore.meta = new Map();
+const __SYRUP_KEY = Symbol.for('__syrup_browser_driver__');
+const __syrupStore = window[__SYRUP_KEY] || (window[__SYRUP_KEY] = { refs: new Map(), elToRef: new WeakMap(), meta: new Map(), seq: 0 });
+if (!__syrupStore.elToRef) __syrupStore.elToRef = new WeakMap();
+if (!__syrupStore.meta) __syrupStore.meta = new Map();
 
 const __ownerWin = (node) => (node && node.ownerDocument && node.ownerDocument.defaultView) || window;
 const __tag = (el) => (el && typeof el.tagName === 'string' ? el.tagName.toLowerCase() : '');
@@ -130,10 +130,10 @@ const __deepElementFromPoint = (x, y) => {
 const __resolveTarget = (ref, x, y) => {
   if (typeof ref === 'string' && ref.trim()) {
     const key = ref.trim().replace(/^@/, '');
-    const weak = __dsStore.refs.get(key);
+    const weak = __syrupStore.refs.get(key);
     const el = weak ? weak.deref() : null;
     if (!el || !el.isConnected) {
-      const prev = __dsStore.meta.get(key) || null;
+      const prev = __syrupStore.meta.get(key) || null;
       const desc = prev ? ' (' + prev.role + (prev.label ? ' ' + JSON.stringify(prev.label) : '') + ')' : '';
       const err = new Error('Element ref ' + key + desc + ' is stale or no longer in the document.');
       err.__staleRef = { ref: key, role: prev ? prev.role : null, label: prev ? prev.label : null };
@@ -216,22 +216,22 @@ const __cursorPoint = (el, x, y) => {
   }
   return { x: px, y: py };
 };
-const __dsCursor = () => {
-  const prev = __dsStore.cursor;
+const __syrupCursor = () => {
+  const prev = __syrupStore.cursor;
   if (prev && prev.isConnected()) return prev;
   const c = (${KITE_SOURCE})(document, window);
   const at = prev && prev.position();
   if (at) c.place(at.x, at.y);
-  __dsStore.cursor = c;
+  __syrupStore.cursor = c;
   return c;
 };
 const __pressTopLevel = (x, y) => {
-  try { __dsCursor().press(x, y); } catch {}
+  try { __syrupCursor().press(x, y); } catch {}
 };
 const __pressAt = (el, x, y) => {
   try {
     const p = __cursorPoint(el, x, y);
-    __dsCursor().press(p.x, p.y);
+    __syrupCursor().press(p.x, p.y);
   } catch {}
 };
 const __pressOn = (el) => {
@@ -276,7 +276,7 @@ try {
   const p = ${args};
   const vw = window.innerWidth || document.documentElement.clientWidth || 0;
   const vh = window.innerHeight || document.documentElement.clientHeight || 0;
-  const existing = __dsStore.cursor && __dsStore.cursor.isConnected() ? __dsStore.cursor : null;
+  const existing = __syrupStore.cursor && __syrupStore.cursor.isConnected() ? __syrupStore.cursor : null;
   const centreOf = (el) => {
     const rect = el.getBoundingClientRect();
     return __cursorPoint(el, rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -309,7 +309,7 @@ try {
   if (p.peek) {
     return JSON.stringify({ ok: true, moved: false, x: at.x, y: at.y, vw, vh });
   }
-  const c = __dsCursor();
+  const c = __syrupCursor();
   if (typeof p.screenWidth === 'number' && p.screenWidth > 0 && vw > 0) {
     c.setUnit(vw / p.screenWidth);
   }
@@ -333,8 +333,8 @@ try {
 
 const cursorCall = (body: string): string => `
 try {
-  const __DS_KEY = Symbol.for('__ds_browser_driver__');
-  const store = window[__DS_KEY];
+  const __SYRUP_KEY = Symbol.for('__syrup_browser_driver__');
+  const store = window[__SYRUP_KEY];
   const c = store && store.cursor && store.cursor.isConnected() ? store.cursor : null;
   ${body}
 } catch (err) {
@@ -385,13 +385,13 @@ export const buildSnapshotScript = (options: SnapshotOptions = {}): string => {
 try {
   ${SHARED_HELPERS}
   const opts = ${args};
-  if (opts.hideCursor && __dsStore.cursor && __dsStore.cursor.isConnected()) {
-    __dsStore.cursor.setCaptured(true);
+  if (opts.hideCursor && __syrupStore.cursor && __syrupStore.cursor.isConnected()) {
+    __syrupStore.cursor.setCaptured(true);
   }
-  for (const [existingRef, weak] of __dsStore.refs.entries()) {
+  for (const [existingRef, weak] of __syrupStore.refs.entries()) {
     const existingEl = weak.deref();
     if (!existingEl || !existingEl.isConnected) {
-      __dsStore.refs.delete(existingRef);
+      __syrupStore.refs.delete(existingRef);
     }
   }
 
@@ -538,12 +538,12 @@ try {
   const picked = [...rawElements.slice(0, interactiveBudget), ...scrollableElements];
 
   const elements = picked.map(({ el, rect, inView, isScrollable }) => {
-    let ref = __dsStore.elToRef.get(el);
+    let ref = __syrupStore.elToRef.get(el);
     if (!ref) {
-      ref = 'e' + (++__dsStore.seq);
-      __dsStore.elToRef.set(el, ref);
+      ref = 'e' + (++__syrupStore.seq);
+      __syrupStore.elToRef.set(el, ref);
     }
-    __dsStore.refs.set(ref, new WeakRef(el));
+    __syrupStore.refs.set(ref, new WeakRef(el));
     const tag = __tag(el);
     const role = isScrollable
       ? 'scrollable'
@@ -582,10 +582,10 @@ try {
         clientHeight: Math.round(el.clientHeight || 0),
       };
     }
-    __dsStore.meta.set(ref, { role, label: entry.label });
-    if (__dsStore.meta.size > 1000) {
-      const oldest = __dsStore.meta.keys().next().value;
-      if (oldest !== undefined) __dsStore.meta.delete(oldest);
+    __syrupStore.meta.set(ref, { role, label: entry.label });
+    if (__syrupStore.meta.size > 1000) {
+      const oldest = __syrupStore.meta.keys().next().value;
+      if (oldest !== undefined) __syrupStore.meta.delete(oldest);
     }
     if (!isScrollable) {
       if (tag === 'input') {
@@ -917,7 +917,7 @@ try {
   const activeDoc = (active && active.ownerDocument) || document;
   let target = (active && active !== activeDoc.body && active !== activeDoc.documentElement) ? active : null;
   if (!target && typeof p.fallbackRef === 'string' && p.fallbackRef.trim()) {
-    const weak = __dsStore.refs.get(p.fallbackRef.trim().replace(/^@/, ''));
+    const weak = __syrupStore.refs.get(p.fallbackRef.trim().replace(/^@/, ''));
     const candidate = weak ? weak.deref() : null;
     if (candidate && candidate.isConnected) target = candidate;
   }

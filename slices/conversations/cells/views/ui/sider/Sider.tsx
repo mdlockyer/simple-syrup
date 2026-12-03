@@ -8,8 +8,8 @@ import {
   hoverGlideItem,
   useOverlayLock,
   usePresence,
-} from '@deepseek-chat/lib-ui'
-import { PANEL_DURATION_MS } from '@deepseek-chat/spine/design'
+} from '@simple-syrup/lib-ui'
+import { PANEL_DURATION_MS } from '@simple-syrup/spine/design'
 import clsx from 'clsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {

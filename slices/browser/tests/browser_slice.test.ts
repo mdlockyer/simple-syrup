@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { PanelLayout, PanelSlot } from '@deepseek-chat/spine/ports'
-import type { BrowserControlTakenOver } from '@deepseek-chat/spine/facts/browser'
+import type { PanelLayout, PanelSlot } from '@simple-syrup/spine/ports'
+import type { BrowserControlTakenOver } from '@simple-syrup/spine/facts/browser'
 import type {
   ActiveSessionChanged,
   ReplyLifecycleChanged,
   SessionDeleted,
   SessionHistoryReplaced,
-} from '@deepseek-chat/spine/facts/session'
-import { memoryStore } from '@deepseek-chat/test-support'
-import { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/facts/session'
+import { memoryStore } from '@simple-syrup/test-support'
+import { EventLog } from '@simple-syrup/spine/runtime'
 import {
   createBrowserSlice,
   type BrowserHost,
   type BrowserTabStatePayload,
-} from '@deepseek-chat/slice-browser'
+} from '@simple-syrup/slice-browser'
 
 // ---------- helpers & fakes ----------
 

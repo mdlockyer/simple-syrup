@@ -1,4 +1,4 @@
-import type { MessageStreamEvent } from '@deepseek-chat/lib-agent'
+import type { MessageStreamEvent } from '@simple-syrup/lib-agent'
 
 /**
  * Timing of one streamed request, for diagnosing gaps in what the user sees. Times are ms after

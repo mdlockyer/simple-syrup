@@ -1,4 +1,4 @@
-import type { ToolCallRecord, ToolResultRecord } from '@deepseek-chat/lib-tools'
+import type { ToolCallRecord, ToolResultRecord } from '@simple-syrup/lib-tools'
 import { fail } from './errors.js'
 import type {
   ChatMessage,

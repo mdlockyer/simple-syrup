@@ -4,8 +4,8 @@ import {
   UPLOAD_TIMEOUT_MS,
   type ApiErrorKind,
   type ModelProvider,
-} from '@deepseek-chat/lib-agent'
-import { DEFAULT_LOCALE } from '@deepseek-chat/spine/i18n'
+} from '@simple-syrup/lib-agent'
+import { DEFAULT_LOCALE } from '@simple-syrup/spine/i18n'
 import { translate, type TranslationMessage } from '../../kernel/index.js'
 
 export { DEFAULT_REST_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, type ApiErrorKind }

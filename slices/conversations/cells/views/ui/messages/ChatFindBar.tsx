@@ -4,7 +4,7 @@ import {
   IconChevronUpOutline14,
   IconCloseOutline16,
   IconSearchOutline16,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslate } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'

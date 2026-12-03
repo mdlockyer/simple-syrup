@@ -1,5 +1,5 @@
-import type { DeliveredFileRef, ToolRegistry, ToolStepSummary } from '@deepseek-chat/lib-tools'
-import type { Locale } from '@deepseek-chat/spine/i18n'
+import type { DeliveredFileRef, ToolRegistry, ToolStepSummary } from '@simple-syrup/lib-tools'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import {
   translate,
   type AssistantMessage,

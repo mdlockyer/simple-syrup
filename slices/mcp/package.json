@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-chat/slice-mcp",
+  "name": "@simple-syrup/slice-mcp",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,9 +7,9 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@deepseek-chat/lib-tools": "workspace:*",
-    "@deepseek-chat/lib-ui": "workspace:*",
-    "@deepseek-chat/spine": "workspace:*",
+    "@simple-syrup/lib-tools": "workspace:*",
+    "@simple-syrup/lib-ui": "workspace:*",
+    "@simple-syrup/spine": "workspace:*",
     "clsx": "2.1.1",
     "zustand": "4.4.7"
   },
@@ -17,6 +17,6 @@
     "react": "18.3.1"
   },
   "devDependencies": {
-    "@deepseek-chat/test-support": "workspace:*"
+    "@simple-syrup/test-support": "workspace:*"
   }
 }

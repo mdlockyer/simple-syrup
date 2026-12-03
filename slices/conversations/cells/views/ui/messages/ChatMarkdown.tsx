@@ -1,4 +1,4 @@
-import { Markdown } from '@deepseek-chat/lib-markdown'
+import { Markdown } from '@simple-syrup/lib-markdown'
 import { type Source } from '../../view.js'
 import { CitationLink } from '../search/CitationLink.js'
 import { useScrollToBottom } from './scrollContext.js'

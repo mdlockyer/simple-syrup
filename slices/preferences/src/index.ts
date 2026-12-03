@@ -1,4 +1,4 @@
-import type { Locale } from '@deepseek-chat/spine/i18n'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import { locationLabel } from './location.js'
 import { createPreferences, type PreferencesDeps } from './preferences.js'
 import { createViews } from './views.js'

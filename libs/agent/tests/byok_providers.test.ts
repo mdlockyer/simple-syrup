@@ -16,8 +16,8 @@ import {
   type CreateMessageRequest,
   type MessageStreamEvent,
   type ModelSpec,
-} from '@deepseek-chat/lib-agent'
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-agent'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
 
 const sseResponse = (chunks: readonly string[]): Response => {
   const encoder = new TextEncoder()

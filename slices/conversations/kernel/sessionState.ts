@@ -1,4 +1,4 @@
-import type { SessionFileDescriptor } from '@deepseek-chat/spine/facts/session'
+import type { SessionFileDescriptor } from '@simple-syrup/spine/facts/session'
 import { getVisibleMessages } from './branches.js'
 import { toSessionSummary, type Session, type SessionSummary } from './types.js'
 

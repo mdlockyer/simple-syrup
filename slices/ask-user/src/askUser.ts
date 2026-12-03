@@ -1,4 +1,4 @@
-import type { ToolDefinition, ToolRunResult } from '@deepseek-chat/lib-tools'
+import type { ToolDefinition, ToolRunResult } from '@simple-syrup/lib-tools'
 import { create } from 'zustand'
 
 export const ASK_USER_TOOL_NAME = 'ask_user'

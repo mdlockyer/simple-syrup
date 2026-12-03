@@ -34,7 +34,7 @@ use crate::mcp_types::{
 const MCP_PROGRESS_EVENT: &str = "mcp://progress";
 const MCP_LIST_CHANGED_EVENT: &str = "mcp://list-changed";
 const MCP_LEGACY_ELICITATION_EVENT: &str = "mcp://legacy-elicitation";
-const MCP_APP_SCHEME: &str = "ds-mcp-app";
+const MCP_APP_SCHEME: &str = "syrup-mcp-app";
 const MAX_STAGED_MCP_APPS: usize = 32;
 const MAX_PAGINATION_PAGES: usize = 20;
 
@@ -1070,7 +1070,7 @@ fn stage_mcp_app_in_state(state: &McpState, html: String, csp: String) -> Result
     Ok(format_mcp_app_url(&token))
 }
 
-/// Stages CSP-hardened MCP App HTML on the isolated `ds-mcp-app://` URI scheme so sandboxed
+/// Stages CSP-hardened MCP App HTML on the isolated `syrup-mcp-app://` URI scheme so sandboxed
 /// `<iframe sandbox="allow-scripts allow-forms">` views run their own HTTP CSP without weakening
 /// the main window's strict `script-src 'self'` policy.
 #[tauri::command]

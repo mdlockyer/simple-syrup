@@ -2,7 +2,7 @@ import {
   IconChevronDownOutline14,
   IconChevronRightOutline14,
   IconPanelContractOutline14,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { memo, useState } from 'react'
 import {

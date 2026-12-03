@@ -1,4 +1,4 @@
-import { fitViewportToStage, StageFrame, ViewportMenu } from '@deepseek-chat/lib-stage'
+import { fitViewportToStage, StageFrame, ViewportMenu } from '@simple-syrup/lib-stage'
 import {
   Banner,
   EmptyState,
@@ -21,8 +21,8 @@ import {
   useContextMenu,
   useUiNotice,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
-import type { PanelSlot } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-ui'
+import type { PanelSlot } from '@simple-syrup/spine/ports'
 import clsx from 'clsx'
 import {
   useCallback,

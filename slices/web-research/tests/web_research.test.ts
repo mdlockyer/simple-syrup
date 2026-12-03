@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { SecretSlot } from '@deepseek-chat/spine/ports'
-import { memoryStore } from '@deepseek-chat/test-support'
+import type { SecretSlot } from '@simple-syrup/spine/ports'
+import { memoryStore } from '@simple-syrup/test-support'
 import {
   createWebResearchSlice,
   type WebResearchDeps,
   type WebToolResult,
-} from '@deepseek-chat/slice-web-research'
+} from '@simple-syrup/slice-web-research'
 
 const KEY = 'chat-demo:firecrawl-api-key'
 

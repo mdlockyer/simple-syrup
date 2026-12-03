@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { AgentToolResultEvidence } from '@deepseek-chat/lib-tools'
-import { memoryStore } from '@deepseek-chat/test-support'
-import { createDeepResearchSlice } from '@deepseek-chat/slice-deep-research'
+import type { AgentToolResultEvidence } from '@simple-syrup/lib-tools'
+import { memoryStore } from '@simple-syrup/test-support'
+import { createDeepResearchSlice } from '@simple-syrup/slice-deep-research'
 
 const seeded = (seed: number) => {
   let a = seed >>> 0

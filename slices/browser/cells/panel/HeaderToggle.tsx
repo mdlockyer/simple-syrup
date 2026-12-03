@@ -1,5 +1,5 @@
-import { IconButton, IconGlobeLanguageOutline16 } from '@deepseek-chat/lib-ui'
-import type { PanelSlot } from '@deepseek-chat/spine/ports'
+import { IconButton, IconGlobeLanguageOutline16 } from '@simple-syrup/lib-ui'
+import type { PanelSlot } from '@simple-syrup/spine/ports'
 import type { ComponentType } from 'react'
 import {
   browserMessages,

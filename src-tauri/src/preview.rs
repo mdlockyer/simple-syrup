@@ -1,10 +1,10 @@
 //! Isolated child webview for previewing HTML and PDF files inside the main window.
 //!
 //! Security boundaries:
-//! - Served via the custom `ds-preview` URI scheme exclusively to `"file-preview"`.
+//! - Served via the custom `syrup-preview` URI scheme exclusively to `"file-preview"`.
 //! - `"file-preview"` is NOT `"main"` and has no Tauri IPC capabilities.
 //! - Uses a separate ephemeral/isolated data store from both `"main"` and `"browser-tab-*"`.
-//! - Navigation inside `"file-preview"` is restricted to `ds-preview` and `about:blank`.
+//! - Navigation inside `"file-preview"` is restricted to `syrup-preview` and `about:blank`.
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -25,10 +25,10 @@ use crate::browser::{
 };
 
 pub const PREVIEW_WEBVIEW_LABEL: &str = "file-preview";
-const PREVIEW_SCHEME: &str = "ds-preview";
+const PREVIEW_SCHEME: &str = "syrup-preview";
 /// Separate isolated data store ID so file previews never share cookies/storage with BrowserPanel.
 #[cfg(target_os = "macos")]
-const PREVIEW_DATA_STORE_ID: [u8; 16] = *b"ds-preview-v0001";
+const PREVIEW_DATA_STORE_ID: [u8; 16] = *b"syrup-preview-v1";
 
 const HTML_SANDBOX_CSP: &str = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https: data: blob:; style-src 'unsafe-inline' https: data: blob:; img-src * data: blob:; font-src https: data:; media-src * data: blob:; connect-src https: data: blob:; worker-src blob:; frame-src 'none'; object-src 'none';";
 const PREVIEW_CONTEXT_MENU_EVENT: &str = "preview://context-menu";
@@ -120,7 +120,7 @@ fn is_allowed_preview_navigation(url: &Url) -> bool {
     }
     #[cfg(any(target_os = "windows", target_os = "android"))]
     if (url.scheme() == "http" || url.scheme() == "https")
-        && url.host_str() == Some("ds-preview.localhost")
+        && url.host_str() == Some("syrup-preview.localhost")
     {
         return true;
     }
@@ -510,7 +510,7 @@ mod tests {
     #[test]
     fn restricts_preview_navigation_to_isolated_scheme_and_blank() {
         assert!(is_allowed_preview_navigation(
-            &Url::parse("ds-preview://localhost/1.html").unwrap()
+            &Url::parse("syrup-preview://localhost/1.html").unwrap()
         ));
         assert!(is_allowed_preview_navigation(
             &Url::parse("about:blank").unwrap()

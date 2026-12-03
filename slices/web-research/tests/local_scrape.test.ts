@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { memoryStore } from '@deepseek-chat/test-support'
+import { memoryStore } from '@simple-syrup/test-support'
 import {
   createWebResearchSlice,
   type LocalScrapeResult,
   type LocalScraper,
-} from '@deepseek-chat/slice-web-research'
+} from '@simple-syrup/slice-web-research'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })

@@ -1,4 +1,4 @@
-import type { KeyValueStore } from '@deepseek-chat/spine/ports'
+import type { KeyValueStore } from '@simple-syrup/spine/ports'
 import type { LocalhostPreference } from '../../kernel/index.js'
 
 /** Storage key kept from the original app so the saved choice survives the upgrade. */

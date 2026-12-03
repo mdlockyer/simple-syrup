@@ -2,16 +2,16 @@ import {
   DEFAULT_REASONING_EFFORT,
   resolveReasoningLevel,
   type ModelProvider,
-} from '@deepseek-chat/lib-agent'
-import { createToolRegistry, type ToolRegistry } from '@deepseek-chat/lib-tools'
-import type { BrowserControlTakenOver } from '@deepseek-chat/spine/facts/browser'
+} from '@simple-syrup/lib-agent'
+import { createToolRegistry, type ToolRegistry } from '@simple-syrup/lib-tools'
+import type { BrowserControlTakenOver } from '@simple-syrup/spine/facts/browser'
 import type {
   ActiveSessionChanged,
   SessionDeleted,
   SessionFilesChanged,
   SessionHistoryReplaced,
-} from '@deepseek-chat/spine/facts/session'
-import { createLocaleStore, type Locale, type LocaleStore } from '@deepseek-chat/spine/i18n'
+} from '@simple-syrup/spine/facts/session'
+import { createLocaleStore, type Locale, type LocaleStore } from '@simple-syrup/spine/i18n'
 import {
   noopNoticePort,
   type BlobEntry,
@@ -19,8 +19,8 @@ import {
   type KeyValueStore,
   type NoticePort,
   type PanelSlot,
-} from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import { useMemo } from 'react'
 import { create } from 'zustand'
 import {
@@ -132,7 +132,7 @@ export type ConversationsDeps = {
   readonly store: KeyValueStore
   /** Domain-blind blob store for user uploads and delivered files. */
   readonly blobs: BlobStore
-  /** Optional session persistence store; defaults to IndexedDB `deepseek-sessions`. */
+  /** Optional session persistence store; defaults to IndexedDB `simple-syrup-sessions`. */
   readonly sessions?: SessionStore
   /** Aggregated capability registry (defaults to an empty registry for bare chat). */
   readonly tools?: ToolRegistry

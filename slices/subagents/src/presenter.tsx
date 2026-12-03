@@ -1,11 +1,11 @@
-import type { Locale } from '@deepseek-chat/spine/i18n'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import {
   Banner,
   Button,
   IconChevronDownOutline14,
   IconChevronRightOutline14,
   IconThinkOutline14,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import type {
   ActivityStepDetailProps,
   ArchiveFragment,
@@ -13,7 +13,7 @@ import type {
   ToolCallRecord,
   ToolResultRecord,
   ToolStepPresenter,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import clsx from 'clsx'
 import { useState } from 'react'
 import { subagentsMessages } from './messages.js'

@@ -6,16 +6,16 @@ import {
   type MessageStreamEvent,
   type ModelProvider,
   type ModelSpec,
-} from '@deepseek-chat/lib-agent'
+} from '@simple-syrup/lib-agent'
 import {
   TOOL_SEARCH_TOOL_NAME,
   createToolRegistry,
   type ToolCapability,
   type ToolDefinition,
   type ToolRunContext,
-} from '@deepseek-chat/lib-tools'
-import { createSubagentsSlice } from '@deepseek-chat/slice-subagents'
-import { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/lib-tools'
+import { createSubagentsSlice } from '@simple-syrup/slice-subagents'
+import { EventLog } from '@simple-syrup/spine/runtime'
 
 const emit = (
   blocks: readonly (

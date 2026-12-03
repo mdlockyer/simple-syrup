@@ -11,7 +11,7 @@ import {
   SettingInlineConfirm,
   SettingRow,
   Switch,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 import {
   formatCommandForInput,

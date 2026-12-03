@@ -3,11 +3,11 @@
 ## Purpose
 
 Zero-dependency, domain-blind React component kit implementing the semantic token system in
-`spine/design/tokens.css`. Every slice, UI library, and the App Shell consumes `@deepseek-chat/lib-ui`
+`spine/design/tokens.css`. Every slice, UI library, and the App Shell consumes `@simple-syrup/lib-ui`
 through its single `.` export. Zero domain nouns, zero slice imports, and zero global mutable UI
 singletons; designed for clean-slate regeneration from this `SPEC.md`, `spine/`, and `libs/ui/tests/`.
 
-## Public Entrypoint (`@deepseek-chat/lib-ui`)
+## Public Entrypoint (`@simple-syrup/lib-ui`)
 
 | Category                | Exports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | :---------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

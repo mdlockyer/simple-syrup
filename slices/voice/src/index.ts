@@ -1,14 +1,11 @@
-import type {
-  ActiveSessionChanged,
-  ReplyLifecycleChanged,
-} from '@deepseek-chat/spine/facts/session'
+import type { ActiveSessionChanged, ReplyLifecycleChanged } from '@simple-syrup/spine/facts/session'
 import {
   noopNoticePort,
   type HttpFetch,
   type KeyValueStore,
   type NoticePort,
-} from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import { browserAudio, type VoiceAudio } from './audio.js'
 import { createReadAloud, type ReadAloudState } from './readAloud.js'
 import { createReadAloudButton } from './ReadAloudButton.js'

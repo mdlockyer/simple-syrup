@@ -29,12 +29,13 @@
     --_p-neutral-1000: oklch(0.15 0.006 267);
 
     /*
-     * Brand blue. 700 is the brand's interface blue #3964FE (white text 4.7:1); 800 is its hover
-     * blue #2D55E4. The logo blue #4D6BFE (white text 4.3:1) is too light to carry text. The light steps
-     * are held to the sRGB gamut, which is narrow for blue at high lightness.
+     * Interface blue: everything the user can press, and the user's own prompts. 700 is #3964FE
+     * (white text 4.7:1); 800 is its hover blue #2D55E4. The light steps are held to the sRGB
+     * gamut, which is narrow for blue at high lightness. 200 is the dark-mode prompt surface.
      */
     --_p-blue-50: oklch(0.975 0.011 267);
     --_p-blue-100: oklch(0.95 0.022 267);
+    --_p-blue-200: oklch(0.88 0.055 267);
     --_p-blue-300: oklch(0.83 0.08 267);
     --_p-blue-400: oklch(0.75 0.125 267);
     --_p-blue-600: oklch(0.63 0.19 267);
@@ -67,9 +68,6 @@
     --_p-green-900: oklch(0.3 0.07 140);
 
     --_p-azure-500: oklch(0.62 0.16 252);
-    --_p-coral-50: oklch(0.96 0.018 32);
-    --_p-coral-200: oklch(0.88 0.055 32);
-    --_p-coral-250: oklch(0.84 0.084 32);
     --_p-coral-400: oklch(0.72 0.15 32);
     --_p-coral-500: oklch(0.63 0.19 32);
     --_p-teal-500: oklch(0.66 0.123 175);
@@ -163,19 +161,20 @@
     --ui-glyph-media: var(--_p-purple-500);
 
     /* Marker: the colour for what opens each section of a long document (in a chat, the reader's
-       own prompts), wherever it shows: solid on the minimap and in landing rings, soft blush as
-       the surface of the marked element (pale blush in light mode, pastel blush in dark mode).
+       own prompts), wherever it shows: solid on the minimap and in landing rings, soft blue as
+       the surface of the marked element (pale blue in light mode, pastel blue in dark mode).
        Because the surface stays light in both themes, ink and chrome on it use fixed dark-polarity
        tokens so text, links, quotes, and inline code clear AA in both themes. */
-    --ui-marker-solid: light-dark(var(--_p-coral-500), var(--_p-coral-250));
-    --ui-marker-subtle: light-dark(var(--_p-coral-50), var(--_p-coral-200));
+    --ui-marker-solid: light-dark(var(--_p-blue-700), var(--_p-blue-400));
+    --ui-marker-subtle: light-dark(var(--_p-blue-100), var(--_p-blue-200));
     --ui-marker-on-subtle: var(--_p-neutral-1000);
     --ui-marker-on-subtle-secondary: light-dark(var(--_p-neutral-700), var(--_p-neutral-750));
     --ui-marker-on-subtle-link: light-dark(var(--_p-blue-800), var(--_p-blue-850));
     --ui-marker-on-subtle-code: oklch(0.15 0.006 267 / 0.08);
     --ui-marker-on-subtle-rule: oklch(0.15 0.006 267 / 0.2);
 
-    /* Brand mark: same coral hue as the marker, tuned for 3:1+ contrast on light and dark surfaces. */
+    /* Brand mark: Simple Syrup's coral, for the mark and the activity-row drop. A shape, never
+       text: 3:1+ on light and dark surfaces, but too light for 4.5:1 text on white. */
     --ui-brand-mark: light-dark(var(--_p-coral-500), var(--_p-coral-400));
 
     /* Search & in-transcript find highlights (WCAG 2.2 AA verified in light and dark) */

@@ -8,7 +8,7 @@ import {
   IconLockOutline12,
   TextAreaField,
   TextField,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   deriveServerNameFromCommand,

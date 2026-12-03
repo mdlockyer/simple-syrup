@@ -2,14 +2,14 @@ import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openDB } from 'idb'
-import { createLocaleStore } from '@deepseek-chat/spine/i18n'
-import type { PanelLayout, PanelSlot } from '@deepseek-chat/spine/ports'
-import { memoryNoticePort } from '@deepseek-chat/test-support'
+import { createLocaleStore } from '@simple-syrup/spine/i18n'
+import type { PanelLayout, PanelSlot } from '@simple-syrup/spine/ports'
+import { memoryNoticePort } from '@simple-syrup/test-support'
 import {
   createIndexedDbSessionStore,
   type Session,
   type SessionStore,
-} from '@deepseek-chat/slice-conversations'
+} from '@simple-syrup/slice-conversations'
 import { createTestSlice } from './harness.js'
 import { memorySessionStore } from './memorySessionStore.js'
 import { createStoreEnv } from './store_harness.js'

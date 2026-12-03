@@ -1,4 +1,4 @@
-import type { Locale } from '@deepseek-chat/spine/i18n'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import { formatDate } from './format.js'
 import { translate } from './messages.js'
 

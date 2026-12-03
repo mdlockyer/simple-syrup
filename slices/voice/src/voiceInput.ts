@@ -1,4 +1,4 @@
-import type { NoticePort } from '@deepseek-chat/spine/ports'
+import type { NoticePort } from '@simple-syrup/spine/ports'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { VoiceAudio } from './audio.js'
 import { voiceMessages, type VoiceMessageKey } from './messages.js'

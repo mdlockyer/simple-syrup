@@ -1,4 +1,4 @@
-import type { KeyValueStore } from '@deepseek-chat/spine/ports'
+import type { KeyValueStore } from '@simple-syrup/spine/ports'
 import type { TtsVoice } from './speechApi.js'
 
 /** Storage key kept from the original app so the saved voice survives the upgrade. */

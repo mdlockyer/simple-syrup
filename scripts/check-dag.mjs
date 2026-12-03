@@ -30,7 +30,7 @@ const appDir = path.join(root, 'app')
 const workbenchDir = path.join(appDir, 'workbench')
 const appTestsDir = path.join(appDir, 'tests')
 
-const SCOPE = '@deepseek-chat/'
+const SCOPE = '@simple-syrup/'
 const SPINE_PKG = `${SCOPE}spine`
 const TEST_SUPPORT_PKG = `${SCOPE}test-support`
 const SLICE_PKG_PREFIX = `${SCOPE}slice-`
@@ -450,7 +450,7 @@ const isBannedKernelPkg = (spec) =>
  * Enforces CSA Depth-2 kernel purity inside slices that contain `kernel/`:
  * - `kernel/` contains no `.tsx` or `.css` files;
  * - `kernel/` never imports UI, store, or persistence frameworks (`react`, `react-dom`, `zustand`,
- *   `idb`, `@deepseek-chat/lib-ui`, `@deepseek-chat/lib-markdown`);
+ *   `idb`, `@simple-syrup/lib-ui`, `@simple-syrup/lib-markdown`);
  * - `kernel/` never imports from `src/` or `cells/`;
  * - code outside `kernel/` imports the kernel only through `kernel/index.js`.
  */
@@ -658,7 +658,7 @@ for (const [name, dir] of sliceDirs) {
       )
     }
     for (const match of strippedEntry.matchAll(
-      /\bexport\s+(?:type\s+)?(?:\*|\{[^}]*\})\s+from\s+['"](@deepseek-chat\/[^'"]+)['"]/g
+      /\bexport\s+(?:type\s+)?(?:\*|\{[^}]*\})\s+from\s+['"](@simple-syrup\/[^'"]+)['"]/g
     )) {
       fail(
         'ENTRY-HYGIENE',

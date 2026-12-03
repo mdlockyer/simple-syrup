@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createPreferencesSlice } from '@deepseek-chat/slice-preferences'
-import { createSubagentsSlice } from '@deepseek-chat/slice-subagents'
-import { createVoiceSlice } from '@deepseek-chat/slice-voice'
-import { createLocaleStore } from '@deepseek-chat/spine/i18n'
-import { noopNoticePort } from '@deepseek-chat/spine/ports'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import { createToolRegistry } from '@deepseek-chat/lib-tools'
-import { createDeepSeekProvider } from '@deepseek-chat/lib-agent'
-import { memoryBlobStore, memoryStore } from '@deepseek-chat/test-support'
+import { createPreferencesSlice } from '@simple-syrup/slice-preferences'
+import { createSubagentsSlice } from '@simple-syrup/slice-subagents'
+import { createVoiceSlice } from '@simple-syrup/slice-voice'
+import { createLocaleStore } from '@simple-syrup/spine/i18n'
+import { noopNoticePort } from '@simple-syrup/spine/ports'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import { createToolRegistry } from '@simple-syrup/lib-tools'
+import { createDeepSeekProvider } from '@simple-syrup/lib-agent'
+import { memoryBlobStore, memoryStore } from '@simple-syrup/test-support'
 import {
   attachSettingsBridgeHost,
   createSettingsBridgeClient,

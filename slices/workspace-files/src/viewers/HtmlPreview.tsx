@@ -1,12 +1,12 @@
-import { StageFrame, type ViewportSpec } from '@deepseek-chat/lib-stage'
-import { Banner } from '@deepseek-chat/lib-ui'
+import { StageFrame, type ViewportSpec } from '@simple-syrup/lib-stage'
+import { Banner } from '@simple-syrup/lib-ui'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useWorkspace } from '../context.js'
 import styles from '../PreviewPanel.module.css'
 import { NativePreviewSurface } from './NativePreviewSurface.js'
 
 const injectErrorBridge = (html: string, instanceId: string): string => {
-  const bridge = `<script>(function(){var id=${JSON.stringify(instanceId)};function report(msg){try{window.parent.postMessage({__dsPreviewError:String(msg||'Script error'),id:id},'*')}catch(e){}}window.addEventListener('error',function(e){report(e.message||(e.error&&e.error.message)||'Runtime error')});window.addEventListener('unhandledrejection',function(e){var r=e.reason;report(r&&r.message?r.message:String(r||'Unhandled rejection'))});window.addEventListener('contextmenu',function(e){if(!e.defaultPrevented){e.preventDefault();}});})();</script>`
+  const bridge = `<script>(function(){var id=${JSON.stringify(instanceId)};function report(msg){try{window.parent.postMessage({__syrupPreviewError:String(msg||'Script error'),id:id},'*')}catch(e){}}window.addEventListener('error',function(e){report(e.message||(e.error&&e.error.message)||'Runtime error')});window.addEventListener('unhandledrejection',function(e){var r=e.reason;report(r&&r.message?r.message:String(r||'Unhandled rejection'))});window.addEventListener('contextmenu',function(e){if(!e.defaultPrevented){e.preventDefault();}});})();</script>`
   if (/<head[\s>]/i.test(html)) {
     return html.replace(/<head(\s[^>]*)?>/i, (match) => `${match}${bridge}`)
   }
@@ -18,7 +18,7 @@ const injectErrorBridge = (html: string, instanceId: string): string => {
 
 /**
  * HTML 交互文件预览：
- * - 桌面端使用隔离的原生子 Webview（ds-preview:// 协议 + 独立数据目录 + 无 IPC 权限），
+ * - 桌面端使用隔离的原生子 Webview（syrup-preview:// 协议 + 独立数据目录 + 无 IPC 权限），
  *   避开主窗口严格 CSP 对内联脚本的拦截；
  * - 网页端使用 sandbox="allow-scripts"（不含 allow-same-origin）的 iframe，在相同舞台比例中缩放。
  */
@@ -60,9 +60,9 @@ export const HtmlPreview = ({
       if (event.source !== iframeRef.current?.contentWindow) {
         return
       }
-      const data = event.data as { __dsPreviewError?: unknown; id?: unknown } | null
-      if (data && data.id === instanceId && typeof data.__dsPreviewError === 'string') {
-        setRuntimeError(data.__dsPreviewError)
+      const data = event.data as { __syrupPreviewError?: unknown; id?: unknown } | null
+      if (data && data.id === instanceId && typeof data.__syrupPreviewError === 'string') {
+        setRuntimeError(data.__syrupPreviewError)
       }
     }
     window.addEventListener('message', onMessage)

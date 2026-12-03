@@ -1,13 +1,13 @@
-import type { ToolCapability } from '@deepseek-chat/lib-tools'
-import type { Locale } from '@deepseek-chat/spine/i18n'
+import type { ToolCapability } from '@simple-syrup/lib-tools'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import type {
   BlobStore,
   HttpFetch,
   KeyValueStore,
   NoticePort,
   PanelSlot,
-} from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import type { ComponentType, ReactNode } from 'react'
 import {
   createMcpAppBridge,

@@ -3,21 +3,21 @@ import type {
   CompactionLedgerSection,
   DeliveredFileRef,
   ToolCapability,
-} from '@deepseek-chat/lib-tools'
-import { IconCodeOutline14 } from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-tools'
+import { IconCodeOutline14 } from '@simple-syrup/lib-ui'
 import type {
   SessionDeleted,
   SessionFileDescriptor,
   SessionFilesChanged,
   SessionHistoryReplaced,
-} from '@deepseek-chat/spine/facts/session'
+} from '@simple-syrup/spine/facts/session'
 import {
   noopNoticePort,
   type BlobStore,
   type KeyValueStore,
   type NoticePort,
-} from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import { createElement, type ReactElement } from 'react'
 import {
   DEFAULT_PYTHON_PARAMS,

@@ -1,4 +1,4 @@
-import { resolveReasoningLevel, type ModelSpec } from '@deepseek-chat/lib-agent'
+import { resolveReasoningLevel, type ModelSpec } from '@simple-syrup/lib-agent'
 
 const KIBI = 1024
 const MEBI = KIBI * KIBI

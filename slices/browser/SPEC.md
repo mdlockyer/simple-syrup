@@ -68,7 +68,7 @@ Ports: `BrowserHost` (desktop IPC, `null` on web), `PanelSlot` (`spine/ports`), 
     report CSS viewport pixels plus Retina scale. Layout actions omit page text unless requested;
     same-URL mutations deduplicate unchanged text and emit compact line diffs; `browser_observe` and
     navigations return full text unless `text: false`.
-11. **Agent cursor.** One accent-blue kite cursor spans page and toolbar seamlessly across the
+11. **Agent cursor.** One coral kite cursor spans page and toolbar seamlessly across the
     page's top edge, glides on a spring with arc/lean/overshoot and press feedback for page and
     toolbar actions when visible on screen (skipped off-screen; reduced motion jumps with no drift
     or glow), stays hidden during screenshots, ignores pointer events, preserves visual size under

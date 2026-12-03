@@ -1,4 +1,4 @@
-import { Button, SettingRow } from '@deepseek-chat/lib-ui'
+import { Button, SettingRow } from '@simple-syrup/lib-ui'
 import { useEffect, useState } from 'react'
 import type { NativeRuntimeStatus } from './kernel.js'
 import { pythonMessages } from './messages.js'

@@ -1,4 +1,4 @@
-import type { ToolCapability } from '@deepseek-chat/lib-tools'
+import type { ToolCapability } from '@simple-syrup/lib-tools'
 import {
   Badge,
   Button,
@@ -9,10 +9,10 @@ import {
   TabList,
   TabPanel,
   Tabs,
-} from '@deepseek-chat/lib-ui'
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
-import type { CausalEnvelope } from '@deepseek-chat/spine/runtime'
-import { memoryStore } from '@deepseek-chat/test-support'
+} from '@simple-syrup/lib-ui'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
+import type { CausalEnvelope } from '@simple-syrup/spine/runtime'
+import { memoryStore } from '@simple-syrup/test-support'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { App } from '../App.js'
 import type { AppRuntime, EnabledSlices } from '../runtime.js'

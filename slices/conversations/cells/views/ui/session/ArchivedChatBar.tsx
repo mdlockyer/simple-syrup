@@ -1,4 +1,4 @@
-import { Button, IconArchiveOutline16 } from '@deepseek-chat/lib-ui'
+import { Button, IconArchiveOutline16 } from '@simple-syrup/lib-ui'
 import { useState } from 'react'
 import { useTranslate } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'

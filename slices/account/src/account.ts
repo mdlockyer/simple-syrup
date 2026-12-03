@@ -1,4 +1,4 @@
-import type { HttpFetch, KeyValueStore, SecretSlot } from '@deepseek-chat/spine/ports'
+import type { HttpFetch, KeyValueStore, SecretSlot } from '@simple-syrup/spine/ports'
 
 /** Outcome of verifying a DeepSeek API key against `/models`. */
 export type KeyCheck =

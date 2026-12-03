@@ -1,4 +1,4 @@
-import type { ApiErrorKind, MessageUsage, ModelProvider } from '@deepseek-chat/lib-agent'
+import type { ApiErrorKind, MessageUsage, ModelProvider } from '@simple-syrup/lib-agent'
 import type {
   AgentProfileSpec,
   AgentSourceSpec,
@@ -10,9 +10,9 @@ import type {
   ToolResultRecord,
   ToolRunContext,
   ToolRunResult,
-} from '@deepseek-chat/lib-tools'
-import type { KeyValueStore } from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/lib-tools'
+import type { KeyValueStore } from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 
 export type SubagentsParams = {
   readonly maxParallelReadCalls: number

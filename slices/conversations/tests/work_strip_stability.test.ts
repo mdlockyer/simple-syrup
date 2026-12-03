@@ -6,8 +6,8 @@ import {
   classifyApiError,
   type MessageStreamEvent,
   type ModelProvider,
-} from '@deepseek-chat/lib-agent'
-import { createToolRegistry, type LiveTrack, type ToolCapability } from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-agent'
+import { createToolRegistry, type LiveTrack, type ToolCapability } from '@simple-syrup/lib-tools'
 import { createTestSlice } from './harness.js'
 
 Object.assign(globalThis, {

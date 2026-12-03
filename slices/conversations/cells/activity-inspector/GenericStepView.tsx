@@ -1,5 +1,5 @@
-import type { ActivityStepDetailProps } from '@deepseek-chat/lib-tools'
-import { Banner, IconChevronDownOutline14, IconChevronRightOutline14 } from '@deepseek-chat/lib-ui'
+import type { ActivityStepDetailProps } from '@simple-syrup/lib-tools'
+import { Banner, IconChevronDownOutline14, IconChevronRightOutline14 } from '@simple-syrup/lib-ui'
 import { useState } from 'react'
 import { activityInspectorMessages } from './messages.js'
 import styles from './ActivityPanel.module.css'

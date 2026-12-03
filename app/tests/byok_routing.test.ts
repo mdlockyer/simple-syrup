@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
-import { memoryStore } from '@deepseek-chat/test-support'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
+import { memoryStore } from '@simple-syrup/test-support'
 import { createTestRuntime as createAppRuntime } from './testRuntime.js'
 
 const sseResponse = (chunks: readonly string[]): Response => {

@@ -1,6 +1,6 @@
-import { createMcpSlice, type McpAppEmbedData } from '@deepseek-chat/slice-mcp'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import { memoryStore } from '@deepseek-chat/test-support'
+import { createMcpSlice, type McpAppEmbedData } from '@simple-syrup/slice-mcp'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import { memoryStore } from '@simple-syrup/test-support'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {

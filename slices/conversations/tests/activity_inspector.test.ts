@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { PanelLayout, PanelSlot } from '@deepseek-chat/spine/ports'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import type { AssistantMessage, Session } from '@deepseek-chat/slice-conversations'
+import type { PanelLayout, PanelSlot } from '@simple-syrup/spine/ports'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import type { AssistantMessage, Session } from '@simple-syrup/slice-conversations'
 import { createTestSlice } from './harness.js'
 
 const fakePanel = (initialSessionId: string | null = 's1') => {

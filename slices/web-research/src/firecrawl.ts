@@ -1,4 +1,4 @@
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
 
 /** Firecrawl v2 client. Behaviour is specified in ../SPEC.md. */
 

@@ -27,7 +27,7 @@ const MIN_VIEWPORT_ZOOM: f64 = 0.25;
 const MAX_VIEWPORT_ZOOM: f64 = 4.0;
 /// Persistent isolated data store ID for the built-in browser (`WKWebsiteDataStore` on macOS 14+).
 #[cfg(target_os = "macos")]
-const BROWSER_DATA_STORE_ID: [u8; 16] = *b"ds-browser-v0001";
+const BROWSER_DATA_STORE_ID: [u8; 16] = *b"syrup-browser-v1";
 
 /// Default desktop browser User-Agent so sites serve full modern pages instead of
 /// stripped-down embedded-webview fallbacks (bare WKWebView/WebKitGTK omit `Version/... Safari/...`).

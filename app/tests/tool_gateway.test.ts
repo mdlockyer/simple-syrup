@@ -11,11 +11,11 @@ import {
   type CreateMessageRequest,
   type MessageStreamEvent,
   type ModelProvider,
-} from '@deepseek-chat/lib-agent'
-import { TOOL_SEARCH_CAPABILITY_ID, TOOL_SEARCH_TOOL_NAME } from '@deepseek-chat/lib-tools'
-import type { BrowserHost } from '@deepseek-chat/slice-browser'
-import type { McpHost } from '@deepseek-chat/slice-mcp'
-import { memoryStore } from '@deepseek-chat/test-support'
+} from '@simple-syrup/lib-agent'
+import { TOOL_SEARCH_CAPABILITY_ID, TOOL_SEARCH_TOOL_NAME } from '@simple-syrup/lib-tools'
+import type { BrowserHost } from '@simple-syrup/slice-browser'
+import type { McpHost } from '@simple-syrup/slice-mcp'
+import { memoryStore } from '@simple-syrup/test-support'
 import { COMPOSITION_PROMPT_NOTES } from '../runtime.js'
 import { createTestRuntime as createAppRuntime } from './testRuntime.js'
 

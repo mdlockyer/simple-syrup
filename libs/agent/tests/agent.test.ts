@@ -15,8 +15,8 @@ import {
   resolveModelSpec,
   type CreateMessageRequest,
   type MessageStreamEvent,
-} from '@deepseek-chat/lib-agent'
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-agent'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
 
 const seeded = (seed: number) => {
   let a = seed >>> 0

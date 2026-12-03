@@ -125,7 +125,7 @@ mod tests {
 
     #[test]
     fn round_trips_and_deletes_provider_keys_with_0600_mode() {
-        let dir = std::env::temp_dir().join(format!("ds-provider-keys-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("simple-syrup-provider-keys-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
 
         assert_eq!(read_provider_key(&dir, "anthropic").unwrap(), None);

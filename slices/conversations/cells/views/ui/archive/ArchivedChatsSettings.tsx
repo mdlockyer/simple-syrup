@@ -12,9 +12,9 @@ import {
   IconTrashOutline16,
   SettingRow,
   hoverGlideItem,
-} from '@deepseek-chat/lib-ui'
-import { useLocale, type Locale } from '@deepseek-chat/spine/i18n'
-import type { NoticePort } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-ui'
+import { useLocale, type Locale } from '@simple-syrup/spine/i18n'
+import type { NoticePort } from '@simple-syrup/spine/ports'
 import {
   useCallback,
   useEffect,

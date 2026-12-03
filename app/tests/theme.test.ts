@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { createPreferencesSlice } from '@deepseek-chat/slice-preferences'
-import { memoryStore } from '@deepseek-chat/test-support'
+import { createPreferencesSlice } from '@simple-syrup/slice-preferences'
+import { memoryStore } from '@simple-syrup/test-support'
 import {
   parseCssColorToRgba,
   setupDocumentTheme,

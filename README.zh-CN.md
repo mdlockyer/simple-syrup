@@ -8,7 +8,7 @@
 
 ## 下载安装
 
-签名并公证的 macOS 通用版（Apple Silicon 与 Intel，`Simple Syrup.app`）`.dmg` 安装包发布在 [GitHub Releases](https://github.com/mdlockyer/deepseek-chat/releases)。
+签名并公证的 macOS 通用版（Apple Silicon 与 Intel，`Simple Syrup.app`）`.dmg` 安装包发布在 [GitHub Releases](https://github.com/mdlockyer/simple-syrup/releases)。
 
 暂未提供 Windows 与 Linux 的预构建安装包，需要从源码构建。
 
@@ -17,8 +17,8 @@
 需要 Node.js 22.12+ 与 pnpm；构建桌面版还需 Rust 1.90+。
 
 ```sh
-git clone https://github.com/mdlockyer/deepseek-chat.git
-cd deepseek-chat
+git clone https://github.com/mdlockyer/simple-syrup.git
+cd simple-syrup
 pnpm install
 ```
 
@@ -44,9 +44,9 @@ pnpm desktop:build
 
 开启深度思考后，模型可使用运行在 Web Worker 中的持久化 Python 3 环境（基于 Pyodide）。桌面版内置 `numpy`、`pandas`、`matplotlib`、`Pillow` 与 `micropip`，其他纯 Python 包会在联网时从 jsDelivr 加载；`matplotlib` 图像会内联展示并回传给模型，通过 `present_file()` 导出的文件会触发系统保存对话框。
 
-在桌面版中，API 请求通过 `tauri-plugin-http` 发出以绕过 webview 的 CORS 限制，外部链接在系统默认浏览器中打开，macOS 下可通过 `Cmd+,` 打开设置，API Key 保存在 `~/Library/Application Support/com.mlockyer.deepseekchat/api-key`（`0600` 权限）而非 `localStorage`。
+在桌面版中，API 请求通过 `tauri-plugin-http` 发出以绕过 webview 的 CORS 限制，外部链接在系统默认浏览器中打开，macOS 下可通过 `Cmd+,` 打开设置，API Key 保存在 `~/Library/Application Support/com.mlockyer.simplesyrup/api-key`（`0600` 权限）而非 `localStorage`。
 
-联网搜索（`web_search`）由 [Firecrawl](https://www.firecrawl.dev/) 提供，默认使用无密钥免费每日额度即可开箱使用，也可在设置中添加可选的 Firecrawl API Key 以获得更高限额（桌面端同样保存在 `~/Library/Application Support/com.mlockyer.deepseekchat/` 中）。桌面端的网页读取（`web_scrape`）完全在本地完成（Rust 原生 HTTP + Markdown 协商、多字符集 Readability 正文提取与本地文本型 PDF 解析，遇到纯前端 JS 渲染页面时回退到隔离的隐身子 WebView，并内置 SSRF 内网地址拦截），不消耗 Firecrawl 额度；网页版继续通过 Firecrawl 读取页面。
+联网搜索（`web_search`）由 [Firecrawl](https://www.firecrawl.dev/) 提供，默认使用无密钥免费每日额度即可开箱使用，也可在设置中添加可选的 Firecrawl API Key 以获得更高限额（桌面端同样保存在 `~/Library/Application Support/com.mlockyer.simplesyrup/` 中）。桌面端的网页读取（`web_scrape`）完全在本地完成（Rust 原生 HTTP + Markdown 协商、多字符集 Readability 正文提取与本地文本型 PDF 解析，遇到纯前端 JS 渲染页面时回退到隔离的隐身子 WebView，并内置 SSRF 内网地址拦截），不消耗 Firecrawl 额度；网页版继续通过 Firecrawl 读取页面。
 
 其余功能与上游一致：多分支对话、附件上传、语音输入、朗读、KaTeX、Mermaid 图表、浅色/深色主题、中英文界面以及 ZIP 历史导出导入。
 

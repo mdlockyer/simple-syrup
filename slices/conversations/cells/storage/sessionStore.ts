@@ -74,7 +74,7 @@ const abortTransaction = (tx: { abort(): void }) => {
  * Factory-scoped IndexedDB `SessionStore` (v2 schema: `sessions` + `sessionSummaries` + `searchIndex`).
  * Holds its connection inside the returned closure so multiple slice instances stay isolated.
  */
-export const createIndexedDbSessionStore = (dbName = 'deepseek-sessions'): SessionStore => {
+export const createIndexedDbSessionStore = (dbName = 'simple-syrup-sessions'): SessionStore => {
   let dbPromise: Promise<IDBPDatabase<SessionsDB>> | null = null
 
   const getDB = () =>

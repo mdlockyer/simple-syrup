@@ -1,4 +1,4 @@
-import type { AgentSourceSpec, CitedSourceMeta } from '@deepseek-chat/lib-tools'
+import type { AgentSourceSpec, CitedSourceMeta } from '@simple-syrup/lib-tools'
 
 const getSiteName = (url: string): string | null => {
   try {

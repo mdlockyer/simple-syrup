@@ -10,8 +10,8 @@ import type {
   ArchiveToolCallPart,
   ArchiveToolResultPart,
   ArchiveUserMessage,
-} from '@deepseek-chat/lib-chat-archive-contract'
-import type { ToolProgress } from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-chat-archive-contract'
+import type { ToolProgress } from '@simple-syrup/lib-tools'
 
 export type FileAttachment = ArchiveFileAttachment
 

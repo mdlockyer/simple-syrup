@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createDeepSeekProvider } from '@deepseek-chat/lib-agent'
-import { createProvidersSlice, type ProviderSecretStore } from '@deepseek-chat/slice-providers'
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
-import { memoryStore } from '@deepseek-chat/test-support'
+import { createDeepSeekProvider } from '@simple-syrup/lib-agent'
+import { createProvidersSlice, type ProviderSecretStore } from '@simple-syrup/slice-providers'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
+import { memoryStore } from '@simple-syrup/test-support'
 
 const memorySecrets = (): ProviderSecretStore & { map: Map<string, string> } => {
   const map = new Map<string, string>()

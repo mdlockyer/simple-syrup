@@ -1,5 +1,5 @@
-import type { Session, SessionStore, SessionSummary } from '@deepseek-chat/slice-conversations'
-import { memoryBlobStore, memoryStore } from '@deepseek-chat/test-support'
+import type { Session, SessionStore, SessionSummary } from '@simple-syrup/slice-conversations'
+import { memoryBlobStore, memoryStore } from '@simple-syrup/test-support'
 import { createAppRuntime, type AppRuntimeConfig } from '../runtime.js'
 
 const toSummary = ({ id, title, createdAt, updatedAt }: Session): SessionSummary => ({
@@ -45,7 +45,7 @@ const createOfflineSessionStore = (): SessionStore => {
   }
 }
 
-/** Dev-only offline AppRuntime factory for workbench demos (uses `@deepseek-chat/test-support`). */
+/** Dev-only offline AppRuntime factory for workbench demos (uses `@simple-syrup/test-support`). */
 export const createOfflineRuntime = (overrides: Partial<AppRuntimeConfig> = {}) =>
   createAppRuntime({
     store: overrides.store ?? memoryStore(),

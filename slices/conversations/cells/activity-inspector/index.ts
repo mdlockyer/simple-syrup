@@ -1,4 +1,4 @@
-import { IconActivityOutline16, IconButton } from '@deepseek-chat/lib-ui'
+import { IconActivityOutline16, IconButton } from '@simple-syrup/lib-ui'
 import { createElement, useCallback, useRef, useSyncExternalStore, type ComponentType } from 'react'
 import { createActivityPanel } from './ActivityPanel.js'
 import headerToggleStyles from './HeaderToggle.module.css'

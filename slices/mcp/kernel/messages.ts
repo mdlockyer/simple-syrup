@@ -1,4 +1,4 @@
-import { defineMessages } from '@deepseek-chat/spine/i18n'
+import { defineMessages } from '@simple-syrup/spine/i18n'
 
 /** Bilingual UI copy for MCP surfaces (sentence case, verb-first actions, zero middot separators). */
 export const mcpMessages = defineMessages({

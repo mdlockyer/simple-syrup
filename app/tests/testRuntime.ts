@@ -1,5 +1,5 @@
-import type { Session, SessionStore, SessionSummary } from '@deepseek-chat/slice-conversations'
-import { memoryBlobStore, memoryStore } from '@deepseek-chat/test-support'
+import type { Session, SessionStore, SessionSummary } from '@simple-syrup/slice-conversations'
+import { memoryBlobStore, memoryStore } from '@simple-syrup/test-support'
 import { createAppRuntime, type AppRuntimeConfig } from '../runtime.js'
 
 const collectSessionFileIds = (session: Session): string[] => {

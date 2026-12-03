@@ -175,7 +175,7 @@ mod tests {
 
     #[test]
     fn round_trips_secrets_with_0600_permissions_and_redacted_summary() {
-        let dir = std::env::temp_dir().join(format!("deepseek-mcp-sec-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("simple-syrup-mcp-sec-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
 
         let summary = patch_secrets(

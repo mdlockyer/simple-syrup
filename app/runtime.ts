@@ -4,12 +4,12 @@
  * Zero module-level slice instances, zero `lateBindings`, zero domain logic: every runtime
  * owns its own Spine `EventLog`, stores, capability registry, slices, and clean `dispose()`.
  */
-import { createDeepSeekProvider, type ModelProvider } from '@deepseek-chat/lib-agent'
+import { createDeepSeekProvider, type ModelProvider } from '@simple-syrup/lib-agent'
 import {
   createToolRegistry,
   type CompositionPromptNote,
   type ToolCapability,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import {
   IconSearchOutline14,
   copyText,
@@ -17,14 +17,14 @@ import {
   createNoticeBus,
   createOverlayCoordinator,
   type EditActionHandler,
-} from '@deepseek-chat/lib-ui'
-import { createAccountSlice, type AccountSlice } from '@deepseek-chat/slice-account'
-import { createAskUserSlice, type AskUserSlice } from '@deepseek-chat/slice-ask-user'
+} from '@simple-syrup/lib-ui'
+import { createAccountSlice, type AccountSlice } from '@simple-syrup/slice-account'
+import { createAskUserSlice, type AskUserSlice } from '@simple-syrup/slice-ask-user'
 import {
   createBrowserSlice,
   type BrowserHost,
   type BrowserSlice,
-} from '@deepseek-chat/slice-browser'
+} from '@simple-syrup/slice-browser'
 import {
   createConversationsSlice,
   type ChatFile,
@@ -32,39 +32,39 @@ import {
   type SessionStore,
   type SettingsSection,
   type StreamTrace,
-} from '@deepseek-chat/slice-conversations'
-import { createDeepResearchSlice, type DeepResearchSlice } from '@deepseek-chat/slice-deep-research'
+} from '@simple-syrup/slice-conversations'
+import { createDeepResearchSlice, type DeepResearchSlice } from '@simple-syrup/slice-deep-research'
 import {
   createHistoryBackupSlice,
   type HistoryBackupSlice,
-} from '@deepseek-chat/slice-history-backup'
-import { createMcpSlice, type McpHost, type McpSlice } from '@deepseek-chat/slice-mcp'
-import { createPreferencesSlice, type PreferencesSlice } from '@deepseek-chat/slice-preferences'
+} from '@simple-syrup/slice-history-backup'
+import { createMcpSlice, type McpHost, type McpSlice } from '@simple-syrup/slice-mcp'
+import { createPreferencesSlice, type PreferencesSlice } from '@simple-syrup/slice-preferences'
 import {
   createProvidersSlice,
   type ProviderSecretStore,
   type ProvidersSlice,
-} from '@deepseek-chat/slice-providers'
+} from '@simple-syrup/slice-providers'
 import {
   createPythonSlice,
   type NativePythonHost,
   type PythonSlice,
-} from '@deepseek-chat/slice-python'
-import { createSubagentsSlice, type SubagentsSlice } from '@deepseek-chat/slice-subagents'
-import { createVoiceSlice, type VoiceSlice } from '@deepseek-chat/slice-voice'
+} from '@simple-syrup/slice-python'
+import { createSubagentsSlice, type SubagentsSlice } from '@simple-syrup/slice-subagents'
+import { createVoiceSlice, type VoiceSlice } from '@simple-syrup/slice-voice'
 import {
   createWebResearchSlice,
   type LocalScraper,
   type WebResearchSlice,
-} from '@deepseek-chat/slice-web-research'
+} from '@simple-syrup/slice-web-research'
 import {
   createWorkspaceFilesSlice,
   type PreviewHost,
   type WorkspaceFilesSlice,
-} from '@deepseek-chat/slice-workspace-files'
-import { createLocaleStore, type LocaleStore } from '@deepseek-chat/spine/i18n'
-import type { BlobStore, HttpFetch, KeyValueStore, SecretSlot } from '@deepseek-chat/spine/ports'
-import { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/slice-workspace-files'
+import { createLocaleStore, type LocaleStore } from '@simple-syrup/spine/i18n'
+import type { BlobStore, HttpFetch, KeyValueStore, SecretSlot } from '@simple-syrup/spine/ports'
+import { EventLog } from '@simple-syrup/spine/runtime'
 import { createElement, type ComponentType } from 'react'
 import { create } from 'zustand'
 import { createSiderLayoutController, type SiderLayoutController } from './layout.js'

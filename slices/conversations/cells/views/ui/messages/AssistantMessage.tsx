@@ -11,8 +11,8 @@ import {
   getSelectionWithin,
   useContextMenu,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
-import { useLocale } from '@deepseek-chat/spine/i18n'
+} from '@simple-syrup/lib-ui'
+import { useLocale } from '@simple-syrup/spine/i18n'
 import clsx from 'clsx'
 import { memo, useEffect, useState } from 'react'
 import {
@@ -232,7 +232,7 @@ export const AssistantMessage = memo(function AssistantMessage({
       )}
       {answer ? (
         <Markdown
-          className="ds-assistant-message-main-content"
+          className="syrup-assistant-message-main-content"
           content={answer.markdown}
           loading={streaming}
           cacheKey={message.id}
@@ -313,7 +313,7 @@ export const AssistantMessage = memo(function AssistantMessage({
       ) : null}
       {notice?.presentation === 'response' ? (
         <Markdown
-          className="ds-assistant-message-main-content"
+          className="syrup-assistant-message-main-content"
           content={notice.text}
           loading={false}
           cacheKey={`${message.id}-template`}

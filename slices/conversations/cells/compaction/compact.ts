@@ -6,8 +6,8 @@ import {
   type MessageParam,
   type ModelProvider,
   type ProviderId,
-} from '@deepseek-chat/lib-agent'
-import type { ToolRegistry } from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-agent'
+import type { ToolRegistry } from '@simple-syrup/lib-tools'
 import {
   getContextRounds,
   toHistoryPrefixMessages,

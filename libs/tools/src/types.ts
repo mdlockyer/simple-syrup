@@ -1,4 +1,4 @@
-import type { Locale } from '@deepseek-chat/spine/i18n'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import type { ComponentType, MouseEvent, ReactNode } from 'react'
 
 /** Model-visible client tool definition (structurally compatible with Anthropic/DeepSeek ClientTool). */

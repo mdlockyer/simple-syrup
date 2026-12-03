@@ -2,7 +2,7 @@ import {
   withSummaryParam,
   type AgentProfileSpec,
   type ToolDefinition,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import type { SubagentsParams } from './types.js'
 
 export const SUBAGENT_TOOL_NAME = 'subagent'

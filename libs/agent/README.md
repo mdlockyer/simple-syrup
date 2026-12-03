@@ -1,4 +1,4 @@
-# `@deepseek-chat/lib-agent`
+# `@simple-syrup/lib-agent`
 
 Domain-free, provider-neutral protocol primitives for streaming Messages, Chat Completions,
 Responses, and Google Gemini (Interactions + `generateContent`) APIs: canonical wire types,

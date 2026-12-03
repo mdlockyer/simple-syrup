@@ -1,6 +1,6 @@
 /**
  * Domain-blind binary blob storage port owned by Tier 1 (The Spine).
- * Implemented by IndexedDB in the app shell and by `@deepseek-chat/test-support` in tests.
+ * Implemented by IndexedDB in the app shell and by `@simple-syrup/test-support` in tests.
  */
 
 export type BlobEntry = {

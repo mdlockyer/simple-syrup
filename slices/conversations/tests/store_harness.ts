@@ -12,10 +12,10 @@ import {
   type ToolRunResult,
   type ToolStepPresenter,
   type TurnLifecycleHooks,
-} from '@deepseek-chat/lib-tools'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import { memoryBlobStore, memoryStore } from '@deepseek-chat/test-support'
-import { type ConversationsParams, type StreamTrace } from '@deepseek-chat/slice-conversations'
+} from '@simple-syrup/lib-tools'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import { memoryBlobStore, memoryStore } from '@simple-syrup/test-support'
+import { type ConversationsParams, type StreamTrace } from '@simple-syrup/slice-conversations'
 import { createTestSlice } from './harness.js'
 import { memorySessionStore } from './memorySessionStore.js'
 

@@ -7,7 +7,7 @@ import {
   MorphMenu,
   Switch,
   handleMenuRowKey,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { describeReasoning, formatTokenCount, useTranslate } from '../../../../kernel/index.js'

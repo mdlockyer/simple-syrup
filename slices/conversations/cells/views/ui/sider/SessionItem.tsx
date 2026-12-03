@@ -10,8 +10,8 @@ import {
   hoverGlideItem,
   useContextMenu,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
-import { useLocale } from '@deepseek-chat/spine/i18n'
+} from '@simple-syrup/lib-ui'
+import { useLocale } from '@simple-syrup/spine/i18n'
 import clsx from 'clsx'
 import { memo, useState } from 'react'
 import {

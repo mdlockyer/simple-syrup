@@ -3,14 +3,14 @@ import {
   Button,
   IconBrowseOutline16,
   IconChevronRightOutline14,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import type {
   ActivityStepDetailProps,
   ArchiveFragment,
   ToolCallRecord,
   ToolResultRecord,
   ToolStepPresenter,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import { getCodeLanguage } from './fileKinds.js'
 import { workspaceMessages } from './messages.js'
 import {

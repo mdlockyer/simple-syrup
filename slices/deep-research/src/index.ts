@@ -1,6 +1,6 @@
-import type { ToolCapability } from '@deepseek-chat/lib-tools'
-import { IconDeepResearchOutline14 } from '@deepseek-chat/lib-ui'
-import type { KeyValueStore } from '@deepseek-chat/spine/ports'
+import type { ToolCapability } from '@simple-syrup/lib-tools'
+import { IconDeepResearchOutline14 } from '@simple-syrup/lib-ui'
+import type { KeyValueStore } from '@simple-syrup/spine/ports'
 import { createElement } from 'react'
 import { deepResearchMessages } from './messages.js'
 import {

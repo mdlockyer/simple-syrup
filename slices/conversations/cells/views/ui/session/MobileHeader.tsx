@@ -4,7 +4,7 @@ import {
   IconButton,
   IconMenuOutline20,
   IconNewChatOutline20,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import { useTranslate } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'
 import { SimpleSyrupMark } from '../brand/SimpleSyrupMark.js'

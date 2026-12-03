@@ -1,6 +1,6 @@
-import { ensureKatex } from '@deepseek-chat/lib-markdown'
-import { createIndexedDbSessionStore, type StreamTrace } from '@deepseek-chat/slice-conversations'
-import '@deepseek-chat/spine/tokens.css'
+import { ensureKatex } from '@simple-syrup/lib-markdown'
+import { createIndexedDbSessionStore, type StreamTrace } from '@simple-syrup/slice-conversations'
+import '@simple-syrup/spine/tokens.css'
 import '@fontsource-variable/google-sans-flex/opsz.css'
 import { createRoot } from 'react-dom/client'
 import { App } from './App.js'
@@ -52,14 +52,14 @@ import { setupDocumentTheme } from './theme.js'
 
 const rootElement = document.getElementById('root') as HTMLElement
 
-if (isDesktopApp && window.__DEEPSEEK_WINDOW__ === 'settings') {
+if (isDesktopApp && window.__SIMPLE_SYRUP_WINDOW__ === 'settings') {
   const settingsRuntime = createSettingsWindowRuntime(__API_ORIGIN__)
   const renderSettings = () =>
     createRoot(rootElement).render(
       <AppErrorBoundary fullScreen>
         <SettingsWindowApp
           runtime={settingsRuntime}
-          initialSection={window.__DEEPSEEK_SETTINGS_SECTION__}
+          initialSection={window.__SIMPLE_SYRUP_SETTINGS_SECTION__}
         />
       </AppErrorBoundary>
     )

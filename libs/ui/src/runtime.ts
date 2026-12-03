@@ -1,5 +1,5 @@
-import { MOBILE_BREAKPOINT_PX } from '@deepseek-chat/spine/design'
-import type { NoticeContent, NoticePort, OverlayPort } from '@deepseek-chat/spine/ports'
+import { MOBILE_BREAKPOINT_PX } from '@simple-syrup/spine/design'
+import type { NoticeContent, NoticePort, OverlayPort } from '@simple-syrup/spine/ports'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 export type OverlayCoordinator = OverlayPort & {

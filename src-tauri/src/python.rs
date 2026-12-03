@@ -260,7 +260,7 @@ struct ResolvedPython {
 
 fn candidate_python_binaries(app_data_dir: Option<&Path>) -> Vec<PathBuf> {
     let mut candidates = Vec::new();
-    if let Ok(env_py) = std::env::var("DEEPSEEK_PYTHON") {
+    if let Ok(env_py) = std::env::var("SIMPLE_SYRUP_PYTHON") {
         let trimmed = env_py.trim();
         if !trimmed.is_empty() {
             candidates.push(PathBuf::from(trimmed));
@@ -332,14 +332,14 @@ fn probe_python_binary(candidate: &Path) -> Option<ResolvedPython> {
 }
 
 fn resolve_python_runtime(app_data_dir: Option<&Path>) -> Result<ResolvedPython, String> {
-    if let Ok(env_py) = std::env::var("DEEPSEEK_PYTHON") {
+    if let Ok(env_py) = std::env::var("SIMPLE_SYRUP_PYTHON") {
         let trimmed = env_py.trim();
         if !trimmed.is_empty() {
             if let Some(resolved) = probe_python_binary(Path::new(trimmed)) {
                 return Ok(resolved);
             }
             return Err(format!(
-                "DEEPSEEK_PYTHON={trimmed} is not a usable Python 3 interpreter"
+                "SIMPLE_SYRUP_PYTHON={trimmed} is not a usable Python 3 interpreter"
             ));
         }
     }
@@ -376,7 +376,7 @@ fn resolve_python_runtime(app_data_dir: Option<&Path>) -> Result<ResolvedPython,
             "Failed to provision managed Python ({err}) and no system Python 3 was found."
         )),
         None => Err(
-            "No usable Python 3 interpreter was found on this machine. Install Python 3 or set DEEPSEEK_PYTHON."
+            "No usable Python 3 interpreter was found on this machine. Install Python 3 or set SIMPLE_SYRUP_PYTHON."
                 .into(),
         ),
     }
@@ -423,13 +423,13 @@ fn read_staged_files(
 
 fn allocate_workspace_dir(manager: &PythonManager) -> PathBuf {
     let seq = manager.workspace_seq.fetch_add(1, Ordering::Relaxed);
-    std::env::temp_dir().join(format!("deepseek-python-{}-{}", std::process::id(), seq))
+    std::env::temp_dir().join(format!("simple-syrup-python-{}-{}", std::process::id(), seq))
 }
 
 fn allocate_uploads_dir(manager: &PythonManager) -> PathBuf {
     let seq = manager.workspace_seq.fetch_add(1, Ordering::Relaxed);
     std::env::temp_dir().join(format!(
-        "deepseek-python-uploads-{}-{}",
+        "simple-syrup-python-uploads-{}-{}",
         std::process::id(),
         seq
     ))
@@ -585,7 +585,7 @@ pub async fn python_run<R: tauri::Runtime>(
         }
 
         if guard.is_none() {
-            let has_env_override = std::env::var("DEEPSEEK_PYTHON")
+            let has_env_override = std::env::var("SIMPLE_SYRUP_PYTHON")
                 .ok()
                 .is_some_and(|v| !v.trim().is_empty());
             let needs_install = !has_env_override
@@ -805,7 +805,7 @@ mod tests {
     #[test]
     fn session_uploads_enforces_read_only_and_idempotency() {
         let dir =
-            std::env::temp_dir().join(format!("deepseek-uploads-unit-{}", std::process::id()));
+            std::env::temp_dir().join(format!("simple-syrup-uploads-unit-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let canonical_dir = {
             let mut uploads = SessionUploads::create(Some("s1".into()), dir.clone()).unwrap();
@@ -850,7 +850,7 @@ mod tests {
     #[test]
     fn read_staged_files_rejects_escape_outside_workspace() {
         let base =
-            std::env::temp_dir().join(format!("deepseek-staged-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("simple-syrup-staged-test-{}", std::process::id()));
         let ws = base.join("ws");
         let outside = base.join("outside.txt");
         let _ = std::fs::remove_dir_all(&base);
@@ -918,8 +918,8 @@ mod tests {
     #[ignore = "downloads managed python-build-standalone and scientific wheels"]
     fn managed_runtime_end_to_end_matplotlib_and_sandbox() {
         let app_data =
-            std::env::temp_dir().join(format!("deepseek-py-e2e-appdata-{}", std::process::id()));
-        let ws = std::env::temp_dir().join(format!("deepseek-py-e2e-ws-{}", std::process::id()));
+            std::env::temp_dir().join(format!("simple-syrup-py-e2e-appdata-{}", std::process::id()));
+        let ws = std::env::temp_dir().join(format!("simple-syrup-py-e2e-ws-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&app_data);
         let _ = std::fs::remove_dir_all(&ws);
         std::fs::create_dir_all(&app_data).unwrap();

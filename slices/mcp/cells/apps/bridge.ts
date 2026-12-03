@@ -82,7 +82,7 @@ export const createMcpAppBridge = (params: {
         if (hasId) {
           replyOk(id, {
             protocolVersion: '2026-07-28',
-            hostInfo: { name: 'deepseek-chat', version: '0.5.0' },
+            hostInfo: { name: 'simple-syrup', version: '0.5.0' },
             hostCapabilities: {
               openLinks: {},
               serverTools: {},

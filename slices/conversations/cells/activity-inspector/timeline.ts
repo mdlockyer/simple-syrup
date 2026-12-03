@@ -4,8 +4,8 @@ import type {
   ToolStepPresenter,
   ToolStepSummary,
   ToolStepVisualArtifact,
-} from '@deepseek-chat/lib-tools'
-import type { Locale } from '@deepseek-chat/spine/i18n'
+} from '@simple-syrup/lib-tools'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import type { ThinkingPart, ToolResultPart } from '../../kernel/index.js'
 import { activityInspectorMessages } from './messages.js'
 import { extractTurnSources, type ExtractedTurnSources } from './sources.js'

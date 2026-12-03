@@ -1,4 +1,4 @@
-import { Button, useIsMobile } from '@deepseek-chat/lib-ui'
+import { Button, useIsMobile } from '@simple-syrup/lib-ui'
 import { useEffect } from 'react'
 import {
   getCachedSession,

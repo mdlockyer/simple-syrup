@@ -13,7 +13,7 @@ import {
   isCustomViewport,
   parseAspectRatio,
   parseCustomViewportInput,
-} from '@deepseek-chat/lib-stage'
+} from '@simple-syrup/lib-stage'
 
 const mulberry32 = (seed: number) => {
   let state = seed >>> 0

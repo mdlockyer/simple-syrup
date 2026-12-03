@@ -1,5 +1,5 @@
-import { Markdown } from '@deepseek-chat/lib-markdown'
-import type { ToolStepVisualArtifact } from '@deepseek-chat/lib-tools'
+import { Markdown } from '@simple-syrup/lib-markdown'
+import type { ToolStepVisualArtifact } from '@simple-syrup/lib-tools'
 import {
   EmptyState,
   HoverGlide,
@@ -14,8 +14,8 @@ import {
   SegmentedControl,
   createAutoFollowScroll,
   hoverGlideItem,
-} from '@deepseek-chat/lib-ui'
-import { useLocale, type Locale } from '@deepseek-chat/spine/i18n'
+} from '@simple-syrup/lib-ui'
+import { useLocale, type Locale } from '@simple-syrup/spine/i18n'
 import clsx from 'clsx'
 import {
   memo,
@@ -147,7 +147,7 @@ const ReasoningSection = ({
         </span>
       </button>
       {open ? (
-        <div className={clsx(styles.stepDetail, 'ds-think-content')}>
+        <div className={clsx(styles.stepDetail, 'syrup-think-content')}>
           {rounds.length >= 2 ? (
             <div className={styles.reasoningRounds}>
               {rounds.map((round, roundIndex) => (
@@ -278,7 +278,7 @@ const ActivityStepRow = ({
       {item.hasDetail && open ? (
         <div className={styles.stepDetail}>
           {item.precedingNote ? (
-            <div className={clsx(styles.precedingNote, 'ds-activity-note')}>
+            <div className={clsx(styles.precedingNote, 'syrup-activity-note')}>
               <Markdown
                 content={item.precedingNote}
                 loading={false}
@@ -846,7 +846,7 @@ export const createActivityPanel = (
     const promptTitle = activeSummary?.promptExcerpt || t('turnShortLabel', { number: turnNumber })
 
     return (
-      <div className={clsx(styles.root, 'ds-activity-panel')}>
+      <div className={clsx(styles.root, 'syrup-activity-panel')}>
         <header className={styles.header} data-tauri-drag-region="">
           <div className={styles.headerLeading} data-tauri-drag-region="">
             <h2 className={styles.srOnly}>{t('panelTitle')}</h2>

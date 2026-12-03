@@ -6,15 +6,15 @@ import {
   type MessageStreamEvent,
   type ModelProvider,
   type ModelSpec,
-} from '@deepseek-chat/lib-agent'
+} from '@simple-syrup/lib-agent'
 import {
   TOOL_SEARCH_TOOL_NAME,
   createToolRegistry,
   type ToolCapability,
   type ToolDefinition,
-} from '@deepseek-chat/lib-tools'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import { memoryBlobStore, memoryStore } from '@deepseek-chat/test-support'
+} from '@simple-syrup/lib-tools'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import { memoryBlobStore, memoryStore } from '@simple-syrup/test-support'
 import { createTestSlice } from './harness.js'
 import { memorySessionStore } from './memorySessionStore.js'
 

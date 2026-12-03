@@ -1,5 +1,5 @@
-import { createLocaleStore, type Locale, type LocaleStore } from '@deepseek-chat/spine/i18n'
-import type { KeyValueStore } from '@deepseek-chat/spine/ports'
+import { createLocaleStore, type Locale, type LocaleStore } from '@simple-syrup/spine/i18n'
+import type { KeyValueStore } from '@simple-syrup/spine/ports'
 import { normalizeLocation, type UserLocation } from './location.js'
 
 /** Storage keys kept from the original app so saved choices survive the upgrade. */

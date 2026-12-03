@@ -1,4 +1,4 @@
-import { IconChevronRightOutline14, IconKeyOutline16, useIsMobile } from '@deepseek-chat/lib-ui'
+import { IconChevronRightOutline14, IconKeyOutline16, useIsMobile } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { useTranslate, type WelcomeGreetingKey } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'

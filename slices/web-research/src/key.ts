@@ -1,4 +1,4 @@
-import type { KeyValueStore, SecretSlot } from '@deepseek-chat/spine/ports'
+import type { KeyValueStore, SecretSlot } from '@simple-syrup/spine/ports'
 
 /** Storage key kept from the original app so saved keys survive the upgrade. */
 const STORAGE_KEY = 'chat-demo:firecrawl-api-key'

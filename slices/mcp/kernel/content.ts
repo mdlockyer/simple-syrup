@@ -4,7 +4,7 @@ import type {
   CompactionLedgerSection,
   ToolCallRecord,
   ToolResultRecord,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import {
   MAX_MCP_TOOL_OUTPUT_BYTES,
   type McpPromptSpec,

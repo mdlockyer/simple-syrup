@@ -6,7 +6,7 @@ Owns lossless `export_format_version: 4` dual-layer ZIP archive export, backward
 `v3` + `v4` ZIP import, the serialized backup queue (import, export, clear), and the Settings
 dialog's **Data** tab (import/export/delete rows and confirmation modals). Has zero imports from
 `slices/conversations` or any tool slice: reads/writes sessions through `ChatArchiveSessionsPort`
-(via Tier-`1c` `@deepseek-chat/lib-chat-archive-contract`), reads/writes all attachment and
+(via Tier-`1c` `@simple-syrup/lib-chat-archive-contract`), reads/writes all attachment and
 delivered artifact blobs through Spine `BlobStore`, and delegates portable v3 tool-block
 serialization through `serializeToolBlock`.
 
@@ -50,7 +50,7 @@ serialization through `serializeToolBlock`.
      non-image upload, and delivered artifact blobs. Remote account-scoped file IDs (`serverId`,
      `serverProvider`, `imageFileIds`) and transient `progress` are scrubbed and never exported.
 4. **Backward-compatible `v3` import & open tool serialization.** Importing a `v3` archive (such as
-   official `chat.deepseek.com` exports or `deepseek-chat <= 0.4.0` archives) preserves full v3
+   official `chat.deepseek.com` exports or Simple Syrup `<= 0.4.0` archives) preserves full v3
    parsing: `TOOL_SEARCH` and `TOOL_OPEN` reconstruct as client `web_search` / `web_scrape` tool
    blocks with `sources` intact, legacy `TOOL_FIND` and `READ_LINK` are ignored gracefully, and
    images restore with byte-sniffed MIME types. Portable v3 entries in `v4` exports delegate to

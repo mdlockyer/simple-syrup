@@ -53,64 +53,64 @@ importers:
 
   app:
     dependencies:
-      '@deepseek-chat/lib-agent':
+      '@simple-syrup/lib-agent':
         specifier: workspace:*
         version: link:../libs/agent
-      '@deepseek-chat/lib-markdown':
+      '@simple-syrup/lib-markdown':
         specifier: workspace:*
         version: link:../libs/markdown
-      '@deepseek-chat/lib-stage':
+      '@simple-syrup/lib-stage':
         specifier: workspace:*
         version: link:../libs/stage
-      '@deepseek-chat/lib-tools':
+      '@simple-syrup/lib-tools':
         specifier: workspace:*
         version: link:../libs/tools
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../libs/ui
-      '@deepseek-chat/slice-account':
+      '@simple-syrup/slice-account':
         specifier: workspace:*
         version: link:../slices/account
-      '@deepseek-chat/slice-ask-user':
+      '@simple-syrup/slice-ask-user':
         specifier: workspace:*
         version: link:../slices/ask-user
-      '@deepseek-chat/slice-browser':
+      '@simple-syrup/slice-browser':
         specifier: workspace:*
         version: link:../slices/browser
-      '@deepseek-chat/slice-conversations':
+      '@simple-syrup/slice-conversations':
         specifier: workspace:*
         version: link:../slices/conversations
-      '@deepseek-chat/slice-deep-research':
+      '@simple-syrup/slice-deep-research':
         specifier: workspace:*
         version: link:../slices/deep-research
-      '@deepseek-chat/slice-history-backup':
+      '@simple-syrup/slice-history-backup':
         specifier: workspace:*
         version: link:../slices/history-backup
-      '@deepseek-chat/slice-mcp':
+      '@simple-syrup/slice-mcp':
         specifier: workspace:*
         version: link:../slices/mcp
-      '@deepseek-chat/slice-preferences':
+      '@simple-syrup/slice-preferences':
         specifier: workspace:*
         version: link:../slices/preferences
-      '@deepseek-chat/slice-providers':
+      '@simple-syrup/slice-providers':
         specifier: workspace:*
         version: link:../slices/providers
-      '@deepseek-chat/slice-python':
+      '@simple-syrup/slice-python':
         specifier: workspace:*
         version: link:../slices/python
-      '@deepseek-chat/slice-subagents':
+      '@simple-syrup/slice-subagents':
         specifier: workspace:*
         version: link:../slices/subagents
-      '@deepseek-chat/slice-voice':
+      '@simple-syrup/slice-voice':
         specifier: workspace:*
         version: link:../slices/voice
-      '@deepseek-chat/slice-web-research':
+      '@simple-syrup/slice-web-research':
         specifier: workspace:*
         version: link:../slices/web-research
-      '@deepseek-chat/slice-workspace-files':
+      '@simple-syrup/slice-workspace-files':
         specifier: workspace:*
         version: link:../slices/workspace-files
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../spine
       '@fontsource-variable/google-sans-flex':
@@ -138,7 +138,7 @@ importers:
         specifier: 4.4.7
         version: 4.4.7(@types/react@18.3.31)(react@18.3.1)
     devDependencies:
-      '@deepseek-chat/test-support':
+      '@simple-syrup/test-support':
         specifier: workspace:*
         version: link:../test-support
       '@types/react':
@@ -150,28 +150,28 @@ importers:
 
   libs/agent:
     dependencies:
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
 
   libs/chat-archive-contract:
     dependencies:
-      '@deepseek-chat/lib-agent':
+      '@simple-syrup/lib-agent':
         specifier: workspace:*
         version: link:../agent
-      '@deepseek-chat/lib-tools':
+      '@simple-syrup/lib-tools':
         specifier: workspace:*
         version: link:../tools
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
 
   libs/markdown:
     dependencies:
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       '@types/katex':
@@ -219,10 +219,10 @@ importers:
 
   libs/stage:
     dependencies:
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       clsx:
@@ -237,7 +237,7 @@ importers:
 
   libs/tools:
     dependencies:
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       react:
@@ -246,7 +246,7 @@ importers:
 
   libs/ui:
     dependencies:
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       clsx:
@@ -261,10 +261,10 @@ importers:
 
   slices/account:
     dependencies:
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       clsx:
@@ -274,19 +274,19 @@ importers:
         specifier: 18.3.1
         version: 18.3.1
     devDependencies:
-      '@deepseek-chat/test-support':
+      '@simple-syrup/test-support':
         specifier: workspace:*
         version: link:../../test-support
 
   slices/ask-user:
     dependencies:
-      '@deepseek-chat/lib-tools':
+      '@simple-syrup/lib-tools':
         specifier: workspace:*
         version: link:../../libs/tools
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       clsx:
@@ -301,16 +301,16 @@ importers:
 
   slices/browser:
     dependencies:
-      '@deepseek-chat/lib-stage':
+      '@simple-syrup/lib-stage':
         specifier: workspace:*
         version: link:../../libs/stage
-      '@deepseek-chat/lib-tools':
+      '@simple-syrup/lib-tools':
         specifier: workspace:*
         version: link:../../libs/tools
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       clsx:
@@ -323,28 +323,28 @@ importers:
         specifier: 4.4.7
         version: 4.4.7(@types/react@18.3.31)(react@18.3.1)
     devDependencies:
-      '@deepseek-chat/test-support':
+      '@simple-syrup/test-support':
         specifier: workspace:*
         version: link:../../test-support
 
   slices/conversations:
     dependencies:
-      '@deepseek-chat/lib-agent':
+      '@simple-syrup/lib-agent':
         specifier: workspace:*
         version: link:../../libs/agent
-      '@deepseek-chat/lib-chat-archive-contract':
+      '@simple-syrup/lib-chat-archive-contract':
         specifier: workspace:*
         version: link:../../libs/chat-archive-contract
-      '@deepseek-chat/lib-markdown':
+      '@simple-syrup/lib-markdown':
         specifier: workspace:*
         version: link:../../libs/markdown
-      '@deepseek-chat/lib-tools':
+      '@simple-syrup/lib-tools':
         specifier: workspace:*
         version: link:../../libs/tools
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       '@tiptap/core':
@@ -375,7 +375,7 @@ importers:
         specifier: 4.4.7
         version: 4.4.7(@types/react@18.3.31)(react@18.3.1)
     devDependencies:
-      '@deepseek-chat/test-support':
+      '@simple-syrup/test-support':
         specifier: workspace:*
         version: link:../../test-support
       fake-indexeddb:
@@ -384,38 +384,38 @@ importers:
 
   slices/deep-research:
     dependencies:
-      '@deepseek-chat/lib-tools':
+      '@simple-syrup/lib-tools':
         specifier: workspace:*
         version: link:../../libs/tools
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       react:
         specifier: 18.3.1
         version: 18.3.1
     devDependencies:
-      '@deepseek-chat/test-support':
+      '@simple-syrup/test-support':
         specifier: workspace:*
         version: link:../../test-support
 
   slices/history-backup:
     dependencies:
-      '@deepseek-chat/lib-agent':
+      '@simple-syrup/lib-agent':
         specifier: workspace:*
         version: link:../../libs/agent
-      '@deepseek-chat/lib-chat-archive-contract':
+      '@simple-syrup/lib-chat-archive-contract':
         specifier: workspace:*
         version: link:../../libs/chat-archive-contract
-      '@deepseek-chat/lib-tools':
+      '@simple-syrup/lib-tools':
         specifier: workspace:*
         version: link:../../libs/tools
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       fflate:
@@ -425,19 +425,19 @@ importers:
         specifier: 18.3.1
         version: 18.3.1
     devDependencies:
-      '@deepseek-chat/test-support':
+      '@simple-syrup/test-support':
         specifier: workspace:*
         version: link:../../test-support
 
   slices/mcp:
     dependencies:
-      '@deepseek-chat/lib-tools':
+      '@simple-syrup/lib-tools':
         specifier: workspace:*
         version: link:../../libs/tools
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       clsx:
@@ -450,16 +450,16 @@ importers:
         specifier: 4.4.7
         version: 4.4.7(@types/react@18.3.31)(react@18.3.1)
     devDependencies:
-      '@deepseek-chat/test-support':
+      '@simple-syrup/test-support':
         specifier: workspace:*
         version: link:../../test-support
 
   slices/preferences:
     dependencies:
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       clsx:
@@ -469,19 +469,19 @@ importers:
         specifier: 18.3.1
         version: 18.3.1
     devDependencies:
-      '@deepseek-chat/test-support':
+      '@simple-syrup/test-support':
         specifier: workspace:*
         version: link:../../test-support
 
   slices/providers:
     dependencies:
-      '@deepseek-chat/lib-agent':
+      '@simple-syrup/lib-agent':
         specifier: workspace:*
         version: link:../../libs/agent
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       clsx:
@@ -491,41 +491,41 @@ importers:
         specifier: 18.3.1
         version: 18.3.1
     devDependencies:
-      '@deepseek-chat/test-support':
+      '@simple-syrup/test-support':
         specifier: workspace:*
         version: link:../../test-support
 
   slices/python:
     dependencies:
-      '@deepseek-chat/lib-tools':
+      '@simple-syrup/lib-tools':
         specifier: workspace:*
         version: link:../../libs/tools
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       react:
         specifier: 18.3.1
         version: 18.3.1
     devDependencies:
-      '@deepseek-chat/test-support':
+      '@simple-syrup/test-support':
         specifier: workspace:*
         version: link:../../test-support
 
   slices/subagents:
     dependencies:
-      '@deepseek-chat/lib-agent':
+      '@simple-syrup/lib-agent':
         specifier: workspace:*
         version: link:../../libs/agent
-      '@deepseek-chat/lib-tools':
+      '@simple-syrup/lib-tools':
         specifier: workspace:*
         version: link:../../libs/tools
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       clsx:
@@ -537,10 +537,10 @@ importers:
 
   slices/voice:
     dependencies:
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       clsx:
@@ -550,41 +550,41 @@ importers:
         specifier: 18.3.1
         version: 18.3.1
     devDependencies:
-      '@deepseek-chat/test-support':
+      '@simple-syrup/test-support':
         specifier: workspace:*
         version: link:../../test-support
 
   slices/web-research:
     dependencies:
-      '@deepseek-chat/lib-tools':
+      '@simple-syrup/lib-tools':
         specifier: workspace:*
         version: link:../../libs/tools
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       react:
         specifier: 18.3.1
         version: 18.3.1
     devDependencies:
-      '@deepseek-chat/test-support':
+      '@simple-syrup/test-support':
         specifier: workspace:*
         version: link:../../test-support
 
   slices/workspace-files:
     dependencies:
-      '@deepseek-chat/lib-stage':
+      '@simple-syrup/lib-stage':
         specifier: workspace:*
         version: link:../../libs/stage
-      '@deepseek-chat/lib-tools':
+      '@simple-syrup/lib-tools':
         specifier: workspace:*
         version: link:../../libs/tools
-      '@deepseek-chat/lib-ui':
+      '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../../spine
       clsx:
@@ -597,7 +597,7 @@ importers:
         specifier: 4.4.7
         version: 4.4.7(@types/react@18.3.31)(react@18.3.1)
     devDependencies:
-      '@deepseek-chat/test-support':
+      '@simple-syrup/test-support':
         specifier: workspace:*
         version: link:../../test-support
 
@@ -609,7 +609,7 @@ importers:
 
   test-support:
     dependencies:
-      '@deepseek-chat/spine':
+      '@simple-syrup/spine':
         specifier: workspace:*
         version: link:../spine
 

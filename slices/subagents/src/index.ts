@@ -4,8 +4,8 @@ import {
   type AgentProfileSpec,
   type CompactionLedgerSection,
   type ToolCapability,
-} from '@deepseek-chat/lib-tools'
-import type { SessionDeleted, SessionHistoryReplaced } from '@deepseek-chat/spine/facts/session'
+} from '@simple-syrup/lib-tools'
+import type { SessionDeleted, SessionHistoryReplaced } from '@simple-syrup/spine/facts/session'
 import { createSubagentsPresenter, serializeSubagentForArchive } from './presenter.js'
 import {
   createReplySubagentRuntime,

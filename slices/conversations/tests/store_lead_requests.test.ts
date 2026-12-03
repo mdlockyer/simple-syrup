@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import type { AssistantMessage } from '@deepseek-chat/slice-conversations'
+import type { AssistantMessage } from '@simple-syrup/slice-conversations'
 import {
   createStoreEnv,
   fileGoneError,

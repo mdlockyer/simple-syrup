@@ -4,16 +4,16 @@ import type {
   SessionDeleted,
   SessionFilesChanged,
   SessionHistoryReplaced,
-} from '@deepseek-chat/spine/facts/session'
-import { memoryBlobStore, memoryNoticePort, memoryStore } from '@deepseek-chat/test-support'
-import { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/facts/session'
+import { memoryBlobStore, memoryNoticePort, memoryStore } from '@simple-syrup/test-support'
+import { EventLog } from '@simple-syrup/spine/runtime'
 import {
   createPythonSlice,
   type NativePythonHost,
   type NativeRunResponse,
   type PythonPhase,
   type PythonSliceDeps,
-} from '@deepseek-chat/slice-python'
+} from '@simple-syrup/slice-python'
 
 const RESTART_NOTICE_TAG = '<python_kernel_reset>'
 

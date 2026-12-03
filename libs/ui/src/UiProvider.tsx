@@ -3,7 +3,7 @@ import {
   noopOverlayPort,
   type NoticePort,
   type OverlayPort,
-} from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/spine/ports'
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react'
 import {
   createContextMenuCoordinator,

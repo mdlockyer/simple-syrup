@@ -4,9 +4,9 @@ import {
   IconDownloadOutline16,
   IconUploadOutline14,
   SettingRow,
-} from '@deepseek-chat/lib-ui'
-import { useLocale, type Locale } from '@deepseek-chat/spine/i18n'
-import type { NoticePort } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-ui'
+import { useLocale, type Locale } from '@simple-syrup/spine/i18n'
+import type { NoticePort } from '@simple-syrup/spine/ports'
 import { useRef, useState } from 'react'
 import { BackupError } from './errors.js'
 import {

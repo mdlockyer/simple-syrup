@@ -9,7 +9,7 @@ declare const __DEV__: boolean
 
 interface Window {
   /** Native secondary window role injected by Rust initialization_script before boot. */
-  __DEEPSEEK_WINDOW__?: 'settings'
+  __SIMPLE_SYRUP_WINDOW__?: 'settings'
   /** Optional initial Settings tab injected when opening the native Settings window. */
-  __DEEPSEEK_SETTINGS_SECTION__?: string
+  __SIMPLE_SYRUP_SETTINGS_SECTION__?: string
 }

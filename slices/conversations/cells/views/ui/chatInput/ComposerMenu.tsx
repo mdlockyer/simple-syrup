@@ -8,7 +8,7 @@ import {
   focusMenuRow,
   handleMenuRowKey,
   type MenuRowDirection,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslate } from '../../../../kernel/index.js'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { ToolEffect, ToolRunResult } from '@deepseek-chat/lib-tools'
-import type { StreamTrace } from '@deepseek-chat/slice-conversations'
+import type { ToolEffect, ToolRunResult } from '@simple-syrup/lib-tools'
+import type { StreamTrace } from '@simple-syrup/slice-conversations'
 import { createStoreEnv, seeded, type ApiReply, type ApiRequest } from './store_harness.js'
 
 const EFFECTS: Record<string, ToolEffect> = {

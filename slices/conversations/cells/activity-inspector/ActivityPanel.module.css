@@ -114,7 +114,7 @@
     gap: var(--ui-space-1);
     margin-right: var(--ui-space-1);
     font: var(--ui-type-micro);
-    color: var(--ui-accent-text);
+    color: var(--ui-text-secondary);
   }
 
   .turnCounter {
@@ -129,7 +129,7 @@
     width: var(--ui-space-1-5);
     height: var(--ui-space-1-5);
     border-radius: var(--ui-radius-pill);
-    background: var(--ui-accent-solid);
+    background: var(--ui-brand-mark);
     animation: live-pulse 1.4s var(--ui-ease-standard) infinite;
   }
 
@@ -558,7 +558,7 @@
   .statusRunning {
     font: var(--ui-type-micro);
     font-variant-numeric: tabular-nums;
-    color: var(--ui-accent-text);
+    color: var(--ui-text-secondary);
     max-width: 150px;
     overflow: hidden;
     text-overflow: ellipsis;

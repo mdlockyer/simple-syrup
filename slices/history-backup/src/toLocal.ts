@@ -1,4 +1,4 @@
-import type { CitedSourceMeta } from '@deepseek-chat/lib-tools'
+import type { CitedSourceMeta } from '@simple-syrup/lib-tools'
 import { fail } from './errors.js'
 import type { ChatMessage, FileEntry, Fragment, SessionFile } from './format.js'
 import { sessionFilesDir } from './paths.js'

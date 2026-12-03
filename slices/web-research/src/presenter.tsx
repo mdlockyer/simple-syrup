@@ -4,8 +4,8 @@ import type {
   ToolCallRecord,
   ToolResultRecord,
   ToolStepPresenter,
-} from '@deepseek-chat/lib-tools'
-import { Banner, IconGlobeLanguageOutline14, IconSearchOutline16 } from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-tools'
+import { Banner, IconGlobeLanguageOutline14, IconSearchOutline16 } from '@simple-syrup/lib-ui'
 import { webResearchMessages } from './messages.js'
 import styles from './WebResearchActivity.module.css'
 

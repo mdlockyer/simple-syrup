@@ -1,4 +1,4 @@
-import { PanelTitleMenu } from '@deepseek-chat/lib-ui'
+import { PanelTitleMenu } from '@simple-syrup/lib-ui'
 import { useWorkspace } from './context.js'
 import { formatSize, getExtension } from './format.js'
 import styles from './PreviewPanel.module.css'

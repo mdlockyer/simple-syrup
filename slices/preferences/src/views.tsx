@@ -9,8 +9,8 @@ import {
   SettingRow,
   Switch,
   TextAreaField,
-} from '@deepseek-chat/lib-ui'
-import { useLocale, type Locale } from '@deepseek-chat/spine/i18n'
+} from '@simple-syrup/lib-ui'
+import { useLocale, type Locale } from '@simple-syrup/spine/i18n'
 import {
   useCallback,
   useEffect,

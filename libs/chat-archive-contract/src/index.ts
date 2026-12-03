@@ -5,9 +5,9 @@ import type {
   ProviderId,
   StopDetails,
   StopReason,
-} from '@deepseek-chat/lib-agent'
-import type { CitedSourceMeta, DeliveredFileRef, FrontStageNote } from '@deepseek-chat/lib-tools'
-import type { BlobEntry } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-agent'
+import type { CitedSourceMeta, DeliveredFileRef, FrontStageNote } from '@simple-syrup/lib-tools'
+import type { BlobEntry } from '@simple-syrup/spine/ports'
 
 /**
  * Persisted user file attachment metadata. `id` is the local key in Spine `BlobStore`; `serverId`

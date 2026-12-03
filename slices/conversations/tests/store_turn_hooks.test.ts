@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { BrowserControlTakenOver } from '@deepseek-chat/spine/facts/browser'
+import type { BrowserControlTakenOver } from '@simple-syrup/spine/facts/browser'
 import type {
   ActiveSessionChanged,
   ReplyLifecycleChanged,
   SessionFilesChanged,
   ToolFileDelivered,
-} from '@deepseek-chat/spine/facts/session'
+} from '@simple-syrup/spine/facts/session'
 import { createStoreEnv, say } from './store_harness.js'
 
 describe('conversations store: TurnLifecycleHooks and Spine facts', () => {

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-chat/lib-markdown",
+  "name": "@simple-syrup/lib-markdown",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,8 +7,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@deepseek-chat/lib-ui": "workspace:*",
-    "@deepseek-chat/spine": "workspace:*",
+    "@simple-syrup/lib-ui": "workspace:*",
+    "@simple-syrup/spine": "workspace:*",
     "@types/katex": "^0.16.5",
     "@types/mdast": "~4.0.3",
     "@types/prismjs": "^1.26.1",

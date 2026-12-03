@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provides a domain-blind, depth-1 read-only parallel subagent system for `deepseek-chat`. Exposes
+Provides a domain-blind, depth-1 read-only parallel subagent system for Simple Syrup. Exposes
 one unified `subagent` spawn tool (supporting the built-in general-purpose profile plus any
 specialized `AgentProfileSpec` registered for the turn via `declareAgentProfiles`), alongside
 `wait`, `post`, and `stop_subagent`. Owns the child agent loop (`finishMode: 'text' | 'tool'`),

@@ -1,4 +1,4 @@
-import type { ToolStepPresenter } from '@deepseek-chat/lib-tools'
+import type { ToolStepPresenter } from '@simple-syrup/lib-tools'
 import {
   IconAppWindowOutline14,
   IconAppWindowOutline16,
@@ -7,9 +7,9 @@ import {
   IconPanelExpandOutline14,
   IconRefreshOutline16,
   PanelHeader,
-} from '@deepseek-chat/lib-ui'
-import { useLocale } from '@deepseek-chat/spine/i18n'
-import type { PanelSlot } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-ui'
+import { useLocale } from '@simple-syrup/spine/i18n'
+import type { PanelSlot } from '@simple-syrup/spine/ports'
 import clsx from 'clsx'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {

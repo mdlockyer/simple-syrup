@@ -5,7 +5,7 @@ import {
   computeAnchoredPosition,
   createNoticeBus,
   createOverlayCoordinator,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 
 const mulberry32 = (seed: number) => {
   let state = seed >>> 0

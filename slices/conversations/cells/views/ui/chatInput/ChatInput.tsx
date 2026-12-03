@@ -1,6 +1,6 @@
-import type { ToolRegistry } from '@deepseek-chat/lib-tools'
-import { IconSendOutline16, IconStopFill16, useIsMobile } from '@deepseek-chat/lib-ui'
-import { useLocale } from '@deepseek-chat/spine/i18n'
+import type { ToolRegistry } from '@simple-syrup/lib-tools'
+import { IconSendOutline16, IconStopFill16, useIsMobile } from '@simple-syrup/lib-ui'
+import { useLocale } from '@simple-syrup/spine/i18n'
 import clsx from 'clsx'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {

@@ -7,7 +7,7 @@
  *       syntax-highlighting theme (libs/markdown/src/highlight.css).
  * - D2: Zero private primitive (--_p-*) or legacy (--dsw-*, --ds-*) token references outside
  *       tokens.css.
- * - D3: Single-source dark mode — zero [data-theme], data-ds-dark-theme, body.dark/light, or
+ * - D3: Single-source dark mode — zero [data-theme], body.dark/light, or
  *       prefers-color-scheme selectors outside tokens.css and app/theme.ts.
  * - D4: Every var(--ui-*) token reference is defined in spine/design/tokens.css.
  * - D5: Zero raw numeric z-index >= 10 in CSS (use var(--ui-z-*)).
@@ -362,8 +362,7 @@ const codeFiles = consumerRoots.flatMap((dir) => listFiles(dir, /\.[cm]?[jt]sx?$
 const RAW_COLOR_RE =
   /#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgba?|hsla?|oklch|oklab)\s*\(/g
 const FORBIDDEN_TOKEN_RE = /var\(\s*(--(?:_p|dsw|ds)-[\w-]+)/g
-const DARK_MODE_LEAK_RE =
-  /\[data-theme\b|data-ds-dark-theme|\bbody\.(?:dark|light)\b|prefers-color-scheme/g
+const DARK_MODE_LEAK_RE = /\[data-theme\b|\bbody\.(?:dark|light)\b|prefers-color-scheme/g
 const UI_VAR_REF_RE = /var\(\s*(--ui-[a-z0-9-]+)/g
 const Z_INDEX_NUM_RE = /\bz-index\s*:\s*(\d+)\b/g
 const RAW_TYPE_RE =
@@ -512,8 +511,8 @@ const domainBlindFiles = [
 
 for (const file of domainBlindFiles) {
   const raw = fs.readFileSync(file, 'utf8')
-  // Ignore workspace scope strings like "@deepseek-chat/spine/..."
-  const scrubbed = raw.replace(/@deepseek-chat\//g, '@workspace-pkg/')
+  // Ignore workspace scope strings like "@simple-syrup/spine/..."
+  const scrubbed = raw.replace(/@simple-syrup\//g, '@workspace-pkg/')
   for (const match of scrubbed.matchAll(DOMAIN_TERM_RE)) {
     fail(
       'D6',

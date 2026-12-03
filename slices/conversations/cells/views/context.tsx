@@ -1,6 +1,6 @@
-import type { ModelProvider } from '@deepseek-chat/lib-agent'
-import type { ToolRegistry } from '@deepseek-chat/lib-tools'
-import type { BlobStore } from '@deepseek-chat/spine/ports'
+import type { ModelProvider } from '@simple-syrup/lib-agent'
+import type { ToolRegistry } from '@simple-syrup/lib-tools'
+import type { BlobStore } from '@simple-syrup/spine/ports'
 import { createContext, createElement, useContext, type ComponentType } from 'react'
 import type {
   ConversationsKernelState,

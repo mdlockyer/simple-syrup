@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, type Translate } from '@deepseek-chat/spine/i18n'
+import { DEFAULT_LOCALE, type Translate } from '@simple-syrup/spine/i18n'
 import {
   monthKey,
   translate,

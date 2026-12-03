@@ -1,4 +1,4 @@
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
 import type {
   McpAuthChallenge,
   McpCallOutcome,
@@ -23,7 +23,7 @@ import type {
 
 const MODERN_VERSION: McpProtocolEra = '2026-07-28'
 const LEGACY_VERSION: McpProtocolEra = '2025-11-25'
-const CLIENT_INFO = { name: 'deepseek-chat', version: '0.5.0' }
+const CLIENT_INFO = { name: 'simple-syrup', version: '0.5.0' }
 const CLIENT_CAPABILITIES = {
   elicitation: { form: {}, url: {} },
   extensions: {

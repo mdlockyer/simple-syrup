@@ -1,11 +1,11 @@
-import { IconCheckedOutline14 } from '@deepseek-chat/lib-ui'
+import { IconCheckedOutline14 } from '@simple-syrup/lib-ui'
 import type {
   ActivityStepDetailProps,
   ArchiveFragment,
   ToolCallRecord,
   ToolResultRecord,
   ToolStepPresenter,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import type { AskActionMeta } from './askUser.js'
 import { askUserMessages } from './messages.js'
 import styles from './AskActivity.module.css'

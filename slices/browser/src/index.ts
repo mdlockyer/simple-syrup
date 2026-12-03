@@ -1,19 +1,19 @@
-import type { ToolCapability } from '@deepseek-chat/lib-tools'
-import { IconBrowserOutline14 } from '@deepseek-chat/lib-ui'
-import type { BrowserControlTakenOver } from '@deepseek-chat/spine/facts/browser'
+import type { ToolCapability } from '@simple-syrup/lib-tools'
+import { IconBrowserOutline14 } from '@simple-syrup/lib-ui'
+import type { BrowserControlTakenOver } from '@simple-syrup/spine/facts/browser'
 import type {
   ActiveSessionChanged,
   ReplyLifecycleChanged,
   SessionDeleted,
   SessionHistoryReplaced,
-} from '@deepseek-chat/spine/facts/session'
+} from '@simple-syrup/spine/facts/session'
 import {
   noopNoticePort,
   type KeyValueStore,
   type NoticePort,
   type PanelSlot,
-} from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import { createElement } from 'react'
 import {
   browserPresenter,

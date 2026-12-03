@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-chat/slice-conversations",
+  "name": "@simple-syrup/slice-conversations",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,12 +7,12 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@deepseek-chat/lib-agent": "workspace:*",
-    "@deepseek-chat/lib-chat-archive-contract": "workspace:*",
-    "@deepseek-chat/lib-markdown": "workspace:*",
-    "@deepseek-chat/lib-tools": "workspace:*",
-    "@deepseek-chat/lib-ui": "workspace:*",
-    "@deepseek-chat/spine": "workspace:*",
+    "@simple-syrup/lib-agent": "workspace:*",
+    "@simple-syrup/lib-chat-archive-contract": "workspace:*",
+    "@simple-syrup/lib-markdown": "workspace:*",
+    "@simple-syrup/lib-tools": "workspace:*",
+    "@simple-syrup/lib-ui": "workspace:*",
+    "@simple-syrup/spine": "workspace:*",
     "@tiptap/core": "3.35.1",
     "@tiptap/extensions": "3.35.1",
     "@tiptap/markdown": "3.35.1",
@@ -26,7 +26,7 @@
     "react": "18.3.1"
   },
   "devDependencies": {
-    "@deepseek-chat/test-support": "workspace:*",
+    "@simple-syrup/test-support": "workspace:*",
     "fake-indexeddb": "6.2.8"
   }
 }

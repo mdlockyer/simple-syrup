@@ -1,4 +1,4 @@
-import { IconButton, IconChevronRightOutline14 } from '@deepseek-chat/lib-ui'
+import { IconButton, IconChevronRightOutline14 } from '@simple-syrup/lib-ui'
 import { useRef } from 'react'
 import { useTranslate, type MessageVersions } from '../../../../kernel/index.js'
 import styles from './BranchSwitcher.module.css'

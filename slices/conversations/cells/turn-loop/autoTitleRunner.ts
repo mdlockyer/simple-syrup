@@ -1,4 +1,4 @@
-import type { ChatModel, CreateMessageRequest, ModelProvider } from '@deepseek-chat/lib-agent'
+import type { ChatModel, CreateMessageRequest, ModelProvider } from '@simple-syrup/lib-agent'
 import {
   buildAutoTitleRequest,
   getVisibleMessages,

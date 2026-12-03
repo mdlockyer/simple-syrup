@@ -10,8 +10,8 @@ import {
   type ToolResultBlockParam,
   type ToolResultContentBlockParam,
   type Transcript,
-} from '@deepseek-chat/lib-agent'
-import type { AgentToolResultEvidence } from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-agent'
+import type { AgentToolResultEvidence } from '@simple-syrup/lib-tools'
 import type { ChildBlock, ChildToolResultBlock, ChildToolUseBlock } from './types.js'
 
 export type RunAgentInput = {

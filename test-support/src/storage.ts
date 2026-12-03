@@ -1,4 +1,4 @@
-import type { KeyValueStore } from '@deepseek-chat/spine/ports'
+import type { KeyValueStore } from '@simple-syrup/spine/ports'
 
 /** In-memory KeyValueStore fake for offline slice tests and dev workbenches. */
 export const memoryStore = (initial: Record<string, string> = {}): KeyValueStore => {

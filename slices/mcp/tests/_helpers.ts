@@ -1,4 +1,4 @@
-import type { ToolRunContext } from '@deepseek-chat/lib-tools'
+import type { ToolRunContext } from '@simple-syrup/lib-tools'
 import type {
   McpCallOutcome,
   McpCompletionResult,
@@ -16,8 +16,8 @@ import type {
   McpSecretSummary,
   McpTaskOutcome,
   McpTransportConfig,
-} from '@deepseek-chat/slice-mcp'
-import type { PanelLayout, PanelSlot } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/slice-mcp'
+import type { PanelLayout, PanelSlot } from '@simple-syrup/spine/ports'
 
 export const createMemoryPanelSlot = (): {
   readonly slot: PanelSlot

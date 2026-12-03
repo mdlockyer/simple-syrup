@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-chat/lib-tools",
+  "name": "@simple-syrup/lib-tools",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@deepseek-chat/spine": "workspace:*"
+    "@simple-syrup/spine": "workspace:*"
   },
   "peerDependencies": {
     "react": "18.3.1"

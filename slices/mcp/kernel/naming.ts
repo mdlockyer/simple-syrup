@@ -1,4 +1,4 @@
-import type { ToolDefinition } from '@deepseek-chat/lib-tools'
+import type { ToolDefinition } from '@simple-syrup/lib-tools'
 import type { McpServerRecord, McpServerRuntimeState, McpToolSpec } from './types.js'
 
 const MAX_WIRE_NAME_LENGTH = 64

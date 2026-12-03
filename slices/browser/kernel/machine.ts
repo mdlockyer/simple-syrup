@@ -1,5 +1,5 @@
-import type { ViewportSpec } from '@deepseek-chat/lib-stage'
-import type { PanelLayout } from '@deepseek-chat/spine/ports'
+import type { ViewportSpec } from '@simple-syrup/lib-stage'
+import type { PanelLayout } from '@simple-syrup/spine/ports'
 import type { BrowserBounds, BrowserTabStatePayload } from './host.js'
 import {
   EMPTY_SESSION_BROWSER_TABS,

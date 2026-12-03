@@ -1,4 +1,4 @@
-import { defineMessages } from '@deepseek-chat/spine/i18n'
+import { defineMessages } from '@simple-syrup/spine/i18n'
 
 /** Domain-blind UI strings rendered by component kit primitives. */
 export const uiMessages = defineMessages({

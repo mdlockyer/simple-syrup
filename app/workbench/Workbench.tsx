@@ -52,8 +52,8 @@ import {
   createOverlayCoordinator,
   hoverGlideItem,
   type FileGlyphKind,
-} from '@deepseek-chat/lib-ui'
-import { applyDocumentTheme, type ThemeMode } from '@deepseek-chat/spine/design'
+} from '@simple-syrup/lib-ui'
+import { applyDocumentTheme, type ThemeMode } from '@simple-syrup/spine/design'
 import clsx from 'clsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SsaDemo } from './SsaDemo.js'
@@ -371,7 +371,7 @@ export const Workbench = () => {
           <div className={styles.brand}>
             <IconSettingsOutline16 />
             <h1 className={styles.title}>SSA Component Workbench</h1>
-            <Badge tone="accent">@deepseek-chat/lib-ui</Badge>
+            <Badge tone="accent">@simple-syrup/lib-ui</Badge>
           </div>
           <div className={styles.controls}>
             <SegmentedControl<WorkbenchTab>
@@ -879,7 +879,7 @@ export const Workbench = () => {
                       aliases.
                     </TabPanel>
                     <TabPanel value="primitives" className={styles.tabPanelBox}>
-                      <code>@deepseek-chat/lib-ui</code> ships 18 accessible primitives with zero UI
+                      <code>@simple-syrup/lib-ui</code> ships 18 accessible primitives with zero UI
                       dependencies.
                     </TabPanel>
                     <TabPanel value="contracts" className={styles.tabPanelBox}>

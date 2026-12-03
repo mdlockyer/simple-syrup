@@ -1,5 +1,5 @@
 @layer slice {
-  .ds-think-content .ds-markdown {
+  .syrup-think-content .syrup-markdown {
     font: var(--ui-type-label);
     color: var(--ui-text-secondary);
 
@@ -9,7 +9,7 @@
     h4,
     h5,
     h6,
-    .ds-markdown-paragraph {
+    .syrup-markdown-paragraph {
       margin: var(--ui-space-3) 0;
     }
 
@@ -69,13 +69,13 @@
       margin-bottom: var(--ui-space-1);
     }
 
-    .ds-markdown-paragraph + ul,
-    .ds-markdown-paragraph + ol {
+    .syrup-markdown-paragraph + ul,
+    .syrup-markdown-paragraph + ol {
       margin-top: var(--ui-space-1);
     }
 
-    .ds-markdown-paragraph:has(+ ul),
-    .ds-markdown-paragraph:has(+ ol) {
+    .syrup-markdown-paragraph:has(+ ul),
+    .syrup-markdown-paragraph:has(+ ol) {
       margin-bottom: var(--ui-space-1);
     }
 
@@ -84,7 +84,7 @@
       margin-top: var(--ui-space-0-5);
     }
 
-    li > .ds-markdown-paragraph {
+    li > .syrup-markdown-paragraph {
       margin: var(--ui-space-0-5) 0;
     }
 
@@ -96,10 +96,10 @@
       margin-top: 0;
     }
 
-    .ds-markdown-cite {
+    .syrup-markdown-cite {
       margin: 0 var(--ui-space-0-5);
 
-      + .ds-markdown-cite {
+      + .syrup-markdown-cite {
         margin-left: 0;
       }
     }

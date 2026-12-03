@@ -1,5 +1,5 @@
-import { usePresence } from '@deepseek-chat/lib-ui'
-import { PANEL_DURATION_MS } from '@deepseek-chat/spine/design'
+import { usePresence } from '@simple-syrup/lib-ui'
+import { PANEL_DURATION_MS } from '@simple-syrup/spine/design'
 import clsx from 'clsx'
 import {
   useEffect,

@@ -9,7 +9,7 @@ import {
   copyText,
   useContextMenu,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { useEffect, useState } from 'react'
 import {

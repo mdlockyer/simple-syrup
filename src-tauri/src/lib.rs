@@ -6,8 +6,7 @@
 //!
 //! - The DeepSeek API key is stored in the app's private data directory
 //!   (`api-key` with `0600` permissions on Unix) instead of the webview's
-//!   `localStorage`, with one-time migration from any readable legacy macOS
-//!   Keychain entry.
+//!   `localStorage`.
 //! - Files the Python tool offers for download are saved through a native save
 //!   dialog. WKWebView ignores `<a download>` links to `blob:` URLs
 //!   (WebKit bug 216918), so the browser path does nothing there. The page never
@@ -45,9 +44,6 @@ use tauri::Manager;
 use tauri::ipc::{InvokeBody, Request};
 use tauri_plugin_dialog::DialogExt;
 
-/// Keychain service and account under which legacy API keys may be stored.
-const KEYCHAIN_SERVICE: &str = "com.mlockyer.deepseekchat";
-const API_KEY_ACCOUNT: &str = "deepseek-api-key";
 const API_KEY_FILE_NAME: &str = "api-key";
 const FIRECRAWL_API_KEY_FILE_NAME: &str = "firecrawl-api-key";
 #[cfg(target_os = "macos")]
@@ -87,10 +83,6 @@ fn parse_menu_action_id(id: &str) -> Option<&'static str> {
         MENU_COPY_LAST_RESPONSE_ID => Some(MENU_COPY_LAST_RESPONSE_ID),
         _ => None,
     }
-}
-
-fn api_key_entry() -> Result<keyring::Entry, String> {
-    keyring::Entry::new(KEYCHAIN_SERVICE, API_KEY_ACCOUNT).map_err(|e| e.to_string())
 }
 
 pub const MAIN_WEBVIEW_LABEL: &str = browser::MAIN_WEBVIEW_LABEL;
@@ -185,9 +177,8 @@ fn write_key_file(path: &Path, key: Option<&str>) -> Result<(), String> {
 
 /// Returns the stored API key, or `None` when none has been saved.
 ///
-/// Reads from the app's private data directory first so ad-hoc signed dev and
-/// release builds do not lose access across rebuilds due to macOS Keychain ACLs.
-/// If no local file exists yet, migrates any readable legacy Keychain entry.
+/// Reads from the app's private data directory rather than the macOS Keychain, so
+/// ad-hoc signed dev and release builds do not lose access across rebuilds.
 #[tauri::command]
 async fn get_api_key<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
@@ -196,27 +187,7 @@ async fn get_api_key<R: tauri::Runtime>(
     browser::ensure_main_webview(&webview)?;
     let path = api_key_path(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
-        if let Some(stored) = read_key_file(&path)? {
-            return Ok((!stored.is_empty()).then_some(stored));
-        }
-        let migrated = match api_key_entry()
-            .and_then(|entry| entry.get_password().map_err(|e| e.to_string()))
-        {
-            Ok(key) => {
-                let trimmed = key.trim().to_string();
-                (!trimmed.is_empty()).then_some(trimmed)
-            }
-            Err(error) => {
-                log::warn!("Skipping keychain API key lookup: {error}");
-                None
-            }
-        };
-        if let Some(ref key) = migrated
-            && let Err(error) = write_key_file(&path, Some(key))
-        {
-            log::warn!("Failed to cache migrated API key: {error}");
-        }
-        Ok(migrated)
+        Ok(read_key_file(&path)?.filter(|stored| !stored.is_empty()))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -714,7 +685,7 @@ pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
     handler(invoke)
 }
 
-/// Configures states, `ds-preview://`, plugins, and macOS menu/event wiring on a Tauri builder.
+/// Configures states, `syrup-preview://`, plugins, and macOS menu/event wiring on a Tauri builder.
 ///
 /// Shared by production `run()` and the `desktop_smoke` harness (which passes `smoke_mode = true`
 /// to disable Sparkle auto-update startup and skip managed-Python network downloads).
@@ -735,8 +706,8 @@ pub fn configure_app_builder(
         .manage(python_state)
         .manage(scraper::ScraperState::default())
         .manage(settings_window::WindowAppearanceState::default())
-        .register_uri_scheme_protocol("ds-preview", preview::handle_protocol)
-        .register_uri_scheme_protocol("ds-mcp-app", mcp::handle_app_protocol)
+        .register_uri_scheme_protocol("syrup-preview", preview::handle_protocol)
+        .register_uri_scheme_protocol("syrup-mcp-app", mcp::handle_app_protocol)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
@@ -809,7 +780,7 @@ mod tests {
 
     #[test]
     fn key_file_round_trip() {
-        let dir = std::env::temp_dir().join(format!("deepseek-chat-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("simple-syrup-chat-test-{}", std::process::id()));
         let path = dir.join(API_KEY_FILE_NAME);
         let _ = std::fs::remove_dir_all(&dir);
 

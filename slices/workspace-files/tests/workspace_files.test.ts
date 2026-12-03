@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { ToolRunContext } from '@deepseek-chat/lib-tools'
-import type { PanelLayout, PanelSlot } from '@deepseek-chat/spine/ports'
+import type { ToolRunContext } from '@simple-syrup/lib-tools'
+import type { PanelLayout, PanelSlot } from '@simple-syrup/spine/ports'
 import type {
   SessionDeleted,
   SessionFileDescriptor,
   SessionFilesChanged,
   SessionHistoryReplaced,
   ToolFileDelivered,
-} from '@deepseek-chat/spine/facts/session'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import { memoryBlobStore } from '@deepseek-chat/test-support'
-import { createWorkspaceFilesSlice } from '@deepseek-chat/slice-workspace-files'
+} from '@simple-syrup/spine/facts/session'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import { memoryBlobStore } from '@simple-syrup/test-support'
+import { createWorkspaceFilesSlice } from '@simple-syrup/slice-workspace-files'
 
 // ---------- fakes ----------
 

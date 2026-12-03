@@ -1,4 +1,4 @@
-import type { DeliveredFileRef, LiveTrack } from '@deepseek-chat/lib-tools'
+import type { DeliveredFileRef, LiveTrack } from '@simple-syrup/lib-tools'
 import {
   Button,
   HoverGlide,
@@ -11,8 +11,8 @@ import {
   hoverGlideItem,
   useContextMenu,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
-import { useLocale } from '@deepseek-chat/spine/i18n'
+} from '@simple-syrup/lib-ui'
+import { useLocale } from '@simple-syrup/spine/i18n'
 import clsx from 'clsx'
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -46,7 +46,7 @@ import { DropLoader } from './DropLoader.js'
 /** Trace rows, thinking paragraphs and the footer enter one by one as the trace unfolds. */
 const TRACE_FLOW = [
   `.${styles.traceItem}`,
-  `.${styles.inlineThinking} .ds-markdown > *`,
+  `.${styles.inlineThinking} .syrup-markdown > *`,
   `.${styles.traceFooter}`,
 ].join(', ')
 
@@ -508,7 +508,7 @@ const InlineTraceInlay = ({
   return (
     <HoverGlide className={styles.inlineTrace}>
       {thinkingOnly && trace.thinkingMarkdown ? (
-        <div className={clsx(styles.inlineThinking, 'ds-think-content')}>
+        <div className={clsx(styles.inlineThinking, 'syrup-think-content')}>
           <Markdown
             content={trace.thinkingMarkdown}
             loading={streaming}
@@ -576,7 +576,7 @@ const InlineTraceInlay = ({
           })}
         </ul>
       ) : trace.thinkingMarkdown ? (
-        <div className={clsx(styles.inlineThinking, 'ds-think-content')}>
+        <div className={clsx(styles.inlineThinking, 'syrup-think-content')}>
           <Markdown
             content={trace.thinkingMarkdown}
             loading={streaming}

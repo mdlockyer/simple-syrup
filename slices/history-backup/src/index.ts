@@ -1,4 +1,4 @@
-import { noopNoticePort } from '@deepseek-chat/spine/ports'
+import { noopNoticePort } from '@simple-syrup/spine/ports'
 import {
   createDataSettingsViews,
   type DataSettingsActions,

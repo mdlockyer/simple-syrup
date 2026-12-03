@@ -6,7 +6,7 @@ import {
   type CreateMessageRequest,
   type MessageStreamEvent,
   type ModelProvider,
-} from '@deepseek-chat/lib-agent'
+} from '@simple-syrup/lib-agent'
 import { matchAppShortcut, type ShortcutKeyEvent } from '../shortcuts.js'
 import { createTestRuntime } from './testRuntime.js'
 

@@ -1,4 +1,4 @@
-import type { ToolEffect } from '@deepseek-chat/lib-tools'
+import type { ToolEffect } from '@simple-syrup/lib-tools'
 import type { McpApprovalPolicy, McpToolAnnotations } from './types.js'
 
 const SENSITIVE_FIELD_PATTERN =

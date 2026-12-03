@@ -1,4 +1,4 @@
-import { ViewportMenu, fitViewportToStage } from '@deepseek-chat/lib-stage'
+import { ViewportMenu, fitViewportToStage } from '@simple-syrup/lib-stage'
 import {
   EmptyState,
   IconBrowseOutline16,
@@ -14,7 +14,7 @@ import {
   getSelectionWithin,
   useContextMenu,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useWorkspace, WorkspaceProvider, type WorkspaceEnv } from './context.js'
 import { classifyPreviewKind, isTextPreviewKind, supportsPreviewToggle } from './fileKinds.js'

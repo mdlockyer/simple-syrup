@@ -8,7 +8,7 @@ import { rspack, type Configuration } from '@rspack/core'
 
 const dev = process.env.NODE_ENV !== 'production'
 /** 开发诊断：流式请求时序的落盘位置，见 devServer.setupMiddlewares */
-const STREAM_TRACE_FILE = path.join(tmpdir(), 'deepseek-chat-stream-trace.jsonl')
+const STREAM_TRACE_FILE = path.join(tmpdir(), 'simple-syrup-stream-trace.jsonl')
 /**
  * PYODIDE_LOCAL=1 ships Pyodide with the build (dist/pyodide/, from vendor/pyodide/ prepared by
  * scripts/fetch-pyodide.mjs). The desktop app sets it; the web build loads Pyodide from jsDelivr.

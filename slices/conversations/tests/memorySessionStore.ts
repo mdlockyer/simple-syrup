@@ -1,4 +1,4 @@
-import type { Session, SessionStore, SessionSummary } from '@deepseek-chat/slice-conversations'
+import type { Session, SessionStore, SessionSummary } from '@simple-syrup/slice-conversations'
 
 const collectSessionFileIds = (session: Session): string[] => {
   const ids = new Set<string>()

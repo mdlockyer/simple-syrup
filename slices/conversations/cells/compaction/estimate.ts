@@ -1,4 +1,4 @@
-import type { ClientTool, MessageParam, MessageUsage, ModelSpec } from '@deepseek-chat/lib-agent'
+import type { ClientTool, MessageParam, MessageUsage, ModelSpec } from '@simple-syrup/lib-agent'
 import {
   computeCompactionPolicy,
   findActiveCheckpoint,

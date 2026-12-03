@@ -1,4 +1,4 @@
-import type { ChatModel, CreateMessageRequest, ProviderId } from '@deepseek-chat/lib-agent'
+import type { ChatModel, CreateMessageRequest, ProviderId } from '@simple-syrup/lib-agent'
 import { toRequestMessages, type InlineAttachmentData } from './reply.js'
 import type { AssistantMessage, Message, UserMessage } from './types.js'
 

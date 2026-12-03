@@ -1,4 +1,4 @@
-import type { ActivityStepEntry, CompactionLedgerSection } from '@deepseek-chat/lib-tools'
+import type { ActivityStepEntry, CompactionLedgerSection } from '@simple-syrup/lib-tools'
 
 /** Model-visible client tool definition (client tools carry no `type` field). */
 export type BrowserToolDefinition = {

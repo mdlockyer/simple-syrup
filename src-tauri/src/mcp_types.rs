@@ -11,7 +11,7 @@ use serde_json::Value;
 
 pub const MCP_MODERN_PROTOCOL_VERSION: &str = "2026-07-28";
 pub const MCP_LEGACY_PROTOCOL_VERSIONS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26"];
-pub const MCP_CLIENT_NAME: &str = "deepseek-chat";
+pub const MCP_CLIENT_NAME: &str = "simple-syrup";
 pub const MCP_CLIENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Cross-language policy limits verified by `scripts/check-ipc.mjs`.

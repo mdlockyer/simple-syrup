@@ -1,4 +1,4 @@
-import { Badge, IconArchiveOutline16, useIsMobile } from '@deepseek-chat/lib-ui'
+import { Badge, IconArchiveOutline16, useIsMobile } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { sessionTitle, useTranslate, type Session } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'

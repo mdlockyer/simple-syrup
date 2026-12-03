@@ -9,15 +9,15 @@
  */
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import type { ToolCapability } from '@deepseek-chat/lib-tools'
+import type { ToolCapability } from '@simple-syrup/lib-tools'
 import type {
   ActiveSessionChanged,
   SessionDeleted,
   SessionFilesChanged,
-} from '@deepseek-chat/spine/facts/session'
-import type { KeyValueStore } from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
-import { memoryStore } from '@deepseek-chat/test-support'
+} from '@simple-syrup/spine/facts/session'
+import type { KeyValueStore } from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
+import { memoryStore } from '@simple-syrup/test-support'
 import type { EnabledSlices } from '../runtime.js'
 import { createTestRuntime as createAppRuntime } from './testRuntime.js'
 

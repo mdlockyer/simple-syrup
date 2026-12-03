@@ -1,4 +1,4 @@
-import type { ReasoningLevel } from '@deepseek-chat/lib-agent'
+import type { ReasoningLevel } from '@simple-syrup/lib-agent'
 
 export type WireFormat =
   | 'anthropic'

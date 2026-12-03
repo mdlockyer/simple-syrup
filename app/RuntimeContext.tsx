@@ -1,4 +1,4 @@
-import { LocaleProvider } from '@deepseek-chat/spine/i18n'
+import { LocaleProvider } from '@simple-syrup/spine/i18n'
 import { createContext, useContext, type ReactNode } from 'react'
 import type { AppRuntime } from './runtime.js'
 

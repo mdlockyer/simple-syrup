@@ -1,4 +1,4 @@
-import type { ModelSpec } from '@deepseek-chat/lib-agent'
+import type { ModelSpec } from '@simple-syrup/lib-agent'
 import type { CompactionTrigger } from './types.js'
 
 /** Synthetic assistant acknowledgment paired with a compacted checkpoint block. */

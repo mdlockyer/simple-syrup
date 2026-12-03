@@ -1,4 +1,4 @@
-import type { BlobEntry } from '@deepseek-chat/spine/ports'
+import type { BlobEntry } from '@simple-syrup/spine/ports'
 import { BackupError, fail } from './errors.js'
 import {
   EXPORT_FORMAT_VERSION,

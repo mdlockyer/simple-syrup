@@ -1,4 +1,4 @@
-import { Button, IconCheckedOutline14, IconChevronRightOutline14 } from '@deepseek-chat/lib-ui'
+import { Button, IconCheckedOutline14, IconChevronRightOutline14 } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { useEffect, useState } from 'react'
 import type { AskUserQuestion, AskUserState, PendingAskUser } from './askUser.js'

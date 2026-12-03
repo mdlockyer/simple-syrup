@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { BlobEntry } from '@deepseek-chat/spine/ports'
-import { memoryBlobStore, memoryNoticePort } from '@deepseek-chat/test-support'
+import type { BlobEntry } from '@simple-syrup/spine/ports'
+import { memoryBlobStore, memoryNoticePort } from '@simple-syrup/test-support'
 import {
   BackupError,
   createHistoryBackupSlice,
   type BackupSession,
-} from '@deepseek-chat/slice-history-backup'
+} from '@simple-syrup/slice-history-backup'
 
 // ---------- test-local minimal ZIP builder (stored entries + real CRC32) ----------
 

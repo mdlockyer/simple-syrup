@@ -1,4 +1,4 @@
-import { Chip } from '@deepseek-chat/lib-ui'
+import { Chip } from '@simple-syrup/lib-ui'
 import { workspaceMessages } from '../messages.js'
 import { useWorkspace } from '../context.js'
 import styles from '../PreviewPanel.module.css'

@@ -10,8 +10,8 @@ Depth-2 layout: pure `kernel/` (types, session lifecycle & LRU eviction reducer,
 wire assembly, compaction policy, attachments/drafts rules, environment context, auto-title,
 reading contracts, messages) ← five isolated cells (`cells/storage/`, `cells/compaction/`,
 `cells/turn-loop/`, `cells/views/`, `cells/activity-inspector/`) ← thin `src/runtime.ts` and
-`src/index.ts`. Sibling capabilities plug in through `@deepseek-chat/lib-tools`, Spine `EventLog`
-facts, Tier-`1c` `@deepseek-chat/lib-chat-archive-contract`, and optional view ports.
+`src/index.ts`. Sibling capabilities plug in through `@simple-syrup/lib-tools`, Spine `EventLog`
+facts, Tier-`1c` `@simple-syrup/lib-chat-archive-contract`, and optional view ports.
 
 ## Public entrypoint
 
@@ -41,7 +41,7 @@ Also exported for `app/main.tsx` and `app/settings/SettingsWindow.tsx` wiring: `
 
 `log` (`EventLog`), `provider` (`ModelProvider`), `store` (`KeyValueStore` for
 `chat-demo:thinking`), `blobs` (`BlobStore`), optional `sessions` (`SessionStore`, defaults to
-IndexedDB `deepseek-sessions`), optional `tools` (`ToolRegistry`), optional `activityPanel`
+IndexedDB `simple-syrup-sessions`), optional `tools` (`ToolRegistry`), optional `activityPanel`
 (`PanelSlot`), `platform` (`'desktop' | 'web'`), `getLocationLabel`, optional
 `getCustomInstructions`, optional `onStreamTrace`, `autoTitle` (default `true`), optional `notify`
 (`NoticePort`), and optional `ui` view slots.
@@ -131,7 +131,7 @@ IndexedDB `deepseek-sessions`), optional `tools` (`ToolRegistry`), optional `act
     once per turn.
 13. **Transcript minimap & reading position.** Desktop chats with `>= 2` turns and `>= 640 px` width
     show a 64 px `Minimap` gutter (reserving the column so content never shifts, hiding the native
-    scrollbar while visible, collapsing on narrow/mobile layouts) with one section per turn, coral
+    scrollbar while visible, collapsing on narrow/mobile layouts) with one section per turn, blue
     prompt markers, and checkpoint dividers. `readingLineY` eases top → middle → bottom across
     scroll progress so every turn becomes current somewhere; `getReadingPosition` publishes after
     scroll settles and immediately on navigation. Minimap/keyboard (`⌥↑`/`⌥↓`)/reveal jumps glide to

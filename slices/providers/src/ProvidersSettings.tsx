@@ -9,7 +9,7 @@ import {
   SettingRow,
   Switch,
   TextField,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { FEATURED_PROVIDER_ORDER, KNOWN_PROVIDERS } from './catalog.js'

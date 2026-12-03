@@ -1,4 +1,4 @@
-import { defineMessages, type Locale } from '@deepseek-chat/spine/i18n'
+import { defineMessages, type Locale } from '@simple-syrup/spine/i18n'
 import { createElement, type ReactNode } from 'react'
 import type {
   ActivityStepDetailProps,

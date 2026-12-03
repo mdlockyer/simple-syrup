@@ -2,9 +2,9 @@ import type {
   ActivityStepEntry,
   CompactionLedgerSection,
   ToolCapability,
-} from '@deepseek-chat/lib-tools'
-import { IconGlobeLanguageOutline14 } from '@deepseek-chat/lib-ui'
-import type { HttpFetch, KeyValueStore, SecretSlot } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-tools'
+import { IconGlobeLanguageOutline14 } from '@simple-syrup/lib-ui'
+import type { HttpFetch, KeyValueStore, SecretSlot } from '@simple-syrup/spine/ports'
 import { createElement, useSyncExternalStore, type ComponentType } from 'react'
 import {
   DEFAULT_FIRECRAWL_PARAMS,

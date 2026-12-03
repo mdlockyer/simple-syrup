@@ -1,4 +1,4 @@
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
 import { readMessagesEventStream, request } from './client.js'
 import { classifyApiError } from './errors.js'
 import { resolveModelSpec, type ModelId, type ModelSpec, type ProviderId } from './models.js'

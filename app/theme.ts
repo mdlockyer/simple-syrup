@@ -1,5 +1,5 @@
-import type { PreferencesSlice, ThemePreference } from '@deepseek-chat/slice-preferences'
-import { applyDocumentTheme, type ThemeMode } from '@deepseek-chat/spine/design'
+import type { PreferencesSlice, ThemePreference } from '@simple-syrup/slice-preferences'
+import { applyDocumentTheme, type ThemeMode } from '@simple-syrup/spine/design'
 import { useSyncExternalStore } from 'react'
 
 export type Theme = ThemeMode

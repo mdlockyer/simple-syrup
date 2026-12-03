@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { Session } from '@deepseek-chat/slice-conversations'
-import type { SessionDeleted, SessionHistoryReplaced } from '@deepseek-chat/spine/facts/session'
+import type { Session } from '@simple-syrup/slice-conversations'
+import type { SessionDeleted, SessionHistoryReplaced } from '@simple-syrup/spine/facts/session'
 import { createStoreEnv, say, seeded } from './store_harness.js'
 
 const makeEnv = async () => {

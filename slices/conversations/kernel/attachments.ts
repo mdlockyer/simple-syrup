@@ -1,4 +1,4 @@
-import type { ModelProvider, ProviderId } from '@deepseek-chat/lib-agent'
+import type { ModelProvider, ProviderId } from '@simple-syrup/lib-agent'
 import type { LinkedMessage, TranslationMessage } from './messages.js'
 import type { FileAttachment } from './types.js'
 import { ACCEPT_FILE_EXTS } from './uploadExts.js'

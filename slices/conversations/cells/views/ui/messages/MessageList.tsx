@@ -1,4 +1,4 @@
-import { createAutoFollowScroll, useIsMobile, type AutoFollowScroll } from '@deepseek-chat/lib-ui'
+import { createAutoFollowScroll, useIsMobile, type AutoFollowScroll } from '@simple-syrup/lib-ui'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   buildMessageVersions,

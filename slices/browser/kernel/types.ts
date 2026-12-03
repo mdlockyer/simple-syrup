@@ -1,4 +1,4 @@
-import type { StageFit, ViewportSpec } from '@deepseek-chat/lib-stage'
+import type { StageFit, ViewportSpec } from '@simple-syrup/lib-stage'
 import type { BrowserBounds } from './host.js'
 
 export const MAX_LIVE_NATIVE_TABS = 14

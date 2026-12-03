@@ -3,9 +3,9 @@ import type {
   ReplyLifecycleChanged,
   SessionDeleted,
   SessionHistoryReplaced,
-} from '@deepseek-chat/spine/facts/session'
-import type { KeyValueStore, PanelLayout, PanelSlot } from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/facts/session'
+import type { KeyValueStore, PanelLayout, PanelSlot } from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import { create } from 'zustand'
 
 export type RightPanelKind = 'preview' | 'browser' | 'activity' | 'mcp-app'

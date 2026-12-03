@@ -1,4 +1,4 @@
-import { defineMessages, type MessageParams } from '@deepseek-chat/spine/i18n'
+import { defineMessages, type MessageParams } from '@simple-syrup/spine/i18n'
 import { en } from './en.js'
 import { zh } from './zh.js'
 

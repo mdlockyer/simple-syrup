@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { syncMinimapSurfaceOnResize } from '@deepseek-chat/lib-ui'
+import { syncMinimapSurfaceOnResize } from '@simple-syrup/lib-ui'
 
 const createTrackedCanvas = (initialWidth = 0, initialHeight = 0) => {
   let width = initialWidth

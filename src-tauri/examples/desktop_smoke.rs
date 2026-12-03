@@ -1,7 +1,7 @@
-//! Real desktop E2E smoke test harness for `DeepSeek` (`Wry` + `WKWebView` / `WebKitGTK`).
+//! Real desktop E2E smoke test harness for Simple Syrup (`Wry` + `WKWebView` / `WebKitGTK`).
 //!
 //! Boots the real built `dist/` frontend inside a live Tauri window using the shared production
-//! builder, `capabilities/default.json`, CSP, `ds-preview://` scheme, and all 35 real IPC
+//! builder, `capabilities/default.json`, CSP, `syrup-preview://` scheme, and all 35 real IPC
 //! commands, verifies native menus, child webviews, macOS AppKit autoresizing masks, SSRF
 //! blocking, and sandboxed Python execution over IPC, then exits `0` (or `1` on failure).
 //!
@@ -227,13 +227,13 @@ window.parent.postMessage({ jsonrpc: '2.0', id: 'smoke-ui-1', method: 'ui/initia
 
 fn run_smoke_sequence(app: &tauri::AppHandle, rx: &Receiver<SmokeMessage>) -> Result<(), String> {
     let main = app
-        .get_webview(deepseek_chat_lib::MAIN_WEBVIEW_LABEL)
+        .get_webview(simple_syrup_lib::MAIN_WEBVIEW_LABEL)
         .ok_or_else(|| "main webview not found".to_string())?;
 
     // 1. Verify native macOS main-webview autoresizing mask immediately after setup.
     #[cfg(target_os = "macos")]
     {
-        let flags = deepseek_chat_lib::inspect_macos_webview_autoresizing(&main)?;
+        let flags = simple_syrup_lib::inspect_macos_webview_autoresizing(&main)?;
         if !flags.width_sizable || !flags.height_sizable || flags.min_y_margin {
             return Err(format!(
                 "unexpected macOS main webview autoresizing mask: {flags:?}"
@@ -328,14 +328,14 @@ fn run_smoke_sequence(app: &tauri::AppHandle, rx: &Receiver<SmokeMessage>) -> Re
     )?;
     wait_for_step(rx, "menu-settings")?;
     let settings_win = app
-        .get_webview_window(deepseek_chat_lib::SETTINGS_WEBVIEW_LABEL)
+        .get_webview_window(simple_syrup_lib::SETTINGS_WEBVIEW_LABEL)
         .ok_or_else(|| "settings window was not created".to_string())?;
     settings_win
         .close()
         .map_err(|e| format!("close settings window failed: {e}"))?;
     println!("[smoke] ok: native-settings-window");
 
-    // 5. Real `file-preview` child webview & `ds-preview://` protocol + macOS right-panel autoresize.
+    // 5. Real `file-preview` child webview & `syrup-preview://` protocol + macOS right-panel autoresize.
     eval_step(
         &main,
         "preview-open",
@@ -348,11 +348,11 @@ fn run_smoke_sequence(app: &tauri::AppHandle, rx: &Receiver<SmokeMessage>) -> Re
     )?;
     wait_for_step(rx, "preview-open")?;
     let preview_wv = app
-        .get_webview(deepseek_chat_lib::PREVIEW_WEBVIEW_LABEL)
+        .get_webview(simple_syrup_lib::PREVIEW_WEBVIEW_LABEL)
         .ok_or_else(|| "file-preview child webview was not created".to_string())?;
     #[cfg(target_os = "macos")]
     {
-        let flags = deepseek_chat_lib::inspect_macos_webview_autoresizing(&preview_wv)?;
+        let flags = simple_syrup_lib::inspect_macos_webview_autoresizing(&preview_wv)?;
         if !flags.min_x_margin || !flags.height_sizable {
             return Err(format!(
                 "unexpected macOS file-preview autoresizing mask: {flags:?}"
@@ -399,7 +399,7 @@ fn run_smoke_sequence(app: &tauri::AppHandle, rx: &Receiver<SmokeMessage>) -> Re
         .ok_or_else(|| "browser-tab-smoke child webview was not created".to_string())?;
     #[cfg(target_os = "macos")]
     {
-        let flags = deepseek_chat_lib::inspect_macos_webview_autoresizing(&tab_wv)?;
+        let flags = simple_syrup_lib::inspect_macos_webview_autoresizing(&tab_wv)?;
         if !flags.min_x_margin || !flags.height_sizable {
             return Err(format!(
                 "unexpected macOS browser-tab autoresizing mask: {flags:?}"
@@ -498,7 +498,7 @@ fn run_smoke_sequence(app: &tauri::AppHandle, rx: &Receiver<SmokeMessage>) -> Re
       throw new Error('unexpected ui:// resource HTML');
     }}
 
-    // Stage HTML on the isolated `ds-mcp-app://` URI scheme (keeps main window script-src 'self' strict!)
+    // Stage HTML on the isolated `syrup-mcp-app://` URI scheme (keeps main window script-src 'self' strict!)
     // and verify postMessage works in real WKWebView while Tauri & parent DOM stay sealed.
     const stagedUrl = await invoke('mcp_stage_app_html', {{
       html,
@@ -563,17 +563,17 @@ fn main() {
         std::process::exit(1);
     });
 
-    deepseek_chat_lib::configure_app_builder(tauri::Builder::default(), true)
+    simple_syrup_lib::configure_app_builder(tauri::Builder::default(), true)
         .manage(SmokeChannel { tx: Mutex::new(tx) })
         .invoke_handler(move |invoke| {
             if invoke.message.command() == "smoke_report" {
                 smoke_handler(invoke)
             } else {
-                deepseek_chat_lib::handle_app_ipc(invoke)
+                simple_syrup_lib::handle_app_ipc(invoke)
             }
         })
         .setup(move |app| {
-            deepseek_chat_lib::run_app_setup(app, false)?;
+            simple_syrup_lib::run_app_setup(app, false)?;
             let handle = app.handle().clone();
             std::thread::spawn(move || match run_smoke_sequence(&handle, &rx) {
                 Ok(()) => {

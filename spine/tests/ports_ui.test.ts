@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { applyDocumentTheme, THEME_ATTR } from '@deepseek-chat/spine/design'
+import { applyDocumentTheme, THEME_ATTR } from '@simple-syrup/spine/design'
 
 describe('spine/design theme contract', () => {
   it('writes literal data-theme and color-scheme on the root element matching tokens.css', () => {

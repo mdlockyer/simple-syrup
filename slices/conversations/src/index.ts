@@ -5,7 +5,7 @@
  * Domain-blind to every sibling capability slice: all tool execution, toggles, work-strip
  * summaries, and lifecycle hooks flow through the open `ToolRegistry` contract.
  */
-import { noopNoticePort } from '@deepseek-chat/spine/ports'
+import { noopNoticePort } from '@simple-syrup/spine/ports'
 import type { ReactNode } from 'react'
 import type {
   ActivitySelection,

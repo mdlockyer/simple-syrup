@@ -1,4 +1,4 @@
-import type { ModelSpec, ReasoningLevel } from '@deepseek-chat/lib-agent'
+import type { ModelSpec, ReasoningLevel } from '@simple-syrup/lib-agent'
 import type { CatalogModel, CatalogProvider, CatalogSnapshot, WireFormat } from './types.js'
 
 export type KnownProviderMeta = {
@@ -61,7 +61,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
       'google/gemini-2.5-pro',
     ],
     extraHeaders: {
-      'HTTP-Referer': 'https://github.com/mdlockyer/deepseek-chat',
+      'HTTP-Referer': 'https://github.com/mdlockyer/simple-syrup',
       'X-Title': 'Simple Syrup',
     },
   },
