@@ -5,11 +5,5 @@
   "singleQuote": true,
   "printWidth": 100,
   "sortPackageJson": false,
-  "ignorePatterns": [
-    "dist/**",
-    "pnpm-lock.yaml",
-    "docs/clean-slate-architecture/**",
-    "AGENTS.md",
-    "CLAUDE.md"
-  ]
+  "ignorePatterns": ["dist/**", "pnpm-lock.yaml", "docs/**", "AGENTS.md", "CLAUDE.md"]
 }
