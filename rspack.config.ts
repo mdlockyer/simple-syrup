@@ -172,6 +172,7 @@ export const createConfig = ({
     new rspack.CopyRspackPlugin({
       patterns: [
         { from: path.resolve(root, 'LICENSE'), to: 'LICENSE', toType: 'file' },
+        { from: path.resolve(root, 'app/favicon.svg'), to: 'favicon.svg', toType: 'file' },
         ...(pyodideLocal ? [{ from: path.resolve(root, 'vendor/pyodide'), to: 'pyodide' }] : []),
       ],
     }),
