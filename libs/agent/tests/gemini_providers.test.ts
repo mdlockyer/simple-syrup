@@ -600,6 +600,58 @@ describe('GeminiInteractionsProvider', () => {
         classifyApiError(err) === 'rateLimited'
     )
 
+    // 2b. interaction.status_update with status: 'failed' (without trailing interaction.completed)
+    //     preserves error message, code, and mapped HTTP status from payload.error or interaction.error
+    for (const statusPayload of [
+      {
+        status: 'failed',
+        error: { code: 'rate_limit_exceeded', message: 'Status update rate limit' },
+      },
+      {
+        interaction: {
+          id: 'i_fail',
+          status: 'failed',
+          error: { code: 'rate_limit_exceeded', message: 'Nested status update rate limit' },
+        },
+      },
+    ]) {
+      const statusFailProvider = createGeminiInteractionsProvider({
+        id: 'google',
+        label: 'Google Gemini',
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+        fetch: async () =>
+          sseResponse([
+            sseEvent('interaction.created', {
+              interaction: { id: 'i_fail', model: 'gemini-4-neon', status: 'in_progress' },
+            }),
+            sseEvent('interaction.status_update', statusPayload),
+          ]),
+        getApiKey: () => 'AIzaTest',
+        models: [GEMINI_4_NEON_SPEC],
+      })
+      await assert.rejects(
+        () =>
+          drainEvents(
+            statusFailProvider.streamMessage(
+              {
+                model: 'gemini-4-neon',
+                system: '',
+                messages: [{ role: 'user', content: 'hi' }],
+                tools: [],
+              },
+              new AbortController().signal
+            )
+          ),
+        (err: unknown) =>
+          err instanceof ApiError &&
+          err.kind === 'stream' &&
+          err.status === 429 &&
+          err.message.includes('rate limit') &&
+          err.message.includes('rate_limit_exceeded') &&
+          classifyApiError(err) === 'rateLimited'
+      )
+    }
+
     // 3. Dropped stream without interaction.completed -> ApiError('interrupted')
     const droppedProvider = createGeminiInteractionsProvider({
       id: 'google',

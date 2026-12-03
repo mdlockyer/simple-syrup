@@ -1,4 +1,8 @@
-import { resolveReasoningLevel, type ModelProvider } from '@deepseek-chat/lib-agent'
+import {
+  DEFAULT_REASONING_EFFORT,
+  resolveReasoningLevel,
+  type ModelProvider,
+} from '@deepseek-chat/lib-agent'
 import { createToolRegistry, type ToolRegistry } from '@deepseek-chat/lib-tools'
 import type { BrowserControlTakenOver } from '@deepseek-chat/spine/facts/browser'
 import type {
@@ -46,10 +50,8 @@ import {
   type StreamTrace,
 } from '../cells/turn-loop/index.js'
 import {
-  REASONING_EFFORT_KEY,
   createReadingPositions,
   describeReply,
-  readReasoningEffort,
   type ArchiveSessionOptions,
   type ChatFindState,
   type ConversationsViewDeps,
@@ -161,6 +163,21 @@ const blobToBase64 = async (blob: Blob): Promise<string> => {
     binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
   }
   return btoa(binary)
+}
+
+const REASONING_EFFORT_KEY = 'chat-demo:reasoning-effort'
+const LEGACY_THINKING_KEY = 'chat-demo:thinking'
+
+/** The stored effort preset; a pre-preset `thinking: false` reads as 0, anything else the default. */
+const readReasoningEffort = (store: KeyValueStore): number => {
+  const raw = store.get(REASONING_EFFORT_KEY)
+  if (raw !== null) {
+    const parsed = Number(raw)
+    if (Number.isInteger(parsed) && parsed >= 0) {
+      return parsed
+    }
+  }
+  return store.get(LEGACY_THINKING_KEY) === 'false' ? 0 : DEFAULT_REASONING_EFFORT
 }
 
 export const createConversationsRuntime = (deps: ConversationsDeps) => {
@@ -1774,6 +1791,8 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     tools,
     blobs: deps.blobs,
     provider,
+    useReasoningEffort: useReasoningEffortStore,
+    setReasoningEffort,
     uploads,
     drafts,
     useChatState: useChatStore,

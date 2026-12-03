@@ -501,8 +501,13 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       headerActions,
       composerDock: ComposerDock,
       useHasComposerDock,
-      composerModelPicker: providers?.ModelPicker,
-      subscribeModelChange: providers?.subscribe,
+      composerModelChooser: providers
+        ? {
+            isAvailable: providers.hasModelChoice,
+            subscribe: providers.subscribe,
+            List: providers.ModelList,
+          }
+        : undefined,
       composerActions: mcp?.composerActions,
       composerSwitches: preferences ? [preferences.customInstructionsSwitch] : undefined,
       slashCommands: mcp?.slashCommands,

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import type { PanelLayout, PanelSlot } from '@deepseek-chat/spine/ports'
 import { EventLog } from '@deepseek-chat/spine/runtime'
 import type { AssistantMessage, Session } from '@deepseek-chat/slice-conversations'
@@ -335,6 +337,157 @@ describe('conversations: activity inspector panel lifecycle & PanelSlot ownershi
     // Inspecting the turn already on show toggles closed even while following.
     slice.activity.inspectTurn('s1', 'm1', 'activity')
     assert.equal(panel.slot.isOpen('s1'), false)
+
+    slice.dispose()
+  })
+
+  it('renders only the active turn, shows turn bar only for multi-turn chats, groups consecutive settled steps, and keeps errors promoted', async () => {
+    const log = new EventLog()
+    const panel = fakePanel('s1')
+    const slice = createTestSlice({ log, activityPanel: panel.slot })
+    assert.ok(slice.activity)
+
+    const renderPanel = () => renderToStaticMarkup(createElement(slice.ActivityPanel))
+
+    await slice.commands.init()
+    await slice.replaceSessions(async () => ({
+      sessions: [
+        makeSession('s1', [
+          {
+            userId: 'u1',
+            prompt: 'Turn one prompt',
+            assistantId: 'm1',
+            blocks: [
+              {
+                type: 'tool_use',
+                id: 't1-c1',
+                name: 'read_file',
+                input: { summary: 'Read turn-one secret' },
+              },
+              {
+                type: 'tool_result',
+                tool_use_id: 't1-c1',
+                status: 'ok',
+                content: 'ok',
+              },
+            ],
+          },
+          {
+            userId: 'u2',
+            prompt: 'Turn two prompt',
+            assistantId: 'm2',
+            blocks: [
+              {
+                type: 'tool_use',
+                id: 'c1',
+                name: 'web_search',
+                input: { summary: 'Search alpha' },
+              },
+              {
+                type: 'tool_result',
+                tool_use_id: 'c1',
+                status: 'ok',
+                content: 'alpha',
+              },
+              {
+                type: 'tool_use',
+                id: 'c2',
+                name: 'web_search',
+                input: { summary: 'Search beta' },
+              },
+              {
+                type: 'tool_result',
+                tool_use_id: 'c2',
+                status: 'ok',
+                content: 'beta',
+              },
+              {
+                type: 'tool_use',
+                id: 'c3',
+                name: 'web_search',
+                input: { summary: 'Search gamma' },
+              },
+              {
+                type: 'tool_result',
+                tool_use_id: 'c3',
+                status: 'error',
+                content: 'timeout',
+              },
+              {
+                type: 'tool_use',
+                id: 'c4',
+                name: 'web_search',
+                input: { summary: 'Search delta' },
+              },
+              {
+                type: 'tool_result',
+                tool_use_id: 'c4',
+                status: 'ok',
+                content: 'delta',
+              },
+            ],
+          },
+        ]),
+        makeSession('s2', [
+          {
+            userId: 'u-single',
+            prompt: 'Only turn prompt',
+            assistantId: 'm-single',
+            blocks: [{ type: 'thinking', thinking: 'Solo thought', startedAt: 0, endedAt: 2000 }],
+          },
+        ]),
+      ],
+      blobs: [],
+    }))
+
+    // Multi-turn chat: renders turn 2 only, shows turn bar with 2 / 2, groups c1+c2, keeps c3 error & c4 standalone.
+    slice.commands.selectSession('s1')
+    await waitForMessages(slice, 's1')
+    slice.activity.togglePanel('s1')
+    const multiHtml = renderPanel()
+    assert.ok(multiHtml.includes('Turn two prompt'), 'should show active turn prompt in turn bar')
+    assert.ok(multiHtml.includes('2 / 2'), 'should show 2 / 2 turn counter')
+    assert.equal(
+      multiHtml.includes('Read turn-one secret'),
+      false,
+      'should not render inactive turn steps'
+    )
+    assert.ok(
+      multiHtml.includes('2 steps'),
+      'should group consecutive settled steps (c1 + c2) into a single summary row'
+    )
+    assert.equal(
+      multiHtml.includes('Search alpha'),
+      false,
+      'grouped child step should be collapsed by default'
+    )
+    assert.ok(
+      multiHtml.includes('Search gamma'),
+      'failed step (c3) must break the group and stay promoted'
+    )
+    assert.ok(multiHtml.includes('Failed'), 'failed step should show Failed indicator')
+    assert.ok(
+      multiHtml.includes('Search delta'),
+      'trailing singleton step (c4) should remain ungrouped'
+    )
+    assert.equal(
+      multiHtml.includes('Sources'),
+      false,
+      'header should omit Sources tab when turn has no sources'
+    )
+
+    // Single-turn chat: omits turn context bar and counter.
+    panel.setActive('s2')
+    slice.commands.selectSession('s2')
+    await waitForMessages(slice, 's2')
+    slice.activity.togglePanel('s2')
+    const singleHtml = renderPanel()
+    assert.equal(
+      singleHtml.includes('Only turn prompt'),
+      false,
+      'single-turn chat should omit turn context bar'
+    )
+    assert.equal(singleHtml.includes('1 / 1'), false, 'single-turn chat should omit turn counter')
 
     slice.dispose()
   })

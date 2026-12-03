@@ -26,6 +26,7 @@ export {
   DEFAULT_DEEPSEEK_MODEL,
   DEFAULT_REASONING_EFFORT,
   resolveModelSpec,
+  reasoningLevelsOf,
   resolveReasoningLevel,
   type ModelCapabilities,
   type ModelId,

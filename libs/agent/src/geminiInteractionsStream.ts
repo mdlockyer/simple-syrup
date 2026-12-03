@@ -118,6 +118,21 @@ const mapInteractionsErrorStatus = (code: string | undefined): number | undefine
   }
 }
 
+const normalizeInteractionsError = (
+  raw: InteractionsErrorObj | string | null | undefined
+): InteractionsErrorObj | null => {
+  if (!raw) {
+    return null
+  }
+  if (typeof raw === 'string') {
+    return raw.trim() ? { message: raw } : null
+  }
+  if (raw.message || raw.code) {
+    return raw
+  }
+  return null
+}
+
 const buildInteractionsApiError = (
   message: string | undefined,
   code: string | undefined
@@ -495,17 +510,21 @@ export const createGeminiInteractionsStreamTranslator = (
       }
 
       if (type === 'interaction.status_update') {
-        recordUsage(payload.usage)
+        recordUsage(payload.usage ?? payload.interaction?.usage)
         const nextStatus = payload.status ?? payload.interaction?.status
         if (nextStatus && TERMINAL_STATUSES.has(nextStatus)) {
           terminalStatus = nextStatus
+        }
+        const statusError = normalizeInteractionsError(payload.error ?? payload.interaction?.error)
+        if (statusError) {
+          terminalError = statusError
         }
         return out
       }
 
       if (type === 'interaction.completed') {
         const interaction = payload.interaction
-        recordUsage(interaction?.usage)
+        recordUsage(interaction?.usage ?? payload.usage)
         if (Array.isArray(interaction?.steps)) {
           interaction.steps.forEach((step, idx) => {
             if (!slotsByIndex.has(idx)) {
@@ -518,8 +537,9 @@ export const createGeminiInteractionsStreamTranslator = (
           })
         }
         terminalStatus = interaction?.status ?? 'completed'
-        if (interaction?.error) {
-          terminalError = interaction.error
+        const completedError = normalizeInteractionsError(interaction?.error ?? payload.error)
+        if (completedError) {
+          terminalError = completedError
         }
         return out
       }

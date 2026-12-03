@@ -7,13 +7,19 @@ export type DetentSliderProps = {
   readonly value: number
   readonly onChange: (value: number) => void
   readonly ariaLabel: string
+  /** Stretch the track to the container's width instead of its fixed 168px. */
+  readonly fill?: boolean
+  /** Show the numeric readout beside the track (default `true`). */
+  readonly readout?: boolean
   readonly disabled?: boolean
   readonly className?: string
 }
 
 /**
- * Stepped numeric slider with visible snap detents at every integer stop (`min..max`)
- * and a tabular-nums numeric readout beside the track.
+ * Stepped numeric slider. The track is split into one segment per step between integer stops
+ * (`min..max`), so each detent is the gap between two segments; segments up to the value fill
+ * with the accent, and a raised thumb (the `Switch` thumb's colour and shadow) sits on the
+ * current detent and glides to the next. An optional tabular-nums readout sits beside the track.
  */
 export const DetentSlider = ({
   min,
@@ -21,39 +27,40 @@ export const DetentSlider = ({
   value,
   onChange,
   ariaLabel,
+  fill = false,
+  readout = true,
   disabled = false,
   className,
 }: DetentSliderProps) => {
   const safeMax = Math.max(min, max)
   const span = safeMax - min
   const clamped = Math.min(safeMax, Math.max(min, Math.round(value)))
-  const pct = span > 0 ? ((clamped - min) / span) * 100 : 0
-
-  const stops: number[] = []
-  for (let i = min; i <= safeMax; i += 1) {
-    stops.push(i)
-  }
+  const percent = (stop: number) => (span > 0 ? ((stop - min) / span) * 100 : 0)
+  // One segment per step; a single-stop slider still draws its (empty) track.
+  const segments = Array.from({ length: Math.max(1, span) }, (_, index) => index)
 
   return (
-    <div className={clsx(styles.root, disabled && styles.disabled, className)}>
+    <div className={clsx(styles.root, fill && styles.fill, disabled && styles.disabled, className)}>
       <div className={styles.trackWrap}>
-        <div className={styles.track} aria-hidden="true">
-          <div className={styles.fill} style={{ width: `${pct}%` }} />
-          <div className={styles.ticks}>
-            {stops.map((stop) => {
-              const stopPct = span > 0 ? ((stop - min) / span) * 100 : 0
-              return (
-                <span
-                  key={stop}
-                  className={clsx(styles.tick, stop <= clamped && styles.tickActive)}
-                  style={{ left: `${stopPct}%` }}
-                />
-              )
-            })}
-          </div>
-        </div>
-        <div className={styles.thumbRail} aria-hidden="true">
-          <span className={styles.thumb} style={{ left: `${pct}%` }} />
+        <div className={styles.rail} aria-hidden="true">
+          {segments.map((index) => (
+            <span
+              key={index}
+              className={clsx(
+                styles.segment,
+                span > 0 && min + index < clamped && styles.segmentFilled
+              )}
+              style={
+                span > 0
+                  ? {
+                      left: `${(index / span) * 100}%`,
+                      width: `${100 / span}%`,
+                    }
+                  : { left: 0, width: '100%' }
+              }
+            />
+          ))}
+          <span className={styles.thumb} style={{ left: `${percent(clamped)}%` }} />
         </div>
         <input
           type="range"
@@ -70,9 +77,11 @@ export const DetentSlider = ({
           onChange={(event) => onChange(Number(event.target.value))}
         />
       </div>
-      <span className={styles.readout} aria-hidden="true">
-        {clamped}
-      </span>
+      {readout ? (
+        <span className={styles.readout} aria-hidden="true">
+          {clamped}
+        </span>
+      ) : null}
     </div>
   )
 }

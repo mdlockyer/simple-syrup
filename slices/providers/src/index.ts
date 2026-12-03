@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type ComponentType } from 'react'
-import { createModelPickerView } from './ModelPicker.js'
+import { createModelListView } from './ModelList.js'
 import { createProvidersSettingsView } from './ProvidersSettings.js'
 import {
   createProvidersController,
@@ -18,6 +18,8 @@ export type {
   CustomEndpointConfig,
   EnabledModelOption,
   KeyDetectionResult,
+  ProbeAndSaveCustomEndpointParams,
+  ProbeAndSaveCustomEndpointResult,
   ProviderSecretStore,
   ProviderVerifyResult,
   ProvidersState,
@@ -29,13 +31,19 @@ export type ProvidersSliceDeps = ProvidersControllerDeps
 export type ProvidersSlice = ProvidersController & {
   readonly useState: () => ProvidersState
   readonly ProvidersSettings: ComponentType
-  readonly ModelPicker: ComponentType
+  /** Whether the composer can offer a choice of model: BYOK on and at least two models. */
+  readonly hasModelChoice: () => boolean
+  /** The composer run menu's model page list; calls `onPicked` after a pick. */
+  readonly ModelList: ComponentType<{ readonly onPicked: () => void }>
 }
 
 export const createProvidersSlice = (deps: ProvidersSliceDeps): ProvidersSlice => {
   const controller = createProvidersController(deps)
   const ProvidersSettings = createProvidersSettingsView(controller)
-  const ModelPicker = createModelPickerView(controller, deps.isDeepSeekConfigured ?? (() => true))
+  const { hasModelChoice, ModelList } = createModelListView(
+    controller,
+    deps.isDeepSeekConfigured ?? (() => true)
+  )
 
   return {
     getState: controller.getState,
@@ -50,6 +58,7 @@ export const createProvidersSlice = (deps: ProvidersSliceDeps): ProvidersSlice =
     setProviderBaseUrl: controller.setProviderBaseUrl,
     probeCustomEndpoint: controller.probeCustomEndpoint,
     saveCustomEndpoint: controller.saveCustomEndpoint,
+    probeAndSaveCustomEndpoint: controller.probeAndSaveCustomEndpoint,
     removeCustomEndpoint: controller.removeCustomEndpoint,
     refreshCatalog: controller.refreshCatalog,
     listEnabledModelOptions: controller.listEnabledModelOptions,
@@ -58,7 +67,8 @@ export const createProvidersSlice = (deps: ProvidersSliceDeps): ProvidersSlice =
     useState: () =>
       useSyncExternalStore(controller.subscribe, controller.getState, controller.getState),
     ProvidersSettings,
-    ModelPicker,
+    hasModelChoice,
+    ModelList,
     dispose: controller.dispose,
   }
 }

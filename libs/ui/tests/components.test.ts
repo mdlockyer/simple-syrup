@@ -1,7 +1,9 @@
 import {
   Banner,
   Button,
+  DetentSlider,
   Dialog,
+  MenuRow,
   SettingInlineConfirm,
   SettingRow,
   Tab,
@@ -168,5 +170,52 @@ describe('libs/ui accessibility and slip-prevention invariants', () => {
       html.indexOf('custom-header') < html.indexOf('Settings'),
       'headerClassName must wrap the dialog heading'
     )
+  })
+
+  it('shows DetentSlider levels as numbers only: one segment per step, an optional readout', () => {
+    const slider = renderToStaticMarkup(
+      createElement(DetentSlider, {
+        min: 0,
+        max: 3,
+        value: 2,
+        ariaLabel: 'Effort',
+        onChange: () => {},
+      })
+    )
+    assert.match(slider, /type="range"[^>]*aria-valuenow="2"/)
+    assert.doesNotMatch(slider, /aria-valuetext/)
+    // One segment per step (0..3 is three), filled up to the value; the gaps are the detents.
+    assert.equal(slider.match(/class="segment( segmentFilled)?"/g)?.length, 3)
+    assert.equal(slider.match(/class="segment segmentFilled"/g)?.length, 2)
+    assert.match(slider, /class="readout"[^>]*>2</)
+
+    const bare = renderToStaticMarkup(
+      createElement(DetentSlider, {
+        min: 0,
+        max: 0,
+        value: 0,
+        fill: true,
+        readout: false,
+        disabled: true,
+        ariaLabel: 'Effort',
+        onChange: () => {},
+      })
+    )
+    assert.match(bare, /class="root fill disabled"/)
+    assert.doesNotMatch(bare, /class="readout"/)
+    assert.match(bare, /type="range"[^>]*disabled=""/)
+  })
+
+  it('marks MenuRow buttons for row navigation and states the current choice', () => {
+    const current = renderToStaticMarkup(
+      createElement(MenuRow, { label: 'Model A', description: 'Provider', selected: true })
+    )
+    assert.match(current, /^<button type="button" data-menu-row="" aria-current="true"/)
+    assert.match(current, />Provider</)
+    assert.match(current, /class="check"/)
+
+    const other = renderToStaticMarkup(createElement(MenuRow, { label: 'Model B' }))
+    assert.doesNotMatch(other, /aria-current/)
+    assert.doesNotMatch(other, /class="check"/)
   })
 })

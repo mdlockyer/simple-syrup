@@ -50,6 +50,82 @@ export type ActivityLanePhase = {
 
 export type ActivityTimelinePhase = ActivityLanePhase
 
+export type ActivityStepDisplayItem =
+  | {
+      readonly kind: 'step'
+      readonly item: ActivityStepRecord
+    }
+  | {
+      readonly kind: 'group'
+      readonly key: string
+      readonly label: string
+      readonly items: readonly ActivityStepRecord[]
+    }
+
+const stepGroupKeyOf = (item: ActivityStepRecord): string =>
+  item.summary?.tally?.key ?? item.entry.call.name
+
+const formatStepGroupLabel = (items: readonly ActivityStepRecord[], locale?: Locale): string => {
+  const firstTally = items[0]?.summary?.tally
+  if (firstTally) {
+    const totalCount = items.reduce((sum, item) => sum + (item.summary?.tally?.count ?? 1), 0)
+    return firstTally.label(totalCount)
+  }
+  return activityInspectorMessages.translate(locale, 'stepGroupFallback', {
+    count: items.length,
+  })
+}
+
+/**
+ * Pure grouping pass for a single lane phase: collapses consecutive settled (`status === 'ok'`)
+ * steps of the same kind (`>= 2`) into one expandable summary row, while keeping running and
+ * failed steps promoted as standalone rows.
+ */
+export const groupPhaseSteps = (
+  items: readonly ActivityStepRecord[],
+  locale?: Locale
+): readonly ActivityStepDisplayItem[] => {
+  const out: ActivityStepDisplayItem[] = []
+  let runKey: string | null = null
+  let run: ActivityStepRecord[] = []
+
+  const flush = () => {
+    if (run.length === 0) {
+      return
+    }
+    if (run.length >= 2) {
+      out.push({
+        kind: 'group',
+        key: `${run[0].callId}-group`,
+        label: formatStepGroupLabel(run, locale),
+        items: run,
+      })
+    } else if (run[0]) {
+      out.push({ kind: 'step', item: run[0] })
+    }
+    runKey = null
+    run = []
+  }
+
+  for (const item of items) {
+    if (item.status !== 'ok') {
+      flush()
+      out.push({ kind: 'step', item })
+      continue
+    }
+    const key = stepGroupKeyOf(item)
+    if (runKey === key) {
+      run.push(item)
+    } else {
+      flush()
+      runKey = key
+      run = [item]
+    }
+  }
+  flush()
+  return out
+}
+
 export type ActivityVisualItem = {
   readonly key: string
   readonly callId: string

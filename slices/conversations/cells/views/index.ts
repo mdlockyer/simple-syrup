@@ -13,12 +13,6 @@ export {
   type ArchivedChatsSettingsPort,
   type ArchivedChatsSettingsState,
 } from './ui/archive/ArchivedChatsSettings.js'
-export {
-  REASONING_EFFORT_KEY,
-  createReasoningEffortSetting,
-  readReasoningEffort,
-  type ReasoningEffortSettingPort,
-} from './ui/settings/ReasoningEffortSetting.js'
 export { describeReply } from './describe.js'
 export { createReadingPositions } from './reading.js'
 export { groupSessions } from './sessionGroups.js'
@@ -43,6 +37,7 @@ export type {
   ChatFile,
   ComposerActionSlot,
   ComposerDraftBridge,
+  ComposerModelChooserSlot,
   ComposerSwitchSlot,
   ConversationsViewDeps,
   SettingsSection,

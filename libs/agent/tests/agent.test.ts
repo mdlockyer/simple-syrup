@@ -178,7 +178,7 @@ describe('libs/agent SSE chunk invariance and pure reducer', () => {
     assert.deepEqual(reference.blocks[0], {
       type: 'thinking',
       thinking: '思考：先查数据 🚀',
-      signature: 'sig-abc',
+      signature: 'ds-sig:sig-abc',
       startedAt: 1_010,
       endedAt: 1_040,
     })
@@ -348,6 +348,8 @@ describe('libs/agent ModelSpec and DeepSeek ModelProvider', () => {
               role: 'assistant',
               content: [
                 { type: 'thinking', thinking: 'hmm' },
+                { type: 'thinking', thinking: 'ds', signature: 'ds-sig:raw-ds-token' },
+                { type: 'thinking', thinking: 'foreign', signature: 'oai-rs:enc-blob' },
                 { type: 'text', text: 'a dot' },
               ],
             },
@@ -361,13 +363,24 @@ describe('libs/agent ModelSpec and DeepSeek ModelProvider', () => {
     assert.equal(seen[0]?.headers['anthropic-beta'], undefined)
     assert.equal('safety_check' in (seen[0]?.body ?? {}), false)
     assert.equal('title' in (seen[0]?.body ?? {}), false)
-    // Thinking block without signature gets normalized to signature: '' inside the DeepSeek wire adapter.
+    // Thinking block without signature gets normalized to signature: '', ds-sig: unwraps to wire value,
+    // and foreign provider signatures are cleared to ''.
     const firstSeen = seen[0]
     assert.ok(firstSeen)
     const assistantMsg = (firstSeen.body.messages as { role: string; content: unknown[] }[])[1]
     assert.deepEqual(assistantMsg?.content[0], {
       type: 'thinking',
       thinking: 'hmm',
+      signature: '',
+    })
+    assert.deepEqual(assistantMsg?.content[1], {
+      type: 'thinking',
+      thinking: 'ds',
+      signature: 'raw-ds-token',
+    })
+    assert.deepEqual(assistantMsg?.content[2], {
+      type: 'thinking',
+      thinking: 'foreign',
       signature: '',
     })
 

@@ -19,7 +19,11 @@ import type {
   ProviderAttachmentPort,
   UploadQuotaInfo,
 } from './provider.js'
-import { isForeignReasoningSignature } from './reasoningEffort.js'
+import {
+  decodeDeepSeekReasoningSignature,
+  encodeDeepSeekReasoningSignature,
+  isForeignReasoningSignature,
+} from './reasoningEffort.js'
 import type {
   ClientTool,
   CreateMessageRequest,
@@ -129,9 +133,9 @@ const serializeDeepSeekMessages = (
             ? {
                 type: 'thinking',
                 thinking: block.thinking,
-                signature: isForeignReasoningSignature(block.signature)
-                  ? ''
-                  : (block.signature ?? ''),
+                signature:
+                  decodeDeepSeekReasoningSignature(block.signature) ??
+                  (isForeignReasoningSignature(block.signature) ? '' : (block.signature ?? '')),
               }
             : block
         ),
@@ -287,7 +291,41 @@ export const createDeepSeekProvider = (deps: DeepSeekProviderDeps): ModelProvide
         body: json,
         signal,
       })
-      yield* readMessagesEventStream(response, signal)
+      const taggedThinkingBlocks = new Set<number>()
+      for await (const event of readMessagesEventStream(response, signal)) {
+        if (event.type === 'content_block_start' && event.content_block.type === 'thinking') {
+          const rawSig = event.content_block.signature
+          if (typeof rawSig === 'string' && rawSig.length > 0) {
+            taggedThinkingBlocks.add(event.index)
+            yield {
+              ...event,
+              content_block: {
+                ...event.content_block,
+                signature: encodeDeepSeekReasoningSignature(rawSig),
+              },
+            }
+            continue
+          }
+        } else if (
+          event.type === 'content_block_delta' &&
+          event.delta.type === 'signature_delta' &&
+          event.delta.signature.length > 0 &&
+          !taggedThinkingBlocks.has(event.index)
+        ) {
+          taggedThinkingBlocks.add(event.index)
+          yield {
+            ...event,
+            delta: {
+              type: 'signature_delta',
+              signature: encodeDeepSeekReasoningSignature(event.delta.signature),
+            },
+          }
+          continue
+        } else if (event.type === 'content_block_stop') {
+          taggedThinkingBlocks.delete(event.index)
+        }
+        yield event
+      }
     },
   }
 }

@@ -37,6 +37,7 @@ export const clampEffort = (requested: string, allowed: readonly string[]): stri
 const RESPONSES_REASONING_SIG_PREFIX = 'oai-rs:'
 const GEMINI_INTERACTIONS_SIG_PREFIX = 'gem-int:'
 const GEMINI_THOUGHT_SIG_PREFIX = 'gem-ts:'
+const DEEPSEEK_REASONING_SIG_PREFIX = 'ds-sig:'
 
 export type GeminiThoughtSignatureKind = 'part' | 'thought' | 'text'
 
@@ -105,13 +106,31 @@ export const decodeGeminiThoughtSignature = (
 }
 
 /**
- * True when `signature` is a protocol-tagged reasoning payload from a non-Messages adapter
- * (OpenAI Responses or Google Gemini), so Anthropic/DeepSeek never forward it upstream.
+ * Identifies canonical `ThinkingBlock.signature` payloads created by `DeepSeekProvider`.
+ */
+export const isDeepSeekReasoningSignature = (signature: string | undefined): signature is string =>
+  typeof signature === 'string' && signature.startsWith(DEEPSEEK_REASONING_SIG_PREFIX)
+
+export const encodeDeepSeekReasoningSignature = (signature: string): string =>
+  `${DEEPSEEK_REASONING_SIG_PREFIX}${signature}`
+
+export const decodeDeepSeekReasoningSignature = (signature: string | undefined): string | null => {
+  if (!isDeepSeekReasoningSignature(signature)) {
+    return null
+  }
+  const payload = signature.slice(DEEPSEEK_REASONING_SIG_PREFIX.length)
+  return payload.length > 0 ? payload : null
+}
+
+/**
+ * True when `signature` is a protocol-tagged reasoning payload from a non-Anthropic adapter
+ * (OpenAI Responses, Google Gemini, or DeepSeek), so Anthropic never forwards it upstream.
  */
 export const isForeignReasoningSignature = (signature: string | undefined): boolean =>
   isResponsesReasoningSignature(signature) ||
   isGeminiInteractionsSignature(signature) ||
-  isGeminiThoughtSignature(signature)
+  isGeminiThoughtSignature(signature) ||
+  isDeepSeekReasoningSignature(signature)
 
 /**
  * Strips any leading `models/` resource prefix from a Gemini model ID.

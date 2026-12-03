@@ -23,6 +23,12 @@ export type OpenAIResponsesProviderDeps = {
   /** True for local endpoints (Ollama / LM Studio) where an API key is optional. */
   readonly allowEmptyKey?: boolean
   readonly extraHeaders?: Readonly<Record<string, string>>
+  /**
+   * Optional initial value and notification hook for unverified-org `reasoning.summary` fallback so
+   * callers that rebuild provider instances (e.g. on catalog refresh) retain the capability state.
+   */
+  readonly initialSummaryUnsupported?: boolean
+  readonly onSummaryUnsupported?: () => void
 }
 
 /**
@@ -34,7 +40,7 @@ export const createOpenAIResponsesProvider = (deps: OpenAIResponsesProviderDeps)
   const responsesUrl = baseUrl.endsWith('/responses') ? baseUrl : `${baseUrl}/responses`
   const dialect = resolveResponsesDialect(deps.id, baseUrl)
   // Instance-scoped fallback when an unverified org rejects `reasoning.summary: 'auto'`.
-  let summaryUnsupported = false
+  let summaryUnsupported = Boolean(deps.initialSummaryUnsupported)
 
   const modelSpec = (modelId: string): ModelSpec => resolveModelSpec(deps.models, deps.id, modelId)
 
@@ -88,6 +94,7 @@ export const createOpenAIResponsesProvider = (deps: OpenAIResponsesProviderDeps)
           SUMMARY_UNSUPPORTED_PATTERN.test(error.message)
         ) {
           summaryUnsupported = true
+          deps.onSummaryUnsupported?.()
           wireBody = buildResponsesBody(dialect, spec, body, { disableSummary: true })
           response = await postResponses(wireBody, signal)
         } else {

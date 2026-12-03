@@ -1,0 +1,32 @@
+@layer slice {
+  .filter {
+    margin: 0 var(--ui-space-1) var(--ui-space-1-5);
+  }
+
+  /* Scrolls on its own, so a long BYOK list never pushes the menu off screen. */
+  .list {
+    display: flex;
+    flex-direction: column;
+    max-height: min(360px, 50vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .groupLabel {
+    padding: var(--ui-space-2) var(--ui-space-2-5) var(--ui-space-1);
+    font: var(--ui-type-caption-strong);
+    color: var(--ui-text-muted);
+  }
+
+  .empty {
+    margin: 0;
+    padding: var(--ui-space-2) var(--ui-space-2-5);
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+  }
+}

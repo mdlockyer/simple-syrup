@@ -17,6 +17,8 @@ import { detectProviderFromKey } from './detect.js'
 import { providersMessages } from './messages.js'
 import type {
   CustomEndpointConfig,
+  ProbeAndSaveCustomEndpointParams,
+  ProbeAndSaveCustomEndpointResult,
   ProviderVerifyResult,
   ProvidersState,
   WireFormat,
@@ -39,11 +41,15 @@ export type ProvidersSettingsPort = {
     readonly baseUrl: string
     readonly wire: WireFormat
     readonly apiKey?: string | null
+    readonly endpointId?: string
   }) => Promise<ProviderVerifyResult>
   readonly saveCustomEndpoint: (
     config: Omit<CustomEndpointConfig, 'id'> & { readonly id?: string },
     apiKey?: string | null
   ) => Promise<CustomEndpointConfig>
+  readonly probeAndSaveCustomEndpoint: (
+    params: ProbeAndSaveCustomEndpointParams
+  ) => Promise<ProbeAndSaveCustomEndpointResult>
   readonly removeCustomEndpoint: (id: string) => Promise<void>
   readonly refreshCatalog: (force?: boolean) => Promise<boolean>
   readonly openExternal: (url: string) => Promise<void>
@@ -351,6 +357,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
       const existing = view.endpointId
         ? (state.customEndpoints.find((e) => e.id === view.endpointId) ?? null)
         : null
+      const existingHasKey = Boolean(existing && connectedSet.has(existing.id))
 
       return (
         <div className={styles.container}>
@@ -391,7 +398,9 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
               monospace
               value={customKey}
               onChange={(e) => setCustomKey(e.target.value)}
-              placeholder={t('customKeyPlaceholder')}
+              placeholder={
+                existingHasKey ? t('customKeySavedPlaceholder') : t('customKeyPlaceholder')
+              }
             />
             <SegmentedControl<WireFormat>
               ariaLabel={t('customWireLabel')}
@@ -434,29 +443,18 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
                       .split(',')
                       .map((s) => s.trim())
                       .filter(Boolean)
-                    const probe = await port.probeCustomEndpoint({
+                    const res = await port.probeAndSaveCustomEndpoint({
+                      ...(existing ? { id: existing.id } : {}),
+                      name: customName,
                       baseUrl: customUrl,
                       wire: customWire,
-                      apiKey: customKey || null,
+                      apiKey: customKey,
+                      manualModels: manual,
                     })
-                    const discovered = probe.kind === 'valid' ? (probe.availableModelIds ?? []) : []
-                    const enabledModels = manual.length > 0 ? manual : discovered.slice(0, 5)
-                    if (probe.kind !== 'valid' && enabledModels.length === 0) {
-                      setFeedback({ text: describeVerifyError(probe), error: true })
+                    if (res.kind !== 'saved') {
+                      setFeedback({ text: describeVerifyError(res), error: true })
                       return
                     }
-                    await port.saveCustomEndpoint(
-                      {
-                        ...(existing ? { id: existing.id } : {}),
-                        name: customName.trim() || 'Custom Endpoint',
-                        baseUrl: customUrl.trim(),
-                        wire: customWire,
-                        allowEmptyKey: !customKey.trim(),
-                        enabledModels,
-                        discoveredModels: discovered,
-                      },
-                      customKey.trim() ? customKey.trim() : existing ? undefined : null
-                    )
                     setView({ kind: 'list' })
                   } finally {
                     setCustomProbing(false)

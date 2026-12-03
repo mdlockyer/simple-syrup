@@ -7,9 +7,11 @@ import { extractTurnSources, type ExtractedTurnSources } from './sources.js'
 import { createActivityPanelState } from './state.js'
 import {
   buildActivityTimeline,
+  groupPhaseSteps,
   type ActivityFailedStep,
   type ActivityFileItem,
   type ActivityLanePhase,
+  type ActivityStepDisplayItem,
   type ActivityStepRecord,
   type ActivityThinkingRound,
   type ActivityTimeline,
@@ -28,7 +30,7 @@ import type {
   TurnSnapshotSource,
 } from './types.js'
 
-export { buildActivityTimeline, extractTurnSources }
+export { buildActivityTimeline, extractTurnSources, groupPhaseSteps }
 export type {
   ActivityFailedStep,
   ActivityFileItem,
@@ -36,6 +38,7 @@ export type {
   ActivityLanePhase,
   ActivitySelection,
   ActivitySource,
+  ActivityStepDisplayItem,
   ActivityStepRecord,
   ActivityTab,
   ActivityTarget,

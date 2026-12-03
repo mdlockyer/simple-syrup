@@ -686,4 +686,265 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
     )
     reloaded.dispose()
   })
+
+  it('preserves stored key and allowEmptyKey when editing keyed custom endpoints, clears activeModel on custom toggleModel, and omits unconfigured keyed custom endpoints', async () => {
+    const store = memoryStore()
+    const secrets = memorySecrets()
+    const probeAuthHeaders: Array<string | undefined> = []
+
+    const fetchFn: HttpFetch = async (input, init) => {
+      const url = String(input)
+      const headers = (init?.headers ?? {}) as Record<string, string>
+      if (url.includes('models.dev')) {
+        return new Response(null, { status: 304 })
+      }
+      if (url === 'https://proxy.example.com/v1/models') {
+        probeAuthHeaders.push(headers.Authorization)
+        if (headers.Authorization === 'Bearer sk-custom-secret') {
+          return new Response(JSON.stringify({ data: [{ id: 'model-a' }, { id: 'model-b' }] }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        }
+        return new Response(JSON.stringify({ error: { message: 'Unauthorized' } }), { status: 401 })
+      }
+      return new Response('{}', { status: 404 })
+    }
+
+    const slice = createProvidersSlice({ store, fetch: fetchFn, secrets })
+    await slice.hydrate()
+    slice.setEnabled(true)
+
+    // 1. Create a keyed custom endpoint via probeAndSaveCustomEndpoint
+    const createdRes = await slice.probeAndSaveCustomEndpoint({
+      name: 'Team Proxy',
+      baseUrl: 'https://proxy.example.com/v1',
+      wire: 'openai',
+      apiKey: 'sk-custom-secret',
+      manualModels: ['model-a'],
+    })
+    assert.equal(createdRes.kind, 'saved')
+    if (createdRes.kind !== 'saved') {
+      return
+    }
+    const endpoint = createdRes.endpoint
+    assert.equal(endpoint.allowEmptyKey, false)
+    assert.equal(secrets.map.get(endpoint.id), 'sk-custom-secret')
+
+    // 2. Edit with blank key + cleared manual models: must probe with stored key, discover models,
+    //    and keep allowEmptyKey: false + stored secret.
+    const rediscovered = await slice.probeAndSaveCustomEndpoint({
+      id: endpoint.id,
+      name: 'Team Proxy Updated',
+      baseUrl: 'https://proxy.example.com/v1',
+      wire: 'openai',
+      apiKey: '',
+      manualModels: [],
+    })
+    assert.equal(rediscovered.kind, 'saved')
+    if (rediscovered.kind !== 'saved') {
+      return
+    }
+    assert.equal(rediscovered.endpoint.allowEmptyKey, false)
+    assert.deepEqual(rediscovered.endpoint.enabledModels, ['model-a', 'model-b'])
+    assert.equal(secrets.map.get(endpoint.id), 'sk-custom-secret')
+    assert.deepEqual(probeAuthHeaders, ['Bearer sk-custom-secret', 'Bearer sk-custom-secret'])
+
+    // 3. Edit with blank key + populated manual models: must NOT flip allowEmptyKey to true.
+    const manualEdited = await slice.probeAndSaveCustomEndpoint({
+      id: endpoint.id,
+      name: 'Team Proxy Manual',
+      baseUrl: 'https://proxy.example.com/v1',
+      wire: 'openai',
+      apiKey: '',
+      manualModels: ['model-a'],
+    })
+    assert.equal(manualEdited.kind, 'saved')
+    if (manualEdited.kind !== 'saved') {
+      return
+    }
+    assert.equal(manualEdited.endpoint.allowEmptyKey, false)
+    assert.equal(secrets.map.get(endpoint.id), 'sk-custom-secret')
+
+    // 4. Direct probeCustomEndpoint with endpointId uses stored secret without exposing it
+    const directProbe = await slice.probeCustomEndpoint({
+      baseUrl: 'https://proxy.example.com/v1',
+      wire: 'openai',
+      endpointId: endpoint.id,
+    })
+    assert.equal(directProbe.kind, 'valid')
+
+    // 5. Disabling the active model on a custom endpoint clears state.activeModel and KV
+    slice.setActiveModel(`${endpoint.id}/model-a`)
+    assert.equal(slice.getState().activeModel, `${endpoint.id}/model-a`)
+    slice.toggleModel(endpoint.id, 'model-a', false)
+    assert.equal(slice.getState().activeModel, null)
+    assert.equal(store.get('chat-demo:byok-active-model'), null)
+
+    // Re-enable model-a, then reload with missing key in secret store -> omitted from listEnabledModelOptions
+    slice.toggleModel(endpoint.id, 'model-a', true)
+    assert.ok(
+      slice.listEnabledModelOptions().some((o) => o.qualifiedId === `${endpoint.id}/model-a`)
+    )
+    slice.dispose()
+
+    const emptySecrets = memorySecrets()
+    const reloadedWithoutKey = createProvidersSlice({
+      store,
+      fetch: fetchFn,
+      secrets: emptySecrets,
+    })
+    await reloadedWithoutKey.hydrate()
+    assert.equal(
+      reloadedWithoutKey
+        .listEnabledModelOptions()
+        .some((o) => o.qualifiedId === `${endpoint.id}/model-a`),
+      false,
+      'unconfigured keyed custom endpoint must not appear in enabled model options'
+    )
+    reloadedWithoutKey.dispose()
+  })
+
+  it('retains OpenAI Responses summaryUnsupported across unrelated state updates and resets on key replacement with multi-instance isolation', async () => {
+    const makeEnv = () => {
+      const store = memoryStore()
+      const secrets = memorySecrets()
+      const postedReasoning: Array<unknown> = []
+      let summaryAllowed = false
+
+      const fetchFn: HttpFetch = async (input, init) => {
+        const url = String(input)
+        if (url.includes('models.dev')) {
+          return new Response(
+            JSON.stringify({
+              openai: {
+                name: 'OpenAI',
+                models: {
+                  'gpt-5.4': {
+                    id: 'gpt-5.4',
+                    name: 'GPT-5.4',
+                    reasoning: true,
+                    reasoning_options: [
+                      { type: 'effort', values: ['none', 'low', 'medium', 'high'] },
+                    ],
+                    tool_call: true,
+                    modalities: { input: ['text'], output: ['text'] },
+                    limit: { context: 400_000, output: 32_768 },
+                  },
+                },
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          )
+        }
+        if (init?.method === 'GET' && url.endsWith('/models')) {
+          return new Response(JSON.stringify({ data: [{ id: 'gpt-5.4' }] }), { status: 200 })
+        }
+        const parsed = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+        postedReasoning.push(parsed.reasoning)
+        if (!summaryAllowed && (parsed.reasoning as { summary?: string } | undefined)?.summary) {
+          return new Response(
+            JSON.stringify({
+              error: {
+                message: 'Your organization must be verified to generate reasoning summaries.',
+              },
+            }),
+            { status: 400, headers: { 'Content-Type': 'application/json' } }
+          )
+        }
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(
+                new TextEncoder().encode(
+                  'event: response.completed\ndata: {"type":"response.completed","response":{"id":"r1","model":"gpt-5.4","status":"completed"}}\n\n'
+                )
+              )
+              controller.close()
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'text/event-stream' } }
+        )
+      }
+
+      const slice = createProvidersSlice({ store, fetch: fetchFn, secrets })
+      const primary = createDeepSeekProvider({
+        apiOrigin: 'https://api.deepseek.test',
+        fetch: fetchFn,
+        getApiKey: () => null,
+      })
+      const router = slice.createRouter(primary)
+      const streamOnce = async () => {
+        for await (const ev of router.streamMessage(
+          {
+            model: 'openai/gpt-5.4',
+            system: '',
+            thinking: { type: 'enabled', effort: 'high' },
+            messages: [{ role: 'user', content: 'hi' }],
+            tools: [],
+          },
+          new AbortController().signal
+        )) {
+          void ev
+        }
+      }
+      return {
+        slice,
+        postedReasoning,
+        streamOnce,
+        allowSummary: () => {
+          summaryAllowed = true
+        },
+      }
+    }
+
+    const a = makeEnv()
+    const b = makeEnv()
+    await a.slice.hydrate()
+    await b.slice.hydrate()
+    a.slice.setEnabled(true)
+    b.slice.setEnabled(true)
+    assert.equal((await a.slice.verifyAndConnectProvider('openai', 'sk-proj-a')).kind, 'valid')
+    assert.equal((await b.slice.verifyAndConnectProvider('openai', 'sk-proj-b')).kind, 'valid')
+    a.slice.setActiveModel('openai/gpt-5.4')
+    b.slice.setActiveModel('openai/gpt-5.4')
+
+    // First turn on instance A discovers unverified org (400 + retry = 2 posts)
+    await a.streamOnce()
+    assert.equal(a.postedReasoning.length, 2)
+    assert.deepEqual(a.postedReasoning[0], { effort: 'high', summary: 'auto' })
+    assert.deepEqual(a.postedReasoning[1], { effort: 'high' })
+
+    // Unrelated state mutations (toggleModel, setActiveModel, refreshCatalog) must NOT reset fallback
+    a.slice.toggleModel('openai', 'gpt-4.1', true)
+    a.slice.setActiveModel('openai/gpt-5.4')
+    await a.slice.refreshCatalog(true)
+
+    await a.streamOnce()
+    assert.equal(
+      a.postedReasoning.length,
+      3,
+      'must not incur another 400 retry after state updates'
+    )
+    assert.deepEqual(a.postedReasoning[2], { effort: 'high' })
+
+    // Instance B stays isolated (still probes summary: 'auto' first)
+    b.allowSummary()
+    await b.streamOnce()
+    assert.equal(b.postedReasoning.length, 1)
+    assert.deepEqual(b.postedReasoning[0], { effort: 'high', summary: 'auto' })
+
+    // Replacing instance A's API key resets summaryUnsupported so a verified key re-enables summary
+    a.allowSummary()
+    assert.equal(
+      (await a.slice.verifyAndConnectProvider('openai', 'sk-proj-a-verified')).kind,
+      'valid'
+    )
+    await a.streamOnce()
+    assert.equal(a.postedReasoning.length, 4)
+    assert.deepEqual(a.postedReasoning[3], { effort: 'high', summary: 'auto' })
+
+    a.slice.dispose()
+    b.slice.dispose()
+  })
 })

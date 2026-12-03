@@ -3,7 +3,7 @@
 ## Purpose
 
 Core chat domain: sessions and branching message trees, streaming replies, the domain-blind
-client-tool loop, attachments and drafts, the DeepThink composer toggle, factory-scoped session
+client-tool loop, attachments and drafts, the composer's run menu (model, reasoning effort, tools), factory-scoped session
 persistence, chat views, and the built-in Activity & Sources inspector.
 
 Depth-2 layout: pure `kernel/` (types, session lifecycle & LRU eviction reducer, branch tree, reply
@@ -22,7 +22,7 @@ facts, Tier-`1c` `@deepseek-chat/lib-chat-archive-contract`, and optional view p
 | `stopReply(sessionId)`                                                                          | Stops that chat's in-flight reply or manual compaction.                                                                                                                                                                                                                                                                                                                                                                                      |
 | `commands`                                                                                      | Headless commands: `init`, `newChat`, `selectSession`, `renameSession`, `pinSession`, `archiveSession`, `archiveAllActive`, `unarchiveAllArchived`, `exportSessionMarkdown`, `openSearch`, `closeSearch`, `loadSearchIndex`, `search`, `selectSearchHit`, `openFind`, `closeFind`, `findNext`, `findPrevious`, `removeSession`, `setDraft`, `attach`, `send`, `regenerate`, `continueReply`, `edit`, `selectVersion`, `compact`, `whenIdle`. |
 | `getState()`, `subscribe(listener)`                                                             | Session summaries (newest first), `activeId`, `ready`, `replying` session IDs, and change subscription.                                                                                                                                                                                                                                                                                                                                      |
-| `getReasoningEffort()`, `setReasoningEffort(level)`, `ReasoningEffortSetting`                   | Instance-scoped numeric reasoning effort preset (`chat-demo:reasoning-effort`, default `2`) and Settings → General detented slider.                                                                                                                                                                                                                                                                                                          |
+| `getReasoningEffort()`, `setReasoningEffort(level)`                                             | Instance-scoped numeric reasoning effort preset (`chat-demo:reasoning-effort`, default `2`), set from the composer's run menu.                                                                                                                                                                                                                                                                                                               |
 | `getChatMessages(id)`, `getChatCheckpoints(id)`, `useChatMessages(id)`                          | Loaded chat's visible branch and stored compaction checkpoints (empty while unloaded).                                                                                                                                                                                                                                                                                                                                                       |
 | `getTurnSnapshot(sid, mid)`                                                                     | Referentially stable read-only live turn snapshot for a loaded assistant reply.                                                                                                                                                                                                                                                                                                                                                              |
 | `activity`, `ActivityPanel({ topActions? })`                                                    | Built-in Activity & Sources inspector cell (non-null when `activityPanel` is provided): `togglePanel`, `inspectTurn`, `selectTurn`, `useActiveTarget`, `getSelection`, `getTarget`, `close`, reading position hooks, and right-hand drawer.                                                                                                                                                                                                  |
@@ -78,10 +78,19 @@ IndexedDB `deepseek-sessions`), optional `tools` (`ToolRegistry`), optional `act
    em dashes and byte-identical across reply turns, auto-titling, and manual/automatic compaction
    with the same declared tools and instructions. When `getCustomInstructions()` is
    empty/whitespace, `system` omits the tail entirely.
-6. **Composer & DeepThink.** DeepThink persists under `chat-demo:thinking`; sibling toggles come
-   from `tools.toggles` and optional domain-blind `ui.composerSwitches`. The composer holds only
-   draft/attachments/send-stop; `+` (upload & compaction) and the tools pill open as
-   corner-anchored `MorphMenu`s with no context meter.
+6. **Composer & run menu.** The composer holds only draft/attachments/send-stop; `+` (upload &
+   compaction) and the run menu's pill open as corner-anchored `MorphMenu`s with no context meter.
+   The run menu shows the model that answers next (`provider.modelSpec(provider.defaultModel)` and
+   `provider.label`), the reasoning effort slider, and the tool switches (`tools.toggles` plus
+   optional domain-blind `ui.composerSwitches`). The model is a row that drills into a model page
+   only when the optional `ui.composerModelChooser` slot reports a choice (`isAvailable()`); the
+   page renders the slot's `List`, and a pick returns to the first page. Reasoning effort is shown
+   only as numbers (no level names anywhere): the slider has one detent per
+   `reasoningLevelsOf(spec)` entry (`0..N` when the first is off, else `1..N`), its value shown
+   as a number in the section header, and is disabled, with its section kept in place, for a model that does not reason. The stored preset (`chat-demo:reasoning-effort`, legacy
+   `chat-demo:thinking: 'false'` reads as `0`) changes only when the user moves the slider;
+   switching models clamps it for display only. The pill shows the model's name and nothing
+   else (no reasoning glyph, no tool icons); its accessible name starts with that name.
 7. **Branches.** Messages form a tree: send appends to the visible leaf; edit/regenerate create
    sibling branches; switching versions updates `selectedChildId` and re-publishes
    `SessionFilesChanged`.

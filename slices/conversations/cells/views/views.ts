@@ -73,6 +73,20 @@ export type ComposerSwitchSlot = {
   readonly onToggle: () => void
 }
 
+/**
+ * Domain-blind model choice contributed into the composer's run menu by an optional slice. The
+ * menu shows the active model itself (from the conversation's `ModelProvider`); the slot decides
+ * whether it can be changed and renders the list to change it on the menu's model page.
+ */
+export type ComposerModelChooserSlot = {
+  /** Whether a different model can be picked; when `false` the model shows as plain text. */
+  readonly isAvailable: () => boolean
+  /** Notifies when the active model or the set of models that can be picked changes. */
+  readonly subscribe: (listener: () => void) => () => void
+  /** The model page's list. Calls `onPicked` once the user has picked a model. */
+  readonly List: ComponentType<{ readonly onPicked: () => void }>
+}
+
 /** Domain-blind slash command entry surfaced when the user types `/` at the start of a draft. */
 export type SlashCommandItem = {
   readonly id: string
@@ -98,10 +112,8 @@ export type ConversationsViewDeps = {
     readonly sessionId: string
     readonly onStopReply: () => void
   }>
-  /** Optional compact model selector pill rendered beside the composer Tools pill (BYOK). */
-  readonly composerModelPicker?: ComponentType
-  /** Optional listener notified when the active model/provider changes (re-evaluates capabilities). */
-  readonly subscribeModelChange?: (listener: () => void) => () => void
+  /** Optional model choice shown on the run menu's model page (BYOK). */
+  readonly composerModelChooser?: ComposerModelChooserSlot
   readonly useHasComposerDock?: (sessionId: string) => boolean
   /** Optional extra items rendered inside the composer's `+` menu. */
   readonly composerActions?: readonly ComposerActionSlot[]

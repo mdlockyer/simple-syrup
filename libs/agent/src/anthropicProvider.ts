@@ -110,25 +110,32 @@ const flattenToolResultContent = (content: ToolResultBlockParam['content']): str
     .join('\n')
 }
 
+const isReplayableAnthropicSignature = (signature: string | undefined): boolean =>
+  typeof signature === 'string' &&
+  signature.trim().length > 0 &&
+  !isForeignReasoningSignature(signature)
+
 const serializeAnthropicMessages = (
   messages: readonly MessageParam[],
   supportsDeferredTools: boolean
-): MessageParam[] =>
-  messages.map((message) => {
+): MessageParam[] => {
+  const out: MessageParam[] = []
+  for (const message of messages) {
     if (message.role === 'assistant') {
-      return {
-        role: 'assistant',
-        content: message.content.filter(
-          (block) =>
-            block.type !== 'thinking' ||
-            (typeof block.signature === 'string' && !isForeignReasoningSignature(block.signature))
-        ),
+      const content = message.content.filter(
+        (block) => block.type !== 'thinking' || isReplayableAnthropicSignature(block.signature)
+      )
+      if (content.length === 0) {
+        continue
       }
+      out.push({ role: 'assistant', content })
+      continue
     }
     if (typeof message.content === 'string') {
-      return message
+      out.push(message)
+      continue
     }
-    return {
+    out.push({
       role: 'user',
       content: message.content.map((block) => {
         if (
@@ -144,8 +151,10 @@ const serializeAnthropicMessages = (
         }
         return block
       }),
-    }
-  })
+    })
+  }
+  return out
+}
 
 const serializeAnthropicTools = (
   tools: readonly ClientTool[],

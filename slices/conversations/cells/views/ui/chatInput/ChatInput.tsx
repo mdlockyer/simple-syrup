@@ -33,7 +33,7 @@ import {
 import { DraftAttachments } from './DraftAttachments.js'
 import { DragMask, useFileDrop } from './DragMask.js'
 import { MarkdownComposer, type MarkdownComposerHandle } from './MarkdownComposer.js'
-import { ToolsMenu } from './ToolsMenu.js'
+import { RunMenu } from './RunMenu.js'
 
 const NO_VOICE = {
   status: 'idle' as const,
@@ -159,7 +159,7 @@ const useSlashMatches = (
 /**
  * Composer. The box holds only the draft: attachments, the auto-growing text field and
  * send / stop. The row under it holds "+" (files, compact) and voice on the left, the AI caveat
- * centred, and the tools pill (DeepThink and tool switches) on the right.
+ * centred, and the run menu's pill (model, reasoning effort and tool switches) on the right.
  */
 export const ChatInput = memo(function ChatInput({
   sessionId,
@@ -403,7 +403,6 @@ const Input = ({
   }
 
   const composerTools: ComposerToolSwitch[] = [...capabilitySwitches, ...extraComposerSwitches]
-  const ComposerModelPicker = deps.ui.composerModelPicker
 
   return (
     <div className={styles.composer}>
@@ -543,8 +542,7 @@ const Input = ({
           <span />
         )}
         <div className={styles.right}>
-          {ComposerModelPicker ? <ComposerModelPicker /> : null}
-          <ToolsMenu tools={composerTools} disabled={importingHistory} />
+          <RunMenu tools={composerTools} disabled={importingHistory} />
         </div>
       </div>
       {deps.ui.composerActions?.map((slot) =>

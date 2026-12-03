@@ -73,7 +73,14 @@ export {
 export { Chip, type ChipProps } from './Chip.js'
 export { Dialog, type DialogProps, type DialogSize } from './Dialog.js'
 export { Popover, type PopoverProps } from './Popover.js'
-export { MorphMenu, type MorphMenuProps } from './MorphMenu.js'
+export { MorphMenu, type MorphMenuPage, type MorphMenuProps } from './MorphMenu.js'
+export {
+  MenuRow,
+  focusMenuRow,
+  handleMenuRowKey,
+  type MenuRowDirection,
+  type MenuRowProps,
+} from './MenuRow.js'
 export { PanelTitleMenu, type PanelTitleMenuProps } from './PanelTitleMenu.js'
 export {
   Menu,

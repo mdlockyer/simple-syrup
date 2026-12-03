@@ -19,6 +19,8 @@ import type {
 import type { NativeRuntimeStatus } from '@deepseek-chat/slice-python'
 import type {
   CustomEndpointConfig,
+  ProbeAndSaveCustomEndpointParams,
+  ProbeAndSaveCustomEndpointResult,
   ProviderVerifyResult,
   ProvidersSettingsPort,
   ProvidersState,
@@ -124,15 +126,20 @@ export type SettingsRpcMap = {
       readonly baseUrl: string
       readonly wire: WireFormat
       readonly apiKey?: string | null
+      readonly endpointId?: string
     }
     readonly result: ProviderVerifyResult
   }
   'providers.saveCustom': {
-    readonly params: readonly [
-      Omit<CustomEndpointConfig, 'id'> & { readonly id?: string },
-      string | null | undefined,
-    ]
+    readonly params: {
+      readonly config: Omit<CustomEndpointConfig, 'id'> & { readonly id?: string }
+      readonly apiKey?: string | null
+    }
     readonly result: CustomEndpointConfig
+  }
+  'providers.probeAndSaveCustom': {
+    readonly params: ProbeAndSaveCustomEndpointParams
+    readonly result: ProbeAndSaveCustomEndpointResult
   }
   'providers.removeCustom': { readonly params: string; readonly result: null }
   'providers.refreshCatalog': { readonly params: boolean | undefined; readonly result: boolean }
@@ -586,9 +593,16 @@ export const attachSettingsBridgeHost = ({
         if (!providers) {
           throw new Error('Providers are unavailable')
         }
-        const [config, apiKey] = req.params as SettingsRpcMap['providers.saveCustom']['params']
+        const { config, apiKey } = req.params as SettingsRpcMap['providers.saveCustom']['params']
         return providers.saveCustomEndpoint(config, apiKey)
       }
+      case 'providers.probeAndSaveCustom':
+        if (!providers) {
+          throw new Error('Providers are unavailable')
+        }
+        return providers.probeAndSaveCustomEndpoint(
+          req.params as SettingsRpcMap['providers.probeAndSaveCustom']['params']
+        )
       case 'providers.removeCustom':
         if (!providers) {
           throw new Error('Providers are unavailable')
@@ -924,7 +938,9 @@ export const createSettingsBridgeClient = ({
       void call('providers.setBaseUrl', [providerId, baseUrl]).catch(() => undefined)
     },
     probeCustomEndpoint: (params) => call('providers.probeCustom', params),
-    saveCustomEndpoint: (config, apiKey) => call('providers.saveCustom', [config, apiKey]),
+    saveCustomEndpoint: (config, apiKey) =>
+      call('providers.saveCustom', apiKey === undefined ? { config } : { config, apiKey }),
+    probeAndSaveCustomEndpoint: (params) => call('providers.probeAndSaveCustom', params),
     removeCustomEndpoint: (id) => call('providers.removeCustom', id).then(() => undefined),
     refreshCatalog: (force) => call('providers.refreshCatalog', force),
     openExternal: async (url) => {

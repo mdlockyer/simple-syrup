@@ -62,6 +62,20 @@ export type ProviderVerifyResult =
   | { readonly kind: 'unreachable' }
   | { readonly kind: 'failed'; readonly message: string }
 
+export type ProbeAndSaveCustomEndpointParams = {
+  readonly id?: string
+  readonly name: string
+  readonly baseUrl: string
+  readonly wire: WireFormat
+  readonly apiKey?: string
+  readonly manualModels?: readonly string[]
+  readonly signal?: AbortSignal
+}
+
+export type ProbeAndSaveCustomEndpointResult =
+  | { readonly kind: 'saved'; readonly endpoint: CustomEndpointConfig }
+  | Exclude<ProviderVerifyResult, { readonly kind: 'valid' }>
+
 export type KeyDetectionResult =
   | { readonly kind: 'exact'; readonly providerId: string }
   | { readonly kind: 'ambiguous'; readonly candidates: readonly string[] }

@@ -86,8 +86,10 @@ type MessageSlot = {
 
 type ToolSlot = {
   blockIdx: number | null
+  readonly slotIndex: number
   itemId?: string
-  callId: string
+  outputIdx?: number
+  callId?: string
   name: string
   pendingArgs: string[]
   sawArgDelta: boolean
@@ -155,8 +157,8 @@ export const createResponsesStreamTranslator = (
   const toolByItemId = new Map<string, ToolSlot>()
   const toolByOutputIdx = new Map<number, ToolSlot>()
   const toolByCallId = new Map<string, ToolSlot>()
-  const seenItemIds = new Set<string>()
-  const seenOutputIndices = new Set<number>()
+  const finalizedItemIds = new Set<string>()
+  const finalizedOutputIndices = new Set<number>()
 
   let sawNormalText = false
   let sawRefusal = false
@@ -346,6 +348,7 @@ export const createResponsesStreamTranslator = (
         toolByCallId.set(params.callId, existing)
       }
       if (params.outputIdx !== undefined) {
+        existing.outputIdx = params.outputIdx
         toolByOutputIdx.set(params.outputIdx, existing)
       }
       if (!existing.name && params.name) {
@@ -354,14 +357,12 @@ export const createResponsesStreamTranslator = (
       return existing
     }
 
-    const fallbackId =
-      params.callId ||
-      params.itemId ||
-      `call_${params.outputIdx ?? toolSlots.length}_${toolSlots.length}`
     const created: ToolSlot = {
       blockIdx: null,
+      slotIndex: toolSlots.length,
       ...(params.itemId ? { itemId: params.itemId } : {}),
-      callId: fallbackId,
+      ...(params.outputIdx !== undefined ? { outputIdx: params.outputIdx } : {}),
+      ...(params.callId ? { callId: params.callId } : {}),
       name: params.name ?? '',
       pendingArgs: [],
       sawArgDelta: false,
@@ -370,12 +371,17 @@ export const createResponsesStreamTranslator = (
     if (params.itemId) {
       toolByItemId.set(params.itemId, created)
     }
-    toolByCallId.set(created.callId, created)
+    if (params.callId) {
+      toolByCallId.set(params.callId, created)
+    }
     if (params.outputIdx !== undefined) {
       toolByOutputIdx.set(params.outputIdx, created)
     }
     return created
   }
+
+  const resolveToolSlotId = (slot: ToolSlot): string =>
+    slot.callId || slot.itemId || `call_${slot.outputIdx ?? slot.slotIndex}_${slot.slotIndex}`
 
   const openToolSlot = (out: MessageStreamEvent[], slot: ToolSlot): void => {
     if (slot.blockIdx !== null) {
@@ -394,7 +400,7 @@ export const createResponsesStreamTranslator = (
       index: slot.blockIdx,
       content_block: {
         type: 'tool_use',
-        id: slot.callId,
+        id: resolveToolSlotId(slot),
         name: slot.name,
         input: {},
       },
@@ -431,10 +437,10 @@ export const createResponsesStreamTranslator = (
     outputIdx?: number
   ): void => {
     if (item.id) {
-      seenItemIds.add(item.id)
+      finalizedItemIds.add(item.id)
     }
     if (outputIdx !== undefined) {
-      seenOutputIndices.add(outputIdx)
+      finalizedOutputIndices.add(outputIdx)
     }
 
     if (item.type === 'reasoning') {
@@ -558,12 +564,6 @@ export const createResponsesStreamTranslator = (
       if (type === 'response.output_item.added' && payload.item) {
         const item = payload.item
         const outputIdx = payload.output_index
-        if (item.id) {
-          seenItemIds.add(item.id)
-        }
-        if (outputIdx !== undefined) {
-          seenOutputIndices.add(outputIdx)
-        }
         if (item.type === 'reasoning') {
           getOrCreateReasoningSlot(item.id, outputIdx)
         } else if (item.type === 'message') {
@@ -575,7 +575,9 @@ export const createResponsesStreamTranslator = (
             callId: item.call_id,
             name: item.name,
           })
-          if (slot.name) {
+          // Open eagerly only once both name and explicit call_id are known; otherwise buffer
+          // arguments until output_item.done supplies call_id (or finish() falls back to item.id).
+          if (slot.name && slot.callId) {
             openToolSlot(out, slot)
           }
           if (typeof item.arguments === 'string' && item.arguments.length > 0) {
@@ -739,7 +741,7 @@ export const createResponsesStreamTranslator = (
           outputIdx: payload.output_index,
           name: payload.name,
         })
-        if (slot.blockIdx === null && slot.name) {
+        if (slot.blockIdx === null && slot.name && slot.callId) {
           openToolSlot(out, slot)
         }
         if (
@@ -757,23 +759,31 @@ export const createResponsesStreamTranslator = (
         return out
       }
 
+      const finalizeRemainingOutput = (
+        output: readonly ResponsesOutputItem[] | undefined
+      ): void => {
+        if (!Array.isArray(output)) {
+          return
+        }
+        output.forEach((item, idx) => {
+          const alreadyFinalized =
+            (item.id ? finalizedItemIds.has(item.id) : false) || finalizedOutputIndices.has(idx)
+          if (!alreadyFinalized) {
+            finalizeOutputItem(out, item, idx)
+          }
+        })
+      }
+
       if (type === 'response.completed') {
         recordUsage(payload.response?.usage)
-        if (Array.isArray(payload.response?.output)) {
-          payload.response.output.forEach((item, idx) => {
-            const alreadySeen =
-              (item.id ? seenItemIds.has(item.id) : false) || seenOutputIndices.has(idx)
-            if (!alreadySeen) {
-              finalizeOutputItem(out, item, idx)
-            }
-          })
-        }
+        finalizeRemainingOutput(payload.response?.output)
         terminal = { kind: 'completed' }
         return out
       }
 
       if (type === 'response.incomplete') {
         recordUsage(payload.response?.usage)
+        finalizeRemainingOutput(payload.response?.output)
         terminal = {
           kind: 'incomplete',
           reason: payload.response?.incomplete_details?.reason,

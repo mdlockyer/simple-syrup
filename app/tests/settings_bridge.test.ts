@@ -315,4 +315,142 @@ describe('native settings window routing & cross-window bridge', () => {
     mainStore.dispose()
     runtime.dispose()
   })
+
+  it('preserves stored custom-endpoint API key and allowEmptyKey across JSON-serialized bridge RPCs', async () => {
+    const mainListeners = new Set<(message: SettingsBridgeMessage) => void>()
+    const settingsListeners = new Set<(message: SettingsBridgeMessage) => void>()
+    const jsonRoundTrip = (msg: SettingsBridgeMessage): SettingsBridgeMessage =>
+      JSON.parse(JSON.stringify(msg)) as SettingsBridgeMessage
+    const transports = {
+      main: {
+        send: async (message: SettingsBridgeMessage) => {
+          for (const listener of [...settingsListeners]) {
+            listener(jsonRoundTrip(message))
+          }
+        },
+        listen: (handler: (message: SettingsBridgeMessage) => void) => {
+          mainListeners.add(handler)
+          return () => {
+            mainListeners.delete(handler)
+          }
+        },
+      },
+      settings: {
+        send: async (message: SettingsBridgeMessage) => {
+          for (const listener of [...mainListeners]) {
+            listener(jsonRoundTrip(message))
+          }
+        },
+        listen: (handler: (message: SettingsBridgeMessage) => void) => {
+          settingsListeners.add(handler)
+          return () => {
+            settingsListeners.delete(handler)
+          }
+        },
+      },
+    }
+
+    const mainBaseStore = memoryStore()
+    const settingsBaseStore = memoryStore()
+    const mainStore = createSyncedKeyValueStore(mainBaseStore, (key, value) => {
+      void transports.main.send({ kind: 'kv-changed', key, value })
+    })
+    const secretMap = new Map<string, string>()
+    const probeAuthHeaders: Array<string | undefined> = []
+
+    const runtime = createTestRuntime({
+      platform: 'desktop',
+      store: mainStore,
+      fetch: async (input, init) => {
+        const url = String(input)
+        const headers = (init?.headers ?? {}) as Record<string, string>
+        if (url.includes('models.dev')) {
+          return new Response(null, { status: 304 })
+        }
+        if (url === 'https://gateway.example.com/v1/models') {
+          probeAuthHeaders.push(headers.Authorization)
+          if (headers.Authorization === 'Bearer sk-bridge-secret') {
+            return new Response(JSON.stringify({ data: [{ id: 'gw-1' }, { id: 'gw-2' }] }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            })
+          }
+          return new Response('{}', { status: 401 })
+        }
+        return new Response('{}', { status: 404 })
+      },
+      desktop: {
+        providerSecrets: {
+          get: async (id) => secretMap.get(id) ?? null,
+          set: async (id, key) => {
+            if (key?.trim()) {
+              secretMap.set(id, key.trim())
+            } else {
+              secretMap.delete(id)
+            }
+          },
+          listIds: async () => [...secretMap.keys()].sort(),
+        },
+      },
+    })
+
+    const detachHost = attachSettingsBridgeHost({
+      runtime,
+      store: mainStore,
+      transport: transports.main,
+      saveFile: async () => undefined,
+    })
+    const client = createSettingsBridgeClient({
+      baseStore: settingsBaseStore,
+      blobs: memoryBlobStore(),
+      transport: transports.settings,
+      notify: noopNoticePort,
+      newId: () => 'bridge-test-id',
+    })
+    await client.ready()
+
+    client.providersPort.setEnabled(true)
+    const created = await client.providersPort.probeAndSaveCustomEndpoint({
+      name: 'Gateway',
+      baseUrl: 'https://gateway.example.com/v1',
+      wire: 'openai',
+      apiKey: 'sk-bridge-secret',
+      manualModels: ['gw-1'],
+    })
+    assert.equal(created.kind, 'saved')
+    if (created.kind !== 'saved') {
+      return
+    }
+    assert.equal(secretMap.get(created.endpoint.id), 'sk-bridge-secret')
+
+    // Re-probe and save without re-entering key over JSON-serialized RPC
+    const updated = await client.providersPort.probeAndSaveCustomEndpoint({
+      id: created.endpoint.id,
+      name: 'Gateway Renamed',
+      baseUrl: 'https://gateway.example.com/v1',
+      wire: 'openai',
+      apiKey: '',
+      manualModels: [],
+    })
+    assert.equal(updated.kind, 'saved')
+    if (updated.kind !== 'saved') {
+      return
+    }
+    assert.equal(updated.endpoint.allowEmptyKey, false)
+    assert.deepEqual(updated.endpoint.enabledModels, ['gw-1', 'gw-2'])
+    assert.equal(secretMap.get(created.endpoint.id), 'sk-bridge-secret')
+    assert.deepEqual(probeAuthHeaders, ['Bearer sk-bridge-secret', 'Bearer sk-bridge-secret'])
+
+    // Direct saveCustomEndpoint(config, undefined) over JSON-serialized RPC must NOT wipe the key!
+    await client.providersPort.saveCustomEndpoint(
+      { ...updated.endpoint, name: 'Gateway Direct' },
+      undefined
+    )
+    assert.equal(secretMap.get(created.endpoint.id), 'sk-bridge-secret')
+
+    client.dispose()
+    detachHost()
+    mainStore.dispose()
+    runtime.dispose()
+  })
 })

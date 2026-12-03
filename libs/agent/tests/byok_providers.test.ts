@@ -11,6 +11,7 @@ import {
   createProviderRouter,
   emptyTranscript,
   isRetryableApiError,
+  reasoningLevelsOf,
   resolveReasoningLevel,
   type CreateMessageRequest,
   type MessageStreamEvent,
@@ -1673,8 +1674,19 @@ describe('OpenAIResponsesProvider', () => {
               role: 'assistant',
               content: [
                 { type: 'thinking', thinking: 'From OpenAI', signature: 'oai-rs:gAAAAAB_blob' },
+                { type: 'thinking', thinking: 'From DeepSeek empty', signature: '' },
+                { type: 'thinking', thinking: 'From DeepSeek blank', signature: '   ' },
+                { type: 'thinking', thinking: 'From DeepSeek tagged', signature: 'ds-sig:ds_tok' },
                 { type: 'thinking', thinking: 'From Claude', signature: 'EqoBCg==' },
                 { type: 'text', text: 'Done' },
+              ],
+            },
+            { role: 'user', content: 'thinking-only turn next' },
+            {
+              role: 'assistant',
+              content: [
+                { type: 'thinking', thinking: 'Only DeepSeek', signature: 'ds-sig:only_ds' },
+                { type: 'thinking', thinking: 'Only empty', signature: '' },
               ],
             },
             { role: 'user', content: 'follow up' },
@@ -1686,15 +1698,199 @@ describe('OpenAIResponsesProvider', () => {
     )
     const anthMessages = anthropicBody.messages as {
       role: string
-      content: { type: string; signature?: string }[]
+      content: string | { type: string; signature?: string }[]
     }[]
+    // The thinking-only assistant turn whose blocks were all filtered must be omitted (never content: []).
+    assert.equal(anthMessages.length, 4)
+    const firstAssistantContent = anthMessages[1]?.content
+    assert.ok(Array.isArray(firstAssistantContent))
     assert.deepEqual(
-      anthMessages[1]?.content.map((b) => [b.type, b.signature]),
+      firstAssistantContent.map((b) => [b.type, b.signature]),
       [
         ['thinking', 'EqoBCg=='],
         ['text', undefined],
       ]
     )
+    assert.equal(anthMessages[2]?.role, 'user')
+    assert.equal(anthMessages[3]?.role, 'user')
+  })
+
+  it('captures trailing encrypted_content on response.incomplete, defers call_id binding until output_item.done, and propagates summaryUnsupported callbacks', async () => {
+    // 1. response.incomplete with an announced-but-unfinalized reasoning item carrying encrypted_content
+    const incReasoningProvider = createOpenAIResponsesProvider({
+      id: 'openai',
+      label: 'OpenAI',
+      baseUrl: 'https://api.openai.com/v1',
+      fetch: async () =>
+        sseResponse([
+          sseEvent('response.created', {
+            response: { id: 'resp_inc_rs', model: 'gpt-5.4', status: 'in_progress' },
+          }),
+          sseEvent('response.output_item.added', {
+            output_index: 0,
+            item: { id: 'rs_inc', type: 'reasoning', summary: [] },
+          }),
+          sseEvent('response.reasoning_summary_text.delta', {
+            item_id: 'rs_inc',
+            output_index: 0,
+            summary_index: 0,
+            delta: 'Partial thought',
+          }),
+          sseEvent('response.incomplete', {
+            response: {
+              id: 'resp_inc_rs',
+              model: 'gpt-5.4',
+              status: 'incomplete',
+              incomplete_details: { reason: 'max_output_tokens' },
+              output: [
+                {
+                  id: 'rs_inc',
+                  type: 'reasoning',
+                  summary: [{ type: 'summary_text', text: 'Partial thought' }],
+                  encrypted_content: 'enc_on_incomplete',
+                },
+              ],
+            },
+          }),
+        ]),
+      getApiKey: () => 'sk-test',
+      models: [GPT54_SPEC],
+    })
+    let incRsTranscript = emptyTranscript()
+    for await (const ev of incReasoningProvider.streamMessage(
+      { model: 'gpt-5.4', system: '', messages: [{ role: 'user', content: 'think' }], tools: [] },
+      new AbortController().signal
+    )) {
+      incRsTranscript = applyEvent(incRsTranscript, ev, 0)
+    }
+    assert.equal(incRsTranscript.stopReason, 'max_tokens')
+    assert.equal(incRsTranscript.blocks.length, 1)
+    assert.equal(incRsTranscript.blocks[0]?.type, 'thinking')
+    if (incRsTranscript.blocks[0]?.type === 'thinking') {
+      assert.equal(incRsTranscript.blocks[0].thinking, 'Partial thought')
+      assert.equal(incRsTranscript.blocks[0].signature, 'oai-rs:enc_on_incomplete')
+    }
+
+    // 2. Proxy omits call_id on output_item.added and supplies call_id only on output_item.done
+    const deferredCallIdProvider = createOpenAIResponsesProvider({
+      id: 'openai',
+      label: 'OpenAI',
+      baseUrl: 'https://api.openai.com/v1',
+      fetch: async () =>
+        sseResponse([
+          sseEvent('response.created', {
+            response: { id: 'resp_late_call', model: 'gpt-5.4', status: 'in_progress' },
+          }),
+          sseEvent('response.output_item.added', {
+            output_index: 0,
+            item: { id: 'fc_item_1', type: 'function_call', name: 'search', arguments: '' },
+          }),
+          sseEvent('response.function_call_arguments.delta', {
+            item_id: 'fc_item_1',
+            output_index: 0,
+            delta: '{"q":"hello"}',
+          }),
+          sseEvent('response.output_item.done', {
+            output_index: 0,
+            item: {
+              id: 'fc_item_1',
+              type: 'function_call',
+              call_id: 'call_real_99',
+              name: 'search',
+              arguments: '{"q":"hello"}',
+            },
+          }),
+          sseEvent('response.completed', {
+            response: { id: 'resp_late_call', model: 'gpt-5.4', status: 'completed' },
+          }),
+        ]),
+      getApiKey: () => 'sk-test',
+      models: [GPT54_SPEC],
+    })
+    let lateCallTranscript = emptyTranscript()
+    for await (const ev of deferredCallIdProvider.streamMessage(
+      { model: 'gpt-5.4', system: '', messages: [{ role: 'user', content: 'find' }], tools: [] },
+      new AbortController().signal
+    )) {
+      lateCallTranscript = applyEvent(lateCallTranscript, ev, 0)
+    }
+    assert.equal(lateCallTranscript.stopReason, 'tool_use')
+    assert.deepEqual(lateCallTranscript.blocks, [
+      { type: 'tool_use', id: 'call_real_99', name: 'search', input: { q: 'hello' } },
+    ])
+
+    // 3. initialSummaryUnsupported / onSummaryUnsupported persists capability across recreated instances
+    let unsupportedNotified = 0
+    const bodies: Record<string, unknown>[] = []
+    const summaryFetch: HttpFetch = async (_input, init) => {
+      const parsed = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+      bodies.push(parsed)
+      if ((parsed.reasoning as { summary?: string } | undefined)?.summary) {
+        return new Response(
+          JSON.stringify({
+            error: {
+              message: 'Your organization must be verified to generate reasoning summaries.',
+            },
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } }
+        )
+      }
+      return sseResponse([
+        sseEvent('response.completed', {
+          response: { id: 'resp_ok', model: 'gpt-5.4', status: 'completed' },
+        }),
+      ])
+    }
+
+    const firstInstance = createOpenAIResponsesProvider({
+      id: 'openai',
+      label: 'OpenAI',
+      baseUrl: 'https://api.openai.com/v1',
+      fetch: summaryFetch,
+      getApiKey: () => 'sk-test',
+      models: [GPT54_SPEC],
+      onSummaryUnsupported: () => {
+        unsupportedNotified += 1
+      },
+    })
+    await drainEvents(
+      firstInstance.streamMessage(
+        {
+          model: 'gpt-5.4',
+          system: '',
+          thinking: { type: 'enabled', effort: 'high' },
+          messages: [{ role: 'user', content: 'first' }],
+          tools: [],
+        },
+        new AbortController().signal
+      )
+    )
+    assert.equal(unsupportedNotified, 1)
+    assert.equal(bodies.length, 2)
+
+    const secondInstance = createOpenAIResponsesProvider({
+      id: 'openai',
+      label: 'OpenAI',
+      baseUrl: 'https://api.openai.com/v1',
+      fetch: summaryFetch,
+      getApiKey: () => 'sk-test',
+      models: [GPT54_SPEC],
+      initialSummaryUnsupported: unsupportedNotified > 0,
+    })
+    await drainEvents(
+      secondInstance.streamMessage(
+        {
+          model: 'gpt-5.4',
+          system: '',
+          thinking: { type: 'enabled', effort: 'high' },
+          messages: [{ role: 'user', content: 'second' }],
+          tools: [],
+        },
+        new AbortController().signal
+      )
+    )
+    assert.equal(bodies.length, 3, 'recreated instance must omit summary without another 400 retry')
+    assert.deepEqual(bodies[2]?.reasoning, { effort: 'high' })
   })
 
   it('produces identical transcripts under arbitrary SSE byte chunk boundaries', async () => {
@@ -1981,5 +2177,20 @@ describe('resolveReasoningLevel', () => {
     })
 
     assert.equal(resolveReasoningLevel(OPENAI_SPEC, 2), null)
+  })
+})
+
+describe('reasoningLevelsOf', () => {
+  it('lists declared stops, falls back to off/on for a thinking model, and is null otherwise', () => {
+    const flash = DEEPSEEK_MODELS[0]
+    assert.ok(flash)
+    assert.deepEqual(reasoningLevelsOf(flash), [
+      { kind: 'off' },
+      { kind: 'effort', value: 'low' },
+      { kind: 'effort', value: 'high' },
+      { kind: 'effort', value: 'max' },
+    ])
+    assert.deepEqual(reasoningLevelsOf(ANTHROPIC_SPEC), [{ kind: 'off' }, { kind: 'on' }])
+    assert.equal(reasoningLevelsOf(OPENAI_SPEC), null)
   })
 })

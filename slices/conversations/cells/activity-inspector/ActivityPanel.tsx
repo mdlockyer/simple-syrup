@@ -4,15 +4,15 @@ import {
   EmptyState,
   HoverGlide,
   IconActivityOutline16,
+  IconButton,
   IconChevronDownOutline14,
   IconChevronRightOutline14,
   IconChevronUpOutline14,
   IconCloseOutline16,
   IconCodeOutline14,
-  IconPhotoOutline14,
   IconThinkOutline16,
-  IconButton,
-  PanelTitleMenu,
+  SegmentedControl,
+  createAutoFollowScroll,
   hoverGlideItem,
 } from '@deepseek-chat/lib-ui'
 import { useLocale, type Locale } from '@deepseek-chat/spine/i18n'
@@ -28,7 +28,6 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react'
-import { escapeAttr, useChapterScroller } from './chapterScroller.js'
 import { EvidenceShelf } from './EvidenceShelf.js'
 import { GenericStepDetail } from './GenericStepView.js'
 import { activityInspectorMessages } from './messages.js'
@@ -37,6 +36,7 @@ import type { ActivityPanelState } from './state.js'
 import './activityMarkdown.css'
 import {
   buildActivityTimeline,
+  groupPhaseSteps,
   type ActivityLanePhase,
   type ActivityStepRecord,
   type ActivityThinkingRound,
@@ -47,6 +47,7 @@ import type {
   ActivityInspectorCellDeps,
   ActivitySelection,
   ActivitySource,
+  ActivityTab,
   SessionTurnSummary,
   TurnSnapshot,
 } from './types.js'
@@ -54,6 +55,12 @@ import { VisualLightbox } from './VisualLightbox.js'
 import styles from './ActivityPanel.module.css'
 
 const EMPTY_VISUALS: readonly ActivityVisualItem[] = []
+const NO_TURNS: readonly SessionTurnSummary[] = []
+
+const escapeAttr = (value: string) =>
+  typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+    ? CSS.escape(value)
+    : value.replace(/["\\]/g, '\\$&')
 
 const useLiveElapsedSeconds = (active: boolean, startedAt: number | null): number | null => {
   const [now, setNow] = useState(() => Date.now())
@@ -95,7 +102,6 @@ const ReasoningSection = ({
   activeStartedAt,
   defaultOpen,
   loading,
-  onInspectStep,
 }: {
   messageId: string
   rounds: readonly ActivityThinkingRound[]
@@ -104,7 +110,6 @@ const ReasoningSection = ({
   activeStartedAt: number | null
   defaultOpen: boolean
   loading: boolean
-  onInspectStep: (callId: string) => void
 }) => {
   const t = activityInspectorMessages.useTranslate()
   const [open, setOpen] = useState(defaultOpen)
@@ -121,8 +126,6 @@ const ReasoningSection = ({
     : staticSeconds !== null
       ? t('reasoningSeconds', { seconds: staticSeconds })
       : t('reasoningTitle')
-
-  const showRoundHeaders = rounds.length >= 2
 
   return (
     <div className={styles.reasoningBlock}>
@@ -145,36 +148,24 @@ const ReasoningSection = ({
       </button>
       {open ? (
         <div className={clsx(styles.stepDetail, 'ds-think-content')}>
-          {showRoundHeaders ? (
+          {rounds.length >= 2 ? (
             <div className={styles.reasoningRounds}>
-              {rounds.map((round, roundIndex) => {
-                const isLast = roundIndex === rounds.length - 1
-                const stepCallId = round.nextStepCallId
-                const anchorText = round.nextStepLabel
-                  ? t('reasoningBeforeStep', { step: round.nextStepLabel })
-                  : t('reasoningBeforeReply')
-                return (
-                  <div key={round.key} className={styles.reasoningRound}>
-                    {stepCallId ? (
-                      <button
-                        type="button"
-                        className={styles.roundAnchorButton}
-                        onClick={() => onInspectStep(stepCallId)}
-                      >
-                        {anchorText}
-                      </button>
-                    ) : (
-                      <div className={styles.roundAnchorLabel}>{anchorText}</div>
-                    )}
-                    <Markdown
-                      content={round.markdown}
-                      loading={loading && isLast}
-                      cacheKey={`${messageId}-${round.key}`}
-                      disableLink={false}
-                    />
-                  </div>
-                )
-              })}
+              {rounds.map((round, roundIndex) => (
+                <div
+                  key={round.key}
+                  className={clsx(
+                    styles.reasoningRound,
+                    roundIndex > 0 && styles.reasoningRoundDivider
+                  )}
+                >
+                  <Markdown
+                    content={round.markdown}
+                    loading={loading && roundIndex === rounds.length - 1}
+                    cacheKey={`${messageId}-${round.key}`}
+                    disableLink={false}
+                  />
+                </div>
+              ))}
             </div>
           ) : rounds[0] ? (
             <Markdown
@@ -220,13 +211,6 @@ const ActivityStepRow = ({
   const t = activityInspectorMessages.useTranslate()
   const DetailView = phase.presenter?.renderStepDetail ?? GenericStepDetail
   const icon = item.summary?.icon ?? <IconCodeOutline14 />
-  const visualCount = item.visuals.length
-  const visualTitle =
-    visualCount === 1
-      ? t('visualBadgeOne')
-      : visualCount > 1
-        ? t('visualBadgeMany', { count: visualCount })
-        : undefined
   const runningVerb =
     item.entry.result?.progress?.detail || item.summary?.liveVerb || t('stepStatusRunning')
 
@@ -241,12 +225,6 @@ const ActivityStepRow = ({
       <span className={clsx(styles.rowLabel, item.status === 'running' && styles.rowLabelActive)}>
         {item.label}
       </span>
-      {item.status === 'error' ? (
-        <span className={styles.srOnly}> ({t('stepStatusFailed')})</span>
-      ) : null}
-      {visualTitle && item.status !== 'running' ? (
-        <span className={styles.srOnly}> ({visualTitle})</span>
-      ) : null}
       <span className={styles.rowTrailing}>
         {item.status === 'running' ? (
           <LiveRunningStatus
@@ -254,19 +232,11 @@ const ActivityStepRow = ({
             startedAt={item.entry.result?.startedAt}
             verb={runningVerb}
           />
-        ) : (
-          <>
-            {visualCount > 0 ? (
-              <span className={styles.visualIndicator} title={visualTitle} aria-hidden="true">
-                <IconPhotoOutline14 />
-                {visualCount > 1 ? <span>{visualCount}</span> : null}
-              </span>
-            ) : null}
-            {item.summary?.meta ? (
-              <span className={styles.rowMeta}>{item.summary.meta}</span>
-            ) : null}
-          </>
-        )}
+        ) : item.status === 'error' ? (
+          <span className={styles.statusError}>{t('stepStatusFailed')}</span>
+        ) : item.summary?.meta ? (
+          <span className={styles.rowMeta}>{item.summary.meta}</span>
+        ) : null}
         {item.hasDetail ? (
           <span className={styles.rowChevron} aria-hidden="true">
             {open ? <IconChevronDownOutline14 /> : <IconChevronRightOutline14 />}
@@ -395,16 +365,11 @@ const SourcesView = ({
   )
 }
 
-/** One turn of the chat in the panel: its summary and its live snapshot. */
-type Chapter = { readonly summary: SessionTurnSummary; readonly turn: TurnSnapshot | null }
-
 type LightboxState = {
   readonly messageId: string
   readonly index: number
   readonly fallback?: ActivityVisualItem
 }
-
-const NO_CHAPTERS: readonly Chapter[] = []
 
 const sameSummary = (a: SessionTurnSummary, b: SessionTurnSummary) =>
   a.messageId === b.messageId &&
@@ -468,99 +433,58 @@ export const createActivityPanel = (
     }
   }
 
-  /** A turn's sticky header: its number, its prompt, and a live marker or a quiet summary. */
-  const ChapterHeading = ({
-    chapter,
-    number,
-    current,
-    meta,
-    onSelect,
-  }: {
-    chapter: Chapter
-    number: number
-    current: boolean
-    meta: string | null
-    onSelect: () => void
-  }) => {
-    const t = activityInspectorMessages.useTranslate()
-    const live = chapter.summary.streaming
-    const title = chapter.summary.promptExcerpt || t('turnShortLabel', { number })
-    return (
-      <h3 className={styles.chapterHeading}>
-        <button
-          type="button"
-          className={styles.chapterHeader}
-          aria-label={t('chapterLabel', { number, prompt: title })}
-          aria-current={current ? 'true' : undefined}
-          onClick={onSelect}
-        >
-          <span className={styles.chapterNumber} aria-hidden="true">
-            {number}
-          </span>
-          <span className={styles.chapterTitle} aria-hidden="true">
-            {title}
-          </span>
-          {live ? (
-            <span className={styles.chapterLive} aria-hidden="true">
-              <span className={styles.liveDot} />
-              {t('liveStatus')}
-            </span>
-          ) : meta ? (
-            <span className={styles.chapterMeta} aria-hidden="true">
-              {meta}
-            </span>
-          ) : null}
-        </button>
-      </h3>
-    )
-  }
-
-  const chapterMeta = (
-    t: ReturnType<typeof activityInspectorMessages.useTranslate>,
-    timeline: ActivityTimeline | null
-  ): string | null => {
-    if (!timeline) {
-      return null
-    }
-    if (timeline.stepCount > 0) {
-      return timeline.stepCount === 1
-        ? t('chapterStepsOne')
-        : t('chapterStepsMany', { count: timeline.stepCount })
-    }
-    return timeline.thinkingSeconds !== null
-      ? t('reasoningSeconds', { seconds: timeline.thinkingSeconds })
-      : null
-  }
-
-  /** One turn's activity: reasoning, outputs and steps, with its own expanded and selected steps. */
-  const TurnChapter = memo(function TurnChapter({
-    chapter,
-    number,
-    current,
+  const TurnBody = memo(function TurnBody({
+    turn,
+    timeline,
     focusedCallId,
     focusNonce,
-    onSelect,
     onOpenVisual,
-    revealElement,
   }: {
-    chapter: Chapter
-    number: number
-    current: boolean
+    turn: TurnSnapshot
+    timeline: ActivityTimeline
     focusedCallId: string | null
     focusNonce: number
-    onSelect: (messageId: string) => void
     onOpenVisual: (messageId: string, index: number, fallback?: ActivityVisualItem) => void
-    revealElement: (node: HTMLElement) => void
   }) {
     const locale = useLocale()
     const t = activityInspectorMessages.useTranslate()
-    const { summary, turn } = chapter
-    const timeline = turn ? timelineFor(turn, locale) : null
-    const live = Boolean(turn && turn.streaming && turn.status === 'streaming')
-    const bodyRef = useRef<HTMLDivElement>(null)
+    const live = Boolean(turn.streaming && turn.status === 'streaming')
+    const scrollRef = useRef<HTMLDivElement>(null)
+    const contentRef = useRef<HTMLDivElement>(null)
+
+    const groupedPhases = useMemo(
+      () =>
+        timeline.phases.map((phase) => ({
+          phase,
+          displayItems: groupPhaseSteps(phase.items, locale),
+        })),
+      [timeline.phases, locale]
+    )
+
+    const groupKeyContaining = useCallback(
+      (callId: string | null): string | null => {
+        if (!callId) {
+          return null
+        }
+        for (const { displayItems } of groupedPhases) {
+          for (const item of displayItems) {
+            if (item.kind === 'group' && item.items.some((step) => step.callId === callId)) {
+              return item.key
+            }
+          }
+        }
+        return null
+      },
+      [groupedPhases]
+    )
+
     const [openStepIds, setOpenStepIds] = useState<ReadonlySet<string>>(() =>
       focusedCallId ? new Set([focusedCallId]) : new Set()
     )
+    const [openGroupKeys, setOpenGroupKeys] = useState<ReadonlySet<string>>(() => {
+      const initialGroup = groupKeyContaining(focusedCallId)
+      return initialGroup ? new Set([initialGroup]) : new Set()
+    })
     const [selectedCallId, setSelectedCallId] = useState<string | null>(focusedCallId)
 
     useEffect(() => {
@@ -569,16 +493,41 @@ export const createActivityPanel = (
       }
       setSelectedCallId(focusedCallId)
       setOpenStepIds((prev) => (prev.has(focusedCallId) ? prev : new Set(prev).add(focusedCallId)))
+      const groupKey = groupKeyContaining(focusedCallId)
+      if (groupKey) {
+        setOpenGroupKeys((prev) => (prev.has(groupKey) ? prev : new Set(prev).add(groupKey)))
+      }
       const frame = requestAnimationFrame(() => {
-        const node = bodyRef.current?.querySelector<HTMLElement>(
+        const node = contentRef.current?.querySelector<HTMLElement>(
           `[data-activity-call-id="${escapeAttr(focusedCallId)}"]`
         )
         if (node) {
-          revealElement(node)
+          const reduced =
+            typeof window !== 'undefined' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          node.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
         }
       })
       return () => cancelAnimationFrame(frame)
-    }, [focusedCallId, focusNonce, revealElement])
+    }, [focusedCallId, focusNonce, groupKeyContaining])
+
+    useEffect(() => {
+      const scroll = scrollRef.current
+      const content = contentRef.current
+      if (!live || !scroll || !content) {
+        return
+      }
+      const autoFollow = createAutoFollowScroll(scroll)
+      autoFollow.followToBottom()
+      const observer = new ResizeObserver(() => {
+        autoFollow.followToBottom()
+      })
+      observer.observe(content)
+      return () => {
+        observer.disconnect()
+        autoFollow.dispose()
+      }
+    }, [live])
 
     const toggleStep = (callId: string) => {
       const closing = openStepIds.has(callId)
@@ -594,13 +543,19 @@ export const createActivityPanel = (
       setSelectedCallId((value) => (closing ? (value === callId ? null : value) : callId))
     }
 
-    const inspectStep = (callId: string) => {
-      if (turn) {
-        state.toggleTurn(turn.sessionId, summary.messageId, 'activity', callId)
-      }
+    const toggleGroup = (key: string) => {
+      setOpenGroupKeys((prev) => {
+        const next = new Set(prev)
+        if (next.has(key)) {
+          next.delete(key)
+        } else {
+          next.add(key)
+        }
+        return next
+      })
     }
 
-    const visuals = timeline?.visuals ?? EMPTY_VISUALS
+    const visuals = timeline.visuals
     const openVisualForStep = (
       callId: string,
       stepLabel: string,
@@ -609,10 +564,10 @@ export const createActivityPanel = (
       const exact = visuals.findIndex((item) => item.callId === callId && item.src === visual.src)
       const bySrc = exact >= 0 ? exact : visuals.findIndex((item) => item.src === visual.src)
       if (bySrc >= 0) {
-        onOpenVisual(summary.messageId, bySrc)
+        onOpenVisual(turn.messageId, bySrc)
         return
       }
-      onOpenVisual(summary.messageId, 0, {
+      onOpenVisual(turn.messageId, 0, {
         key: `${callId}-fallback`,
         callId,
         stepLabel,
@@ -623,160 +578,161 @@ export const createActivityPanel = (
       })
     }
 
-    const renderBody = () => {
-      if (
-        !turn ||
-        !timeline ||
-        (timeline.phases.length === 0 && timeline.thinkingRounds.length === 0)
-      ) {
-        return <p className={styles.chapterEmpty}>{t('chapterNoActivity')}</p>
-      }
-      const hasReasoning = timeline.thinkingRounds.length > 0
-      const activeReasoning =
-        live &&
-        timeline.activeThinkingStartedAt !== null &&
-        timeline.thinkingBlocks.at(-1)?.endedAt === undefined
+    if (timeline.phases.length === 0 && timeline.thinkingRounds.length === 0) {
       return (
-        <div className={styles.bodyStack}>
-          <EvidenceShelf
-            files={timeline.files}
-            visuals={timeline.visuals}
-            onOpenFile={deps.openFile ? (file) => deps.openFile?.(turn.sessionId, file) : undefined}
-            onOpenVisual={(index) => onOpenVisual(summary.messageId, index)}
-          />
-          <HoverGlide className={styles.stream}>
-            {hasReasoning ? (
-              <ReasoningSection
-                key={`${turn.messageId}-reasoning`}
-                messageId={turn.messageId}
-                rounds={timeline.thinkingRounds}
-                staticSeconds={timeline.thinkingSeconds}
-                completedThinkingMs={timeline.completedThinkingMs}
-                activeStartedAt={timeline.activeThinkingStartedAt}
-                defaultOpen={timeline.thinkingOnly}
-                loading={activeReasoning}
-                onInspectStep={inspectStep}
-              />
-            ) : null}
-            {timeline.phases.map((phase, index) => {
-              const capState = phase.capabilityId
-                ? turn.capabilityState?.[phase.capabilityId]
-                : undefined
-              if (
-                phase.presenter &&
-                !phase.presenter.renderStepDetail &&
-                phase.presenter.renderActivity
-              ) {
-                const CustomView = phase.presenter.renderActivity
-                return (
-                  <div key={phase.key} className={styles.customPhase}>
-                    <CustomView
-                      sessionId={turn.sessionId}
-                      lane={phase.lane}
-                      entries={phase.entries}
-                      streaming={live}
-                      now={Date.now()}
-                      capabilityState={capState}
-                      openLink={openLink}
-                      openFile={deps.openFile}
-                      renderMarkdown={renderMarkdown}
-                      focusedCallId={focusedCallId}
-                      focusNonce={focusNonce}
-                    />
-                  </div>
-                )
-              }
-              const prevPhase = index > 0 ? timeline.phases[index - 1] : null
-              const laneShift = prevPhase?.type === 'lane' && prevPhase.lane !== phase.lane
-              return (
-                <div
-                  key={phase.key}
-                  className={clsx(styles.stepGroup, laneShift && styles.laneGap)}
-                >
-                  {phase.items.map((item) => (
-                    <ActivityStepRow
-                      key={item.callId}
-                      item={item}
-                      phase={phase}
-                      sessionId={turn.sessionId}
-                      streaming={live}
-                      capabilityState={capState}
-                      open={openStepIds.has(item.callId)}
-                      selected={selectedCallId === item.callId}
-                      onToggle={() => toggleStep(item.callId)}
-                      openLink={openLink}
-                      openFile={deps.openFile}
-                      openVisual={(visual) => openVisualForStep(item.callId, item.label, visual)}
-                      renderMarkdown={renderMarkdown}
-                    />
-                  ))}
-                </div>
-              )
-            })}
-          </HoverGlide>
+        <div className={styles.emptyWrap}>
+          <EmptyState compact icon={<IconActivityOutline16 />} title={t('chapterNoActivity')} />
         </div>
       )
     }
 
-    return (
-      <section
-        className={clsx(styles.chapter, current && styles.chapterCurrent)}
-        data-chapter-id={summary.messageId}
-      >
-        <ChapterHeading
-          chapter={chapter}
-          number={number}
-          current={current}
-          meta={chapterMeta(t, timeline)}
-          onSelect={() => onSelect(summary.messageId)}
-        />
-        <div ref={bodyRef} className={styles.chapterBody}>
-          {renderBody()}
-        </div>
-      </section>
-    )
-  })
+    const hasReasoning = timeline.thinkingRounds.length > 0
+    const activeReasoning =
+      live &&
+      timeline.activeThinkingStartedAt !== null &&
+      timeline.thinkingBlocks.at(-1)?.endedAt === undefined
 
-  /** One turn's sources: cited first, then the rest. */
-  const SourcesChapter = memo(function SourcesChapter({
-    chapter,
-    number,
-    current,
-    onSelect,
-  }: {
-    chapter: Chapter
-    number: number
-    current: boolean
-    onSelect: (messageId: string) => void
-  }) {
-    const locale = useLocale()
-    const t = activityInspectorMessages.useTranslate()
-    const timeline = chapter.turn ? timelineFor(chapter.turn, locale) : null
-    if (!timeline) {
-      return null
-    }
-    const count = timeline.sources.all.length
     return (
-      <section
-        className={clsx(styles.chapter, current && styles.chapterCurrent)}
-        data-chapter-id={chapter.summary.messageId}
-      >
-        <ChapterHeading
-          chapter={chapter}
-          number={number}
-          current={current}
-          meta={count === 1 ? t('chapterSourcesOne') : t('chapterSourcesMany', { count })}
-          onSelect={() => onSelect(chapter.summary.messageId)}
-        />
-        <div className={styles.chapterBody}>
-          <SourcesView
-            cited={timeline.sources.cited}
-            other={timeline.sources.other}
-            all={timeline.sources.all}
-            onOpenLink={openLink}
-          />
+      <div ref={scrollRef} className={styles.content}>
+        <div ref={contentRef} className={styles.turnBody}>
+          <div className={styles.bodyStack}>
+            <EvidenceShelf
+              files={timeline.files}
+              visuals={timeline.visuals}
+              onOpenFile={
+                deps.openFile ? (file) => deps.openFile?.(turn.sessionId, file) : undefined
+              }
+              onOpenVisual={(index) => onOpenVisual(turn.messageId, index)}
+            />
+            <HoverGlide className={styles.stream}>
+              {hasReasoning ? (
+                <ReasoningSection
+                  key={`${turn.messageId}-reasoning`}
+                  messageId={turn.messageId}
+                  rounds={timeline.thinkingRounds}
+                  staticSeconds={timeline.thinkingSeconds}
+                  completedThinkingMs={timeline.completedThinkingMs}
+                  activeStartedAt={timeline.activeThinkingStartedAt}
+                  defaultOpen={timeline.thinkingOnly}
+                  loading={activeReasoning}
+                />
+              ) : null}
+              {groupedPhases.map(({ phase, displayItems }, index) => {
+                const capState = phase.capabilityId
+                  ? turn.capabilityState?.[phase.capabilityId]
+                  : undefined
+                if (
+                  phase.presenter &&
+                  !phase.presenter.renderStepDetail &&
+                  phase.presenter.renderActivity
+                ) {
+                  const CustomView = phase.presenter.renderActivity
+                  return (
+                    <div key={phase.key} className={styles.customPhase}>
+                      <CustomView
+                        sessionId={turn.sessionId}
+                        lane={phase.lane}
+                        entries={phase.entries}
+                        streaming={live}
+                        now={Date.now()}
+                        capabilityState={capState}
+                        openLink={openLink}
+                        openFile={deps.openFile}
+                        renderMarkdown={renderMarkdown}
+                        focusedCallId={focusedCallId}
+                        focusNonce={focusNonce}
+                      />
+                    </div>
+                  )
+                }
+                const prevPhase = index > 0 ? groupedPhases[index - 1]?.phase : null
+                const laneShift = prevPhase?.type === 'lane' && prevPhase.lane !== phase.lane
+                return (
+                  <div
+                    key={phase.key}
+                    className={clsx(styles.stepGroup, laneShift && styles.laneGap)}
+                  >
+                    {displayItems.map((entry) => {
+                      if (entry.kind === 'step') {
+                        const { item } = entry
+                        return (
+                          <ActivityStepRow
+                            key={item.callId}
+                            item={item}
+                            phase={phase}
+                            sessionId={turn.sessionId}
+                            streaming={live}
+                            capabilityState={capState}
+                            open={openStepIds.has(item.callId)}
+                            selected={selectedCallId === item.callId}
+                            onToggle={() => toggleStep(item.callId)}
+                            openLink={openLink}
+                            openFile={deps.openFile}
+                            openVisual={(visual) =>
+                              openVisualForStep(item.callId, item.label, visual)
+                            }
+                            renderMarkdown={renderMarkdown}
+                          />
+                        )
+                      }
+                      const groupOpen = openGroupKeys.has(entry.key)
+                      const groupIcon = entry.items[0]?.summary?.icon ?? <IconCodeOutline14 />
+                      return (
+                        <div key={entry.key} className={styles.stepBlock}>
+                          <button
+                            type="button"
+                            className={styles.rowButton}
+                            aria-expanded={groupOpen}
+                            {...hoverGlideItem()}
+                            onClick={() => toggleGroup(entry.key)}
+                          >
+                            <span className={styles.rowIcon} aria-hidden="true">
+                              {groupIcon}
+                            </span>
+                            <span className={styles.rowLabel}>{entry.label}</span>
+                            <span className={styles.rowTrailing}>
+                              <span className={styles.rowChevron} aria-hidden="true">
+                                {groupOpen ? (
+                                  <IconChevronDownOutline14 />
+                                ) : (
+                                  <IconChevronRightOutline14 />
+                                )}
+                              </span>
+                            </span>
+                          </button>
+                          {groupOpen ? (
+                            <div className={styles.groupChildren}>
+                              {entry.items.map((item) => (
+                                <ActivityStepRow
+                                  key={item.callId}
+                                  item={item}
+                                  phase={phase}
+                                  sessionId={turn.sessionId}
+                                  streaming={live}
+                                  capabilityState={capState}
+                                  open={openStepIds.has(item.callId)}
+                                  selected={selectedCallId === item.callId}
+                                  onToggle={() => toggleStep(item.callId)}
+                                  openLink={openLink}
+                                  openFile={deps.openFile}
+                                  openVisual={(visual) =>
+                                    openVisualForStep(item.callId, item.label, visual)
+                                  }
+                                  renderMarkdown={renderMarkdown}
+                                />
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )
+              })}
+            </HoverGlide>
+          </div>
         </div>
-      </section>
+      </div>
     )
   })
 
@@ -791,14 +747,13 @@ export const createActivityPanel = (
     }
     const activeSelection = selection ?? lastSelectionRef.current
     const sessionId = activeSelection?.sessionId ?? layoutSessionId
-    const panelOpen = deps.panel.useLayout(() => (sessionId ? deps.panel.isOpen(sessionId) : false))
     const pinned = activeSelection?.kind === 'pinned' ? activeSelection : null
     const pinnedId = pinned?.messageId ?? null
 
-    const chaptersRef = useRef<readonly Chapter[]>(NO_CHAPTERS)
-    const getChapters = useCallback((): readonly Chapter[] => {
+    const turnsRef = useRef<readonly SessionTurnSummary[]>(NO_TURNS)
+    const getTurns = useCallback((): readonly SessionTurnSummary[] => {
       if (!sessionId) {
-        return NO_CHAPTERS
+        return NO_TURNS
       }
       const summaries: readonly SessionTurnSummary[] = deps.turnSource.listTurns
         ? deps.turnSource.listTurns(sessionId)
@@ -813,99 +768,43 @@ export const createActivityPanel = (
               },
             ]
           : []
-      const prev = chaptersRef.current
-      let changed = prev.length !== summaries.length
-      const next = summaries.map((summary, index): Chapter => {
-        const old = prev[index]
-        const turn = deps.turnSource.getTurn(sessionId, summary.messageId)
-        const keptSummary = old && sameSummary(old.summary, summary) ? old.summary : summary
-        const keptTurn = old && sameTurn(old.turn, turn) ? old.turn : turn
-        if (old && keptSummary === old.summary && keptTurn === old.turn) {
-          return old
-        }
-        changed = true
-        return { summary: keptSummary, turn: keptTurn }
-      })
-      if (!changed) {
+      const prev = turnsRef.current
+      if (
+        prev.length === summaries.length &&
+        summaries.every((summary, idx) => prev[idx] && sameSummary(prev[idx], summary))
+      ) {
         return prev
       }
-      chaptersRef.current = next
-      return next
+      turnsRef.current = summaries
+      return summaries
     }, [sessionId, pinnedId])
-    const chapters = useSyncExternalStore(subscribeAll, getChapters, getChapters)
+    const turns = useSyncExternalStore(subscribeAll, getTurns, getTurns)
 
     const getDisplayedId = () => (activeSelection ? resolveMessageId(activeSelection) : null)
     const displayedId = useSyncExternalStore(subscribeAll, getDisplayedId, getDisplayedId)
-    const displayedIndex = chapters.findIndex(
-      (chapter) => chapter.summary.messageId === displayedId
-    )
-    // The highlight names the turn at the panel's own reading line, which the panel
-    // reports as it is first shown and as the reader scrolls it; the transcript does not move. A new
-    // pin takes over until the reader scrolls the panel. Letting go of a pin keeps the turn on show,
-    // since the panel stays where it is.
-    const [readerId, setReaderId] = useState<string | null>(null)
-    const [readerBase, setReaderBase] = useState(selection)
-    const shownRef = useRef<string | null>(null)
-    if (readerBase !== selection) {
-      setReaderBase(selection)
-      setReaderId(selection?.kind === 'pinned' ? null : shownRef.current)
-    }
-    const shownId = readerId ?? displayedId
-    shownRef.current = shownId
-    const shownIndex = chapters.findIndex((chapter) => chapter.summary.messageId === shownId)
-    const lastChapter = chapters.at(-1) ?? null
+    const resolvedIndex = turns.findIndex((turn) => turn.messageId === displayedId)
+    const activeIndex = resolvedIndex >= 0 ? resolvedIndex : turns.length - 1
+    const activeSummary = activeIndex >= 0 ? (turns[activeIndex] ?? null) : null
+    const activeMessageId = activeSummary?.messageId ?? displayedId
 
-    const sourceChapters = useMemo(
-      () =>
-        chapters.filter(
-          (chapter) =>
-            chapter.turn !== null && timelineFor(chapter.turn, locale).sources.all.length > 0
-        ),
-      [chapters, locale]
-    )
-    const hasSources = sourceChapters.length > 0
-    const effectiveTab = hasSources ? (activeSelection?.tab ?? 'activity') : 'activity'
-    const sourcesTargetId = useMemo(() => {
-      if (sourceChapters.length === 0) {
+    const turnRef = useRef<TurnSnapshot | null>(null)
+    const getActiveTurn = useCallback((): TurnSnapshot | null => {
+      if (!sessionId || !activeMessageId) {
         return null
       }
-      const before = sourceChapters.filter(
-        (chapter) => chapters.indexOf(chapter) <= Math.max(0, displayedIndex)
-      )
-      return (before.at(-1) ?? sourceChapters[0])?.summary.messageId ?? null
-    }, [sourceChapters, chapters, displayedIndex])
+      const next = deps.turnSource.getTurn(sessionId, activeMessageId)
+      if (sameTurn(turnRef.current, next)) {
+        return turnRef.current
+      }
+      turnRef.current = next
+      return next
+    }, [sessionId, activeMessageId])
+    const activeTurn = useSyncExternalStore(subscribeAll, getActiveTurn, getActiveTurn)
 
-    const pin = useCallback(
-      (messageId: string) => {
-        if (sessionId) {
-          state.selectTurn(sessionId, messageId)
-        }
-      },
-      [sessionId]
-    )
-
-    const activityRef = useRef<HTMLDivElement | null>(null)
-    const sourcesRef = useRef<HTMLDivElement | null>(null)
-    const activityScroller = useChapterScroller({
-      containerRef: activityRef,
-      targetId: displayedId,
-      request: pinned,
-      lastId: lastChapter?.summary.messageId ?? null,
-      live: lastChapter?.summary.streaming ?? false,
-      visible: panelOpen && effectiveTab === 'activity',
-      onLineChapter: setReaderId,
-    })
-    const sourcesScroller = useChapterScroller({
-      containerRef: sourcesRef,
-      targetId: sourcesTargetId,
-      request: pinned,
-      lastId: sourceChapters.at(-1)?.summary.messageId ?? null,
-      live: false,
-      visible: panelOpen && effectiveTab === 'sources',
-      onLineChapter: setReaderId,
-    })
-    const revealInActivity = activityScroller.reveal
-    const tabScroller = effectiveTab === 'sources' ? sourcesScroller : activityScroller
+    const timeline = activeTurn ? timelineFor(activeTurn, locale) : null
+    const sourceCount = timeline?.sources.all.length ?? 0
+    const hasSources = sourceCount > 0
+    const effectiveTab: ActivityTab = hasSources ? (activeSelection?.tab ?? 'activity') : 'activity'
 
     const [lightbox, setLightbox] = useState<LightboxState | null>(null)
     const openVisual = useCallback(
@@ -914,7 +813,7 @@ export const createActivityPanel = (
       []
     )
     const lightboxTurn =
-      lightbox && chapters.find((chapter) => chapter.summary.messageId === lightbox.messageId)?.turn
+      lightbox && sessionId ? deps.turnSource.getTurn(sessionId, lightbox.messageId) : null
     const lightboxVisuals = lightbox?.fallback
       ? [lightbox.fallback]
       : lightboxTurn
@@ -929,98 +828,45 @@ export const createActivityPanel = (
       [sessionId, lightbox]
     )
 
-    const focusedCallId = pinned?.focusedCallId ?? null
-    const focusNonce = pinned?.focusNonce ?? 0
-    const total = chapters.length
-    // Previous / next move through the panel only; the transcript stays where the reader left it.
+    const focusedCallId =
+      pinned && pinned.messageId === activeMessageId ? (pinned.focusedCallId ?? null) : null
+    const focusNonce = pinned && pinned.messageId === activeMessageId ? (pinned.focusNonce ?? 0) : 0
+    const total = turns.length
     const stepTo = (index: number) => {
-      const target = chapters[index]
+      const target = turns[index]
       if (target && sessionId) {
-        state.pinTurn(sessionId, target.summary.messageId)
+        state.pinTurn(sessionId, target.messageId)
       }
     }
 
-    // The scroll-to-bottom button floats over the bottom of the panel while the panel is scrolled
-    // up, with a pulsing dot while the latest turn streams. It scrolls the panel only, never the
-    // transcript. A keyboard user who presses it lands on the last turn's heading, since the button
-    // hides (and goes inert) once the panel reaches the bottom.
-    const bottomRef = useRef<HTMLButtonElement>(null)
-    const canScrollDown = total > 0 && !tabScroller.atBottom
-    const latestStreaming = lastChapter?.summary.streaming ?? false
-    const scrollToBottom = () => {
-      const hadFocus = document.activeElement === bottomRef.current
-      tabScroller.toBottom()
-      if (hadFocus) {
-        const content = effectiveTab === 'sources' ? sourcesRef.current : activityRef.current
-        const headings = content?.querySelectorAll<HTMLElement>(`.${styles.chapterHeader}`)
-        headings?.[headings.length - 1]?.focus({ preventScroll: true })
-      }
-    }
+    const turnNumber =
+      activeSummary && deps.turnSource.listTurns
+        ? activeIndex + 1
+        : (activeSummary?.turnNumber ?? 1)
+    const promptTitle = activeSummary?.promptExcerpt || t('turnShortLabel', { number: turnNumber })
 
     return (
       <div className={clsx(styles.root, 'ds-activity-panel')}>
         <header className={styles.header} data-tauri-drag-region="">
           <div className={styles.headerLeading} data-tauri-drag-region="">
             <h2 className={styles.srOnly}>{t('panelTitle')}</h2>
-            <PanelTitleMenu
-              label={effectiveTab === 'sources' ? t('tabSources') : t('tabSteps')}
-              ariaLabel={t('panelTitle')}
-              options={
-                hasSources
-                  ? [
-                      {
-                        type: 'radio',
-                        key: 'activity',
-                        label: t('tabSteps'),
-                        checked: effectiveTab === 'activity',
-                        onSelect: () => state.setTab('activity'),
-                      },
-                      {
-                        type: 'radio',
-                        key: 'sources',
-                        label: t('tabSources'),
-                        detail: String(
-                          sourceChapters.reduce(
-                            (sum, chapter) =>
-                              sum +
-                              (chapter.turn
-                                ? timelineFor(chapter.turn, locale).sources.all.length
-                                : 0),
-                            0
-                          )
-                        ),
-                        checked: effectiveTab === 'sources',
-                        onSelect: () => state.setTab('sources'),
-                      },
-                    ]
-                  : []
-              }
-            />
+            {hasSources ? (
+              <SegmentedControl<ActivityTab>
+                size="sm"
+                value={effectiveTab}
+                ariaLabel={t('panelTitle')}
+                onChange={(tab) => state.setTab(tab)}
+                options={[
+                  { value: 'activity', label: t('tabSteps') },
+                  { value: 'sources', label: `${t('tabSources')} ${sourceCount}` },
+                ]}
+              />
+            ) : (
+              <span className={styles.panelTitle}>{t('tabSteps')}</span>
+            )}
           </div>
 
           <div className={styles.topActions}>
-            {total >= 2 ? (
-              <>
-                <IconButton
-                  size="xs"
-                  icon={<IconChevronUpOutline14 />}
-                  tooltip={t('previousTurn')}
-                  tooltipPlacement="bottom"
-                  aria-label={t('previousTurn')}
-                  disabled={shownIndex <= 0}
-                  onClick={() => stepTo(shownIndex - 1)}
-                />
-                <IconButton
-                  size="xs"
-                  icon={<IconChevronDownOutline14 />}
-                  tooltip={t('nextTurn')}
-                  tooltipPlacement="bottom"
-                  aria-label={t('nextTurn')}
-                  disabled={shownIndex < 0 || shownIndex >= total - 1}
-                  onClick={() => stepTo(shownIndex + 1)}
-                />
-              </>
-            ) : null}
             {topActions}
             <IconButton
               size="xs"
@@ -1033,74 +879,78 @@ export const createActivityPanel = (
           </div>
         </header>
 
-        <div className={styles.tabPanel} hidden={effectiveTab !== 'activity'}>
-          <div ref={activityRef} className={styles.content}>
-            <div className={styles.chapters}>
-              {chapters.length === 0 ? (
-                <div className={styles.emptyWrap}>
-                  <EmptyState
-                    compact
-                    icon={<IconActivityOutline16 />}
-                    title={t('emptyTitle')}
-                    description={t('emptySession')}
-                  />
-                </div>
-              ) : (
-                chapters.map((chapter, index) => {
-                  const isFocused = chapter.summary.messageId === pinnedId
-                  return (
-                    <TurnChapter
-                      key={chapter.summary.messageId}
-                      chapter={chapter}
-                      number={deps.turnSource.listTurns ? index + 1 : chapter.summary.turnNumber}
-                      current={chapter.summary.messageId === shownId}
-                      focusedCallId={isFocused ? focusedCallId : null}
-                      focusNonce={isFocused ? focusNonce : 0}
-                      onSelect={pin}
-                      onOpenVisual={openVisual}
-                      revealElement={revealInActivity}
-                    />
-                  )
-                })
-              )}
-            </div>
-          </div>
-        </div>
-
-        {hasSources ? (
-          <div className={styles.tabPanel} hidden={effectiveTab !== 'sources'}>
-            <div ref={sourcesRef} className={styles.content}>
-              <div className={styles.chapters}>
-                {sourceChapters.map((chapter) => (
-                  <SourcesChapter
-                    key={chapter.summary.messageId}
-                    chapter={chapter}
-                    number={chapters.indexOf(chapter) + 1}
-                    current={chapter.summary.messageId === sourcesTargetId}
-                    onSelect={pin}
-                  />
-                ))}
-              </div>
+        {total >= 2 && activeSummary && sessionId ? (
+          <div className={styles.turnBar}>
+            <button
+              type="button"
+              className={styles.turnPromptButton}
+              title={t('jumpToTurn')}
+              onClick={() => state.selectTurn(sessionId, activeSummary.messageId)}
+            >
+              {promptTitle}
+            </button>
+            <div className={styles.turnNav}>
+              {activeSummary.streaming ? (
+                <span className={styles.turnLive}>
+                  <span className={styles.liveDot} />
+                  {t('liveStatus')}
+                </span>
+              ) : null}
+              <span className={styles.turnCounter}>
+                {t('turnCounter', { current: activeIndex + 1, total })}
+              </span>
+              <IconButton
+                size="xs"
+                icon={<IconChevronUpOutline14 />}
+                tooltip={t('previousTurn')}
+                tooltipPlacement="bottom"
+                aria-label={t('previousTurn')}
+                disabled={activeIndex <= 0}
+                onClick={() => stepTo(activeIndex - 1)}
+              />
+              <IconButton
+                size="xs"
+                icon={<IconChevronDownOutline14 />}
+                tooltip={t('nextTurn')}
+                tooltipPlacement="bottom"
+                aria-label={t('nextTurn')}
+                disabled={activeIndex < 0 || activeIndex >= total - 1}
+                onClick={() => stepTo(activeIndex + 1)}
+              />
             </div>
           </div>
         ) : null}
 
-        <IconButton
-          ref={bottomRef}
-          size="sm"
-          className={styles.bottomButton}
-          data-shown={canScrollDown ? '' : undefined}
-          {...(canScrollDown ? {} : { inert: '', 'aria-hidden': true })}
-          icon={
-            <>
-              <IconChevronDownOutline14 />
-              {latestStreaming ? <span className={styles.bottomLiveDot} /> : null}
-            </>
-          }
-          tooltip={t('scrollToBottom')}
-          tooltipPlacement="top"
-          onClick={scrollToBottom}
-        />
+        {!activeTurn || !timeline ? (
+          <div className={styles.emptyWrap}>
+            <EmptyState
+              compact
+              icon={<IconActivityOutline16 />}
+              title={t('emptyTitle')}
+              description={t('emptySession')}
+            />
+          </div>
+        ) : effectiveTab === 'sources' && hasSources ? (
+          <div className={styles.content}>
+            <div className={styles.turnBody}>
+              <SourcesView
+                cited={timeline.sources.cited}
+                other={timeline.sources.other}
+                all={timeline.sources.all}
+                onOpenLink={openLink}
+              />
+            </div>
+          </div>
+        ) : (
+          <TurnBody
+            key={activeTurn.messageId}
+            turn={activeTurn}
+            timeline={timeline}
+            focusedCallId={focusedCallId}
+            focusNonce={focusNonce}
+            onOpenVisual={openVisual}
+          />
+        )}
 
         <VisualLightbox
           visuals={lightboxVisuals}

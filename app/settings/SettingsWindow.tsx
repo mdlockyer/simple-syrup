@@ -1,9 +1,4 @@
-import {
-  DEEPSEEK_MODELS,
-  DEFAULT_DEEPSEEK_MODEL,
-  createDeepSeekProvider,
-  resolveModelSpec,
-} from '@deepseek-chat/lib-agent'
+import { createDeepSeekProvider } from '@deepseek-chat/lib-agent'
 import { createToolRegistry } from '@deepseek-chat/lib-tools'
 import {
   ContextMenuHost,
@@ -24,12 +19,7 @@ import {
 } from '@deepseek-chat/lib-ui'
 import { createAccountSlice } from '@deepseek-chat/slice-account'
 import { createBrowserSlice } from '@deepseek-chat/slice-browser'
-import {
-  REASONING_EFFORT_KEY,
-  createArchivedChatsViews,
-  createReasoningEffortSetting,
-  readReasoningEffort,
-} from '@deepseek-chat/slice-conversations'
+import { createArchivedChatsViews } from '@deepseek-chat/slice-conversations'
 import { createDataSettingsViews } from '@deepseek-chat/slice-history-backup'
 import { createMcpSettings } from '@deepseek-chat/slice-mcp'
 import { createPreferencesSlice } from '@deepseek-chat/slice-preferences'
@@ -207,48 +197,6 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
     ...bridge.providersPort,
     openExternal: openExternalUrl,
   })
-  const ReasoningEffortSetting = createReasoningEffortSetting({
-    getEffort: () => readReasoningEffort(bridge.store),
-    setEffort: (effort) =>
-      bridge.store.set(REASONING_EFFORT_KEY, String(Math.max(0, Math.round(effort)))),
-    subscribe: (listener) =>
-      bridge.store.subscribe?.((key) => {
-        if (key === REASONING_EFFORT_KEY) {
-          listener()
-        }
-      }) ?? (() => undefined),
-    getModelSpec: () => {
-      const byok = bridge.providersPort.getState()
-      if (byok.enabled && byok.activeModel) {
-        const slash = byok.activeModel.indexOf('/')
-        if (slash > 0) {
-          const providerId = byok.activeModel.slice(0, slash)
-          const modelId = byok.activeModel.slice(slash + 1)
-          const meta = byok.catalog.providers[providerId]?.models.find((m) => m.id === modelId)
-          if (meta) {
-            return {
-              id: byok.activeModel,
-              provider: providerId,
-              label: meta.name,
-              contextWindow: meta.context,
-              maxOutputTokens: meta.output,
-              capabilities: {
-                thinking: meta.reasoning,
-                vision: meta.vision,
-                documents: meta.documents,
-                tools: meta.toolCall,
-                promptCaching: meta.cost?.cacheRead !== undefined,
-                deferredTools: false,
-              },
-              ...(meta.reasoningLevels ? { reasoningLevels: meta.reasoningLevels } : {}),
-            }
-          }
-        }
-      }
-      return resolveModelSpec(DEEPSEEK_MODELS, 'deepseek', DEFAULT_DEEPSEEK_MODEL)
-    },
-    subscribeModelChange: bridge.providersPort.subscribe,
-  })
   const dataViews = createDataSettingsViews(bridge.dataSettingsActions)
   const archivedChatsViews = createArchivedChatsViews(bridge.archivedChatsPort)
 
@@ -288,7 +236,6 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
     python,
     McpSettings,
     ProvidersSettings,
-    ReasoningEffortSetting,
     dataViews,
     archivedChatsViews,
     hydrate,
@@ -427,7 +374,6 @@ const SettingsWindowBody = ({
     webResearch,
     McpSettings,
     ProvidersSettings,
-    ReasoningEffortSetting,
   } = runtime
 
   return (
@@ -452,7 +398,6 @@ const SettingsWindowBody = ({
           <voice.VoiceSetting />
           <preferences.LocationSetting />
           <preferences.CustomInstructionsSetting />
-          <ReasoningEffortSetting />
           <subagents.SubagentsSetting />
           <browser.LocalhostSetting />
           <python.RuntimeSetting />

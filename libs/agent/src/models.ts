@@ -86,6 +86,19 @@ export const DEEPSEEK_MODELS: readonly ModelSpec[] = [
 const DEFAULT_TOGGLE_REASONING_LEVELS: readonly ReasoningLevel[] = [{ kind: 'off' }, { kind: 'on' }]
 
 /**
+ * A model's ordered reasoning stops: its declared `reasoningLevels`, or off/on for a thinking
+ * model that declares none. Returns `null` for non-reasoning models.
+ */
+export const reasoningLevelsOf = (spec: ModelSpec): readonly ReasoningLevel[] | null => {
+  if (!spec.capabilities.thinking) {
+    return null
+  }
+  return spec.reasoningLevels && spec.reasoningLevels.length > 0
+    ? spec.reasoningLevels
+    : DEFAULT_TOGGLE_REASONING_LEVELS
+}
+
+/**
  * Resolves a numeric effort preset against a model's discrete reasoning levels.
  * Models whose first stop is `off` expose `0..N`; always-reasoning models expose `1..N`.
  * Returns `null` for non-reasoning models.
@@ -94,13 +107,10 @@ export const resolveReasoningLevel = (
   spec: ModelSpec,
   preset: number
 ): ResolvedReasoningEffort | null => {
-  if (!spec.capabilities.thinking) {
+  const levels = reasoningLevelsOf(spec)
+  if (!levels) {
     return null
   }
-  const levels =
-    spec.reasoningLevels && spec.reasoningLevels.length > 0
-      ? spec.reasoningLevels
-      : DEFAULT_TOGGLE_REASONING_LEVELS
   const startsAtZero = levels[0]?.kind === 'off'
   const min = startsAtZero ? 0 : 1
   const max = min + levels.length - 1

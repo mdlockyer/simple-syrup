@@ -266,7 +266,6 @@ const SettingsContent = ({
               <preferences.CustomInstructionsSetting />
             </>
           ) : null}
-          <conversations.ReasoningEffortSetting />
           {subagents ? <subagents.SubagentsSetting /> : null}
           {platform === 'desktop' ? (
             <>
