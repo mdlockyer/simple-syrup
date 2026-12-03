@@ -1,7 +1,7 @@
 {
   "name": "deepseek-chat",
   "version": "0.4.0",
-  "description": "DeepSeek chat desktop app with a Python tool, based on deepseek-ai/chat-demo.",
+  "description": "Simple Syrup: a coding agent built like a chat app (Tauri 2 + React, DeepSeek default with BYOK).",
   "license": "MIT",
   "private": true,
   "type": "module",

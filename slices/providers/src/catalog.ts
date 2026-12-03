@@ -62,7 +62,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     ],
     extraHeaders: {
       'HTTP-Referer': 'https://github.com/mdlockyer/deepseek-chat',
-      'X-Title': 'DeepSeek Chat',
+      'X-Title': 'Simple Syrup',
     },
   },
   google: {

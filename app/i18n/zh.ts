@@ -1,6 +1,6 @@
 export const zh = {
   settings: '设置',
-  appName: 'DeepSeek',
+  appName: 'Simple Syrup',
   settingDialogAsideGeneralOptionLabel: '通用设置',
   settingDialogAsideDataOptionLabel: '数据管理',
   settingDialogAsideApiKeyOptionLabel: 'API 密钥',

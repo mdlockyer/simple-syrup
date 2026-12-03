@@ -2,7 +2,7 @@ import type { zh } from './zh.js'
 
 export const en = {
   settings: 'Settings',
-  appName: 'DeepSeek',
+  appName: 'Simple Syrup',
   settingDialogAsideGeneralOptionLabel: 'General',
   settingDialogAsideDataOptionLabel: 'Data',
   settingDialogAsideApiKeyOptionLabel: 'API key',

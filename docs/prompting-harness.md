@@ -1,6 +1,6 @@
 # Harness Prompting Guide
 
-This guide documents how `deepseek-chat` prompts the model about the application, its tools, and its runtime environment, and how to keep that prompt coherent as the harness evolves.
+This guide documents how Simple Syrup (`deepseek-chat`) prompts the model about the application, its tools, and its runtime environment, and how to keep that prompt coherent as the harness evolves.
 
 ## Core Philosophy
 

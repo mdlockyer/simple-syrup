@@ -1,14 +1,14 @@
-# deepseek-chat
+# Simple Syrup
 
-A desktop and web client for the DeepSeek API, forked from [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo). It packages the chat UI with [Tauri 2](https://v2.tauri.app/) and gives the model an in-browser Python REPL.
+A coding agent built like a chat app. Packaged for macOS desktop with [Tauri 2](https://v2.tauri.app/) and runnable in the browser, with a sandboxed Python runner, workspace file previews, built-in browser, web research, subagents, and MCP support.
 
 English | [简体中文](README.zh-CN.md)
 
-You'll need your own API key from [platform.deepseek.com](https://platform.deepseek.com/api_keys). Chats and attachments stay local in IndexedDB, and requests go straight to `api.deepseek.com`.
+Runs on DeepSeek by default (with your own API key from [platform.deepseek.com](https://platform.deepseek.com/api_keys)), or connect Anthropic, OpenAI, OpenRouter, Google Gemini, or local endpoints with your own key in Settings. Chats and attachments stay local in IndexedDB.
 
 ## Download
 
-Signed and notarized universal macOS (`DeepSeek.app` for Apple Silicon and Intel) `.dmg` installers are published on [GitHub Releases](https://github.com/mdlockyer/deepseek-chat/releases).
+Signed and notarized universal macOS (`Simple Syrup.app` for Apple Silicon and Intel) `.dmg` installers are published on [GitHub Releases](https://github.com/mdlockyer/deepseek-chat/releases).
 
 Windows and Linux builds are not pre-packaged in CI yet and require building from source.
 

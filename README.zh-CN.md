@@ -1,14 +1,14 @@
-# deepseek-chat
+# Simple Syrup
 
-基于 [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo) 构建的 DeepSeek API 桌面端与网页客户端，使用 [Tauri 2](https://v2.tauri.app/) 打包，并为模型提供浏览器内运行的 Python REPL 工具。
+一款像聊天应用一样简洁的编程代理。基于 [Tauri 2](https://v2.tauri.app/) 打包为 macOS 桌面应用，同时支持浏览器运行，内置沙箱 Python 环境、工作区文件预览、内置浏览器、联网研究、并行子代理与 MCP 支持。
 
 [English](README.md) | 简体中文
 
-使用前需在 [platform.deepseek.com](https://platform.deepseek.com/api_keys) 申请自己的 API Key。对话与附件保存在本地 IndexedDB，请求直接发送至 `api.deepseek.com`。
+默认使用 DeepSeek（需在 [platform.deepseek.com](https://platform.deepseek.com/api_keys) 申请自己的 API Key），也可在设置中接入 Anthropic、OpenAI、OpenRouter、Google Gemini 或本地模型接口。对话与附件保存在本地 IndexedDB。
 
 ## 下载安装
 
-签名并公证的 macOS 通用版（Apple Silicon 与 Intel，`DeepSeek.app`）`.dmg` 安装包发布在 [GitHub Releases](https://github.com/mdlockyer/deepseek-chat/releases)。
+签名并公证的 macOS 通用版（Apple Silicon 与 Intel，`Simple Syrup.app`）`.dmg` 安装包发布在 [GitHub Releases](https://github.com/mdlockyer/deepseek-chat/releases)。
 
 暂未提供 Windows 与 Linux 的预构建安装包，需要从源码构建。
 

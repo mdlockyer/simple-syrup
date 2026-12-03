@@ -14,16 +14,16 @@ serialization through `serializeToolBlock`.
 
 `createHistoryBackupSlice(deps)` returns:
 
-| Member                         | Meaning                                                                                     |
-| :----------------------------- | :------------------------------------------------------------------------------------------ |
-| `exportHistory()`              | Exports all chats + local attachments/artifacts to `{ name, blob }` (`deepseek_data-…zip`). |
-| `importHistory(file)`          | Validates manifest (`v3` or `v4`), parses ZIP, and replaces all chats + blobs.              |
-| `clearHistory()`               | Replaces all local chats and blobs with an empty history.                                   |
-| `historyErrorText(error)`      | Localized failure reason for `BackupError`, or `null`.                                      |
-| `useDataSettings()`            | Controller hook for import/delete busy state and confirmation dialogs.                      |
-| `DataSettings({ controller })` | The three Data settings rows (Import, Export, Delete all chats).                            |
-| `DataModals({ controller })`   | Confirmation modals for destructive import overwrite and delete-all.                        |
-| `dispose()`                    | Marks the slice disposed (no global state or dangling subscriptions).                       |
+| Member                         | Meaning                                                                                         |
+| :----------------------------- | :---------------------------------------------------------------------------------------------- |
+| `exportHistory()`              | Exports all chats + local attachments/artifacts to `{ name, blob }` (`simple_syrup_data-…zip`). |
+| `importHistory(file)`          | Validates manifest (`v3` or `v4`), parses ZIP, and replaces all chats + blobs.                  |
+| `clearHistory()`               | Replaces all local chats and blobs with an empty history.                                       |
+| `historyErrorText(error)`      | Localized failure reason for `BackupError`, or `null`.                                          |
+| `useDataSettings()`            | Controller hook for import/delete busy state and confirmation dialogs.                          |
+| `DataSettings({ controller })` | The three Data settings rows (Import, Export, Delete all chats).                                |
+| `DataModals({ controller })`   | Confirmation modals for destructive import overwrite and delete-all.                            |
+| `dispose()`                    | Marks the slice disposed (no global state or dangling subscriptions).                           |
 
 ## Behavioural invariants
 

@@ -298,7 +298,7 @@ describe('browser: web build (no host)', () => {
     assert.deepEqual(browser.declareTools({ enabled: true }), [])
     const result = await browser.run('browser_observe', {}, { signal: signal(), sessionId: 's1' })
     assert.equal(result.status, 'error')
-    assert.match(result.text, /only available in the DeepSeek desktop app/)
+    assert.match(result.text, /only available in the Simple Syrup desktop app/)
     browser.dispose()
   })
 })

@@ -220,7 +220,7 @@ export const buildSubagentOrientation = (opts: {
       : 'When you have finished your work, respond directly with your final Markdown answer for the lead.'
 
   sections.push(
-    `You're working as a subagent inside deepseek-chat, a desktop and web chat app for DeepSeek. Another DeepSeek model, which we'll call the lead, is in a conversation with a person, and it started you to handle one part of that work. The person won't read your working steps directly unless they open the Activity inspector. ${contextSentence} ${finishSentence}`
+    `You're working as a subagent inside Simple Syrup, a desktop and web coding-agent chat app. Another model, which we'll call the lead, is in a conversation with a person, and it started you to handle one part of that work. The person won't read your working steps directly unless they open the Activity inspector. ${contextSentence} ${finishSentence}`
   )
 
   if (opts.hasTools) {

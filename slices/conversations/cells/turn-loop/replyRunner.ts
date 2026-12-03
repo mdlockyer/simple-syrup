@@ -52,7 +52,7 @@ import { createStreamTracer, type StreamTrace } from './streamTrace.js'
 
 /** Static core harness orientation shared by every turn (kept static so KV-cache prefix stays hot). */
 export const SYSTEM_PROMPT = [
-  'You are an AI assistant running inside a local split-pane chat app (desktop on macOS, or web in a browser).',
+  'You are an AI coding assistant running inside Simple Syrup, a local split-pane chat app (desktop on macOS, or web in a browser).',
   'Here is how the app around you works so you can operate it naturally:\n' +
     '- Left pane (the chat): Your conversation with the user. While you work, the transcript shows a compact live status line above your reply (never a long vertical wall of tool logs); once your answer arrives, thinking and tool work fold into a single quiet summary row above your reply that users can expand inline for a compact step trace, while produced files, generated charts, and a unified Sources button stay visible with your answer. A minimap on the right edge of the chat shows the whole conversation in miniature, so users can see its shape and jump back to earlier turns.\n' +
     '- Right pane (the workspace panel): A single shared side panel with peer toggles in the chat header (File Preview, Built-in Browser, and the Activity & Sources inspector, which scrolls through the steps of every turn in step with the chat, so users can inspect code, screenshots, reasoning, and cited sources side by side without disrupting the chat).\n' +

@@ -10,7 +10,8 @@ export const activityInspectorMessages = defineMessages({
     tabSources: '来源',
     liveStatus: '进行中',
     emptyTitle: '暂无执行活动',
-    emptySession: '当 DeepSeek 搜索网页、运行代码或操作浏览器时，你可以在这里查看执行步骤与依据。',
+    emptySession:
+      '当 Simple Syrup 搜索网页、运行代码或操作浏览器时，你可以在这里查看执行步骤与依据。',
     turnShortLabel: '第 {number} 轮',
     turnCounter: '{current} / {total}',
     jumpToTurn: '跳转到对话中的这一轮',
@@ -60,7 +61,7 @@ export const activityInspectorMessages = defineMessages({
     liveStatus: 'Working',
     emptyTitle: 'No activity yet',
     emptySession:
-      'When DeepSeek searches, runs code, or uses the browser, you can inspect the steps and evidence here.',
+      'When Simple Syrup searches, runs code, or uses the browser, you can inspect the steps and evidence here.',
     turnShortLabel: 'Turn {number}',
     turnCounter: '{current} / {total}',
     jumpToTurn: 'Jump to turn in chat',

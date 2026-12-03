@@ -656,7 +656,7 @@ export const createBrowserTools = (
     if (!desktop) {
       return Promise.resolve({
         status: 'error',
-        text: 'The built-in browser is only available in the DeepSeek desktop app.',
+        text: 'The built-in browser is only available in the Simple Syrup desktop app.',
         images: [],
         meta: { tool: toolName, summary: toolName },
         durationMs: 0,

@@ -272,7 +272,7 @@ describe('slice-history-backup: round-trip export, import, clear, custom & unkno
     })
 
     const exported = await slice.exportHistory()
-    assert.equal(exported.name, 'deepseek_data-2026-11-24.zip')
+    assert.equal(exported.name, 'simple_syrup_data-2026-11-24.zip')
 
     await slice.clearHistory()
     assert.equal(sessions.length, 0)
