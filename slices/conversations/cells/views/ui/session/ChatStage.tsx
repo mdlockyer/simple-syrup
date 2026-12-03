@@ -144,7 +144,7 @@ export const ChatStage = ({
         width: `${ghost.rect.width}px`,
         height: `${ghost.rect.height}px`,
       })
-      // Copies can hold running animations of their own (a swimming whale); only the copy's
+      // Copies can hold running animations of their own (a pulsing drop); only the copy's
       // own exit ends it.
       const onEnd = (event: AnimationEvent) => {
         if (event.target === node) {

@@ -8,8 +8,8 @@
     align-items: center;
     gap: var(--ui-space-2);
     min-height: 34px;
-    --whale-color: var(--ui-accent-text);
-    color: var(--ui-accent-text);
+    --drop-color: var(--ui-text-secondary);
+    color: var(--ui-text-secondary);
   }
 
   .liveWrap {
@@ -18,9 +18,9 @@
     gap: var(--ui-space-1);
   }
 
-  /* The reply's activity row is DeepSeek's mark in the transcript: the whale, the label and
-     the chevron all take the accent blue while working and once settled (the reader's own
-     prompts are coral). A reply that was stopped keeps the grey row. */
+  /* The reply's activity row is interactive (opens the step trace): the drop, the label and
+     the chevron take the accent blue while working and once settled (the reader's own prompts
+     are coral). A reply that was stopped keeps the grey row. */
   .stripButton {
     display: inline-flex;
     align-items: center;
@@ -33,7 +33,7 @@
     border: none;
     border-radius: var(--ui-radius-md);
     background: transparent;
-    --whale-color: var(--ui-accent-text);
+    --drop-color: var(--ui-accent-text);
     color: var(--ui-accent-text);
     font: var(--ui-type-label);
     font-variant-numeric: tabular-nums;
@@ -79,7 +79,7 @@
   }
 
   .settledButton[data-stopped] {
-    --whale-color: var(--ui-text-muted);
+    --drop-color: var(--ui-text-muted);
     color: var(--ui-text-secondary);
 
     .chevron {
@@ -118,7 +118,9 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    color: var(--ui-accent-text);
+    width: var(--ui-space-4);
+    height: var(--ui-space-4);
+    color: inherit;
 
     > svg {
       width: 15px;
@@ -127,7 +129,7 @@
   }
 
   .stoppedIcon {
-    --whale-color: var(--ui-text-muted);
+    --drop-color: var(--ui-text-muted);
     color: var(--ui-text-muted);
   }
 

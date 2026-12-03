@@ -34,7 +34,7 @@ import { CopyButton } from './CopyButton.js'
 import { DeliveredFileCard, ReplyArea } from './ReplyArea.js'
 import { useHeldAnswer } from './useHeldAnswer.js'
 import { useReplyView } from './useReplyView.js'
-import { WhaleLoader } from './WhaleLoader.js'
+import { DropLoader } from './DropLoader.js'
 
 const TOP_UP_URL = 'https://platform.deepseek.com/top_up'
 const STALL_DELAY_MS = 1500
@@ -307,7 +307,7 @@ export const AssistantMessage = memo(function AssistantMessage({
         : null}
       {midAnswerStalled ? (
         <div className={styles.working} role="status" aria-live="polite">
-          <WhaleLoader width={16} />
+          <DropLoader state="working" />
           <span className={styles.workingText}>{t('replyWorking')}</span>
         </div>
       ) : null}

@@ -7,7 +7,7 @@ import {
 } from '@deepseek-chat/lib-ui'
 import { useTranslate } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'
-import { DeepSeekMark } from '../brand/DeepSeekMark.js'
+import { SimpleSyrupMark } from '../brand/SimpleSyrupMark.js'
 import styles from './MobileHeader.module.css'
 import { SettingsHeaderButton } from './SettingsHeaderButton.js'
 
@@ -35,7 +35,7 @@ export const MobileHeader = ({
       ) : title === undefined ? (
         <div className={styles.brand} data-tauri-drag-region="deep">
           <span className={styles.brandMark}>
-            <DeepSeekMark height={17} />
+            <SimpleSyrupMark height={17} />
           </span>
           <span className={styles.brandName}>{t('appName')}</span>
         </div>

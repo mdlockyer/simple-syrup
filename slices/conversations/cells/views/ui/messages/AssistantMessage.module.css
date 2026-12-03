@@ -153,8 +153,7 @@
     }
   }
 
-  /* 生成中长时间没有新内容（如服务端整块输出工具调用）：与步骤行一致的扫光文字 */
-  /* 与原等待点同高，换上鲸鱼后回复区不跳动 */
+  /* Mid-answer stall indicator: neutral grey since this row is not a button. */
   .waiting {
     display: flex;
     align-items: center;
@@ -166,8 +165,8 @@
     align-items: center;
     gap: var(--ui-space-1-5);
     height: 34px;
-    --whale-color: var(--ui-accent-text);
-    color: var(--ui-accent-text);
+    --drop-color: var(--ui-text-secondary);
+    color: var(--ui-text-secondary);
     font: var(--ui-type-label);
   }
 

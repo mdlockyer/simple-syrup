@@ -41,7 +41,7 @@ import { Reveal } from './Reveal.js'
 import { useScrollFollow } from './scrollContext.js'
 import { SwapLabel } from './SwapLabel.js'
 import './thinking.markdown.css'
-import { WhaleLoader } from './WhaleLoader.js'
+import { DropLoader } from './DropLoader.js'
 
 /** Trace rows, thinking paragraphs and the footer enter one by one as the trace unfolds. */
 const TRACE_FLOW = [
@@ -266,7 +266,7 @@ export const ReplyArea = memo(function ReplyArea({
       {strip.mode === 'waiting' ? (
         <div className={styles.waiting} role="status" aria-live="polite">
           <span className={styles.iconSlot}>
-            <WhaleLoader width={16} />
+            <DropLoader state="working" />
           </span>
           <span className={styles.headline}>{strip.label}</span>
         </div>
@@ -280,7 +280,7 @@ export const ReplyArea = memo(function ReplyArea({
             onClick={toggleExpanded}
           >
             <span className={styles.iconSlot}>
-              <WhaleLoader width={strip.waitingForUser ? 15 : 16} still={strip.waitingForUser} />
+              <DropLoader state={strip.waitingForUser ? 'your-turn' : 'working'} />
             </span>
             <SwapLabel swapKey={`live:${strip.headlineKey}`} className={styles.headline}>
               {strip.headline}
@@ -407,7 +407,7 @@ export const ReplyArea = memo(function ReplyArea({
             onClick={toggleExpanded}
           >
             <span className={clsx(styles.iconSlot, strip.stopped && styles.stoppedIcon)}>
-              <WhaleLoader width={15} still />
+              <DropLoader state="settled" />
             </span>
             <SwapLabel swapKey="settled" className={styles.settledLabel}>
               {strip.label}

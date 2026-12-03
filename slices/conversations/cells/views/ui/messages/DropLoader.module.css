@@ -1,0 +1,65 @@
+@layer slice {
+  .loader {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    /* Hosts tint the indicator via --drop-color (accent blue on buttons, muted when stopped). */
+    color: var(--drop-color, var(--ui-text-secondary));
+    line-height: 1;
+    transition: color var(--ui-duration-slow) var(--ui-ease-fade);
+  }
+
+  .svg {
+    display: block;
+    overflow: visible;
+  }
+
+  .body,
+  .cover {
+    fill: currentColor;
+  }
+
+  /* Working: whole glyph pulses softly. Kept under reduced motion because nothing moves. */
+  .working {
+    animation: drop-pulse 1800ms var(--ui-ease-fade) infinite;
+  }
+
+  @keyframes drop-pulse {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+
+    50% {
+      opacity: 1;
+    }
+  }
+
+  /* Your turn: cover over the cursor cut-out blinks 4 times (530 ms on/off), then holds open. */
+  .cover {
+    opacity: 0;
+  }
+
+  .yourTurn .cover {
+    animation: drop-blink 1.06s step-end 4;
+  }
+
+  @keyframes drop-blink {
+    0% {
+      opacity: 0;
+    }
+
+    50%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .yourTurn .cover {
+      animation: none;
+    }
+  }
+}
