@@ -70,6 +70,7 @@
     --_p-coral-50: oklch(0.96 0.018 32);
     --_p-coral-200: oklch(0.88 0.055 32);
     --_p-coral-250: oklch(0.84 0.084 32);
+    --_p-coral-400: oklch(0.72 0.15 32);
     --_p-coral-500: oklch(0.63 0.19 32);
     --_p-teal-500: oklch(0.66 0.123 175);
     --_p-orange-500: oklch(0.72 0.16 58);
@@ -173,6 +174,9 @@
     --ui-marker-on-subtle-link: light-dark(var(--_p-blue-800), var(--_p-blue-850));
     --ui-marker-on-subtle-code: oklch(0.15 0.006 267 / 0.08);
     --ui-marker-on-subtle-rule: oklch(0.15 0.006 267 / 0.2);
+
+    /* Brand mark: same coral hue as the marker, tuned for 3:1+ contrast on light and dark surfaces. */
+    --ui-brand-mark: light-dark(var(--_p-coral-500), var(--_p-coral-400));
 
     /* Search & in-transcript find highlights (WCAG 2.2 AA verified in light and dark) */
     --ui-highlight-match: light-dark(var(--_p-amber-400), var(--_p-amber-900));

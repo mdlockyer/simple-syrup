@@ -259,6 +259,8 @@ const UI_CONTRAST_PAIRS = [
   ['--ui-handle-fill', '--ui-surface-sunken'],
   ['--ui-surface-switch-off', '--ui-surface-canvas'],
   ['--ui-marker-solid', '--ui-surface-canvas'],
+  ['--ui-brand-mark', '--ui-surface-canvas'],
+  ['--ui-brand-mark', '--ui-surface-sunken'],
 ]
 
 // D7: Explicit cascade layer order and color-scheme declarations for light-dark() resolution
