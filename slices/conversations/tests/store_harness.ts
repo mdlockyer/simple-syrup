@@ -47,7 +47,8 @@ export type ApiReply =
   | {
       readonly thinking?: string
       readonly preamble?: string
-      readonly calls: readonly { name: string; input: unknown }[]
+      readonly calls: readonly { name: string; input?: unknown; rawJson?: string }[]
+      readonly stopReason?: 'tool_use' | 'max_tokens'
       readonly dropMessageStop?: boolean
     }
   | { readonly errorStatus: number; readonly errorMessage: string }
@@ -86,7 +87,10 @@ const toEvents = (
             : []),
           ...reply.calls.map((call) => ({
             start: { type: 'tool_use', id: callIds(), name: call.name, input: {} },
-            delta: { type: 'input_json_delta', partial_json: JSON.stringify(call.input) },
+            delta: {
+              type: 'input_json_delta',
+              partial_json: call.rawJson ?? JSON.stringify(call.input ?? {}),
+            },
           })),
         ]
   const start = {
@@ -111,7 +115,8 @@ const toEvents = (
     {
       type: 'message_delta',
       delta: {
-        stop_reason: 'text' in reply ? (reply.stopReason ?? 'end_turn') : 'tool_use',
+        stop_reason:
+          'text' in reply ? (reply.stopReason ?? 'end_turn') : (reply.stopReason ?? 'tool_use'),
       },
       usage,
     },

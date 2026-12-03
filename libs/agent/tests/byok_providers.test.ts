@@ -142,6 +142,169 @@ describe('AnthropicMessagesProvider', () => {
     assert.equal(transcript.blocks.length, 1)
     assert.deepEqual(transcript.blocks[0], { type: 'text', text: 'Hello' })
   })
+
+  it('uses adaptive thinking + effort (never budget_tokens) and honors full output limits on effort models', async () => {
+    const sentBodies: Record<string, unknown>[] = []
+    const fetchFn: HttpFetch = async (_input, init) => {
+      sentBodies.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>)
+      return sseResponse([
+        'event: message_start\ndata: {"type":"message_start","message":{"id":"msg_1","model":"claude-opus-5-5"}}\n\n',
+        'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null}}\n\n',
+        'event: message_stop\ndata: {"type":"message_stop"}\n\n',
+      ])
+    }
+
+    const opusSpec: ModelSpec = {
+      id: 'claude-opus-5-5',
+      provider: 'anthropic',
+      label: 'Claude Opus 5.5',
+      contextWindow: 1_000_000,
+      maxOutputTokens: 128_000,
+      capabilities: {
+        thinking: true,
+        vision: true,
+        documents: true,
+        tools: true,
+        promptCaching: true,
+        deferredTools: false,
+      },
+      reasoningLevels: [
+        { kind: 'effort', value: 'low' },
+        { kind: 'effort', value: 'medium' },
+        { kind: 'effort', value: 'high' },
+        { kind: 'effort', value: 'xhigh' },
+        { kind: 'effort', value: 'max' },
+      ],
+    }
+
+    const haikuBudgetSpec: ModelSpec = {
+      id: 'claude-haiku-4-5',
+      provider: 'anthropic',
+      label: 'Claude Haiku 4.5',
+      contextWindow: 200_000,
+      maxOutputTokens: 64_000,
+      capabilities: {
+        thinking: true,
+        vision: true,
+        documents: true,
+        tools: true,
+        promptCaching: true,
+        deferredTools: false,
+      },
+      reasoningLevels: [
+        { kind: 'off' },
+        { kind: 'budget', tokens: 2048 },
+        { kind: 'budget', tokens: 8192 },
+        { kind: 'budget', tokens: 16_384 },
+        { kind: 'budget', tokens: 32_000 },
+      ],
+    }
+
+    const toggleOnlySpec: ModelSpec = {
+      id: 'MiniMax-M3',
+      provider: 'minimax',
+      label: 'MiniMax M3',
+      contextWindow: 1_000_000,
+      maxOutputTokens: 524_288,
+      capabilities: {
+        thinking: true,
+        vision: false,
+        documents: false,
+        tools: true,
+        promptCaching: false,
+        deferredTools: false,
+      },
+      reasoningLevels: [{ kind: 'off' }, { kind: 'on' }],
+    }
+
+    const provider = createAnthropicProvider({
+      baseUrl: 'https://api.anthropic.com',
+      fetch: fetchFn,
+      getApiKey: () => 'sk-ant-test',
+      models: [opusSpec, haikuBudgetSpec],
+    })
+
+    const drainReq = async (
+      p: ReturnType<typeof createAnthropicProvider>,
+      req: CreateMessageRequest
+    ) => {
+      let count = 0
+      for await (const ev of p.streamMessage(req, new AbortController().signal)) {
+        if (ev.type === 'message_stop') {
+          count += 1
+        }
+      }
+      assert.equal(count, 1)
+    }
+
+    // 1. Effort model with effort + accidental budget_tokens: effort wins, adaptive + summarized, 128k max_tokens.
+    await drainReq(provider, {
+      model: 'claude-opus-5-5',
+      system: 'Help',
+      messages: [{ role: 'user', content: 'Build sheet' }],
+      thinking: { type: 'enabled', effort: 'high', budget_tokens: 4096 },
+      tools: [],
+    })
+    assert.equal(sentBodies[0]?.max_tokens, 128_000)
+    assert.deepEqual(sentBodies[0]?.thinking, { type: 'adaptive', display: 'summarized' })
+    assert.deepEqual(sentBodies[0]?.output_config, { effort: 'high' })
+
+    // 2. Subagent bare { type: 'enabled' } on an effort model still uses adaptive (never budget_tokens).
+    await drainReq(provider, {
+      model: 'claude-opus-5-5',
+      system: 'Help',
+      messages: [{ role: 'user', content: 'Subagent task' }],
+      thinking: { type: 'enabled' },
+      tools: [],
+    })
+    assert.deepEqual(sentBodies[1]?.thinking, { type: 'adaptive', display: 'summarized' })
+    assert.equal(sentBodies[1]?.output_config, undefined)
+
+    // 3. Budget-only model (Haiku 4.5): uses budget_tokens, 64k max_tokens, no output_config.
+    await drainReq(provider, {
+      model: 'claude-haiku-4-5',
+      system: 'Help',
+      messages: [{ role: 'user', content: 'Budget task' }],
+      thinking: { type: 'enabled', budget_tokens: 16_384 },
+      tools: [],
+    })
+    assert.equal(sentBodies[2]?.max_tokens, 64_000)
+    assert.deepEqual(sentBodies[2]?.thinking, { type: 'enabled', budget_tokens: 16_384 })
+    assert.equal(sentBodies[2]?.output_config, undefined)
+
+    // 4. Disabled thinking + explicit max_tokens override (compaction/title): omits thinking & output_config.
+    await drainReq(provider, {
+      model: 'claude-opus-5-5',
+      system: 'Summarize',
+      messages: [{ role: 'user', content: 'Summary' }],
+      max_tokens: 4096,
+      thinking: { type: 'disabled' },
+      tools: [],
+    })
+    assert.equal(sentBodies[3]?.max_tokens, 4096)
+    assert.equal(sentBodies[3]?.thinking, undefined)
+    assert.equal(sentBodies[3]?.output_config, undefined)
+
+    // 5. Third-party toggle-only Messages provider: sends plain enabled without budget_tokens, caps runaway 524k output to 128k.
+    const thirdParty = createAnthropicProvider({
+      id: 'minimax',
+      label: 'MiniMax',
+      baseUrl: 'https://api.minimax.io/anthropic/v1',
+      fetch: fetchFn,
+      getApiKey: () => 'key',
+      models: [toggleOnlySpec],
+    })
+    await drainReq(thirdParty, {
+      model: 'MiniMax-M3',
+      system: 'Help',
+      messages: [{ role: 'user', content: 'Hi' }],
+      thinking: { type: 'enabled' },
+      tools: [],
+    })
+    assert.equal(sentBodies[4]?.max_tokens, 128_000)
+    assert.deepEqual(sentBodies[4]?.thinking, { type: 'enabled' })
+    assert.equal(sentBodies[4]?.output_config, undefined)
+  })
 })
 
 describe('OpenAICompatProvider', () => {

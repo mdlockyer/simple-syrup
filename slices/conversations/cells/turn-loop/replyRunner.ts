@@ -187,6 +187,16 @@ const blobToBase64 = async (blob: Blob): Promise<string> => {
 const hasMatchingServerId = (file: FileAttachment, providerId: ProviderId): boolean =>
   Boolean(file.serverId && (file.serverProvider ?? 'deepseek') === providerId)
 
+const MAX_CONSECUTIVE_TRUNCATED_TOOL_ROUNDS = 2
+
+const hasMalformedToolInput = (call: ToolCallPart): boolean =>
+  typeof call.inputJson === 'string' && call.inputJson.trim().length > 0
+
+const malformedToolCallError = (name: string, truncatedByMaxTokens: boolean): string =>
+  truncatedByMaxTokens
+    ? `Tool call "${name}" was truncated at the output token limit before its JSON arguments finished, so it was not executed. Retry with a smaller payload or split the work into smaller incremental tool calls.`
+    : `Tool call "${name}" had malformed or incomplete JSON arguments and could not be parsed, so it was not executed. Retry with valid JSON arguments.`
+
 const pendingToolCalls = (reply: AssistantMessage): ToolCallPart[] => {
   const done = new Set(
     reply.blocks.flatMap((block) => (block.type === 'tool_result' ? [block.tool_use_id] : []))
@@ -621,7 +631,11 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
       }
     }
 
-    const runToolCalls = async (calls: ToolCallPart[]) => {
+    const runToolCalls = async (
+      calls: ToolCallPart[],
+      batchStopReason: AssistantMessage['stopReason']
+    ) => {
+      const wasTruncated = batchStopReason === 'max_tokens'
       const maxParallel = Math.max(1, host.params.maxParallelReadCalls)
       // Snapshot the end of the last completed tool round BEFORE executing this batch so forked
       // subagents see only balanced prior rounds and never unmatched `tool_use` blocks.
@@ -657,6 +671,26 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
       ) => {
         const startedAt = Date.now()
         const capabilityId = host.tools.capabilityIdOf(call.name) ?? undefined
+        if (hasMalformedToolInput(call)) {
+          reply = {
+            ...reply,
+            blocks: [
+              ...reply.blocks,
+              {
+                type: 'tool_result',
+                tool_use_id: call.id,
+                ...(capabilityId ? { capability: capabilityId } : {}),
+                content: malformedToolCallError(call.name, wasTruncated),
+                status: 'error',
+                durationMs: 0,
+                startedAt,
+              },
+            ],
+          }
+          flush()
+          sessionPort.persist(sessionId)
+          return
+        }
         const initialProgress = host.tools.initialProgressOf(call.name)
         reply = {
           ...reply,
@@ -926,6 +960,7 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
     let networkRetries = 0
     let lineCompactionFailed = false
     let overflowRetried = false
+    let consecutiveTruncatedToolRounds = 0
     const turnCustomInstructions = host.getCustomInstructions?.() ?? ''
     try {
       for (let attempt = 0; ; attempt += 1) {
@@ -949,13 +984,26 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
               })
               break
             }
+            const batchStopReason = reply.stopReason
+            const hadMaxTokensTruncation =
+              batchStopReason === 'max_tokens' && calls.some(hasMalformedToolInput)
             toolRound += 1
-            await runToolCalls(calls)
+            await runToolCalls(calls, batchStopReason)
             if (controller.signal.aborted) {
               reply = settleReply(reply, 'stopped', Date.now())
               break
             }
             sessionPort.persist(sessionId)
+            consecutiveTruncatedToolRounds = hadMaxTokensTruncation
+              ? consecutiveTruncatedToolRounds + 1
+              : 0
+            if (consecutiveTruncatedToolRounds >= MAX_CONSECUTIVE_TRUNCATED_TOOL_ROUNDS) {
+              reply = settleReply(reply, 'error', Date.now(), {
+                kind: 'protocol',
+                message: 'Stopped after repeated truncated tool calls at the output token limit.',
+              })
+              break
+            }
           }
           reply = { ...reply, stopReason: undefined, stopDetails: undefined }
           const prepared = await prepareFiles(sessionId, request, controller.signal)

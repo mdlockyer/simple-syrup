@@ -141,6 +141,14 @@ const appendInboxToMessages = (messages: MessageParam[], note: string | null): M
 
 const MAX_FREE_TOOL_CALLS = 4
 
+const hasMalformedToolInput = (call: ChildToolUseBlock): boolean =>
+  typeof call.inputJson === 'string' && call.inputJson.trim().length > 0
+
+const malformedChildToolError = (name: string, truncatedByMaxTokens: boolean): string =>
+  truncatedByMaxTokens
+    ? `Tool call "${name}" was truncated at the output token limit before its JSON arguments finished, so it was not executed. Retry with a smaller payload or more concise output.`
+    : `Tool call "${name}" had malformed or incomplete JSON arguments and could not be parsed, so it was not executed. Retry with valid JSON arguments.`
+
 const toChildToolResultContent = (
   res: ChildToolResultBlock,
   deferredTools: boolean,
@@ -306,7 +314,8 @@ export const runAgent = async (input: RunAgentInput): Promise<AgentOutcome> => {
     }
 
     const finishCall = round.roundBlocks.find(
-      (b): b is ChildToolUseBlock => b.type === 'tool_use' && b.name === finishTool
+      (b): b is ChildToolUseBlock =>
+        b.type === 'tool_use' && b.name === finishTool && !hasMalformedToolInput(b)
     )
     if (finishCall) {
       transcript = {
@@ -354,9 +363,10 @@ export const runAgent = async (input: RunAgentInput): Promise<AgentOutcome> => {
     }
 
     const calls = round.roundBlocks.filter((b): b is ChildToolUseBlock => b.type === 'tool_use')
+    const truncatedByMaxTokens = transcript.stopReason === 'max_tokens'
     const finishCall =
       finishMode === 'tool' && finishTool
-        ? calls.find((call) => call.name === finishTool)
+        ? calls.find((call) => call.name === finishTool && !hasMalformedToolInput(call))
         : undefined
     if (finishCall) {
       transcript = {
@@ -397,10 +407,13 @@ export const runAgent = async (input: RunAgentInput): Promise<AgentOutcome> => {
     }
 
     const toRunEntries: { readonly index: number; readonly call: ChildToolUseBlock }[] = []
+    const malformedEntries: { readonly index: number; readonly call: ChildToolUseBlock }[] = []
     const overflowEntries: { readonly index: number; readonly call: ChildToolUseBlock }[] = []
     for (let idx = 0; idx < calls.length; idx += 1) {
       const call = calls[idx]
-      if (input.freeToolNames?.has(call.name) && freeToolCallsUsed < MAX_FREE_TOOL_CALLS) {
+      if (hasMalformedToolInput(call)) {
+        malformedEntries.push({ index: idx, call })
+      } else if (input.freeToolNames?.has(call.name) && freeToolCallsUsed < MAX_FREE_TOOL_CALLS) {
         freeToolCallsUsed += 1
         toRunEntries.push({ index: idx, call })
       } else if (toolCallsUsed < maxToolCalls) {
@@ -443,6 +456,14 @@ export const runAgent = async (input: RunAgentInput): Promise<AgentOutcome> => {
       const res = ranResults[idx]
       if (entry && res) {
         orderedResults[entry.index] = res
+      }
+    }
+    for (const entry of malformedEntries) {
+      orderedResults[entry.index] = {
+        type: 'tool_result',
+        tool_use_id: entry.call.id,
+        content: malformedChildToolError(entry.call.name, truncatedByMaxTokens),
+        status: 'error',
       }
     }
     for (const entry of overflowEntries) {

@@ -247,10 +247,13 @@ export const createDeepSeekProvider = (deps: DeepSeekProviderDeps): ModelProvide
     streamMessage: async function* (body: CreateMessageRequest, signal: AbortSignal) {
       const supportsDeferred = Boolean(modelSpec(body.model).capabilities.deferredTools)
       const { thinking: rawThinking, ...restBody } = body
+      const useEffort = rawThinking?.type === 'enabled' && Boolean(rawThinking.effort)
       const wireThinking = rawThinking
         ? {
             type: rawThinking.type,
-            ...(rawThinking.budget_tokens !== undefined
+            ...(rawThinking.type === 'enabled' &&
+            !useEffort &&
+            rawThinking.budget_tokens !== undefined
               ? { budget_tokens: rawThinking.budget_tokens }
               : {}),
           }
@@ -258,7 +261,7 @@ export const createDeepSeekProvider = (deps: DeepSeekProviderDeps): ModelProvide
       const wireBody = {
         ...restBody,
         ...(wireThinking ? { thinking: wireThinking } : {}),
-        ...(rawThinking?.type === 'enabled' && rawThinking.effort
+        ...(useEffort && rawThinking?.effort
           ? { output_config: { effort: rawThinking.effort } }
           : {}),
         tools: serializeDeepSeekTools(body.tools, supportsDeferred),

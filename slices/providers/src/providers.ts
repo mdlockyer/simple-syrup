@@ -12,6 +12,7 @@ import {
   FEATURED_PROVIDER_ORDER,
   KNOWN_PROVIDERS,
   catalogModelToSpec,
+  findCatalogModel,
   makeQualifiedModelId,
   parseLiveModelsDevCatalog,
   parseQualifiedModelId,
@@ -244,21 +245,31 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
 
     const custom = getCustomEndpoint(providerId)
     if (custom) {
-      const models: ModelSpec[] = custom.enabledModels.map((modelId) => ({
-        id: modelId,
-        provider: custom.id,
-        label: modelId,
-        contextWindow: 128_000,
-        maxOutputTokens: 16_384,
-        capabilities: {
-          thinking: false,
-          vision: true,
-          documents: false,
-          tools: true,
-          promptCaching: false,
-          deferredTools: false,
-        },
-      }))
+      const models: ModelSpec[] = custom.enabledModels.map((modelId) => {
+        const matched = findCatalogModel(state.catalog, modelId, custom.wire)
+        if (matched) {
+          return {
+            ...catalogModelToSpec(custom.id, matched),
+            id: modelId,
+            label: matched.name || modelId,
+          }
+        }
+        return {
+          id: modelId,
+          provider: custom.id,
+          label: modelId,
+          contextWindow: 128_000,
+          maxOutputTokens: 64_000,
+          capabilities: {
+            thinking: false,
+            vision: true,
+            documents: false,
+            tools: true,
+            promptCaching: false,
+            deferredTools: false,
+          },
+        }
+      })
       const adapter =
         custom.wire === 'anthropic'
           ? createAnthropicProvider({
@@ -676,15 +687,16 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
     }
     for (const custom of state.customEndpoints) {
       for (const modelId of custom.enabledModels) {
+        const matched = findCatalogModel(state.catalog, modelId, custom.wire)
         options.push({
           qualifiedId: makeQualifiedModelId(custom.id, modelId),
           providerId: custom.id,
           providerName: custom.name,
           modelId,
-          label: modelId,
-          reasoning: false,
-          vision: true,
-          contextWindow: 128_000,
+          label: matched?.name ?? modelId,
+          reasoning: matched?.reasoning ?? false,
+          vision: matched?.vision ?? true,
+          contextWindow: matched?.context ?? 128_000,
         })
       }
     }

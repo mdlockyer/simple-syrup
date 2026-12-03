@@ -702,4 +702,55 @@ describe('libs/agent deferred tool loading wire serialization', () => {
     const proResult = (proMsg.content as Array<{ type: string; content: unknown }>)[0]
     assert.equal(proResult?.content, 'Loaded 1 tool.')
   })
+
+  it('prefers effort over budget_tokens and never sends both together on DeepSeek Messages API', async () => {
+    const sentBodies: Record<string, unknown>[] = []
+    const fetch: HttpFetch = async (_url, init) => {
+      sentBodies.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>)
+      const bytes = encodeEvents([
+        { type: 'message_start', message: { id: 'm1', model: 'deepseek-flash' } },
+        { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null } },
+        { type: 'message_stop' },
+      ])
+      return new Response(chunkedStream(bytes, []), {
+        status: 200,
+        headers: { 'Content-Type': 'text/event-stream' },
+      })
+    }
+    const provider = createDeepSeekProvider({
+      apiOrigin: 'https://api.test',
+      fetch,
+      getApiKey: () => 'sk-test',
+    })
+
+    await drain(
+      provider.streamMessage(
+        {
+          model: 'deepseek-flash',
+          system: 'Be concise.',
+          tools: [],
+          thinking: { type: 'enabled', effort: 'high', budget_tokens: 4096 },
+          messages: [{ role: 'user', content: 'Hi' }],
+        },
+        new AbortController().signal
+      )
+    )
+    assert.deepEqual(sentBodies[0]?.thinking, { type: 'enabled' })
+    assert.deepEqual(sentBodies[0]?.output_config, { effort: 'high' })
+
+    await drain(
+      provider.streamMessage(
+        {
+          model: 'deepseek-flash',
+          system: 'Be concise.',
+          tools: [],
+          thinking: { type: 'disabled', effort: 'high', budget_tokens: 4096 },
+          messages: [{ role: 'user', content: 'Hi' }],
+        },
+        new AbortController().signal
+      )
+    )
+    assert.deepEqual(sentBodies[1]?.thinking, { type: 'disabled' })
+    assert.equal(sentBodies[1]?.output_config, undefined)
+  })
 })

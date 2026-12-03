@@ -11,7 +11,93 @@ import type {
 } from './types.js'
 
 const DEFAULT_ANTHROPIC_VERSION = '2023-06-01'
-const DEFAULT_MAX_TOKENS_CAP = 16_384
+const DEFAULT_MAX_TOKENS_FALLBACK = 16_384
+const SAFE_COMPACT_OUTPUT_CAP = 64_000
+const MAX_STREAMING_TOKENS_CAP = 128_000
+const MIN_BUDGET_OUTPUT_HEADROOM = 16_384
+const DEFAULT_FALLBACK_BUDGET_TOKENS = 8_192
+
+type AnthropicThinkingWire =
+  | { readonly type: 'adaptive'; readonly display?: 'summarized' }
+  | { readonly type: 'enabled'; readonly budget_tokens?: number }
+
+const defaultBudgetFromSpec = (spec: ModelSpec, maxTokens: number): number => {
+  const budgetStops =
+    spec.reasoningLevels
+      ?.filter(
+        (level): level is { readonly kind: 'budget'; readonly tokens: number } =>
+          level.kind === 'budget'
+      )
+      .map((level) => level.tokens) ?? []
+  if (budgetStops.length > 0) {
+    return budgetStops[Math.floor(budgetStops.length / 2)] ?? DEFAULT_FALLBACK_BUDGET_TOKENS
+  }
+  return Math.min(DEFAULT_FALLBACK_BUDGET_TOKENS, Math.max(1024, Math.floor(maxTokens / 2)))
+}
+
+const resolveAnthropicThinkingAndTokens = (
+  spec: ModelSpec,
+  body: CreateMessageRequest,
+  isAnthropicTarget: boolean
+): {
+  readonly maxTokens: number
+  readonly thinking: AnthropicThinkingWire | undefined
+  readonly outputConfig: { readonly effort: string } | undefined
+} => {
+  const specOutput = spec.maxOutputTokens > 0 ? spec.maxOutputTokens : DEFAULT_MAX_TOKENS_FALLBACK
+  const cappedSpecOutput = Math.min(specOutput, MAX_STREAMING_TOKENS_CAP)
+  const streamingCap =
+    spec.contextWindow >= cappedSpecOutput * 2 ? MAX_STREAMING_TOKENS_CAP : SAFE_COMPACT_OUTPUT_CAP
+  const effectiveCap = Math.min(cappedSpecOutput, streamingCap)
+  const baseMaxTokens = body.max_tokens ?? effectiveCap
+
+  if (!spec.capabilities.thinking || body.thinking?.type !== 'enabled') {
+    return { maxTokens: baseMaxTokens, thinking: undefined, outputConfig: undefined }
+  }
+
+  const levels = spec.reasoningLevels
+  const hasEffortLevels = levels?.some((level) => level.kind === 'effort') ?? false
+  const hasBudgetLevels =
+    !hasEffortLevels && (levels?.some((level) => level.kind === 'budget') ?? false)
+  const hasToggleOnly =
+    !hasEffortLevels && !hasBudgetLevels && (levels?.some((level) => level.kind === 'on') ?? false)
+
+  // Effort / adaptive reasoning always wins over budget_tokens; never mix the two.
+  if (hasEffortLevels || body.thinking.effort !== undefined) {
+    return {
+      maxTokens: baseMaxTokens,
+      thinking: isAnthropicTarget
+        ? { type: 'adaptive', display: 'summarized' }
+        : { type: 'adaptive' },
+      outputConfig: body.thinking.effort ? { effort: body.thinking.effort } : undefined,
+    }
+  }
+
+  // Explicit toggle-only Messages models (e.g. MiniMax M3) do not want synthetic budget_tokens.
+  if (hasToggleOnly && body.thinking.budget_tokens === undefined) {
+    return {
+      maxTokens: baseMaxTokens,
+      thinking: { type: 'enabled' },
+      outputConfig: undefined,
+    }
+  }
+
+  // Budget-only models (e.g. Haiku 4.5) or unlisted legacy Claude models without effort levels.
+  const requestedBudget =
+    hasBudgetLevels || body.thinking.budget_tokens !== undefined
+      ? (body.thinking.budget_tokens ?? defaultBudgetFromSpec(spec, baseMaxTokens))
+      : defaultBudgetFromSpec(spec, baseMaxTokens)
+  const maxTokens =
+    body.max_tokens !== undefined
+      ? body.max_tokens
+      : Math.min(specOutput, Math.max(baseMaxTokens, requestedBudget + MIN_BUDGET_OUTPUT_HEADROOM))
+  const budgetTokens = Math.min(requestedBudget, Math.max(1024, maxTokens - 1024))
+  return {
+    maxTokens,
+    thinking: { type: 'enabled', budget_tokens: budgetTokens },
+    outputConfig: undefined,
+  }
+}
 
 const flattenToolResultContent = (content: ToolResultBlockParam['content']): string => {
   if (typeof content === 'string') {
@@ -115,31 +201,15 @@ export const createAnthropicProvider = (deps: AnthropicProviderDeps): ModelProvi
     streamMessage: async function* (body: CreateMessageRequest, signal: AbortSignal) {
       const spec = modelSpec(body.model)
       const supportsDeferred = Boolean(spec.capabilities.deferredTools)
-      const requestedBudget =
-        body.thinking?.type === 'enabled' && spec.capabilities.thinking
-          ? body.thinking.budget_tokens
-          : undefined
-      const baseMaxTokens =
-        body.max_tokens ??
-        Math.min(spec.maxOutputTokens || DEFAULT_MAX_TOKENS_CAP, DEFAULT_MAX_TOKENS_CAP)
-      const maxTokens =
-        requestedBudget !== undefined
-          ? Math.min(
-              spec.maxOutputTokens || Math.max(baseMaxTokens, requestedBudget + 4096),
-              Math.max(baseMaxTokens, requestedBudget + 4096)
-            )
-          : baseMaxTokens
-
-      const thinking =
-        body.thinking?.type === 'enabled' && spec.capabilities.thinking
-          ? {
-              type: 'enabled' as const,
-              budget_tokens: Math.min(
-                requestedBudget ?? Math.max(1024, Math.floor(maxTokens / 2)),
-                Math.max(1024, maxTokens - 1024)
-              ),
-            }
-          : undefined
+      const isAnthropicTarget =
+        providerId === 'anthropic' ||
+        baseUrl.includes('api.anthropic.com') ||
+        /^claude[-_]/i.test(body.model)
+      const { maxTokens, thinking, outputConfig } = resolveAnthropicThinkingAndTokens(
+        spec,
+        body,
+        isAnthropicTarget
+      )
 
       const systemPayload =
         spec.capabilities.promptCaching && body.system
@@ -157,9 +227,7 @@ export const createAnthropicProvider = (deps: AnthropicProviderDeps): ModelProvi
           ? { tool_choice: body.tool_choice }
           : {}),
         ...(thinking ? { thinking } : {}),
-        ...(body.thinking?.type === 'enabled' && body.thinking.effort && spec.capabilities.thinking
-          ? { output_config: { effort: body.thinking.effort } }
-          : {}),
+        ...(outputConfig ? { output_config: outputConfig } : {}),
         stream: true,
       }
 

@@ -221,4 +221,93 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
 
     slice.dispose()
   })
+
+  it('enriches custom endpoints from models.dev metadata and gives effort precedence over budget_tokens', async () => {
+    const store = memoryStore()
+    const secrets = memorySecrets()
+    const fetch: HttpFetch = async (url) => {
+      if (String(url).includes('models.dev')) {
+        return new Response(
+          JSON.stringify({
+            anthropic: {
+              name: 'Anthropic',
+              npm: '@ai-sdk/anthropic',
+              models: {
+                'claude-opus-4-6': {
+                  id: 'claude-opus-4-6',
+                  name: 'Claude Opus 4.6',
+                  reasoning: true,
+                  reasoning_options: [
+                    { type: 'toggle' },
+                    { type: 'effort', values: ['low', 'medium', 'high', 'max'] },
+                    { type: 'budget_tokens', min: 1024 },
+                  ],
+                  tool_call: true,
+                  modalities: { input: ['text', 'image', 'pdf'], output: ['text'] },
+                  limit: { context: 1_000_000, output: 128_000 },
+                },
+              },
+            },
+          }),
+          { status: 200 }
+        )
+      }
+      return new Response('{}', { status: 404 })
+    }
+
+    const slice = createProvidersSlice({ store, fetch, secrets })
+    slice.setEnabled(true)
+
+    const saved = await slice.saveCustomEndpoint(
+      {
+        name: 'Claude Proxy',
+        baseUrl: 'https://proxy.example.com/v1',
+        wire: 'anthropic',
+        allowEmptyKey: false,
+        enabledModels: ['claude-opus-5-5', 'custom-unlisted-model'],
+        discoveredModels: ['claude-opus-5-5', 'custom-unlisted-model'],
+      },
+      'sk-proxy-key'
+    )
+    slice.setActiveModel(`${saved.id}/claude-opus-5-5`)
+
+    const primary = createDeepSeekProvider({
+      apiOrigin: 'https://api.deepseek.test',
+      fetch: async () => new Response('{}'),
+      getApiKey: () => null,
+    })
+    const router = slice.createRouter(primary)
+
+    const opusSpec = router.modelSpec(`${saved.id}/claude-opus-5-5`)
+    assert.equal(opusSpec.maxOutputTokens, 128_000)
+    assert.equal(opusSpec.contextWindow, 1_000_000)
+    assert.equal(opusSpec.capabilities.thinking, true)
+    assert.ok(opusSpec.reasoningLevels?.some((l) => l.kind === 'effort'))
+    assert.ok(!opusSpec.reasoningLevels?.some((l) => l.kind === 'budget'))
+
+    const unknownSpec = router.modelSpec(`${saved.id}/custom-unlisted-model`)
+    assert.equal(unknownSpec.maxOutputTokens, 64_000)
+    assert.equal(unknownSpec.capabilities.thinking, false)
+
+    const listedOpus = slice
+      .listEnabledModelOptions()
+      .find((o) => o.qualifiedId === `${saved.id}/claude-opus-5-5`)
+    assert.equal(listedOpus?.reasoning, true)
+    assert.equal(listedOpus?.contextWindow, 1_000_000)
+
+    // Live models.dev refresh: effort wins over budget_tokens when both are listed.
+    assert.equal(await slice.refreshCatalog(true), true)
+    const refreshed46 = slice
+      .getState()
+      .catalog.providers.anthropic?.models.find((m) => m.id === 'claude-opus-4-6')
+    assert.deepEqual(refreshed46?.reasoningLevels, [
+      { kind: 'off' },
+      { kind: 'effort', value: 'low' },
+      { kind: 'effort', value: 'medium' },
+      { kind: 'effort', value: 'high' },
+      { kind: 'effort', value: 'max' },
+    ])
+
+    slice.dispose()
+  })
 })

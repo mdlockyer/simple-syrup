@@ -430,4 +430,80 @@ describe('conversations store: the tool-call loop', () => {
       env.slice.dispose()
     }
   })
+
+  it('rejects max_tokens-truncated tool_use without invoking the tool and lets the model recover', async () => {
+    const env = await makeEnv()
+    try {
+      const executed: { name: string; input: unknown }[] = []
+      let round = 0
+      env.respondWith((request) => {
+        round += 1
+        if (round === 1) {
+          return {
+            stopReason: 'max_tokens',
+            calls: [
+              { name: 'find_web', input: { query: 'ok-call' } },
+              {
+                name: 'make_doc',
+                rawJson: '{"summary":"Rebuilding sheet","path":"brand.html","content":"<html>trunc',
+              },
+            ],
+          }
+        }
+        const results = resultsSent(request)
+        assert.equal(results.length, 2)
+        assert.match(results[1]?.[1] ?? '', /truncated at the output token limit/i)
+        return { text: 'Recovered with a concise version.' }
+      })
+      env.runToolsWith(async (call) => {
+        executed.push({ name: call.name, input: call.input })
+        return { content: `ran ${call.name}`, status: 'ok' }
+      })
+
+      await turn(env, 'build large doc')
+      const reply = lastReply(env)
+      assert.equal(reply.status, 'done')
+      assert.deepEqual(executed, [{ name: 'find_web', input: { query: 'ok-call' } }])
+      const toolResults = reply.blocks.filter((b) => b.type === 'tool_result')
+      assert.equal(toolResults.length, 2)
+      assert.equal(toolResults[0]?.status, 'ok')
+      assert.equal(toolResults[1]?.status, 'error')
+      assert.match(toolResults[1]?.content ?? '', /truncated at the output token limit/i)
+    } finally {
+      env.slice.dispose()
+    }
+  })
+
+  it('stops after repeated consecutive max_tokens truncated tool calls instead of looping', async () => {
+    const env = await makeEnv()
+    try {
+      let callsRun = 0
+      env.respondWith(() => ({
+        stopReason: 'max_tokens',
+        calls: [
+          {
+            name: 'make_doc',
+            rawJson: '{"summary":"Still too large","path":"brand.html","content":"<html>cut',
+          },
+        ],
+      }))
+      env.runToolsWith(async () => {
+        callsRun += 1
+        return { content: 'should not run', status: 'ok' }
+      })
+
+      const before = env.requests.length
+      await turn(env, 'build huge doc repeatedly')
+      const reply = lastReply(env)
+      assert.equal(callsRun, 0, 'truncated tool calls must never invoke the tool handler')
+      assert.equal(reply.status, 'error')
+      assert.equal(
+        env.requests.length - before,
+        2,
+        'circuit breaker stops after 2 consecutive truncations'
+      )
+    } finally {
+      env.slice.dispose()
+    }
+  })
 })

@@ -253,6 +253,7 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
         replyId: ctx.replyId,
         loadFile,
         newId,
+        inputJson: ctx.inputJson ?? call.inputJson,
       })
       let text = outcome.text
       let delivered: DeliveredFileRef[] | undefined

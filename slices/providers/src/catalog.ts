@@ -22,7 +22,14 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://api.anthropic.com',
     wire: 'anthropic',
     keyUrl: 'https://console.anthropic.com/settings/keys',
-    curatedModels: ['claude-sonnet-4-5', 'claude-opus-4-1', 'claude-haiku-4-5'],
+    curatedModels: [
+      'claude-sonnet-5-5',
+      'claude-opus-5-5',
+      'claude-haiku-5-5',
+      'claude-sonnet-4-6',
+      'claude-opus-4-6',
+      'claude-haiku-4-5',
+    ],
   },
   openai: {
     id: 'openai',
@@ -136,6 +143,60 @@ export const resolveProviderWire = (providerId: string, catalog: CatalogSnapshot
   }
   const npm = catalog.providers[providerId]?.npm ?? ''
   return npm.includes('anthropic') ? 'anthropic' : 'openai'
+}
+
+/**
+ * Finds a matching `CatalogModel` in `catalog` for a custom endpoint's model ID (exact ID or bare
+ * suffix after `/`), prioritizing providers whose wire format matches `preferredWire`.
+ */
+export const findCatalogModel = (
+  catalog: CatalogSnapshot,
+  modelId: string,
+  preferredWire: WireFormat
+): CatalogModel | null => {
+  const needle = modelId.trim()
+  if (!needle) {
+    return null
+  }
+  const bareNeedle = needle.includes('/') ? needle.slice(needle.lastIndexOf('/') + 1) : needle
+  const providerIds = Object.keys(catalog.providers).sort((a, b) => {
+    const aMatch = resolveProviderWire(a, catalog) === preferredWire ? 0 : 1
+    const bMatch = resolveProviderWire(b, catalog) === preferredWire ? 0 : 1
+    if (aMatch !== bMatch) {
+      return aMatch - bMatch
+    }
+    if (a === 'openrouter' && b !== 'openrouter') {
+      return 1
+    }
+    if (b === 'openrouter' && a !== 'openrouter') {
+      return -1
+    }
+    return a.localeCompare(b)
+  })
+  for (const providerId of providerIds) {
+    const models = catalog.providers[providerId]?.models
+    if (!models) {
+      continue
+    }
+    const exact = models.find((m) => m.id === needle)
+    if (exact) {
+      return exact
+    }
+  }
+  for (const providerId of providerIds) {
+    const models = catalog.providers[providerId]?.models
+    if (!models) {
+      continue
+    }
+    const byBare = models.find((m) => {
+      const bare = m.id.includes('/') ? m.id.slice(m.id.lastIndexOf('/') + 1) : m.id
+      return bare === bareNeedle
+    })
+    if (byBare) {
+      return byBare
+    }
+  }
+  return null
 }
 
 export const catalogModelToSpec = (providerId: string, model: CatalogModel): ModelSpec => ({

@@ -386,6 +386,20 @@ describe('workspace-files: present_file, edit_file, and read_file at capability 
       assert.equal(err.status, 'error')
       assert.equal(err.files, undefined)
     }
+
+    // Malformed / truncated inputJson reports a JSON parse error instead of blaming a missing path.
+    const truncated = await files.capability.run(
+      {
+        id: 'err-json',
+        name: 'present_file',
+        input: {},
+        inputJson: '{"path":"brand.html","content":"<html>cut',
+      },
+      makeCtx('s1', 'r2')
+    )
+    assert.equal(truncated.status, 'error')
+    assert.equal(truncated.files, undefined)
+    assert.match(truncated.content, /incomplete or invalid JSON/i)
     files.dispose()
   })
 
