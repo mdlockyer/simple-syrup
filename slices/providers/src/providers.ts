@@ -42,7 +42,7 @@ const BYOK_WEB_KEYS_PREFIX = 'chat-demo:byok-key:'
 
 const MODELS_DEV_URL = 'https://models.dev/api.json'
 const CATALOG_TTL_MS = 24 * 60 * 60 * 1000
-const CATALOG_SCHEMA_VERSION = 2
+const CATALOG_SCHEMA_VERSION = 3
 
 type PersistedConfig = {
   readonly providers: Record<string, ConfiguredProvider>

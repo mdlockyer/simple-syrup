@@ -248,6 +248,31 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
                 },
               },
             },
+            openai: {
+              name: 'OpenAI',
+              models: {
+                'gpt-5.4': {
+                  id: 'gpt-5.4',
+                  name: 'GPT-5.4',
+                  reasoning: true,
+                  reasoning_options: [
+                    { type: 'effort', values: ['none', 'low', 'medium', 'high'] },
+                  ],
+                  tool_call: true,
+                  modalities: { input: ['text', 'image', 'pdf'], output: ['text'] },
+                  limit: { context: 1_050_000, output: 128_000 },
+                },
+                'gpt-6.2-sol': {
+                  id: 'gpt-6.2-sol',
+                  name: 'GPT-6.2 Sol',
+                  reasoning: true,
+                  reasoning_options: [{ type: 'effort', values: ['low', 'high'] }],
+                  tool_call: true,
+                  modalities: { input: ['text', 'image'], output: ['text'] },
+                  limit: { context: 1_050_000, output: 128_000 },
+                },
+              },
+            },
           }),
           { status: 200 }
         )
@@ -295,17 +320,35 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
     assert.equal(listedOpus?.reasoning, true)
     assert.equal(listedOpus?.contextWindow, 1_000_000)
 
-    // Live models.dev refresh: effort wins over budget_tokens when both are listed.
+    // Live models.dev refresh: effort wins over budget_tokens, and off preserves wire:'toggle' vs wire:'none'.
     assert.equal(await slice.refreshCatalog(true), true)
     const refreshed46 = slice
       .getState()
       .catalog.providers.anthropic?.models.find((m) => m.id === 'claude-opus-4-6')
     assert.deepEqual(refreshed46?.reasoningLevels, [
-      { kind: 'off' },
+      { kind: 'off', wire: 'toggle' },
       { kind: 'effort', value: 'low' },
       { kind: 'effort', value: 'medium' },
       { kind: 'effort', value: 'high' },
       { kind: 'effort', value: 'max' },
+    ])
+
+    const refreshedGpt54 = slice
+      .getState()
+      .catalog.providers.openai?.models.find((m) => m.id === 'gpt-5.4')
+    assert.deepEqual(refreshedGpt54?.reasoningLevels, [
+      { kind: 'off', wire: 'none' },
+      { kind: 'effort', value: 'low' },
+      { kind: 'effort', value: 'medium' },
+      { kind: 'effort', value: 'high' },
+    ])
+
+    const refreshedSol = slice
+      .getState()
+      .catalog.providers.openai?.models.find((m) => m.id === 'gpt-6.2-sol')
+    assert.deepEqual(refreshedSol?.reasoningLevels, [
+      { kind: 'effort', value: 'low' },
+      { kind: 'effort', value: 'high' },
     ])
 
     slice.dispose()

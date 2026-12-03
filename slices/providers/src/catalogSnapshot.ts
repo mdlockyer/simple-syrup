@@ -56,6 +56,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -211,6 +212,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -252,6 +254,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -331,6 +334,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -372,6 +376,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -413,6 +418,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -450,6 +456,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -487,6 +494,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'budget',
@@ -524,6 +532,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'budget',
@@ -797,6 +806,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -876,6 +886,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -917,6 +928,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -990,94 +1002,13 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           },
         },
         {
-          id: 'gpt-daybreak-blue-latest',
-          name: 'Daybreak Blue',
-          reasoning: true,
-          reasoningLevels: [
-            {
-              kind: 'off',
-            },
-            {
-              kind: 'effort',
-              value: 'low',
-            },
-            {
-              kind: 'effort',
-              value: 'medium',
-            },
-            {
-              kind: 'effort',
-              value: 'high',
-            },
-            {
-              kind: 'effort',
-              value: 'xhigh',
-            },
-            {
-              kind: 'effort',
-              value: 'max',
-            },
-          ],
-          toolCall: true,
-          vision: true,
-          documents: true,
-          context: 1050000,
-          output: 128000,
-          releaseDate: '2026-08-07',
-          cost: {
-            input: 4,
-            output: 20,
-            cacheRead: 0.4,
-          },
-        },
-        {
-          id: 'gpt-daybreak-red-latest',
-          name: 'Daybreak Red',
-          reasoning: true,
-          reasoningLevels: [
-            {
-              kind: 'off',
-            },
-            {
-              kind: 'effort',
-              value: 'low',
-            },
-            {
-              kind: 'effort',
-              value: 'medium',
-            },
-            {
-              kind: 'effort',
-              value: 'high',
-            },
-            {
-              kind: 'effort',
-              value: 'xhigh',
-            },
-            {
-              kind: 'effort',
-              value: 'max',
-            },
-          ],
-          toolCall: true,
-          vision: true,
-          documents: false,
-          context: 400000,
-          output: 128000,
-          releaseDate: '2026-08-07',
-          cost: {
-            input: 12.5,
-            output: 75,
-            cacheRead: 1.25,
-          },
-        },
-        {
           id: 'gpt-5.6',
           name: 'GPT-5.6',
           reasoning: true,
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -1107,9 +1038,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 128000,
           releaseDate: '2026-07-09',
           cost: {
-            input: 4,
-            output: 20,
-            cacheRead: 0.4,
+            input: 5,
+            output: 30,
+            cacheRead: 0.5,
           },
         },
         {
@@ -1119,6 +1050,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -1160,6 +1092,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -1189,9 +1122,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 128000,
           releaseDate: '2026-07-09',
           cost: {
-            input: 4,
-            output: 20,
-            cacheRead: 0.4,
+            input: 5,
+            output: 30,
+            cacheRead: 0.5,
           },
         },
         {
@@ -1201,6 +1134,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -1242,6 +1176,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -1308,6 +1243,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -1345,6 +1281,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -1411,6 +1348,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -1525,6 +1463,97 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
       doc: 'https://openrouter.ai/models',
       models: [
         {
+          id: 'amazon/ergo-1.0',
+          name: 'Ergo 1.0',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: false,
+          documents: false,
+          context: 1048576,
+          output: 131072,
+          releaseDate: '2026-12-01',
+          cost: {
+            input: 1,
+            output: 3,
+            cacheRead: 0.03,
+          },
+        },
+        {
+          id: 'stepfun/step-5',
+          name: 'Step 5',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: false,
+          context: 1000000,
+          output: 64000,
+          releaseDate: '2026-12-01',
+          cost: {
+            input: 1,
+            output: 2.7,
+            cacheRead: 0.1,
+          },
+        },
+        {
+          id: 'scaledown/toolcall:free',
+          name: 'Toolcall (free)',
+          reasoning: false,
+          toolCall: true,
+          vision: false,
+          documents: false,
+          context: 1000000,
+          output: 900000,
+          releaseDate: '2026-12-01',
+          cost: {
+            input: 0,
+            output: 0,
+          },
+        },
+        {
           id: '~google/gemini-carbon-latest',
           name: 'Gemini Carbon Latest',
           reasoning: true,
@@ -1549,9 +1578,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 943718,
           releaseDate: '2026-11-30',
           cost: {
-            input: 2,
-            output: 10,
-            cacheRead: 0.1,
+            input: 4,
+            output: 20,
+            cacheRead: 0.2,
           },
         },
         {
@@ -1629,6 +1658,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -1656,50 +1686,13 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           },
         },
         {
-          id: 'stepfun/step-5',
-          name: 'Step 5',
-          reasoning: true,
-          reasoningLevels: [
-            {
-              kind: 'effort',
-              value: 'low',
-            },
-            {
-              kind: 'effort',
-              value: 'medium',
-            },
-            {
-              kind: 'effort',
-              value: 'high',
-            },
-            {
-              kind: 'effort',
-              value: 'xhigh',
-            },
-            {
-              kind: 'effort',
-              value: 'max',
-            },
-          ],
-          toolCall: true,
-          vision: true,
-          documents: false,
-          context: 1000000,
-          output: 64000,
-          releaseDate: '2026-11-30',
-          cost: {
-            input: 1,
-            output: 2.7,
-            cacheRead: 0.1,
-          },
-        },
-        {
           id: 'inclusionai/ling-3.2-air',
           name: 'Ling 3.2 Air',
           reasoning: true,
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -1724,6 +1717,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -1769,6 +1763,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -1808,12 +1803,43 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           },
         },
         {
+          id: 'z-ai/glm-5.4',
+          name: 'GLM-5.4',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: false,
+          context: 1048576,
+          output: 131072,
+          releaseDate: '2026-11-23',
+          cost: {
+            input: 1.4,
+            output: 4.4,
+            cacheRead: 0.26,
+          },
+        },
+        {
           id: 'radixark/daisyrose-27b',
           name: 'DaisyRose 27B',
           reasoning: true,
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -1847,6 +1873,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -1888,6 +1915,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -2098,6 +2126,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -2122,6 +2151,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -2189,6 +2219,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -2221,6 +2252,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -2272,9 +2304,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 65536,
           releaseDate: '2026-11-10',
           cost: {
-            input: 2,
-            output: 10,
-            cacheRead: 0.1,
+            input: 4,
+            output: 20,
+            cacheRead: 0.2,
           },
         },
         {
@@ -2452,36 +2484,13 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           },
         },
         {
-          id: 'inclusionai/ling-3.2-flash',
-          name: 'Ling 3.2 Flash',
-          reasoning: true,
-          reasoningLevels: [
-            {
-              kind: 'off',
-            },
-            {
-              kind: 'on',
-            },
-          ],
-          toolCall: true,
-          vision: true,
-          documents: false,
-          context: 1048576,
-          output: 262144,
-          releaseDate: '2026-11-05',
-          cost: {
-            input: 0.3,
-            output: 0.9,
-            cacheRead: 0.06,
-          },
-        },
-        {
           id: 'kt/midm-k-3.0-pro',
           name: 'Mi:dm K 3.0 Pro',
           reasoning: true,
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -2506,6 +2515,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -2535,6 +2545,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -2589,6 +2600,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -2613,6 +2625,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -2652,56 +2665,13 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           },
         },
         {
-          id: 'particle-ai/particle-1:free',
-          name: 'Particle-1 (free)',
-          reasoning: true,
-          reasoningLevels: [
-            {
-              kind: 'off',
-            },
-            {
-              kind: 'effort',
-              value: 'minimal',
-            },
-            {
-              kind: 'effort',
-              value: 'low',
-            },
-            {
-              kind: 'effort',
-              value: 'medium',
-            },
-            {
-              kind: 'effort',
-              value: 'high',
-            },
-            {
-              kind: 'effort',
-              value: 'xhigh',
-            },
-            {
-              kind: 'effort',
-              value: 'max',
-            },
-          ],
-          toolCall: true,
-          vision: true,
-          documents: false,
-          context: 1048576,
-          output: 943718,
-          releaseDate: '2026-10-28',
-          cost: {
-            input: 0,
-            output: 0,
-          },
-        },
-        {
           id: 'openai/gpt-6.1-terra',
           name: 'GPT-6.1 Terra',
           reasoning: true,
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -2781,6 +2751,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -2855,9 +2826,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 131072,
           releaseDate: '2026-10-19',
           cost: {
-            input: 0.075,
-            output: 0.3,
-            cacheRead: 0.0075,
+            input: 0.11,
+            output: 0.44,
+            cacheRead: 0.011,
           },
         },
         {
@@ -2867,6 +2838,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -2900,6 +2872,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -2924,6 +2897,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -2982,6 +2956,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -3006,6 +2981,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -3062,9 +3038,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 65536,
           releaseDate: '2026-10-13',
           cost: {
-            input: 2,
-            output: 10,
-            cacheRead: 0.1,
+            input: 4,
+            output: 20,
+            cacheRead: 0.2,
           },
         },
         {
@@ -3147,6 +3123,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -3188,6 +3165,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -3360,6 +3338,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -3422,6 +3401,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -3434,9 +3414,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 32768,
           releaseDate: '2026-09-27',
           cost: {
-            input: 0.5,
-            output: 1,
-            cacheRead: 0.05,
+            input: 0.25,
+            output: 0.5,
+            cacheRead: 0.025,
           },
         },
         {
@@ -3446,6 +3426,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -3648,6 +3629,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -3681,6 +3663,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -3722,6 +3705,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -3763,6 +3747,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -3804,6 +3789,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -3845,6 +3831,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -3869,6 +3856,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -3893,6 +3881,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -3946,7 +3935,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
         },
         {
           id: 'z-ai/glm-5.3-flashx',
-          name: 'GLM 5.3 FlashX',
+          name: 'GLM-5.3-FlashX',
           reasoning: true,
           reasoningLevels: [
             {
@@ -3981,6 +3970,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -4010,6 +4000,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'budget',
@@ -4077,6 +4068,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -4110,6 +4102,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -4131,9 +4124,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 393216,
           releaseDate: '2026-09-14',
           cost: {
-            input: 0.0999,
-            output: 5,
-            cacheRead: 0.0999,
+            input: 0.2131,
+            output: 4.4,
+            cacheRead: 0.21,
           },
         },
         {
@@ -4241,6 +4234,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -4320,6 +4314,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -4361,6 +4356,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -4383,7 +4379,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           releaseDate: '2026-09-10',
           cost: {
             input: 0.051,
-            output: 0.567,
+            output: 0.48,
             cacheRead: 0.018,
           },
         },
@@ -4394,6 +4390,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -4684,6 +4681,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -4786,8 +4784,8 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 131072,
           releaseDate: '2026-08-26',
           cost: {
-            input: 0.0356,
-            output: 0.0815,
+            input: 0.15,
+            output: 0.5,
             cacheRead: 0.03,
           },
         },
@@ -4798,6 +4796,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'budget',
@@ -4835,6 +4834,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -4864,6 +4864,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -4947,15 +4948,15 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
             },
           ],
           toolCall: true,
-          vision: false,
+          vision: true,
           documents: false,
           context: 1048576,
           output: 131072,
           releaseDate: '2026-08-19',
           cost: {
-            input: 0.0698,
-            output: 1.32,
-            cacheRead: 0.0703,
+            input: 1.2,
+            output: 4,
+            cacheRead: 0.1,
           },
         },
         {
@@ -4983,7 +4984,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 131072,
           releaseDate: '2026-08-14',
           cost: {
-            input: 0.0699,
+            input: 0.0697,
             output: 1.4,
             cacheRead: 0.0689,
           },
@@ -4995,6 +4996,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5028,6 +5030,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5049,9 +5052,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 384000,
           releaseDate: '2026-08-13',
           cost: {
-            input: 0.111,
+            input: 0.275,
             output: 4.3,
-            cacheRead: 0.097,
+            cacheRead: 0.274,
           },
         },
         {
@@ -5155,6 +5158,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -5178,6 +5182,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -5190,9 +5195,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 262144,
           releaseDate: '2026-08-11',
           cost: {
-            input: 0.07,
-            output: 0.2,
-            cacheRead: 0.04,
+            input: 0.05,
+            output: 0.16,
+            cacheRead: 0.01,
           },
         },
         {
@@ -5221,12 +5226,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: true,
           documents: false,
           context: 131072,
-          output: 16384,
+          output: 131072,
           releaseDate: '2026-08-10',
           cost: {
-            input: 0.3,
-            output: 1.2,
-            cacheRead: 0.04,
+            input: 0.25,
+            output: 1.1,
+            cacheRead: 0.03,
           },
         },
         {
@@ -5236,6 +5241,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5319,6 +5325,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5344,6 +5351,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5362,12 +5370,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: false,
           documents: false,
           context: 1048576,
-          output: 943718,
+          output: 131072,
           releaseDate: '2026-08-01',
           cost: {
-            input: 0.0456,
-            output: 0.27,
-            cacheRead: 0.035,
+            input: 0.04532,
+            output: 0.13596,
+            cacheRead: 0.001442,
           },
         },
         {
@@ -5377,6 +5385,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5410,6 +5419,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5451,6 +5461,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5492,6 +5503,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -5584,6 +5596,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5617,6 +5630,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5658,6 +5672,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'budget',
@@ -5695,6 +5710,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5736,6 +5752,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5777,6 +5794,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5806,9 +5824,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 128000,
           releaseDate: '2026-07-09',
           cost: {
-            input: 4,
-            output: 20,
-            cacheRead: 0.4,
+            input: 5,
+            output: 30,
+            cacheRead: 0.5,
           },
         },
         {
@@ -5818,6 +5836,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5847,9 +5866,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 128000,
           releaseDate: '2026-07-09',
           cost: {
-            input: 4,
-            output: 20,
-            cacheRead: 0.4,
+            input: 5,
+            output: 30,
+            cacheRead: 0.5,
           },
         },
         {
@@ -5859,6 +5878,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -5900,6 +5920,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -6005,6 +6026,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -6034,6 +6056,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -6075,6 +6098,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -6103,6 +6127,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -6167,6 +6192,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -6288,6 +6314,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -6316,6 +6343,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -6345,6 +6373,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -6369,6 +6398,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -6423,6 +6453,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -6464,6 +6495,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -6553,6 +6585,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -6577,6 +6610,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -6651,6 +6685,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -6674,6 +6709,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -6743,6 +6779,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'budget',
@@ -6779,6 +6816,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -6910,9 +6948,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 943718,
           releaseDate: '2026-04-27',
           cost: {
-            input: 2,
-            output: 10,
-            cacheRead: 0.1,
+            input: 4,
+            output: 20,
+            cacheRead: 0.2,
           },
         },
         {
@@ -6922,6 +6960,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -6959,6 +6998,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -6992,6 +7032,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7015,6 +7056,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7038,6 +7080,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -7052,12 +7095,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: false,
           documents: false,
           context: 1048576,
-          output: 393216,
+          output: 384000,
           releaseDate: '2026-04-24',
           cost: {
-            input: 0.09,
-            output: 0.18,
-            cacheRead: 0.018,
+            input: 0.12,
+            output: 0.17,
+            cacheRead: 0.024,
           },
         },
         {
@@ -7067,6 +7110,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -7084,9 +7128,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 393216,
           releaseDate: '2026-04-24',
           cost: {
-            input: 0.888188,
-            output: 1.5082,
-            cacheRead: 0.2,
+            input: 0.7336,
+            output: 1.5181,
+            cacheRead: 0.21,
           },
         },
         {
@@ -7096,6 +7140,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -7162,6 +7207,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7223,6 +7269,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -7271,6 +7318,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7295,6 +7343,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -7328,6 +7377,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7340,9 +7390,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 65536,
           releaseDate: '2026-04-17',
           cost: {
-            input: 0.1,
-            output: 0.89,
-            cacheRead: 0.035,
+            input: 0.117,
+            output: 0.875,
+            cacheRead: 0.105,
           },
         },
         {
@@ -7352,6 +7402,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -7463,6 +7514,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7487,6 +7539,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7510,6 +7563,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7534,6 +7588,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7557,6 +7612,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7580,6 +7636,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7603,6 +7660,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7627,6 +7685,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7730,6 +7789,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -7767,6 +7827,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -7804,6 +7865,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -7828,6 +7890,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -7853,6 +7916,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -7896,6 +7960,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -7962,6 +8027,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -7999,6 +8065,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -8027,6 +8094,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8050,6 +8118,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8073,6 +8142,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8096,6 +8166,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8180,6 +8251,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -8217,6 +8289,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8240,6 +8313,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8264,6 +8338,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -8300,6 +8375,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -8336,6 +8412,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8376,6 +8453,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -8413,6 +8491,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -8481,6 +8560,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8504,6 +8584,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8527,6 +8608,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8535,7 +8617,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           toolCall: true,
           vision: false,
           documents: false,
-          context: 204800,
+          context: 202752,
           output: 131072,
           releaseDate: '2025-12-22',
           cost: {
@@ -8567,6 +8649,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -8604,6 +8687,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8628,6 +8712,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -8744,6 +8829,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8775,17 +8861,6 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
             input: 1,
             output: 3,
           },
-        },
-        {
-          id: 'openrouter/bodybuilder',
-          name: 'Body Builder (beta)',
-          reasoning: false,
-          toolCall: false,
-          vision: false,
-          documents: false,
-          context: 128000,
-          output: 128000,
-          releaseDate: '2025-12-05',
         },
         {
           id: 'mistralai/ministral-14b-2512',
@@ -8858,6 +8933,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8896,6 +8972,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8920,6 +8997,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -8960,6 +9038,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -9132,6 +9211,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -9218,6 +9298,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -9242,6 +9323,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -9261,11 +9343,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
         },
         {
           id: 'deepseek/deepseek-v3.2-exp',
-          name: 'DeepSeek V3.2 Exp',
+          name: 'DeepSeek-V3.2-Exp',
           reasoning: true,
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -9275,7 +9358,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: false,
           documents: false,
           context: 163840,
-          output: 147456,
+          output: 163840,
           releaseDate: '2025-09-29',
           cost: {
             input: 0.27,
@@ -9331,11 +9414,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
         },
         {
           id: 'deepseek/deepseek-v3.1-terminus',
-          name: 'DeepSeek V3.1 Terminus',
+          name: 'DeepSeek-V3.1-Terminus',
           reasoning: true,
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -9345,26 +9429,11 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: false,
           documents: false,
           context: 163840,
-          output: 147456,
+          output: 163840,
           releaseDate: '2025-09-22',
           cost: {
             input: 0.27,
             output: 1,
-          },
-        },
-        {
-          id: 'moonshotai/kimi-k2-0905',
-          name: 'Kimi K2 Instruct 0905',
-          reasoning: false,
-          toolCall: true,
-          vision: false,
-          documents: false,
-          context: 262144,
-          output: 98304,
-          releaseDate: '2025-09-05',
-          cost: {
-            input: 0.6,
-            output: 2.5,
           },
         },
         {
@@ -9405,6 +9474,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -9429,6 +9499,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -9453,6 +9524,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -9495,9 +9567,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 131072,
           releaseDate: '2025-08-05',
           cost: {
-            input: 0.05,
-            output: 0.25,
-            cacheRead: 0.05,
+            input: 0.03,
+            output: 0.187,
+            cacheRead: 0.03,
           },
         },
         {
@@ -9568,6 +9640,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -9787,7 +9860,8 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           releaseDate: '2025-05-28',
           cost: {
             input: 0.5,
-            output: 2.18,
+            output: 2.15,
+            cacheRead: 0.35,
           },
         },
         {
@@ -9827,6 +9901,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -9850,6 +9925,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -9873,6 +9949,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -10128,6 +10205,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -10166,6 +10244,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -10257,21 +10336,6 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
             input: 0.8,
             output: 1,
             cacheRead: 0.4,
-          },
-        },
-        {
-          id: 'microsoft/phi-4',
-          name: 'Phi 4',
-          reasoning: false,
-          toolCall: false,
-          vision: false,
-          documents: false,
-          context: 16384,
-          output: 14745,
-          releaseDate: '2025-01-10',
-          cost: {
-            input: 0.07,
-            output: 0.14,
           },
         },
         {
@@ -10881,9 +10945,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 32768,
           releaseDate: '2026-11-10',
           cost: {
-            input: 2,
-            output: 10,
-            cacheRead: 0.1,
+            input: 4,
+            output: 20,
+            cacheRead: 0.2,
           },
         },
         {
@@ -10911,9 +10975,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 32768,
           releaseDate: '2026-10-13',
           cost: {
-            input: 2,
-            output: 10,
-            cacheRead: 0.1,
+            input: 4,
+            output: 20,
+            cacheRead: 0.2,
           },
         },
         {
@@ -11197,6 +11261,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -11220,6 +11285,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -11422,6 +11488,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'budget',
@@ -11569,6 +11636,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -11680,6 +11748,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -11875,12 +11944,43 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
       doc: 'https://docs.mistral.ai/getting-started/models/',
       models: [
         {
+          id: 'zai-glm-5-4',
+          name: 'GLM-5.4',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: false,
+          documents: false,
+          context: 1048576,
+          output: 128000,
+          releaseDate: '2026-11-23',
+          cost: {
+            input: 1.4,
+            output: 4.4,
+            cacheRead: 0.14,
+          },
+        },
+        {
           id: 'deepseek-v4-1-flash-1017',
           name: 'DeepSeek V4.1 Flash 1017',
           reasoning: true,
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -12034,6 +12134,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -12059,6 +12160,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -12288,6 +12390,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -12329,6 +12432,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -12404,6 +12508,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -12437,6 +12542,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -12470,6 +12576,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -12503,6 +12610,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -12540,6 +12648,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -12606,6 +12715,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -12669,6 +12779,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -12765,6 +12876,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -12798,6 +12910,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -12827,6 +12940,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -12866,6 +12980,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -12889,6 +13004,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'on',
@@ -12963,6 +13079,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -12988,6 +13105,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -13051,6 +13169,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -13096,6 +13215,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13133,6 +13253,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13170,6 +13291,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13207,6 +13329,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13282,6 +13405,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13315,6 +13439,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13348,6 +13473,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13381,6 +13507,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13414,6 +13541,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13447,6 +13575,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13514,6 +13643,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13551,6 +13681,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13584,6 +13715,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13617,6 +13749,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -13950,6 +14083,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -13983,6 +14117,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -14016,6 +14151,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'none',
             },
             {
               kind: 'effort',
@@ -14049,6 +14185,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -14086,6 +14223,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -14123,6 +14261,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -14160,6 +14299,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           reasoningLevels: [
             {
               kind: 'off',
+              wire: 'toggle',
             },
             {
               kind: 'effort',
@@ -14188,6 +14328,44 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
             input: 4.5,
             output: 22.5,
             cacheRead: 0.45,
+          },
+        },
+        {
+          id: 'accounts/fireworks/routers/kimi-k3-spot',
+          name: 'Kimi K3 Spot',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+              wire: 'toggle',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: false,
+          context: 1048576,
+          output: 1048576,
+          releaseDate: '2026-07-16',
+          cost: {
+            input: 2.1,
+            output: 10.5,
+            cacheRead: 0.21,
           },
         },
         {

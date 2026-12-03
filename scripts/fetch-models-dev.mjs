@@ -47,6 +47,7 @@ const parseReasoningLevels = (m, modelOutput) => {
   }
   const opts = Array.isArray(m.reasoning_options) ? m.reasoning_options : []
   let hasToggle = false
+  let hasNoneEffort = false
   let budgetOpt = null
   const efforts = []
   for (const opt of opts) {
@@ -63,7 +64,7 @@ const parseReasoningLevels = (m, modelOutput) => {
           continue
         }
         if (v === 'none') {
-          hasToggle = true
+          hasNoneEffort = true
         } else if (!efforts.includes(v)) {
           efforts.push(v)
         }
@@ -71,8 +72,10 @@ const parseReasoningLevels = (m, modelOutput) => {
     }
   }
   const levels = []
-  if (hasToggle) {
-    levels.push({ kind: 'off' })
+  if (hasNoneEffort) {
+    levels.push({ kind: 'off', wire: 'none' })
+  } else if (hasToggle) {
+    levels.push({ kind: 'off', wire: 'toggle' })
   }
   if (efforts.length > 0) {
     for (const value of efforts) {
@@ -82,7 +85,7 @@ const parseReasoningLevels = (m, modelOutput) => {
     for (const tokens of buildBudgetTiers(budgetOpt.min, budgetOpt.max, modelOutput)) {
       levels.push({ kind: 'budget', tokens })
     }
-  } else if (hasToggle) {
+  } else if (hasToggle || hasNoneEffort) {
     levels.push({ kind: 'on' })
   }
   return levels.length > 0 ? levels : undefined

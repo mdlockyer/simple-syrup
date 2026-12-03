@@ -41,7 +41,11 @@ UI, state, or network changes.
 3. **Zero secrets in `KeyValueStore` on desktop.** When a `ProviderSecretStore` is provided, keys
    live exclusively in `0600` files via the secret port, never in `chat-demo:byok-config`.
 4. **Offline-first catalog.** Always boots from the bundled `models.dev` snapshot; background
-   refresh failures are non-fatal and leave the bundled/cached catalog intact.
+   refresh failures are non-fatal and leave the bundled/cached catalog intact. When parsing
+   `models.dev` `reasoning_options`, effort stops always take precedence over `budget_tokens` (never
+   mixed), and `'off'` preserves `wire: 'none'` (when `'none'` is in `effort.values`) vs
+   `wire: 'toggle'` (when `{ type: 'toggle' }` is declared) so Chat Completions dialects never send
+   `reasoning_effort: 'none'` to always-reasoning models.
 5. **Non-destructive disable.** Turning BYOK off resets routing to DeepSeek without erasing saved
    provider keys or model toggles.
 6. **Multi-instance isolation.** Every store, key cache, and abort controller is instance-scoped.

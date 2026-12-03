@@ -483,14 +483,17 @@ describe('libs/agent error classification and timeouts', () => {
         isRetryableApiError(err)
     )
 
-    // HTTP 400 context overflow
-    const overflow = new ApiError(
-      'http',
+    // HTTP 400 context overflow (Messages + Chat Completions provider wordings)
+    for (const msg of [
       "This model's maximum context length is 128000 tokens.",
-      400
-    )
-    assert.equal(classifyApiError(overflow), 'contextOverflow')
-    assert.equal(isRetryableApiError(overflow), false)
+      'Please reduce the length of the messages.',
+      'The input token count exceeds the maximum number of tokens allowed.',
+      'Request too large for model gpt-5.4 in organization org-123.',
+    ]) {
+      const overflow = new ApiError('http', msg, 400)
+      assert.equal(classifyApiError(overflow), 'contextOverflow', msg)
+      assert.equal(isRetryableApiError(overflow), false, msg)
+    }
 
     // Protocol error: non-SSE response
     await assert.rejects(

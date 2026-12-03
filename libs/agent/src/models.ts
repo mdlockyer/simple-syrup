@@ -11,7 +11,7 @@ export type ModelCapabilities = {
 }
 
 export type ReasoningLevel =
-  | { readonly kind: 'off' }
+  | { readonly kind: 'off'; readonly wire?: 'none' | 'toggle' }
   | { readonly kind: 'on' }
   | { readonly kind: 'effort'; readonly value: string }
   | { readonly kind: 'budget'; readonly tokens: number }

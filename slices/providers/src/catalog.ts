@@ -37,7 +37,14 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://api.openai.com/v1',
     wire: 'openai',
     keyUrl: 'https://platform.openai.com/api-keys',
-    curatedModels: ['gpt-4.1', 'gpt-4.1-mini', 'o4-mini'],
+    curatedModels: [
+      'gpt-6.2-sol',
+      'gpt-6.1-terra',
+      'gpt-5.4',
+      'gpt-4.1',
+      'gpt-4.1-mini',
+      'o4-mini',
+    ],
   },
   openrouter: {
     id: 'openrouter',
@@ -45,7 +52,14 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://openrouter.ai/api/v1',
     wire: 'openai',
     keyUrl: 'https://openrouter.ai/keys',
-    curatedModels: ['anthropic/claude-sonnet-4.5', 'openai/gpt-4.1', 'google/gemini-2.5-pro'],
+    curatedModels: [
+      'anthropic/claude-sonnet-5.5',
+      'openai/gpt-6.2-sol',
+      'google/gemini-4-neon',
+      'anthropic/claude-sonnet-4.5',
+      'openai/gpt-4.1',
+      'google/gemini-2.5-pro',
+    ],
     extraHeaders: {
       'HTTP-Referer': 'https://github.com/mdlockyer/deepseek-chat',
       'X-Title': 'DeepSeek Chat',
@@ -57,7 +71,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     wire: 'openai',
     keyUrl: 'https://aistudio.google.com/apikey',
-    curatedModels: ['gemini-2.5-pro', 'gemini-2.5-flash'],
+    curatedModels: ['gemini-4-neon', 'gemini-3.8-flash', 'gemini-2.5-pro', 'gemini-2.5-flash'],
   },
   xai: {
     id: 'xai',
@@ -65,7 +79,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://api.x.ai/v1',
     wire: 'openai',
     keyUrl: 'https://console.x.ai/',
-    curatedModels: ['grok-3', 'grok-3-mini'],
+    curatedModels: ['grok-4.7', 'grok-4.5', 'grok-4.3', 'grok-3', 'grok-3-mini'],
   },
   groq: {
     id: 'groq',
@@ -73,7 +87,12 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://api.groq.com/openai/v1',
     wire: 'openai',
     keyUrl: 'https://console.groq.com/keys',
-    curatedModels: ['llama-3.3-70b-versatile', 'qwen-qwq-32b'],
+    curatedModels: [
+      'openai/gpt-oss-120b',
+      'qwen/qwen3.8-27b',
+      'llama-3.3-70b-versatile',
+      'qwen-qwq-32b',
+    ],
   },
   mistral: {
     id: 'mistral',
@@ -81,7 +100,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://api.mistral.ai/v1',
     wire: 'openai',
     keyUrl: 'https://console.mistral.ai/api-keys',
-    curatedModels: ['mistral-large-latest', 'mistral-small-latest'],
+    curatedModels: ['mistral-large-latest', 'mistral-large-4', 'mistral-small-latest'],
   },
   togetherai: {
     id: 'togetherai',
@@ -89,7 +108,11 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://api.together.xyz/v1',
     wire: 'openai',
     keyUrl: 'https://api.together.xyz/settings/api-keys',
-    curatedModels: ['meta-llama/Llama-3.3-70B-Instruct-Turbo'],
+    curatedModels: [
+      'Qwen/Qwen4-Max',
+      'deepseek-ai/DeepSeek-V4.1-Flash',
+      'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+    ],
   },
   'fireworks-ai': {
     id: 'fireworks-ai',
@@ -97,7 +120,11 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://api.fireworks.ai/inference/v1',
     wire: 'openai',
     keyUrl: 'https://fireworks.ai/account/api-keys',
-    curatedModels: ['accounts/fireworks/models/llama-v3p3-70b-instruct'],
+    curatedModels: [
+      'accounts/fireworks/models/qwen4-max',
+      'accounts/fireworks/models/deepseek-v4p1-flash',
+      'accounts/fireworks/models/llama-v3p3-70b-instruct',
+    ],
   },
 }
 
@@ -318,6 +345,7 @@ export const parseLiveModelsDevCatalog = (
       const reasoningLevels: ReasoningLevel[] = []
       if (Boolean(m.reasoning) && Array.isArray(m.reasoning_options)) {
         let hasToggle = false
+        let hasNoneEffort = false
         let budgetOpt: { min?: unknown; max?: unknown } | null = null
         const efforts: string[] = []
         for (const opt of m.reasoning_options) {
@@ -335,15 +363,17 @@ export const parseLiveModelsDevCatalog = (
                 continue
               }
               if (v === 'none') {
-                hasToggle = true
+                hasNoneEffort = true
               } else if (!efforts.includes(v)) {
                 efforts.push(v)
               }
             }
           }
         }
-        if (hasToggle) {
-          reasoningLevels.push({ kind: 'off' })
+        if (hasNoneEffort) {
+          reasoningLevels.push({ kind: 'off', wire: 'none' })
+        } else if (hasToggle) {
+          reasoningLevels.push({ kind: 'off', wire: 'toggle' })
         }
         if (efforts.length > 0) {
           for (const value of efforts) {
@@ -364,7 +394,7 @@ export const parseLiveModelsDevCatalog = (
               reasoningLevels.push({ kind: 'budget', tokens })
             }
           }
-        } else if (hasToggle) {
+        } else if (hasToggle || hasNoneEffort) {
           reasoningLevels.push({ kind: 'on' })
         }
       }
