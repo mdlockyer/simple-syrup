@@ -377,7 +377,6 @@
   }
 }
 
-
 @layer base {
   *, *::before, *::after {
     box-sizing: border-box;
@@ -396,18 +395,6 @@
     text-rendering: optimizeLegibility;
   }
 
-  body {
-    background: var(--studio-backdrop);
-    color: var(--ui-text-primary);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 28px 24px 76px;
-    transition: background-color 180ms var(--ui-ease-standard);
-  }
-
   :root {
     --studio-backdrop: oklch(0.955 0.004 267);
     --window-shadow:
@@ -423,11 +410,42 @@
       0 28px 72px oklch(0 0 0 / 0.58),
       0 6px 20px oklch(0 0 0 / 0.35);
   }
+
+  body {
+    background: var(--studio-backdrop);
+    color: var(--ui-text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 24px 76px;
+    transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
+  }
+
+  button, input, select {
+    font: inherit;
+  }
 }
 
 @layer components {
   /* ==========================================================================
-   * Simulated macOS Simple Syrup Window (matches the real app 1:1)
+   * Accessibility Utilities
+   * ========================================================================== */
+  .visually-hidden {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  /* ==========================================================================
+   * Simulated macOS Simple Syrup Window
    * ========================================================================== */
   .app-window {
     position: relative;
@@ -436,15 +454,15 @@
     max-width: 1080px;
     height: min(740px, calc(100vh - 108px));
     min-height: 560px;
-    border-radius: 12px;
+    border-radius: var(--ui-radius-md);
     overflow: hidden;
     background: var(--ui-surface-canvas);
     color: var(--ui-text-primary);
     box-shadow: var(--window-shadow);
     transition:
-      max-width 280ms var(--ui-ease-panel),
-      height 280ms var(--ui-ease-panel),
-      background-color 180ms var(--ui-ease-standard);
+      max-width var(--ui-duration-panel) var(--ui-ease-panel),
+      height var(--ui-duration-panel) var(--ui-ease-panel),
+      background-color var(--ui-duration-normal) var(--ui-ease-standard);
   }
 
   .app-window[data-viewport='compact'] {
@@ -458,14 +476,13 @@
     border-radius: 28px;
   }
 
-  /* macOS Traffic Lights — aligned to the 52px titlebar midline */
   .traffic-lights {
     position: absolute;
-    left: 18px;
+    inset-inline-start: 18px;
     top: 26px;
     transform: translateY(-50%);
     display: flex;
-    gap: 8px;
+    gap: var(--ui-space-2);
     z-index: 60;
     pointer-events: none;
   }
@@ -484,15 +501,15 @@
   .tl-y { background: #FFBD2E; }
   .tl-g { background: #27C93F; }
 
-  /* Optional Sidebar (Returning user mode) */
+  /* Optional Sidebar (Returning chats mode) */
   .app-sider {
     width: 244px;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
     background: var(--ui-surface-sunken);
-    border-right: 1px solid var(--ui-border-subtle);
-    padding: 52px 10px 14px;
+    border-inline-end: 1px solid var(--ui-border-subtle);
+    padding: 52px var(--ui-space-2-5) var(--ui-space-3-5);
   }
 
   .app-window[data-viewport='compact'] .app-sider,
@@ -503,26 +520,33 @@
   .sider-new {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--ui-space-2);
     width: 100%;
-    height: 36px;
-    padding: 0 10px;
-    margin-bottom: 14px;
+    min-height: var(--ui-control-md);
+    padding: 0 var(--ui-space-2-5);
+    margin-bottom: var(--ui-space-3-5);
     border: none;
     border-radius: var(--ui-radius-sm);
     background: transparent;
     color: var(--ui-text-primary);
     font: var(--ui-type-label-strong);
     cursor: pointer;
-    text-align: left;
-    transition: background-color 120ms var(--ui-ease-standard);
+    text-align: start;
+    transition: background-color var(--ui-duration-fast) var(--ui-ease-standard);
   }
 
-  .sider-new:hover { background: var(--ui-interactive-hover); }
-  .sider-new[aria-current='page'] { background: var(--ui-surface-raised-2); }
+  .sider-new[aria-current='page'] {
+    background: var(--ui-surface-raised-2);
+  }
+
+  .sider-new:focus-visible,
+  .sider-item:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
 
   .sider-group {
-    padding: 10px 10px 4px;
+    padding: var(--ui-space-2-5) var(--ui-space-2-5) var(--ui-space-1);
     font: var(--ui-type-micro);
     color: var(--ui-text-muted);
   }
@@ -530,28 +554,40 @@
   .sider-item {
     display: block;
     width: 100%;
-    padding: 7px 10px;
+    min-height: var(--ui-control-sm);
+    padding: var(--ui-space-1-5) var(--ui-space-2-5);
     border: none;
     border-radius: var(--ui-radius-sm);
     background: transparent;
     color: var(--ui-text-secondary);
     font: var(--ui-type-caption);
-    text-align: left;
+    text-align: start;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     cursor: pointer;
-    transition: background-color 120ms var(--ui-ease-standard), color 120ms var(--ui-ease-standard);
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard);
   }
 
-  .sider-item:hover { background: var(--ui-interactive-hover); color: var(--ui-text-primary); }
   .sider-item[aria-current='page'] {
     background: var(--ui-surface-raised-2);
     color: var(--ui-text-primary);
     font-weight: 500;
   }
 
-  /* Main Stage */
+  @media (hover: hover) and (pointer: fine) {
+    .sider-new:hover {
+      background: var(--ui-interactive-hover);
+    }
+    .sider-item:hover {
+      background: var(--ui-interactive-hover);
+      color: var(--ui-text-primary);
+    }
+  }
+
+  /* Main Workspace */
   .app-main {
     position: relative;
     flex: 1;
@@ -561,12 +597,11 @@
     background: var(--ui-surface-canvas);
   }
 
-  /* Titlebar: exact 52px height, Welcome.module.css lockup */
+  /* Titlebar: 52px height; clean during first-run setup, brand + settings once active */
   .app-titlebar {
     position: absolute;
     top: 0;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     z-index: var(--ui-z-chrome);
     height: var(--ui-panel-header-height);
     display: flex;
@@ -574,19 +609,24 @@
     justify-content: space-between;
     padding: 0 var(--ui-space-3-5) 0 var(--ui-space-5);
     user-select: none;
+    pointer-events: none;
+  }
+
+  .app-titlebar > * {
+    pointer-events: auto;
   }
 
   .brand-lockup {
     display: inline-flex;
     align-items: center;
     gap: var(--ui-space-2);
-    padding-left: 76px; /* clears macOS traffic lights */
-    transition: padding-left 220ms var(--ui-ease-panel);
+    padding-inline-start: 76px;
+    transition: padding-inline-start var(--ui-duration-panel-close) var(--ui-ease-panel);
   }
 
   .app-window[data-has-sider='true'] .brand-lockup,
   .app-window[data-viewport='mobile'] .brand-lockup {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
 
   .brand-mark {
@@ -607,7 +647,7 @@
   .chat-title-bar {
     font: var(--ui-type-label-strong);
     color: var(--ui-text-primary);
-    padding-left: 76px;
+    padding-inline-start: 76px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -615,29 +655,29 @@
 
   .app-window[data-has-sider='true'] .chat-title-bar,
   .app-window[data-viewport='mobile'] .chat-title-bar {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
 
+  /* ==========================================================================
+   * Shared Native UI Primitives (matching libs/ui: Button, Field, SegmentedControl)
+   * ========================================================================== */
   .icon-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: var(--ui-control-sm);
-    height: var(--ui-control-sm);
+    min-width: var(--ui-control-sm);
+    min-height: var(--ui-control-sm);
+    padding: 0;
     border: none;
     border-radius: var(--ui-radius-pill);
     background: transparent;
     color: var(--ui-text-secondary);
     cursor: pointer;
+    flex-shrink: 0;
     transition:
       background-color var(--ui-duration-fast) var(--ui-ease-standard),
       color var(--ui-duration-fast) var(--ui-ease-standard),
       transform var(--ui-duration-fast) var(--ui-ease-panel);
-  }
-
-  .icon-btn:hover {
-    background: var(--ui-interactive-hover);
-    color: var(--ui-text-primary);
   }
 
   .icon-btn:active {
@@ -650,26 +690,781 @@
     outline-offset: 2px;
   }
 
+  @media (hover: hover) and (pointer: fine) {
+    .icon-btn:hover {
+      background: var(--ui-interactive-hover);
+      color: var(--ui-text-primary);
+    }
+  }
+
+  /* Buttons (matching libs/ui/src/Button.module.css) */
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ui-space-1-5);
+    min-width: 72px;
+    padding: 0 var(--ui-space-3-5);
+    border-radius: var(--ui-radius-pill);
+    border: 1px solid transparent;
+    font: var(--ui-type-label-strong);
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      border-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      opacity var(--ui-duration-fast) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
+  }
+
+  .btn:active:not(:disabled):not([aria-disabled='true']) {
+    transform: scale(0.97);
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .btn:disabled,
+  .btn[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-l {
+    min-height: var(--ui-control-lg);
+    padding: 0 var(--ui-space-4);
+  }
+
+  .btn-m {
+    min-height: var(--ui-control-md);
+    gap: var(--ui-space-1);
+  }
+
+  .btn-s {
+    min-height: var(--ui-control-sm);
+    min-width: 64px;
+    padding: 0 var(--ui-space-3);
+    font: var(--ui-type-caption-strong);
+  }
+
+  .btn-block {
+    width: 100%;
+  }
+
+  .btn-primary {
+    color: var(--ui-accent-on-solid);
+    background-color: var(--ui-accent-solid);
+  }
+
+  .btn-secondary {
+    color: var(--ui-text-primary);
+    background-color: transparent;
+    border-color: var(--ui-border-control);
+    font-weight: 500;
+  }
+
+  .btn-ghost {
+    color: var(--ui-text-secondary);
+    background-color: transparent;
+    font-weight: 500;
+    min-width: auto;
+    padding: 0 var(--ui-space-2-5);
+  }
+
+  .btn-success {
+    color: var(--ui-success-text);
+    background-color: var(--ui-success-subtle);
+    border-color: transparent;
+    cursor: default;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled):not([aria-disabled='true']) {
+      background-color: var(--ui-accent-solid-hover);
+    }
+    .btn-secondary:hover:not(:disabled):not([aria-disabled='true']) {
+      background-color: var(--ui-interactive-hover);
+    }
+    .btn-ghost:hover:not(:disabled):not([aria-disabled='true']) {
+      background-color: var(--ui-interactive-hover);
+      color: var(--ui-text-primary);
+    }
+  }
+
+  .btn-content {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: inherit;
+  }
+
+  .btn.is-loading .btn-content {
+    visibility: hidden;
+  }
+
+  .btn-spinner-overlay {
+    position: absolute;
+    inset: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: var(--ui-radius-pill);
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    flex-shrink: 0;
+    animation: ui-spin var(--ui-duration-spin) linear infinite;
+  }
+
+  @keyframes ui-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Fields (matching libs/ui/src/Field.module.css) */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1-5);
+    min-width: 0;
+  }
+
+  .field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+    height: 22px;
+  }
+
+  .field-label {
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-primary);
+  }
+
+  .field-optional {
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+    font-weight: 400;
+  }
+
+  .field-hint {
+    margin: 0;
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+  }
+
+  .field-box {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-1-5);
+    min-height: var(--ui-control-xl);
+    padding: 0 var(--ui-space-1-5) 0 var(--ui-space-3-5);
+    border-radius: var(--ui-radius-md);
+    border: 1px solid var(--ui-border-control);
+    background-color: var(--ui-surface-sunken);
+    transition:
+      border-color var(--ui-duration-normal) var(--ui-ease-standard),
+      box-shadow var(--ui-duration-normal) var(--ui-ease-standard),
+      background-color var(--ui-duration-normal) var(--ui-ease-standard);
+  }
+
+  .field-box:focus-within {
+    border-color: var(--ui-focus-ring);
+    box-shadow: 0 0 0 1px var(--ui-focus-ring);
+    background-color: var(--ui-surface-input);
+  }
+
+  .field-box.is-error {
+    border-color: var(--ui-danger-border);
+  }
+
+  .field-box.is-error:focus-within {
+    border-color: var(--ui-focus-ring-danger);
+    box-shadow: 0 0 0 1px var(--ui-focus-ring-danger);
+  }
+
+  .field-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--ui-text-primary);
+    font: var(--ui-type-label);
+    caret-color: var(--ui-accent-text);
+  }
+
+  .field-input.is-mono {
+    font-family: var(--ui-font-mono);
+    font-size: var(--ui-font-size-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .field-input::placeholder {
+    color: var(--ui-text-muted);
+    font-family: var(--ui-font-sans);
+    font-size: var(--ui-font-size-md);
+  }
+
+  .field-input.is-mono::placeholder {
+    font-family: var(--ui-font-mono);
+    font-size: var(--ui-font-size-sm);
+  }
+
+  .app-window[data-viewport='mobile'] .field-input,
+  .app-window[data-viewport='mobile'] .field-select {
+    font-size: var(--ui-font-size-lg);
+  }
+
+  .app-window[data-viewport='mobile'] .field-input.is-mono {
+    font-size: var(--ui-font-size-lg);
+  }
+
+  /* Native styled select matching Field box 1:1 */
+  .select-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .field-select {
+    width: 100%;
+    min-height: var(--ui-control-xl);
+    padding: 0 38px 0 var(--ui-space-3-5);
+    border-radius: var(--ui-radius-md);
+    border: 1px solid var(--ui-border-control);
+    background-color: var(--ui-surface-sunken);
+    color: var(--ui-text-primary);
+    font: var(--ui-type-label);
+    appearance: none;
+    cursor: pointer;
+    transition:
+      border-color var(--ui-duration-normal) var(--ui-ease-standard),
+      box-shadow var(--ui-duration-normal) var(--ui-ease-standard),
+      background-color var(--ui-duration-normal) var(--ui-ease-standard);
+  }
+
+  .field-select:focus-visible {
+    outline: none;
+    border-color: var(--ui-focus-ring);
+    box-shadow: 0 0 0 1px var(--ui-focus-ring);
+    background-color: var(--ui-surface-input);
+  }
+
+  .select-chevron {
+    position: absolute;
+    inset-inline-end: var(--ui-space-3);
+    display: inline-flex;
+    color: var(--ui-text-muted);
+    pointer-events: none;
+  }
+
+  /* Segmented Control (matching libs/ui/src/SegmentedControl.module.css) */
+  .seg-fieldset {
+    border: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .seg-group {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ui-space-0-5);
+    padding: 3px;
+    border-radius: var(--ui-radius-sm);
+    border: 1px solid var(--ui-border-default);
+    background-color: var(--ui-surface-sunken);
+  }
+
+  .seg-option {
+    position: relative;
+    display: flex;
+  }
+
+  .seg-label {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--ui-control-sm);
+    padding: 0 var(--ui-space-2-5);
+    border-radius: calc(var(--ui-radius-sm) - 3px);
+    color: var(--ui-text-secondary);
+    font: var(--ui-type-caption-strong);
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      box-shadow var(--ui-duration-fast) var(--ui-ease-standard);
+  }
+
+  .seg-option input:checked + .seg-label {
+    background-color: var(--ui-surface-overlay);
+    color: var(--ui-text-primary);
+    box-shadow: var(--ui-elevation-1);
+  }
+
+  .seg-option input:focus-visible + .seg-label {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 1px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .seg-option input:not(:checked) + .seg-label:hover {
+      color: var(--ui-text-primary);
+      background-color: var(--ui-interactive-hover);
+    }
+  }
+
+  /* Inline error block (always icon + words + optional left-aligned recovery actions) */
+  .field-error {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-2);
+    margin-top: var(--ui-space-1-5);
+    font: var(--ui-type-caption);
+    color: var(--ui-danger-text);
+  }
+
+  .field-error-line {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ui-space-1-5);
+  }
+
+  .field-error-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .field-error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-space-3);
+    padding-inline-start: 22px;
+  }
+
+  /* Quiet text button / inline link */
+  .inline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-1);
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: var(--ui-radius-xs);
+    background: none;
+    color: var(--ui-text-secondary);
+    font: var(--ui-type-caption-strong);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition:
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      text-decoration-color var(--ui-duration-fast) var(--ui-ease-standard);
+  }
+
+  .inline-link.is-accent {
+    color: var(--ui-accent-text);
+  }
+
+  .inline-link:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .inline-link:hover {
+      color: var(--ui-text-primary);
+      text-decoration-color: currentColor;
+    }
+    .inline-link.is-accent:hover {
+      color: var(--ui-accent-text);
+      text-decoration-color: currentColor;
+    }
+  }
+
   /* ==========================================================================
-   * Welcome & First-Run Stage — exact Welcome.module.css proportions
+   * First-Run Setup Stage — 420px Left-Aligned Column
    * ========================================================================== */
-  .stage-body {
+  .setup-stage {
     flex: 1;
     min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 44px var(--ui-space-6) 52px;
+    scrollbar-color: var(--ui-scrollbar-thumb) transparent;
+  }
+
+  .app-window[data-viewport='mobile'] .setup-stage {
+    padding: 36px var(--ui-space-5) 36px;
+  }
+
+  .setup-column {
+    width: 100%;
+    max-width: 420px;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    transition: opacity var(--ui-duration-normal) var(--ui-ease-fade);
+  }
+
+  .setup-column.is-exiting {
+    opacity: 0;
+  }
+
+  /* View 1 Header */
+  .setup-brand-mark {
+    display: inline-flex;
+    color: var(--ui-brand-mark);
+    margin-bottom: var(--ui-space-4);
+  }
+
+  .setup-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1);
+    margin-bottom: var(--ui-space-6);
+  }
+
+  .setup-title {
+    margin: 0;
+    font: var(--ui-type-display);
+    letter-spacing: var(--ui-tracking-tight);
+    color: var(--ui-text-primary);
+  }
+
+  .setup-title:focus {
+    outline: none;
+  }
+
+  .setup-sub-title {
+    margin: 0;
+    font: var(--ui-type-h2);
+    letter-spacing: var(--ui-tracking-tight);
+    color: var(--ui-text-primary);
+  }
+
+  .setup-sub-title:focus {
+    outline: none;
+  }
+
+  .setup-desc {
+    margin: 0;
+    font: var(--ui-type-label);
+    color: var(--ui-text-secondary);
+  }
+
+  /* Back button row on sub-views */
+  .setup-back-row {
+    margin-bottom: var(--ui-space-4);
+  }
+
+  .setup-back-btn {
+    margin-inline-start: -10px;
+  }
+
+  /* Section label (e.g. Ready on this Mac) */
+  .section-label {
+    margin: 0 0 var(--ui-space-2);
+    font: var(--ui-type-caption-strong);
+    color: var(--ui-text-secondary);
+  }
+
+  /* Grouped Surface List (used for Ready on this Mac & Get an API key) */
+  .grouped-list {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--ui-radius-md);
+    border: 1px solid var(--ui-border-default);
+    background: var(--ui-surface-sunken);
+    overflow: hidden;
+  }
+
+  .grouped-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-3);
+    min-height: 58px;
+    padding: var(--ui-space-2-5) var(--ui-space-3) var(--ui-space-2-5) var(--ui-space-3-5);
+  }
+
+  .grouped-row + .grouped-row {
+    box-shadow: inset 0 1px 0 0 var(--ui-border-subtle);
+  }
+
+  .grouped-row-main {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-3);
+    min-width: 0;
+    flex: 1;
+  }
+
+  .row-icon-well {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface-raised-2);
+    color: var(--ui-text-secondary);
+    flex-shrink: 0;
+  }
+
+  .row-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .row-title {
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-primary);
+  }
+
+  .row-meta {
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .row-meta code {
+    font-family: var(--ui-font-mono);
+    font-size: var(--ui-font-size-xs);
+    color: var(--ui-text-secondary);
+  }
+
+  .row-action-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-1);
+    min-height: var(--ui-control-sm);
+    padding: 0 var(--ui-space-2-5);
+    border: none;
+    border-radius: var(--ui-radius-pill);
+    background: transparent;
+    color: var(--ui-accent-text);
+    font: var(--ui-type-caption-strong);
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
+  }
+
+  .row-action-link:active {
+    background: var(--ui-interactive-active);
+    transform: scale(0.97);
+  }
+
+  .row-action-link:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .row-action-link:hover {
+      background: var(--ui-interactive-hover);
+    }
+  }
+
+  /* Calm horizontal divider between Ready section and API key form */
+  .or-divider {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-3);
+    margin: var(--ui-space-6) 0;
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+  }
+
+  .or-divider::before,
+  .or-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--ui-border-subtle);
+  }
+
+  /* Label-row detected provider badge */
+  .detected-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+  }
+
+  .detected-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px var(--ui-space-2);
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-accent-subtle);
+    color: var(--ui-accent-text);
+    font: var(--ui-type-micro);
+  }
+
+  /* Bordered selectable radio chips (ambiguous sk- disambiguation & Settings quick-add) */
+  .choice-fieldset {
+    border: none;
+    margin: var(--ui-space-3) 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-2);
+  }
+
+  .choice-legend {
+    padding: 0;
+    font: var(--ui-type-caption-strong);
+    color: var(--ui-text-secondary);
+  }
+
+  .choice-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-space-2);
+  }
+
+  .choice-item {
     position: relative;
+    display: inline-flex;
+  }
+
+  .choice-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--ui-control-md);
+    padding: 0 var(--ui-space-3-5);
+    border-radius: var(--ui-radius-sm);
+    border: 1px solid var(--ui-border-default);
+    background: var(--ui-surface-canvas);
+    color: var(--ui-text-primary);
+    font: var(--ui-type-caption-strong);
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      border-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard);
+  }
+
+  .choice-item input:checked + .choice-chip,
+  .choice-chip[aria-checked='true'] {
+    border-color: var(--ui-accent-border);
+    background: var(--ui-accent-subtle);
+    color: var(--ui-accent-text);
+  }
+
+  .choice-item input:focus-visible + .choice-chip,
+  .choice-chip:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .choice-item input:not(:checked) + .choice-chip:hover,
+    .choice-chip:not([aria-checked='true']):hover {
+      background: var(--ui-surface-raised-1);
+      border-color: var(--ui-border-strong);
+    }
+  }
+
+  /* Setup form vertical rhythm */
+  .setup-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-4);
+  }
+
+  .setup-submit-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-2);
+    margin-top: var(--ui-space-3);
+  }
+
+  .setup-form .setup-submit-stack {
+    margin-top: var(--ui-space-1);
+  }
+
+  .verifying-cancel-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+    min-height: 24px;
+  }
+
+  /* Quiet utility footer under the API key form */
+  .setup-utility-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--ui-space-2) var(--ui-space-4);
+    margin-top: var(--ui-space-5);
+  }
+
+  .setup-privacy-note {
+    margin: var(--ui-space-4) 0 0;
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    color: var(--ui-text-muted);
+  }
+
+  /* Subtle one-shot view entrance */
+  .is-entering {
+    animation: view-enter var(--ui-duration-normal) var(--ui-ease-fade) both;
+  }
+
+  @keyframes view-enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  /* ==========================================================================
+   * Welcome Composer Stage (Post-Setup — exact Welcome.module.css proportions)
+   * ========================================================================== */
+  .welcome-stage {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
     padding: 52px 28px 20px;
-    scrollbar-color: var(--ui-scrollbar-thumb) transparent;
   }
 
-  .app-window[data-viewport='mobile'] .stage-body {
-    padding: 52px 16px 16px;
-  }
-
-  .stage-above,
-  .stage-below {
+  .welcome-above,
+  .welcome-below {
     display: flex;
     flex: 1 1 0;
     flex-direction: column;
@@ -678,50 +1473,29 @@
     width: 100%;
   }
 
-  .stage-above {
+  .welcome-above {
     justify-content: flex-end;
   }
 
-  .stage-below {
+  .welcome-below {
     justify-content: flex-start;
-    /* Exact 68px optical lift from Welcome.module.css */
     padding-bottom: 64px;
   }
 
-  .app-window[data-viewport='compact'] .stage-below,
-  .app-window[data-viewport='mobile'] .stage-below {
-    padding-bottom: 24px;
-  }
-
-  .stage-heading {
-    margin: 0 0 24px;
+  .welcome-greeting {
+    margin: 0 0 var(--ui-space-6);
     font: var(--ui-type-display);
     letter-spacing: var(--ui-tracking-tight);
     text-align: center;
     text-wrap: balance;
     color: var(--ui-text-primary);
-    transition: opacity 150ms var(--ui-ease-fade), transform 180ms var(--ui-ease-panel);
   }
 
-  .app-window[data-viewport='mobile'] .stage-heading {
-    font-size: var(--ui-font-size-xl);
-    line-height: var(--ui-leading-lg);
-    font-weight: 500;
-  }
-
-  /* ==========================================================================
-   * The Single Shared Pill (exact ChatInput.module.css: 48px, 24px radius, 32px concentric button)
-   * ========================================================================== */
-  .pill-slot {
+  .composer-slot {
     width: 100%;
-    max-width: 600px;
+    max-width: 672px;
     margin: 0 auto;
     flex-shrink: 0;
-    transition: max-width var(--ui-duration-spring) var(--ui-ease-spring);
-  }
-
-  .pill-slot[data-mode='welcome'] {
-    max-width: 672px;
   }
 
   .composer-pill {
@@ -737,39 +1511,13 @@
     transition: box-shadow var(--ui-duration-normal) var(--ui-ease-standard);
   }
 
-  /* Exact ChatInput.module.css:103 focus rule: calm firm hairline edge, no neon glow */
   .composer-pill:focus-within {
     box-shadow:
       0 0 0 1px var(--ui-border-strong),
       var(--ui-elevation-2);
   }
 
-  .composer-pill[data-error='true'] {
-    box-shadow:
-      0 0 0 1px var(--ui-danger-border),
-      var(--ui-elevation-2);
-  }
-
-  .composer-pill[data-verified='true'] {
-    box-shadow:
-      0 0 0 1px var(--ui-success-solid),
-      var(--ui-elevation-2);
-  }
-
-  .pill-leading {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    color: var(--ui-text-muted);
-    transition: color 140ms var(--ui-ease-standard);
-  }
-
-  .pill-leading.is-detected {
-    color: var(--ui-accent-text);
-  }
-
-  .pill-input {
+  .composer-input {
     flex: 1;
     min-width: 0;
     height: 32px;
@@ -782,49 +1530,11 @@
     caret-color: var(--ui-accent-text);
   }
 
-  .pill-input.is-key-value {
-    font-family: var(--ui-font-mono);
-    font-size: 14px;
-  }
-
-  .pill-input::placeholder {
+  .composer-input::placeholder {
     color: var(--ui-text-muted);
-    font-family: var(--ui-font-sans);
-    font-size: 16px;
   }
 
-  /* Quiet inline show/hide eye icon inside the pill */
-  .pill-eye {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    flex-shrink: 0;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--ui-text-muted);
-    cursor: pointer;
-    transition: background-color 120ms var(--ui-ease-standard), color 120ms var(--ui-ease-standard);
-  }
-
-  .pill-eye:hover {
-    background: var(--ui-interactive-hover);
-    color: var(--ui-text-primary);
-  }
-
-  .pill-eye:focus-visible {
-    outline: 2px solid var(--ui-focus-ring);
-    outline-offset: 2px;
-  }
-
-  /*
-   * Exact ChatInput.module.css concentric 32px action circle:
-   * Neutral when empty ("the accent appears only once the button does something"),
-   * Simple Syrup blue when ready, calm spinner while verifying, green check on success.
-   */
-  .pill-action {
+  .send-circle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -843,477 +1553,22 @@
       transform var(--ui-duration-fast) var(--ui-ease-panel);
   }
 
-  .pill-action.is-ready {
+  .send-circle.is-ready {
     background: var(--ui-accent-solid);
     color: var(--ui-accent-on-solid);
   }
 
-  .pill-action.is-ready:hover {
-    background: var(--ui-accent-solid-hover);
-  }
-
-  .pill-action.is-ready:active {
-    transform: scale(0.94);
-  }
-
-  .pill-action.is-verified {
-    background: var(--ui-success-subtle);
-    color: var(--ui-success-text);
-  }
-
-  .pill-action:focus-visible {
+  .send-circle:focus-visible {
     outline: 2px solid var(--ui-focus-ring);
     outline-offset: 2px;
   }
 
-  .spinner {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    animation: spin 620ms linear infinite;
-  }
-
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-
-  /* ==========================================================================
-   * Borderless Under-Pill Row (exact RunMenu.module.css quiet floating language)
-   * ========================================================================== */
-  .under-pill {
-    width: 100%;
-    max-width: 600px;
-    margin: var(--ui-space-2) auto 0;
-    transition: opacity 140ms var(--ui-ease-fade);
-  }
-
-  .provider-strip {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    min-height: 36px;
-  }
-
-  .provider-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 32px;
-    padding: 0 11px;
-    border: none;
-    border-radius: var(--ui-radius-pill);
-    background: transparent;
-    color: var(--ui-text-secondary);
-    font: var(--ui-type-label-strong);
-    font-size: 13.5px;
-    cursor: pointer;
-    user-select: none;
-    transition:
-      background-color var(--ui-duration-fast) var(--ui-ease-standard),
-      color var(--ui-duration-fast) var(--ui-ease-standard),
-      transform var(--ui-duration-fast) var(--ui-ease-panel);
-  }
-
-  .provider-tab:hover {
-    background: var(--ui-interactive-hover);
-    color: var(--ui-text-primary);
-  }
-
-  .provider-tab:active {
-    background: var(--ui-interactive-active);
-    transform: scale(0.97);
-  }
-
-  .provider-tab[aria-pressed='true'],
-  .provider-tab[aria-checked='true'] {
-    background: var(--ui-accent-subtle);
-    color: var(--ui-accent-text);
-  }
-
-  .provider-tab:focus-visible {
-    outline: 2px solid var(--ui-focus-ring);
-    outline-offset: 2px;
-  }
-
-  .provider-tab.is-muted {
-    color: var(--ui-text-muted);
-    font-weight: 400;
-  }
-
-  .provider-tab.is-muted:hover {
-    color: var(--ui-text-primary);
-  }
-
-  .strip-prompt {
-    font: var(--ui-type-caption);
-    color: var(--ui-text-muted);
-    margin-right: 4px;
-    user-select: none;
-  }
-
-  .strip-status {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 36px;
-    padding: 0 10px;
-    font: var(--ui-type-caption);
-    color: var(--ui-text-secondary);
-    animation: gentle-in 150ms var(--ui-ease-fade) both;
-  }
-
-  .strip-status-left {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .strip-status-name {
-    font: var(--ui-type-caption-strong);
-    color: var(--ui-text-primary);
-  }
-
-  .strip-status-right {
-    font: var(--ui-type-caption);
-    color: var(--ui-text-muted);
-    white-space: nowrap;
-  }
-
-  .text-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 2px 6px;
-    margin: -2px -6px;
-    border: none;
-    border-radius: var(--ui-radius-xs);
-    background: transparent;
-    color: var(--ui-accent-text);
-    font: var(--ui-type-caption-strong);
-    cursor: pointer;
-    text-decoration: none;
-    transition: background-color 120ms var(--ui-ease-standard);
-  }
-
-  .text-link:hover {
-    background: var(--ui-accent-subtle);
-  }
-
-  .text-link:focus-visible {
-    outline: 2px solid var(--ui-focus-ring);
-    outline-offset: 2px;
-  }
-
-  .text-link.is-quiet {
-    color: var(--ui-text-muted);
-    font-weight: 400;
-  }
-
-  .text-link.is-quiet:hover {
-    background: var(--ui-interactive-hover);
-    color: var(--ui-text-primary);
-  }
-
-  /* Inline error directly under the pill — zero red box, pure Field.module.css craft */
-  .inline-error {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 6px 12px;
-    margin-top: 8px;
-    padding: 0 8px;
-    font: var(--ui-type-caption);
-    color: var(--ui-danger-text);
-    text-align: center;
-    animation: gentle-in 150ms var(--ui-ease-fade) both;
-  }
-
-  .inline-error-msg {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  /* Inline helper beneath provider strip (e.g. Get a Gemini key / OpenRouter OAuth) */
-  .provider-helper {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 8px 14px;
-    margin-top: 14px;
-    font: var(--ui-type-caption);
-    color: var(--ui-text-secondary);
-    animation: gentle-in 160ms var(--ui-ease-fade) both;
-  }
-
-  /* ==========================================================================
-   * Native Simple Syrup Cue Capsules (exact Welcome.module.css .apiKeyCue)
-   * Used ONLY for live detected local servers, env vars, or OpenRouter OAuth.
-   * ========================================================================== */
-  .cue-stack {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    margin-top: 24px;
-    width: 100%;
-    max-width: 520px;
-    transition: opacity 140ms var(--ui-ease-fade);
-  }
-
-  .cue-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ui-space-2);
-    max-width: 100%;
-    min-height: var(--ui-control-md);
-    padding: var(--ui-space-1-5) var(--ui-space-2-5) var(--ui-space-1-5) var(--ui-space-3);
-    border: 1px solid var(--ui-border-default);
-    border-radius: var(--ui-radius-pill);
-    background-color: var(--ui-surface-sunken);
-    color: var(--ui-text-secondary);
-    font: var(--ui-type-caption);
-    cursor: pointer;
-    user-select: none;
-    transition:
-      background-color var(--ui-duration-normal) var(--ui-ease-standard),
-      border-color var(--ui-duration-normal) var(--ui-ease-standard),
-      color var(--ui-duration-normal) var(--ui-ease-standard),
-      transform var(--ui-duration-fast) var(--ui-ease-panel);
-  }
-
-  .cue-pill:hover:not(:disabled) {
-    background-color: var(--ui-surface-raised-1);
-    border-color: var(--ui-border-strong);
-    color: var(--ui-text-primary);
-  }
-
-  .cue-pill:hover:not(:disabled) .cue-arrow {
-    color: var(--ui-text-primary);
-    transform: translateX(2px);
-  }
-
-  .cue-pill:active:not(:disabled) {
-    background-color: var(--ui-interactive-active);
-    transform: scale(0.99);
-  }
-
-  .cue-pill:focus-visible {
-    outline: 2px solid var(--ui-focus-ring);
-    outline-offset: 2px;
-  }
-
-  .cue-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    color: var(--ui-accent-text);
-  }
-
-  .cue-text {
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .cue-text strong {
-    font-weight: 500;
-    color: var(--ui-text-primary);
-  }
-
-  .cue-text code {
-    font-family: var(--ui-font-mono);
-    font-size: 12px;
-  }
-
-  .cue-arrow {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-    color: var(--ui-text-muted);
-    transition:
-      color var(--ui-duration-normal) var(--ui-ease-standard),
-      transform var(--ui-duration-normal) var(--ui-ease-standard);
-  }
-
-  /* ==========================================================================
-   * Floating Sheet for Local / Custom Endpoint & Base URL (exact MorphMenu surface)
-   * ========================================================================== */
-  .inline-surface {
-    width: 100%;
-    max-width: 460px;
-    margin-top: 16px;
-    padding: 16px 18px;
-    border-radius: var(--ui-radius-lg);
-    background: var(--ui-surface-overlay);
-    box-shadow: var(--ui-elevation-2);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    animation: surface-in 180ms var(--ui-ease-panel) both;
-  }
-
-  @keyframes surface-in {
-    from {
-      opacity: 0;
-      transform: translateY(4px) scale(0.98);
+  @media (hover: hover) and (pointer: fine) {
+    .send-circle.is-ready:hover {
+      background: var(--ui-accent-solid-hover);
     }
   }
 
-  @keyframes gentle-in {
-    from { opacity: 0; }
-  }
-
-  .seg-row {
-    display: inline-flex;
-    align-self: flex-start;
-    padding: 2px;
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-surface-raised-1);
-    gap: 2px;
-  }
-
-  .seg-btn {
-    border: none;
-    background: transparent;
-    color: var(--ui-text-secondary);
-    font: var(--ui-type-caption-strong);
-    padding: 5px 11px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background-color 120ms var(--ui-ease-standard), color 120ms var(--ui-ease-standard);
-  }
-
-  .seg-btn[aria-checked='true'] {
-    background: var(--ui-surface-canvas);
-    color: var(--ui-text-primary);
-    box-shadow: var(--ui-elevation-1);
-  }
-
-  .field-row {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .field-row label {
-    font: var(--ui-type-caption-strong);
-    color: var(--ui-text-secondary);
-  }
-
-  .field-box {
-    width: 100%;
-    min-height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--ui-border-control);
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-surface-sunken);
-    color: var(--ui-text-primary);
-    font: var(--ui-type-label);
-    outline: none;
-    caret-color: var(--ui-accent-text);
-    transition: border-color 140ms var(--ui-ease-standard), box-shadow 140ms var(--ui-ease-standard);
-  }
-
-  .field-box.is-mono {
-    font-family: var(--ui-font-mono);
-    font-size: 13px;
-  }
-
-  .field-box:focus {
-    border-color: var(--ui-focus-ring);
-    box-shadow: 0 0 0 1px var(--ui-focus-ring);
-  }
-
-  .surface-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-top: 2px;
-  }
-
-  .btn-primary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: var(--ui-control-md);
-    padding: 0 16px;
-    border: none;
-    border-radius: var(--ui-radius-pill);
-    background: var(--ui-accent-solid);
-    color: var(--ui-accent-on-solid);
-    font: var(--ui-type-label-strong);
-    cursor: pointer;
-    transition: background-color 120ms var(--ui-ease-standard), transform 120ms var(--ui-ease-panel);
-  }
-
-  .btn-primary:hover { background: var(--ui-accent-solid-hover); }
-  .btn-primary:active { transform: scale(0.97); }
-  .btn-primary:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: 2px; }
-
-  .btn-ghost {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    min-height: var(--ui-control-sm);
-    padding: 0 10px;
-    border: none;
-    border-radius: var(--ui-radius-pill);
-    background: transparent;
-    color: var(--ui-text-secondary);
-    font: var(--ui-type-caption-strong);
-    cursor: pointer;
-    transition: background-color 120ms var(--ui-ease-standard), color 120ms var(--ui-ease-standard);
-  }
-
-  .btn-ghost:hover { background: var(--ui-interactive-hover); color: var(--ui-text-primary); }
-  .btn-ghost:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: 2px; }
-
-  .btn-outlined {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: var(--ui-control-sm);
-    padding: 0 12px;
-    border: 1px solid var(--ui-border-control);
-    border-radius: var(--ui-radius-pill);
-    background: transparent;
-    color: var(--ui-text-primary);
-    font: var(--ui-type-caption-strong);
-    font-weight: 400;
-    cursor: pointer;
-    transition: background-color 120ms var(--ui-ease-standard);
-  }
-
-  .btn-outlined:hover { background: var(--ui-interactive-hover); }
-
-  /* Whisper trust note pinned softly to bottom of first-run screen (exact caveat position) */
-  .stage-footnote {
-    margin: 0;
-    padding: 8px 16px 12px;
-    text-align: center;
-    font: 400 12px/16px var(--ui-font-sans);
-    color: var(--ui-text-muted);
-    user-select: none;
-    flex-shrink: 0;
-  }
-
-  /* ==========================================================================
-   * Welcome Composer Toolbar (exact ChatInput.module.css & RunMenu.module.css)
-   * ========================================================================== */
   .composer-toolbar {
     display: flex;
     align-items: center;
@@ -1321,7 +1576,6 @@
     min-height: var(--ui-control-lg);
     margin-top: var(--ui-space-2);
     padding: 0 var(--ui-space-1);
-    animation: gentle-in 240ms var(--ui-ease-fade) 80ms both;
   }
 
   .toolbar-left {
@@ -1339,6 +1593,7 @@
   .run-pill {
     display: inline-flex;
     align-items: center;
+    gap: var(--ui-space-1);
     height: var(--ui-control-md);
     padding: 0 var(--ui-space-3);
     border: none;
@@ -1348,11 +1603,10 @@
     font: var(--ui-type-label-strong);
     cursor: pointer;
     transition:
-      background-color var(--ui-duration-normal) var(--ui-ease-standard),
-      color var(--ui-duration-normal) var(--ui-ease-standard);
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard);
   }
 
-  .run-pill:hover,
   .run-pill[aria-expanded='true'] {
     background: var(--ui-interactive-hover);
     color: var(--ui-text-primary);
@@ -1363,9 +1617,16 @@
     outline-offset: 2px;
   }
 
+  @media (hover: hover) and (pointer: fine) {
+    .run-pill:hover {
+      background: var(--ui-interactive-hover);
+      color: var(--ui-text-primary);
+    }
+  }
+
   .run-menu {
     position: absolute;
-    right: 0;
+    inset-inline-end: 0;
     bottom: calc(100% + 8px);
     z-index: var(--ui-z-popover);
     width: 288px;
@@ -1374,11 +1635,10 @@
     background: var(--ui-surface-overlay);
     box-shadow: var(--ui-elevation-2);
     transform-origin: bottom right;
-    animation: surface-in 160ms var(--ui-ease-panel) both;
   }
 
   .menu-sec {
-    padding: 8px 10px 4px;
+    padding: var(--ui-space-2) var(--ui-space-2-5) var(--ui-space-1);
     font: var(--ui-type-caption-strong);
     color: var(--ui-text-muted);
   }
@@ -1387,21 +1647,30 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--ui-space-2-5);
     width: 100%;
     min-height: 38px;
-    padding: 6px 10px;
+    padding: var(--ui-space-1-5) var(--ui-space-2-5);
     border: none;
     border-radius: var(--ui-radius-sm);
     background: transparent;
     color: var(--ui-text-primary);
     font: var(--ui-type-caption-strong);
-    text-align: left;
+    text-align: start;
     cursor: pointer;
-    transition: background-color 120ms var(--ui-ease-standard);
+    transition: background-color var(--ui-duration-fast) var(--ui-ease-standard);
   }
 
-  .menu-row:hover { background: var(--ui-interactive-hover); }
+  .menu-row:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 1px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .menu-row:hover {
+      background: var(--ui-interactive-hover);
+    }
+  }
 
   .menu-row-sub {
     display: block;
@@ -1411,12 +1680,12 @@
 
   .menu-sep {
     height: 1px;
-    margin: 6px 10px;
+    margin: var(--ui-space-1-5) var(--ui-space-2-5);
     background: var(--ui-border-subtle);
   }
 
   /* ==========================================================================
-   * Live Conversation & Returning History View
+   * Conversation View
    * ========================================================================== */
   .transcript-wrap {
     flex: 1;
@@ -1433,7 +1702,7 @@
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: var(--ui-space-5);
   }
 
   .user-bubble {
@@ -1444,20 +1713,18 @@
     background: var(--ui-marker-subtle);
     color: var(--ui-marker-on-subtle);
     font: var(--ui-type-body);
-    animation: surface-in 220ms var(--ui-ease-panel) both;
   }
 
   .agent-turn {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    animation: gentle-in 220ms var(--ui-ease-fade) 60ms both;
+    gap: var(--ui-space-2);
   }
 
   .activity-row {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--ui-space-2);
     font: var(--ui-type-caption-strong);
     color: var(--ui-text-secondary);
   }
@@ -1467,13 +1734,19 @@
     color: var(--ui-brand-mark);
   }
 
+  .activity-row.is-muted,
+  .activity-row.is-muted .activity-drop {
+    color: var(--ui-text-muted);
+    font-weight: 400;
+  }
+
   .activity-drop.is-pulsing {
-    animation: drop-pulse 1800ms ease-in-out infinite;
+    animation: drop-pulse 1800ms var(--ui-ease-fade) infinite;
   }
 
   @keyframes drop-pulse {
     0%, 100% { opacity: 1; }
-    50% { opacity: 0.35; }
+    50% { opacity: 0.55; }
   }
 
   .agent-prose {
@@ -1487,7 +1760,7 @@
     width: 100%;
     max-width: 752px;
     margin: 0 auto;
-    padding: 8px 28px 14px;
+    padding: var(--ui-space-2) 28px var(--ui-space-3-5);
     flex-shrink: 0;
   }
 
@@ -1495,10 +1768,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--ui-space-3);
     min-height: 48px;
-    padding: 6px 8px 6px 18px;
-    border-radius: var(--ui-radius-xl);
+    padding: var(--ui-space-1-5) var(--ui-space-2) var(--ui-space-1-5) var(--ui-space-4);
+    border-radius: var(--ui-radius-md);
     background: var(--ui-surface-sunken);
     border: 1px solid var(--ui-border-default);
   }
@@ -1509,24 +1782,33 @@
   }
 
   /* ==========================================================================
-   * Unified Settings Dialog (exact Dialog.module.css + Layout.module.css SettingRow)
+   * Native <dialog> Settings Modal (matching libs/ui/src/Dialog.module.css)
    * ========================================================================== */
-  .modal-backdrop {
-    position: absolute;
-    inset: 0;
-    z-index: var(--ui-z-modal);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
+  .ui-dialog {
+    margin: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--ui-text-primary);
+    overflow: visible;
+    max-width: calc(100vw - var(--ui-space-8));
+    max-height: calc(100dvh - var(--ui-space-8));
+  }
+
+  .ui-dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  .ui-dialog::backdrop {
     background: var(--ui-surface-scrim);
-    animation: gentle-in 150ms var(--ui-ease-fade) both;
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 
   .settings-panel {
-    width: 100%;
-    max-width: 540px;
-    max-height: 88%;
+    width: 500px;
+    max-width: 100%;
+    max-height: calc(100dvh - var(--ui-space-8));
     display: flex;
     flex-direction: column;
     padding: var(--ui-space-6);
@@ -1534,7 +1816,6 @@
     background: var(--ui-surface-overlay);
     box-shadow: var(--ui-elevation-3);
     overflow: hidden;
-    animation: surface-in 180ms var(--ui-ease-panel) both;
   }
 
   .settings-head {
@@ -1544,7 +1825,7 @@
     margin-bottom: var(--ui-space-3);
   }
 
-  .settings-head h2 {
+  .settings-head h1 {
     margin: 0;
     font: var(--ui-type-h3);
     font-weight: 500;
@@ -1557,14 +1838,13 @@
     flex-direction: column;
   }
 
-  /* Exact Layout.module.css SettingRow: borderless rows separated by inset hairline */
   .setting-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--ui-space-3);
     min-height: 58px;
-    padding: 12px 0;
+    padding: var(--ui-space-3) 0;
   }
 
   .setting-row + .setting-row {
@@ -1590,8 +1870,36 @@
     color: var(--ui-text-muted);
   }
 
+  .settings-add-section {
+    padding: var(--ui-space-3) 0;
+    box-shadow: inset 0 1px 0 0 var(--ui-border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-3);
+  }
+
+  .settings-add-section .choice-chip {
+    padding: 0 var(--ui-space-3);
+    min-height: var(--ui-control-sm);
+  }
+
+  .settings-key-row {
+    display: flex;
+    gap: var(--ui-space-2);
+    align-items: stretch;
+  }
+
+  .settings-key-row .field-box {
+    flex: 1;
+    min-height: var(--ui-control-md);
+  }
+
+  .settings-key-row .field-input {
+    min-height: 32px;
+  }
+
   /* ==========================================================================
-   * Quiet Bottom-Docked Prototype Controls (stays completely out of the app's way)
+   * Quiet Bottom-Docked Prototype Controls (outside app window)
    * ========================================================================== */
   .proto-dock {
     position: fixed;
@@ -1601,8 +1909,8 @@
     z-index: 1500;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px 6px;
+    gap: var(--ui-space-1);
+    padding: var(--ui-space-1) var(--ui-space-1-5);
     border-radius: var(--ui-radius-pill);
     background: var(--ui-surface-overlay);
     box-shadow: var(--ui-elevation-2);
@@ -1615,18 +1923,32 @@
     background: transparent;
     color: var(--ui-text-secondary);
     font: var(--ui-type-micro);
-    padding: 5px 10px;
+    min-height: 28px;
+    padding: 0 var(--ui-space-2-5);
     border-radius: var(--ui-radius-pill);
     cursor: pointer;
     white-space: nowrap;
-    transition: background-color 120ms var(--ui-ease-standard), color 120ms var(--ui-ease-standard);
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard);
   }
 
-  .dock-btn:hover { background: var(--ui-interactive-hover); color: var(--ui-text-primary); }
   .dock-btn[aria-pressed='true'],
   .dock-btn[aria-expanded='true'] {
     background: var(--ui-surface-raised-2);
     color: var(--ui-text-primary);
+  }
+
+  .dock-btn:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .dock-btn:hover {
+      background: var(--ui-interactive-hover);
+      color: var(--ui-text-primary);
+    }
   }
 
   .dock-sep {
@@ -1644,32 +1966,31 @@
     z-index: 1510;
     width: 390px;
     max-width: calc(100vw - 24px);
-    padding: 14px 16px;
+    padding: var(--ui-space-3-5) var(--ui-space-4);
     border-radius: var(--ui-radius-lg);
     background: var(--ui-surface-overlay);
     box-shadow: var(--ui-elevation-3);
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    animation: surface-in 150ms var(--ui-ease-panel) both;
+    gap: var(--ui-space-3);
   }
 
   .dock-sec-label {
     font: var(--ui-type-micro);
     color: var(--ui-text-muted);
-    margin-bottom: 6px;
+    margin-bottom: var(--ui-space-1-5);
   }
 
   .dock-checks {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 12px;
+    gap: var(--ui-space-1-5) var(--ui-space-3);
   }
 
   .dock-check {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--ui-space-1-5);
     font: var(--ui-type-caption);
     color: var(--ui-text-primary);
     cursor: pointer;
@@ -1683,24 +2004,22 @@
   .dock-pastes {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--ui-space-1-5);
   }
 
   .paste-chip {
     border: 1px solid var(--ui-border-default);
     background: var(--ui-surface-sunken);
     color: var(--ui-text-secondary);
-    font: 500 11.5px/16px var(--ui-font-mono);
-    padding: 4px 9px;
+    font: 500 12px/16px var(--ui-font-mono);
+    min-height: 28px;
+    padding: 0 var(--ui-space-2-5);
     border-radius: var(--ui-radius-pill);
     cursor: pointer;
-    transition: background-color 120ms, color 120ms, border-color 120ms;
-  }
-
-  .paste-chip:hover {
-    background: var(--ui-surface-raised-1);
-    border-color: var(--ui-border-strong);
-    color: var(--ui-text-primary);
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      border-color var(--ui-duration-fast) var(--ui-ease-standard);
   }
 
   .paste-chip.is-err {
@@ -1709,59 +2028,86 @@
     background: var(--ui-danger-subtle);
   }
 
+  .paste-chip:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .paste-chip:hover {
+      background: var(--ui-surface-raised-1);
+      border-color: var(--ui-border-strong);
+      color: var(--ui-text-primary);
+    }
+  }
+
   /* Simulated External Browser Sheet */
   .browser-sheet {
     position: fixed;
-    right: 22px;
+    inset-inline-end: 22px;
     bottom: 64px;
     z-index: 2000;
     width: 348px;
     max-width: calc(100vw - 32px);
-    padding: 16px 18px;
+    padding: var(--ui-space-4) var(--ui-space-5);
     border-radius: var(--ui-radius-lg);
     background: var(--ui-surface-overlay);
     box-shadow: var(--ui-elevation-3);
-    animation: surface-in 180ms var(--ui-ease-panel) both;
   }
 
   .browser-url {
     display: inline-block;
-    padding: 3px 8px;
+    padding: 3px var(--ui-space-2);
     border-radius: var(--ui-radius-pill);
     background: var(--ui-surface-raised-1);
-    font: 400 11.5px/16px var(--ui-font-mono);
+    font: 400 12px/16px var(--ui-font-mono);
     color: var(--ui-text-secondary);
-    margin-bottom: 10px;
+    margin-bottom: var(--ui-space-2-5);
   }
 
   .browser-title {
-    margin: 0 0 4px;
+    margin: 0 0 var(--ui-space-1);
     font: var(--ui-type-label-strong);
     color: var(--ui-text-primary);
   }
 
   .browser-desc {
-    margin: 0 0 12px;
+    margin: 0 0 var(--ui-space-4);
     font: var(--ui-type-caption);
     color: var(--ui-text-secondary);
   }
 
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+  .browser-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+  }
+
+  .browser-note {
+    margin: var(--ui-space-3) 0 0;
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    color: var(--ui-text-muted);
+  }
+
+  @media (pointer: coarse) {
+    .btn-s,
+    .btn-m,
+    .row-action-link,
+    .choice-chip,
+    .seg-label,
+    .icon-btn {
+      min-height: var(--ui-control-xl);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 1ms !important;
       transition-duration: 1ms !important;
+    }
+    .activity-drop.is-pulsing {
+      animation-duration: 1800ms !important;
     }
   }
 }
@@ -1778,7 +2124,7 @@
 
   <aside class="app-sider" id="app-sider" hidden aria-label="Conversations">
     <button type="button" class="sider-new" id="sider-new-chat" aria-current="page">
-      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3.25v9.5M3.25 8h9.5"/></svg>
       <span>New chat</span>
     </button>
     <div class="sider-group">Today</div>
@@ -1788,9 +2134,9 @@
     <button type="button" class="sider-item" data-chat="bakery">Landing page prototype</button>
   </aside>
 
-  <section class="app-main" aria-label="Simple Syrup">
+  <main class="app-main" aria-label="Simple Syrup">
     <header class="app-titlebar">
-      <div class="brand-lockup" id="titlebar-brand">
+      <div class="brand-lockup" id="titlebar-brand" hidden>
         <span class="brand-mark">
           <svg width="17" height="17" viewBox="0 0 120 120" fill="none" aria-hidden="true">
             <path d="M60 10C60 10 24 52 24 77A36 36 0 0 0 96 77C96 52 60 10 60 10ZM47.18 60.82L60.18 73.82A4.5 4.5 0 0 1 60.18 80.18L47.18 93.18A4.5 4.5 0 0 1 40.82 86.82L50.64 77L40.82 67.18A4.5 4.5 0 0 1 47.18 60.82ZM64 86.5H77A4.5 4.5 0 0 1 77 95.5H64A4.5 4.5 0 0 1 64 86.5Z" fill-rule="evenodd" fill="currentColor"/>
@@ -1799,40 +2145,40 @@
         <span class="brand-name">Simple Syrup</span>
       </div>
       <div class="chat-title-bar" id="titlebar-chat" hidden></div>
-      <button type="button" class="icon-btn" id="btn-open-settings" aria-label="Settings" title="Settings">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      <button type="button" class="icon-btn" id="btn-open-settings" aria-label="Settings" title="Settings" hidden>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="8" cy="8" r="2.2"/>
+          <path d="M13 8a5 5 0 0 0-.1-.9l1.3-1-1.2-2.1-1.5.6a5 5 0 0 0-1.5-.9L9.8 2H6.2l-.2 1.7a5 5 0 0 0-1.5.9l-1.5-.6-1.2 2.1 1.3 1a5 5 0 0 0 0 1.8l-1.3 1 1.2 2.1 1.5-.6a5 5 0 0 0 1.5.9l.2 1.7h3.6l.2-1.7a5 5 0 0 0 1.5-.9l1.5.6 1.2-2.1-1.3-1c.07-.3.1-.6.1-.9Z"/>
         </svg>
       </button>
     </header>
 
     <div id="stage-root" style="display:flex; flex-direction:column; flex:1; min-height:0;"></div>
-
-    <div class="modal-backdrop" id="settings-modal" hidden></div>
-  </section>
+  </main>
 </div>
 
+<dialog class="ui-dialog" id="settings-dialog" closedby="any" aria-labelledby="settings-title"></dialog>
+
 <!-- Quiet bottom-docked prototype switcher -->
-<nav class="proto-dock" aria-label="Prototype switcher">
+<nav class="proto-dock" aria-label="Prototype controls">
   <button type="button" class="dock-btn" id="dock-theme">Dark</button>
-  <span class="dock-sep"></span>
+  <span class="dock-sep" aria-hidden="true"></span>
   <button type="button" class="dock-btn" data-vp="desktop" aria-pressed="true">Desktop</button>
   <button type="button" class="dock-btn" data-vp="compact" aria-pressed="false">460</button>
   <button type="button" class="dock-btn" data-vp="mobile" aria-pressed="false">375</button>
-  <span class="dock-sep"></span>
-  <button type="button" class="dock-btn" id="dock-sim-btn" aria-expanded="false">Simulate ▾</button>
-  <span class="dock-sep"></span>
+  <span class="dock-sep" aria-hidden="true"></span>
+  <button type="button" class="dock-btn" id="dock-sim-btn" aria-expanded="false" aria-controls="dock-popover">Simulate ▾</button>
+  <span class="dock-sep" aria-hidden="true"></span>
   <button type="button" class="dock-btn" id="dock-reset">Reset</button>
 </nav>
 
 <div class="dock-popover" id="dock-popover" hidden>
   <div>
-    <div class="dock-sec-label">Detected on this Mac</div>
+    <div class="dock-sec-label">Detected on this device</div>
     <div class="dock-checks">
       <label class="dock-check"><input type="checkbox" id="sim-ollama" checked> Ollama</label>
       <label class="dock-check"><input type="checkbox" id="sim-lmstudio"> LM Studio</label>
-      <label class="dock-check"><input type="checkbox" id="sim-env"> Env key</label>
+      <label class="dock-check"><input type="checkbox" id="sim-env"> Key in environment</label>
       <label class="dock-check"><input type="checkbox" id="sim-history"> Returning chats</label>
     </div>
   </div>
@@ -1843,29 +2189,60 @@
       <button type="button" class="paste-chip" data-paste="sk-proj-demo8492018374">sk-proj-…</button>
       <button type="button" class="paste-chip" data-paste="AIzaSyDemoGeminiFreeTier9281">AIza…</button>
       <button type="button" class="paste-chip" data-paste="sk-or-v1-demo7492018472">sk-or-…</button>
-      <button type="button" class="paste-chip" data-paste="sk-4f8a9c01e7b24d3f91a0">sk-… (ambig)</button>
-      <button type="button" class="paste-chip is-err" data-paste="sk-ant-badkey0000">401 key</button>
-      <button type="button" class="paste-chip is-err" data-paste="sk-ant-offline0000">offline</button>
+      <button type="button" class="paste-chip" data-paste="sk-4f8a9c01e7b24d3f91a0">sk-… (ambiguous)</button>
+      <button type="button" class="paste-chip is-err" data-paste="sk-ant-badkey0000">Rejected key</button>
+      <button type="button" class="paste-chip is-err" data-paste="sk-ant-offline0000">Offline</button>
     </div>
   </div>
 </div>
 
 <div id="browser-sheet-host"></div>
-<div class="sr-only" role="status" aria-live="polite" id="sr-status"></div>
+<div class="visually-hidden" role="status" aria-live="polite" id="sr-status"></div>
 
 <script>
 (() => {
-  const DROP_16_SVG = `<svg width="16" height="16" viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M60 10C60 10 24 52 24 77A36 36 0 0 0 96 77C96 52 60 10 60 10ZM47.18 60.82L60.18 73.82A4.5 4.5 0 0 1 60.18 80.18L47.18 93.18A4.5 4.5 0 0 1 40.82 86.82L50.64 77L40.82 67.18A4.5 4.5 0 0 1 47.18 60.82ZM64 86.5H77A4.5 4.5 0 0 1 77 95.5H64A4.5 4.5 0 0 1 64 86.5Z" fill-rule="evenodd" fill="currentColor"/></svg>`;
-  const KEY_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l8.5-8.5M16 7l3 3"/></svg>`;
-  const MAC_SVG = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M12.4827 13.9839V15.2741H3.33758V13.9839H12.4827Z" fill="currentColor"/><path d="M13.8586 6.9289C13.8586 5.878 13.8584 5.14055 13.7976 4.57328C13.7381 4.01805 13.6272 3.7012 13.4572 3.46376C13.3198 3.27189 13.1511 3.10413 12.9592 2.96679C12.7217 2.79691 12.4049 2.68587 11.8497 2.62637C11.2824 2.5656 10.545 2.56438 9.49404 2.56438H6.50486C5.45396 2.56438 4.71651 2.56558 4.14923 2.62637C3.59403 2.6859 3.27715 2.79683 3.03972 2.96679C2.84797 3.10407 2.68003 3.27201 2.54274 3.46376C2.37279 3.70119 2.26186 4.01807 2.20232 4.57328C2.14154 5.14055 2.14033 5.878 2.14033 6.9289C2.14033 7.97984 2.14156 8.71721 2.20232 9.28452C2.26183 9.83981 2.37285 10.1566 2.54274 10.394C2.68009 10.5859 2.84784 10.7547 3.03972 10.8921C3.27715 11.062 3.59401 11.1729 4.14923 11.2325C4.71651 11.2933 5.45396 11.2934 6.50486 11.2934H9.49404C10.5449 11.2934 11.2824 11.2932 11.8497 11.2325C12.4048 11.173 12.7217 11.0619 12.9592 10.8921C13.1511 10.7547 13.3198 10.5859 13.4572 10.394C13.627 10.1566 13.7381 9.83971 13.7976 9.28452C13.8584 8.71722 13.8586 7.97982 13.8586 6.9289ZM15.1498 6.9289C15.1498 7.95152 15.1504 8.77008 15.0805 9.42216C15.0094 10.0861 14.8595 10.6536 14.5068 11.1463C14.2871 11.4532 14.0184 11.722 13.7115 11.9417C13.2188 12.2944 12.6512 12.4442 11.9873 12.5154C11.3352 12.5852 10.5166 12.5847 9.49404 12.5847H6.50486C5.48257 12.5847 4.6646 12.5852 4.01265 12.5154C3.34871 12.4442 2.78118 12.2944 2.28848 11.9417C1.98155 11.722 1.71285 11.4532 1.49312 11.1463C1.14044 10.6536 0.989539 10.0861 0.918395 9.42216C0.848541 8.77009 0.850101 7.95148 0.850101 6.9289C0.8501 5.90665 0.848582 5.08862 0.918395 4.43669C0.989539 3.77275 1.14044 3.20522 1.49312 2.71252C1.71285 2.40559 1.98155 2.13689 2.28848 1.91716C2.78118 1.56449 3.34871 1.41358 4.01265 1.34244C4.66458 1.27262 5.48261 1.27414 6.50486 1.27414H9.49404C10.5166 1.27414 11.3352 1.27259 11.9873 1.34244C12.6512 1.41358 13.2188 1.56449 13.7115 1.91716C14.0184 2.13689 14.2871 2.40559 14.5068 2.71252C14.8595 3.20522 15.0094 3.77275 15.0805 4.43669C15.1503 5.08864 15.1498 5.90661 15.1498 6.9289Z" fill="currentColor"/></svg>`;
-  const CHEV_SVG = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.25 3.5L8.75 7L5.25 10.5"/></svg>`;
-  const ARROW_RIGHT_SVG = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h9M8.8 4.2L12.6 8l-3.8 3.8"/></svg>`;
-  const ARROW_UP_SVG = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V3.5M4.2 7.2L8 3.4l3.8 3.8"/></svg>`;
-  const CHECK_SVG = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5"/></svg>`;
+  // Authentic Drop Cursor symbols from simple-syrup-brand.html (v4):
+  // Standard cut (#m-drop) at 24px+, 16px cut (#m-drop-16) at 14-23px.
+  const DROP_32_SVG = `<svg width="32" height="32" viewBox="0 0 120 120" fill="none" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M60 10C60 10 24 52 24 77A36 36 0 0 0 96 77C96 52 60 10 60 10ZM47.37 63.42L59.37 74.42A3.5 3.5 0 0 1 59.37 79.58L47.37 90.58A3.5 3.5 0 0 1 42.63 85.42L51.82 77L42.63 68.58A3.5 3.5 0 0 1 47.37 63.42ZM63 86.5H77A3.5 3.5 0 0 1 77 93.5H63A3.5 3.5 0 0 1 63 86.5Z"/></svg>`;
+  const DROP_16_SVG = `<svg width="16" height="16" viewBox="0 0 120 120" fill="none" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M60 10C60 10 24 52 24 77A36 36 0 0 0 96 77C96 52 60 10 60 10ZM47.18 60.82L60.18 73.82A4.5 4.5 0 0 1 60.18 80.18L47.18 93.18A4.5 4.5 0 0 1 40.82 86.82L50.64 77L40.82 67.18A4.5 4.5 0 0 1 47.18 60.82ZM64 86.5H77A4.5 4.5 0 0 1 77 95.5H64A4.5 4.5 0 0 1 64 86.5Z"/></svg>`;
+
+  // Unified 16x16 / 1.6px-stroke icon set
+  const ICON_COMPUTER = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="8.5" rx="1.75"/><path d="M5.5 13.5h5"/></svg>`;
+  const ICON_KEY = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.25" cy="10.25" r="2.75"/><path d="M7.3 8.2L13 2.5M10.75 4.75l2 2"/></svg>`;
+  const ICON_EYE = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.75 8S4 3.75 8 3.75 14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8Z"/><circle cx="8" cy="8" r="1.75"/></svg>`;
+  const ICON_EYE_OFF = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.25 2.25l11.5 11.5"/><path d="M6.8 6.8a1.75 1.75 0 0 0 2.4 2.4"/><path d="M6.4 4a6.4 6.4 0 0 1 1.6-.25C12 3.75 14.25 8 14.25 8a11.4 11.4 0 0 1-2.1 2.65M4.4 4.4A11.4 11.4 0 0 0 1.75 8S4 12.25 8 12.25c1 0 1.95-.25 2.75-.65"/></svg>`;
+  const ICON_ARROW_LEFT = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.25 8H3.75M7.25 4.5L3.75 8l3.5 3.5"/></svg>`;
+  const ICON_ARROW_UP = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V3.5M4.5 7L8 3.5 11.5 7"/></svg>`;
+  const ICON_EXT = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.25 3.75h7v7M12.25 3.75L4 12"/></svg>`;
+  const ICON_ALERT = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5.25v3.25M8 11h.01"/></svg>`;
+  const ICON_CHECK = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.75"/></svg>`;
+  const ICON_CHEV_DOWN = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.25L8 9.75l3.5-3.5"/></svg>`;
+  const ICON_CHEV_RIGHT = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.25 4.5L9.75 8l-3.5 3.5"/></svg>`;
+  const ICON_PLUS = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3.25v9.5M3.25 8h9.5"/></svg>`;
+  const ICON_MIC = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.25" width="4" height="7" rx="2"/><path d="M3.75 7.5a4.25 4.25 0 0 0 8.5 0M8 11.75v2"/></svg>`;
+  const ICON_CLOSE = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>`;
 
   const PROVIDERS = {
+    openrouter: {
+      id: 'openrouter', name: 'OpenRouter', fullName: 'OpenRouter',
+      summary: 'Sign in once for Claude, GPT, and Gemini',
+      keyUrl: 'openrouter.ai/keys',
+      demoKey: 'sk-or-v1-oauthpkce9283746152',
+      oauth: true,
+      models: ['Claude Sonnet 5.5', 'GPT-6.2 Sol', 'Gemini 4 Neon'],
+      context: '200K context',
+    },
+    google: {
+      id: 'google', name: 'Google Gemini', fullName: 'Google Gemini', shortName: 'Gemini',
+      summary: 'Includes a free tier',
+      keyUrl: 'aistudio.google.com/apikey',
+      demoKey: 'AIzaSyDemoFreeTierKey839104',
+      models: ['Gemini 4 Neon', 'Gemini 3.8 Flash', 'Gemini 2.5 Pro'],
+      context: '1M context',
+    },
     anthropic: {
       id: 'anthropic', name: 'Anthropic', fullName: 'Anthropic',
+      summary: 'Claude models',
       keyUrl: 'console.anthropic.com/settings/keys',
       demoKey: 'sk-ant-api03-newkey918273645',
       models: ['Claude Sonnet 5.5', 'Claude Opus 5.5', 'Claude Haiku 5.5'],
@@ -1873,44 +2250,30 @@
     },
     openai: {
       id: 'openai', name: 'OpenAI', fullName: 'OpenAI',
+      summary: 'GPT models',
       keyUrl: 'platform.openai.com/api-keys',
       demoKey: 'sk-proj-newkey8472910482',
       models: ['GPT-6.2 Sol', 'GPT-6.1 Terra', 'GPT-5.4'],
       context: '400K context',
     },
-    google: {
-      id: 'google', name: 'Gemini', fullName: 'Google Gemini',
-      note: 'Free tier available in Google AI Studio.',
-      keyUrl: 'aistudio.google.com/apikey',
-      demoKey: 'AIzaSyDemoFreeTierKey839104',
-      models: ['Gemini 4 Neon', 'Gemini 3.8 Flash', 'Gemini 2.5 Pro'],
-      context: '1M context',
-    },
     deepseek: {
       id: 'deepseek', name: 'DeepSeek', fullName: 'DeepSeek',
+      summary: 'DeepSeek models and voice input',
       keyUrl: 'platform.deepseek.com/api_keys',
       demoKey: 'sk-deepseekdemo9482716354',
       models: ['DeepSeek Flash'],
       context: '1M context',
       hasVoice: true,
     },
-    openrouter: {
-      id: 'openrouter', name: 'OpenRouter', fullName: 'OpenRouter',
-      keyUrl: 'openrouter.ai/keys',
-      demoKey: 'sk-or-v1-oauthpkce9283746152',
-      oauth: true,
-      models: ['Claude Sonnet 5.5', 'GPT-6.2 Sol', 'Gemini 4 Neon'],
-      context: '200K context',
-    },
     xai: { id: 'xai', name: 'xAI', fullName: 'xAI', keyUrl: 'console.x.ai', demoKey: 'xai-demo928371', models: ['Grok 4.7', 'Grok 4.5'], context: '256K context' },
     groq: { id: 'groq', name: 'Groq', fullName: 'Groq', keyUrl: 'console.groq.com/keys', demoKey: 'gsk_demo918273', models: ['GPT-OSS 120B', 'Llama 3.3 70B'], context: '128K context' },
     mistral: { id: 'mistral', name: 'Mistral', fullName: 'Mistral', keyUrl: 'console.mistral.ai/api-keys', demoKey: 'mistraldemo928374', models: ['Mistral Large 4', 'Mistral Small'], context: '128K context' },
     togetherai: { id: 'togetherai', name: 'Together AI', fullName: 'Together AI', keyUrl: 'api.together.xyz/settings/api-keys', demoKey: 'tgp_v1_demo8472', models: ['Qwen4 Max', 'Llama 3.3 70B'], context: '128K context' },
-    'fireworks-ai': { id: 'fireworks-ai', name: 'Fireworks', fullName: 'Fireworks AI', keyUrl: 'fireworks.ai/account/api-keys', demoKey: 'fw_demo738291', models: ['Qwen4 Max', 'DeepSeek V4.1 Flash'], context: '128K context' },
+    'fireworks-ai': { id: 'fireworks-ai', name: 'Fireworks AI', fullName: 'Fireworks AI', keyUrl: 'fireworks.ai/account/api-keys', demoKey: 'fw_demo738291', models: ['Qwen4 Max', 'DeepSeek V4.1 Flash'], context: '128K context' },
   };
 
-  const FEATURED = ['anthropic', 'openai', 'google', 'deepseek', 'openrouter'];
-  const EXTRA = ['xai', 'groq', 'mistral', 'togetherai', 'fireworks-ai'];
+  const GET_KEY_ORDER = ['openrouter', 'google', 'anthropic', 'openai', 'deepseek'];
+  const ALL_PROVIDER_IDS = ['anthropic', 'openai', 'google', 'deepseek', 'openrouter', 'xai', 'groq', 'mistral', 'togetherai', 'fireworks-ai'];
 
   const SAMPLE_CHATS = {
     csv: {
@@ -1933,12 +2296,7 @@
     },
   };
 
-  const GREETINGS = [
-    'What are you building today?',
-    'Where should we start?',
-    'Got a file or dataset to work through?',
-    'What are we prototyping today?',
-  ];
+  const FIRST_GREETING = 'What are you building today?';
 
   function detectKey(raw) {
     const k = raw.trim();
@@ -1951,7 +2309,7 @@
     if (k.startsWith('fw_')) return { kind: 'exact', providerId: 'fireworks-ai' };
     if (k.startsWith('tgp_v1_')) return { kind: 'exact', providerId: 'togetherai' };
     if (k.startsWith('sk-proj-') || k.startsWith('sk-svcacct-')) return { kind: 'exact', providerId: 'openai' };
-    if (k.startsWith('sk-')) return { kind: 'ambiguous', candidates: ['openai', 'deepseek', 'openrouter'] };
+    if (k.startsWith('sk-')) return { kind: 'ambiguous', candidates: ['openai', 'deepseek', 'togetherai'] };
     return { kind: 'unknown' };
   }
 
@@ -1964,6 +2322,9 @@
     simHistory: false,
     dockOpen: false,
 
+    setupView: 'main', // 'main' | 'get-key' | 'local' | 'baseurl'
+    lastSubTrigger: null,
+
     activeChat: null,
     connectedProviders: [],
     activeProviderId: null,
@@ -1973,47 +2334,87 @@
     showKey: false,
     selectedProviderId: null,
     overrideDetected: false,
-    showMore: false,
-    showBaseUrl: false,
     baseUrlInput: '',
-    showLocalForm: false,
+
     localPreset: 'ollama',
-    localName: 'Ollama',
+    localName: '',
     localUrl: 'http://localhost:11434/v1',
     localKey: '',
-    localFormatOpen: false,
+    showLocalKey: false,
     localWire: 'openai',
 
-    phase: 'idle', // 'idle' | 'verifying' | 'verified' | 'morphing' | 'ready'
+    phase: 'idle', // 'idle' | 'verifying' | 'verified' | 'ready'
     verifyingTarget: null,
     error: null,
 
-    greeting: GREETINGS[0],
+    greeting: FIRST_GREETING,
     composerText: '',
     runMenuOpen: false,
     reasoningEffort: 2,
     liveMessages: [],
-    settingsOpen: false,
+
+    settingsAdd: null,
+    settingsKey: '',
+    settingsError: '',
     browserSheet: null,
   };
 
   let verifyTimer = null;
+  let lastViewKey = null;
 
   const $ = (id) => document.getElementById(id);
   const stageRoot = $('stage-root');
   const winEl = $('app-window');
   const siderEl = $('app-sider');
-  const settingsModalEl = $('settings-modal');
+  const settingsDialogEl = $('settings-dialog');
   const browserHostEl = $('browser-sheet-host');
   const srStatusEl = $('sr-status');
 
   const isConfigured = () => state.connectedProviders.length > 0;
   const getActiveProvider = () => state.connectedProviders.find((p) => p.id === state.activeProviderId) || state.connectedProviders[0] || null;
   const hasDeepSeek = () => state.connectedProviders.some((p) => p.id === 'deepseek');
+  const deviceNoun = () => (state.viewport === 'mobile' ? 'this device' : 'this Mac');
+
+  function getDetectedItems() {
+    const items = [];
+    if (state.simOllama) {
+      items.push({
+        kind: 'ollama',
+        icon: ICON_COMPUTER,
+        title: 'Ollama',
+        meta: '4 local models available',
+      });
+    }
+    if (state.simLmStudio) {
+      items.push({
+        kind: 'lmstudio',
+        icon: ICON_COMPUTER,
+        title: 'LM Studio',
+        meta: '2 local models available',
+      });
+    }
+    if (state.simEnv) {
+      items.push({
+        kind: 'env-anthropic',
+        icon: ICON_KEY,
+        title: 'Anthropic',
+        meta: 'Found <code>ANTHROPIC_API_KEY</code>',
+      });
+    }
+    return items;
+  }
 
   function announce(text) {
     srStatusEl.textContent = '';
     requestAnimationFrame(() => { srStatusEl.textContent = text; });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   function effectiveProviderId() {
@@ -2030,7 +2431,7 @@
     if (state.phase === 'verifying') {
       state.phase = 'idle';
       state.verifyingTarget = null;
-      announce('Verification cancelled.');
+      announce('Stopped connecting.');
       render();
     }
   }
@@ -2043,73 +2444,43 @@
     state.activeModel = record.models[0];
     state.phase = 'verified';
     state.error = null;
-    state.showLocalForm = false;
     state.browserSheet = null;
-    announce(`Connected ${record.name}. ${record.models[0]} is ready.`);
+    announce(`Connected to ${record.name}.`);
     render();
 
     verifyTimer = setTimeout(() => {
-      const under = document.querySelector('.under-pill');
-      const cues = document.querySelector('.cue-stack');
-      const head = document.querySelector('.stage-heading');
-      if (under) under.style.opacity = '0';
-      if (cues) cues.style.opacity = '0';
-      if (head) {
-        head.style.opacity = '0';
-        head.style.transform = 'translateY(-6px)';
-      }
-      state.phase = 'morphing';
+      const col = document.querySelector('.setup-column');
+      if (col) col.classList.add('is-exiting');
       verifyTimer = setTimeout(() => {
-        const fromRect = document.querySelector('.composer-pill')?.getBoundingClientRect() || null;
         state.phase = 'ready';
+        state.setupView = 'main';
+        state.verifyingTarget = null;
         state.keyInput = '';
+        state.showKey = false;
         state.selectedProviderId = null;
         state.overrideDetected = false;
-        state.showBaseUrl = false;
         state.baseUrlInput = '';
-        state.greeting = GREETINGS[Math.floor(Math.random() * GREETINGS.length)];
+        state.greeting = FIRST_GREETING;
         render();
-
-        const nextPill = document.querySelector('.composer-pill');
-        const nextHead = document.querySelector('.stage-heading');
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const spring = getComputedStyle(document.documentElement).getPropertyValue('--ui-ease-spring').trim() || 'cubic-bezier(0.32, 0.72, 0, 1)';
-        if (fromRect && nextPill && !reduced) {
-          const toRect = nextPill.getBoundingClientRect();
-          const dx = fromRect.left - toRect.left;
-          const dy = fromRect.top - toRect.top;
-          nextPill.animate(
-            [
-              { transform: `translate(${dx}px, ${dy}px)`, width: `${fromRect.width}px` },
-              { transform: 'none', width: `${toRect.width}px` },
-            ],
-            { duration: 440, easing: spring, fill: 'backwards' }
-          );
-        }
-        if (nextHead && !reduced) {
-          nextHead.animate(
-            [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
-            { duration: 220, delay: 40, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'backwards' }
-          );
-        }
-        $('main-pill-input')?.focus({ preventScroll: true });
-      }, 150);
-    }, 340);
+        $('main-composer-input')?.focus({ preventScroll: true });
+      }, 170);
+    }, 650);
   }
 
   function startKeyVerify() {
     if (state.phase === 'verifying' || state.phase === 'verified') return;
     const raw = state.keyInput.trim();
     if (!raw) {
-      state.error = { kind: 'empty', text: 'Paste an API key or choose a provider below.' };
+      state.error = { kind: 'empty', text: 'Paste an API key to connect.' };
       render();
-      $('main-pill-input')?.focus();
+      $('api-key-input')?.focus();
       return;
     }
     const targetId = effectiveProviderId();
     if (!targetId) {
       state.error = { kind: 'pick', text: 'Choose which provider this key belongs to.' };
       render();
+      ($('provider-select') || document.querySelector('input[name="ambig-provider"]'))?.focus();
       return;
     }
     state.error = null;
@@ -2126,20 +2497,22 @@
         state.error = {
           kind: 'auth',
           providerId: targetId,
-          text: `Check this key and try again. ${p.fullName} did not recognize it.`,
+          text: `${p.fullName} didn’t accept this key. Check that you copied the full key, or create a new one.`,
         };
         render();
+        $('api-key-input')?.focus();
         return;
       }
-      if (raw.includes('offline')) {
+      if (raw.includes('offline') && !state.baseUrlInput.trim()) {
         state.phase = 'idle';
         state.verifyingTarget = null;
         state.error = {
           kind: 'offline',
           providerId: targetId,
-          text: `Could not reach ${p.fullName}. Check your connection, or set a base URL.`,
+          text: `Couldn’t reach ${p.fullName}. Check your connection and try again.`,
         };
         render();
+        $('api-key-input')?.focus();
         return;
       }
       completeConnection({
@@ -2158,6 +2531,7 @@
     state.phase = 'verifying';
     state.verifyingTarget = kind;
     render();
+
     verifyTimer = setTimeout(() => {
       verifyTimer = null;
       if (kind === 'ollama') {
@@ -2179,22 +2553,30 @@
           context: PROVIDERS.anthropic.context,
         });
       }
-    }, 420);
+    }, 450);
   }
 
   function connectLocalEndpoint() {
+    if (state.phase === 'verifying' || state.phase === 'verified') return;
     if (!state.localUrl.trim()) {
-      state.error = { kind: 'empty', text: 'Enter a base URL for your local or custom server.' };
+      state.error = { kind: 'local', text: 'Enter the server’s base URL.' };
       render();
+      $('local-url')?.focus();
       return;
     }
     state.error = null;
     state.phase = 'verifying';
-    state.verifyingTarget = 'custom';
+    state.verifyingTarget = 'local';
     render();
+
     verifyTimer = setTimeout(() => {
       verifyTimer = null;
-      const name = state.localName.trim() || 'Local Server';
+      const defaultName = state.localPreset === 'ollama'
+        ? 'Ollama'
+        : state.localPreset === 'lmstudio'
+          ? 'LM Studio'
+          : 'Local server';
+      const name = (state.localPreset === 'custom' ? state.localName.trim() : defaultName) || 'Local server';
       completeConnection({
         id: 'custom-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
         name,
@@ -2209,382 +2591,577 @@
   function sendComposerPrompt() {
     const text = state.composerText.trim();
     if (!text) return;
-    const fromRect = state.activeChat === null
-      ? document.querySelector('.composer-pill')?.getBoundingClientRect() || null
-      : null;
     state.activeChat = 'live';
     state.liveMessages.push({ role: 'user', text });
     state.composerText = '';
     state.runMenuOpen = false;
     render();
 
-    const nextPill = document.querySelector('.composer-pill');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (fromRect && nextPill && !reduced) {
-      const toRect = nextPill.getBoundingClientRect();
-      const dx = fromRect.left - toRect.left;
-      const dy = fromRect.top - toRect.top;
-      const spring = getComputedStyle(document.documentElement).getPropertyValue('--ui-ease-spring').trim() || 'cubic-bezier(0.32, 0.72, 0, 1)';
-      nextPill.animate(
-        [
-          { transform: `translate(${dx}px, ${dy}px)`, width: `${fromRect.width}px` },
-          { transform: 'none', width: `${toRect.width}px` },
-        ],
-        { duration: 440, delay: 30, easing: spring, fill: 'backwards' }
-      );
-    }
-
     setTimeout(() => {
       const p = getActiveProvider();
       state.liveMessages.push({
         role: 'assistant',
-        activity: `Running on ${state.activeModel} via ${p?.name || 'model'}`,
-        text: 'Ready to work on that. I can write and run Python in the local sandbox, read documentation, or preview files right beside this chat.',
+        muted: true,
+        activity: `The prototype ends here. In the app, ${state.activeModel || p?.name || 'your model'} would answer.`,
+        text: '',
       });
       render();
-      $('main-pill-input')?.focus();
-    }, 620);
+      $('main-composer-input')?.focus();
+    }, 1200);
   }
 
   function resetAll() {
     cancelVerify();
+    if (settingsDialogEl.open) settingsDialogEl.close();
     state.connectedProviders = [];
     state.activeProviderId = null;
     state.activeModel = null;
     state.activeChat = null;
+    state.setupView = 'main';
+    state.lastSubTrigger = null;
     state.keyInput = '';
     state.showKey = false;
     state.selectedProviderId = null;
     state.overrideDetected = false;
-    state.showMore = false;
-    state.showBaseUrl = false;
     state.baseUrlInput = '';
-    state.showLocalForm = false;
+    state.localPreset = 'ollama';
+    state.localName = '';
+    state.localUrl = 'http://localhost:11434/v1';
+    state.localKey = '';
+    state.showLocalKey = false;
+    state.localWire = 'openai';
     state.phase = 'idle';
     state.verifyingTarget = null;
     state.error = null;
     state.composerText = '';
     state.runMenuOpen = false;
     state.liveMessages = [];
-    state.settingsOpen = false;
     state.browserSheet = null;
+    lastViewKey = null;
     render();
-    $('main-pill-input')?.focus();
+    $('api-key-input')?.focus({ preventScroll: true });
   }
 
-  function escapeHtml(str) {
-    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  function renderSetupStage() {
+  /* ==========================================================================
+   * Setup Views (Single 420px Left-Aligned Column, In-Place Swaps)
+   * ========================================================================== */
+  function renderSetupMain(entering) {
     const det = detectKey(state.keyInput);
     const effId = effectiveProviderId();
+    const detectedItems = getDetectedItems();
+    const hasKey = state.keyInput.trim().length > 0;
     const isBusy = state.phase === 'verifying';
     const isVerified = state.phase === 'verified';
-    const hasKey = state.keyInput.trim().length > 0;
-    const canSubmit = hasKey && Boolean(effId) && !isBusy && !isVerified;
+    const busyOnKey = isBusy && Boolean(PROVIDERS[state.verifyingTarget]);
+    const verifiedProv = isVerified ? getActiveProvider() : null;
+    const verifiedOnDetected = isVerified && ['ollama', 'lmstudio', 'env-anthropic'].includes(state.verifyingTarget);
+    const verifiedOnKey = isVerified && !verifiedOnDetected;
 
-    const placeholder = state.selectedProviderId && !hasKey
-      ? `Paste your ${PROVIDERS[state.selectedProviderId].fullName} API key`
-      : 'Paste an API key';
+    // Single-primary rule:
+    // - 1 detected item & empty key -> detected row holds primary blue; key form submit is secondary.
+    // - 0 detected items OR key entered -> key form submit holds primary blue; detected rows are secondary.
+    // - 2+ detected items & empty key -> all sibling choices stay equal secondary until one is acted on or key is typed.
+    const soleDetectedPrimary = detectedItems.length === 1 && !hasKey;
+    const keyBtnPrimary = detectedItems.length === 0 || hasKey;
 
-    // Decide what sits quietly beneath the pill
-    let underPillHtml = '';
-    if (isVerified) {
-      const p = getActiveProvider();
-      underPillHtml = `
-        <div class="strip-status" role="status">
-          <span class="strip-status-left">
-            <span class="strip-status-name">Connected ${escapeHtml(p?.name || '')}</span>
-          </span>
-          <span class="strip-status-right">${escapeHtml(state.activeModel || '')}</span>
-        </div>
-      `;
-    } else if (det.kind === 'exact' && !state.overrideDetected) {
-      const prov = PROVIDERS[det.providerId];
-      underPillHtml = `
-        <div class="strip-status" role="status">
-          <span class="strip-status-left">
-            <span class="strip-status-name">${prov.fullName}</span>
-            <button type="button" class="text-link is-quiet" id="btn-override">Change</button>
-          </span>
-          <span class="strip-status-right">${isBusy ? 'Verifying…' : 'Press Enter to connect'}</span>
-        </div>
-      `;
-    } else if (hasKey && (det.kind === 'ambiguous' || det.kind === 'unknown' || state.overrideDetected)) {
-      const list = det.kind === 'ambiguous' && !state.overrideDetected
-        ? det.candidates
-        : [...FEATURED, ...EXTRA];
-      underPillHtml = `
-        <div class="provider-strip" role="radiogroup" aria-label="Choose provider for this key">
-          <span class="strip-prompt">Which provider?</span>
-          ${list.map((id) => `
-            <button type="button" class="provider-tab" role="radio" aria-checked="${state.selectedProviderId === id ? 'true' : 'false'}" data-pick-disambig="${id}">
-              ${PROVIDERS[id].name}
-            </button>
-          `).join('')}
-        </div>
-      `;
-    } else {
-      const rowIds = state.showMore ? [...FEATURED, ...EXTRA] : FEATURED;
-      underPillHtml = `
-        <div class="provider-strip" role="group" aria-label="Choose a provider">
-          ${rowIds.map((id) => `
-            <button type="button" class="provider-tab" aria-pressed="${state.selectedProviderId === id && !state.showLocalForm ? 'true' : 'false'}" data-pick-provider="${id}">
-              ${PROVIDERS[id].name}
-            </button>
-          `).join('')}
-          <button type="button" class="provider-tab" aria-pressed="${state.showLocalForm ? 'true' : 'false'}" id="btn-tab-local">Local</button>
-          <button type="button" class="provider-tab is-muted" id="btn-tab-more">${state.showMore ? 'Fewer' : 'More'}</button>
-        </div>
-      `;
+    const chosen = state.selectedProviderId ? PROVIDERS[state.selectedProviderId] : null;
+    const exactDetected = hasKey && det.kind === 'exact' && !state.overrideDetected ? PROVIDERS[det.providerId] : null;
+    const showAmbiguous = hasKey && det.kind === 'ambiguous' && !state.overrideDetected;
+    const showAllSelect = hasKey && (state.overrideDetected || det.kind === 'unknown');
+
+    const keyLabel = chosen && !hasKey ? `${chosen.fullName} API key` : 'API key';
+    const keyBtnLabel = effId && hasKey ? `Connect ${PROVIDERS[effId].name}` : 'Connect';
+    const hasKeyError = Boolean(state.error && state.error.kind !== 'local');
+
+    let labelRowRight = '';
+    if (exactDetected) {
+      labelRowRight = `
+        <span class="detected-meta">
+          <span class="detected-badge">${escapeHtml(exactDetected.name)}</span>
+          <button type="button" class="inline-link" id="btn-override" ${isBusy || isVerified ? 'disabled' : ''}>Change</button>
+        </span>`;
+    } else if (chosen && !hasKey) {
+      labelRowRight = `<button type="button" class="inline-link" id="btn-clear-chosen">Any provider</button>`;
     }
 
-    // Inline error line (if any)
+    const readyHtml = detectedItems.length > 0 ? `
+      <div>
+        <h2 class="section-label">Ready on ${deviceNoun()}</h2>
+        <div class="grouped-list">
+          ${detectedItems.map((item) => {
+            const busyHere = isBusy && state.verifyingTarget === item.kind;
+            const verifiedHere = isVerified && state.verifyingTarget === item.kind;
+            const btnClass = verifiedHere
+              ? 'btn btn-s btn-success'
+              : soleDetectedPrimary
+                ? 'btn btn-s btn-primary'
+                : 'btn btn-s btn-secondary';
+            return `
+              <div class="grouped-row">
+                <div class="grouped-row-main">
+                  <span class="row-icon-well">${item.icon}</span>
+                  <div class="row-text">
+                    <span class="row-title">${escapeHtml(item.title)}</span>
+                    <span class="row-meta">${item.meta}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="${btnClass} ${busyHere ? 'is-loading' : ''}"
+                  data-connect-detected="${item.kind}"
+                  ${(isBusy && !busyHere) || (isVerified && !verifiedHere) ? 'disabled' : ''}
+                  ${busyHere ? 'aria-busy="true"' : ''}
+                >
+                  <span class="btn-content">${verifiedHere ? `${ICON_CHECK}<span>Connected</span>` : 'Connect'}</span>
+                  ${busyHere ? '<span class="btn-spinner-overlay"><span class="spinner" aria-hidden="true"></span></span>' : ''}
+                </button>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="or-divider" aria-hidden="true">or</div>
+    ` : '';
+
+    let disambigHtml = '';
+    if (showAmbiguous) {
+      disambigHtml = `
+        <fieldset class="choice-fieldset">
+          <legend class="choice-legend">Which provider is this key for?</legend>
+          <div class="choice-grid">
+            ${det.candidates.map((id) => `
+              <span class="choice-item">
+                <input
+                  class="visually-hidden"
+                  type="radio"
+                  name="ambig-provider"
+                  id="ambig-${id}"
+                  value="${id}"
+                  ${state.selectedProviderId === id ? 'checked' : ''}
+                  ${isBusy || isVerified ? 'disabled' : ''}
+                >
+                <label class="choice-chip" for="ambig-${id}">${escapeHtml(PROVIDERS[id].name)}</label>
+              </span>
+            `).join('')}
+          </div>
+        </fieldset>`;
+    } else if (showAllSelect) {
+      disambigHtml = `
+        <div class="field" style="margin-top: var(--ui-space-3);">
+          <label class="field-label" for="provider-select">Provider</label>
+          <div class="select-wrap">
+            <select id="provider-select" class="field-select" ${isBusy || isVerified ? 'disabled' : ''}>
+              <option value="" ${!state.selectedProviderId ? 'selected' : ''}>Choose a provider</option>
+              ${ALL_PROVIDER_IDS.map((id) => `
+                <option value="${id}" ${state.selectedProviderId === id ? 'selected' : ''}>${escapeHtml(PROVIDERS[id].fullName)}</option>
+              `).join('')}
+            </select>
+            <span class="select-chevron" aria-hidden="true">${ICON_CHEV_DOWN}</span>
+          </div>
+        </div>`;
+    }
+
     let errorHtml = '';
-    if (state.error) {
+    if (hasKeyError) {
       const prov = state.error.providerId ? PROVIDERS[state.error.providerId] : null;
       errorHtml = `
-        <div class="inline-error" role="alert">
-          <span class="inline-error-msg">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 5v3.5M8 11.2h.01"/></svg>
+        <div class="field-error" id="api-key-error" role="alert">
+          <div class="field-error-line">
+            <span class="field-error-icon">${ICON_ALERT}</span>
             <span>${escapeHtml(state.error.text)}</span>
-          </span>
-          ${state.error.kind === 'auth' && prov ? `<button type="button" class="text-link" data-open-key-url="${prov.id}">Open ${prov.name} keys ↗</button>` : ''}
-          ${state.error.kind === 'offline' ? `<button type="button" class="text-link" id="btn-error-baseurl">Set base URL</button>` : ''}
-        </div>
-      `;
+          </div>
+          ${state.error.kind === 'auth' && prov ? `
+            <div class="field-error-actions">
+              <button type="button" class="inline-link is-accent" data-get-key="${prov.id}">
+                <span>Open ${escapeHtml(prov.name)} keys</span>${ICON_EXT}
+              </button>
+            </div>` : ''}
+          ${state.error.kind === 'offline' && prov ? `
+            <div class="field-error-actions">
+              <button type="button" class="inline-link is-accent" id="btn-open-baseurl">Use a different URL</button>
+            </div>` : ''}
+        </div>`;
     }
 
-    // Inline contextual area below the strip (provider helper, base URL, local form, or detected cues)
-    let belowHtml = '';
-    if (state.showLocalForm) {
-      const busyCustom = isBusy && state.verifyingTarget === 'custom';
-      belowHtml = `
-        <div class="inline-surface">
-          <div class="seg-row" role="radiogroup" aria-label="Local presets">
-            <button type="button" class="seg-btn" role="radio" aria-checked="${state.localPreset === 'ollama'}" data-preset="ollama">Ollama</button>
-            <button type="button" class="seg-btn" role="radio" aria-checked="${state.localPreset === 'lmstudio'}" data-preset="lmstudio">LM Studio</button>
-            <button type="button" class="seg-btn" role="radio" aria-checked="${state.localPreset === 'custom'}" data-preset="custom">Custom</button>
+    const submitBtnClass = verifiedOnKey
+      ? 'btn btn-l btn-block btn-success'
+      : keyBtnPrimary
+        ? 'btn btn-l btn-block btn-primary'
+        : 'btn btn-l btn-block btn-secondary';
+
+    const titleText = state.simHistory ? 'Connect a model' : 'Welcome to Simple Syrup';
+    const descText = state.simHistory
+      ? 'Add a provider to pick up where you left off.'
+      : 'Connect a model to start building.';
+
+    return `
+      <div class="setup-stage">
+        <div class="setup-column ${entering ? 'is-entering' : ''}">
+          <div class="setup-brand-mark" aria-hidden="true">${DROP_32_SVG}</div>
+          <div class="setup-header">
+            <h1 class="setup-title" id="setup-view-heading" tabindex="-1">${titleText}</h1>
+            <p class="setup-desc">${descText}</p>
           </div>
-          <div class="field-row">
-            <label for="local-url">Base URL</label>
-            <input id="local-url" class="field-box is-mono" type="url" value="${escapeHtml(state.localUrl)}" placeholder="http://localhost:11434/v1">
+
+          ${readyHtml}
+
+          <form id="api-key-form" novalidate>
+            <div class="field">
+              <div class="field-label-row">
+                <label class="field-label" for="api-key-input">${escapeHtml(keyLabel)}</label>
+                ${labelRowRight}
+              </div>
+              <div class="field-box ${hasKeyError ? 'is-error' : ''}">
+                <input
+                  id="api-key-input"
+                  name="apiKey"
+                  class="field-input ${hasKey ? 'is-mono' : ''}"
+                  type="${state.showKey ? 'text' : 'password'}"
+                  value="${escapeHtml(state.keyInput)}"
+                  placeholder="sk-… or AIza…"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                  ${hasKeyError ? 'aria-invalid="true" aria-describedby="api-key-error"' : ''}
+                  ${isBusy || isVerified ? 'readonly' : ''}
+                >
+                ${hasKey ? `
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    id="btn-toggle-eye"
+                    aria-label="${state.showKey ? 'Hide API key' : 'Show API key'}"
+                    aria-pressed="${state.showKey}"
+                    ${isBusy || isVerified ? 'disabled' : ''}
+                  >
+                    ${state.showKey ? ICON_EYE_OFF : ICON_EYE}
+                  </button>
+                ` : ''}
+              </div>
+              ${errorHtml}
+            </div>
+
+            ${disambigHtml}
+
+            <div class="setup-submit-stack">
+              <button
+                type="submit"
+                id="btn-submit-key"
+                class="${submitBtnClass} ${busyOnKey ? 'is-loading' : ''}"
+                ${(isBusy && !busyOnKey) || (isVerified && !verifiedOnKey) ? 'disabled' : ''}
+                ${busyOnKey ? 'aria-busy="true"' : ''}
+              >
+                <span class="btn-content">
+                  ${verifiedOnKey
+                    ? `${ICON_CHECK}<span>Connected to ${escapeHtml(verifiedProv?.name || '')}</span>`
+                    : escapeHtml(keyBtnLabel)}
+                </span>
+                ${busyOnKey ? '<span class="btn-spinner-overlay"><span class="spinner" aria-hidden="true"></span></span>' : ''}
+              </button>
+              ${isBusy ? `
+                <div class="verifying-cancel-row">
+                  <span>Checking connection…</span>
+                  <button type="button" class="inline-link" id="btn-cancel-verify">Cancel</button>
+                </div>` : ''}
+            </div>
+          </form>
+
+          <div class="setup-utility-row">
+            <button type="button" class="inline-link" id="btn-open-get-key" ${isBusy || isVerified ? 'disabled' : ''}>Get an API key</button>
+            <button type="button" class="inline-link" id="btn-open-local" ${isBusy || isVerified ? 'disabled' : ''}>Local or custom server</button>
           </div>
-          ${state.localPreset === 'custom' ? `
-            <div class="field-row">
-              <label for="local-name">Name</label>
-              <input id="local-name" class="field-box" type="text" value="${escapeHtml(state.localName)}" placeholder="Team Proxy">
-            </div>
-            <div class="field-row">
-              <label for="local-key">API key (optional)</label>
-              <input id="local-key" class="field-box is-mono" type="password" value="${escapeHtml(state.localKey)}" placeholder="Leave blank if not required">
-            </div>
-          ` : ''}
-          <div>
-            <button type="button" class="text-link is-quiet" id="btn-local-format">
-              API format: ${state.localWire === 'openai' ? 'OpenAI-compatible' : state.localWire}
+          <p class="setup-privacy-note">Keys stay on ${deviceNoun()} and are only sent to their provider.</p>
+        </div>
+      </div>`;
+  }
+
+  function renderSetupGetKey(entering) {
+    const isBusy = state.phase === 'verifying';
+    const isVerified = state.phase === 'verified';
+    const oauthBusy = isBusy && state.verifyingTarget === 'openrouter';
+    const oauthVerified = isVerified && state.verifyingTarget === 'openrouter';
+
+    return `
+      <div class="setup-stage">
+        <div class="setup-column ${entering ? 'is-entering' : ''}">
+          <div class="setup-back-row">
+            <button type="button" class="btn btn-s btn-ghost setup-back-btn" id="btn-setup-back" ${isBusy || isVerified ? 'disabled' : ''}>
+              ${ICON_ARROW_LEFT}<span>Back</span>
             </button>
-            ${state.localFormatOpen ? `
-              <div class="provider-strip" style="justify-content:flex-start; margin-top:6px;" role="radiogroup" aria-label="API format">
+          </div>
+          <div class="setup-header">
+            <h1 class="setup-sub-title" id="setup-view-heading" tabindex="-1">Get an API key</h1>
+            <p class="setup-desc">Choose a provider to sign in or create a key.</p>
+          </div>
+
+          <div class="grouped-list">
+            ${GET_KEY_ORDER.map((id) => {
+              const p = PROVIDERS[id];
+              const isOauth = Boolean(p.oauth);
+              return `
+                <div class="grouped-row">
+                  <div class="row-text">
+                    <span class="row-title">${escapeHtml(p.name)}</span>
+                    <span class="row-meta">${escapeHtml(p.summary)}</span>
+                  </div>
+                  ${isOauth ? `
+                    <button
+                      type="button"
+                      class="btn btn-s ${oauthVerified ? 'btn-success' : 'btn-secondary'} ${oauthBusy ? 'is-loading' : ''}"
+                      data-get-key="${p.id}"
+                      ${isBusy || isVerified ? 'disabled' : ''}
+                      ${oauthBusy ? 'aria-busy="true"' : ''}
+                    >
+                      <span class="btn-content">${oauthVerified ? `${ICON_CHECK}<span>Connected</span>` : `<span>Sign in</span>${ICON_EXT}`}</span>
+                      ${oauthBusy ? '<span class="btn-spinner-overlay"><span class="spinner" aria-hidden="true"></span></span>' : ''}
+                    </button>
+                  ` : `
+                    <button
+                      type="button"
+                      class="row-action-link"
+                      data-get-key="${p.id}"
+                      ${isBusy || isVerified ? 'disabled' : ''}
+                    >
+                      <span>Get key</span>${ICON_EXT}
+                    </button>
+                  `}
+                </div>`;
+            }).join('')}
+          </div>
+
+          <p class="setup-privacy-note">You can add more providers later in Settings.</p>
+        </div>
+      </div>`;
+  }
+
+  function renderSetupLocal(entering) {
+    const isBusy = state.phase === 'verifying';
+    const isVerified = state.phase === 'verified';
+    const busyHere = isBusy && state.verifyingTarget === 'local';
+    const verifiedHere = isVerified && state.verifyingTarget === 'local';
+    const verifiedProv = isVerified ? getActiveProvider() : null;
+    const localError = state.error && state.error.kind === 'local' ? state.error.text : '';
+    const isCustom = state.localPreset === 'custom';
+
+    return `
+      <div class="setup-stage">
+        <div class="setup-column ${entering ? 'is-entering' : ''}">
+          <div class="setup-back-row">
+            <button type="button" class="btn btn-s btn-ghost setup-back-btn" id="btn-setup-back" ${isBusy || isVerified ? 'disabled' : ''}>
+              ${ICON_ARROW_LEFT}<span>Back</span>
+            </button>
+          </div>
+          <div class="setup-header">
+            <h1 class="setup-sub-title" id="setup-view-heading" tabindex="-1">Local or custom server</h1>
+            <p class="setup-desc">Connect to Ollama, LM Studio, or any compatible gateway.</p>
+          </div>
+
+          <form class="setup-form" id="local-server-form" novalidate>
+            <fieldset class="seg-fieldset">
+              <legend class="visually-hidden">Server type</legend>
+              <div class="seg-group">
                 ${[
-                  ['openai', 'Chat Completions'],
-                  ['openai-responses', 'Responses'],
-                  ['anthropic', 'Anthropic'],
-                  ['gemini-interactions', 'Gemini'],
-                ].map(([v, l]) => `
-                  <button type="button" class="provider-tab" role="radio" aria-checked="${state.localWire === v}" data-wire="${v}">${l}</button>
+                  ['ollama', 'Ollama'],
+                  ['lmstudio', 'LM Studio'],
+                  ['custom', 'Custom'],
+                ].map(([val, label]) => `
+                  <span class="seg-option">
+                    <input
+                      class="visually-hidden"
+                      type="radio"
+                      name="local-preset"
+                      id="preset-${val}"
+                      value="${val}"
+                      ${state.localPreset === val ? 'checked' : ''}
+                      ${isBusy || isVerified ? 'disabled' : ''}
+                    >
+                    <label class="seg-label" for="preset-${val}">${label}</label>
+                  </span>
                 `).join('')}
               </div>
+            </fieldset>
+
+            ${isCustom ? `
+              <div class="field">
+                <label class="field-label" for="local-name">Server name</label>
+                <div class="field-box">
+                  <input
+                    id="local-name"
+                    name="localName"
+                    class="field-input"
+                    type="text"
+                    value="${escapeHtml(state.localName)}"
+                    placeholder="Team gateway"
+                    autocomplete="off"
+                    enterkeyhint="next"
+                    ${isBusy || isVerified ? 'readonly' : ''}
+                  >
+                </div>
+              </div>
             ` : ''}
-          </div>
-          <div class="surface-actions">
-            <button type="button" class="btn-primary" id="btn-connect-local">
-              ${busyCustom ? '<span class="spinner" aria-hidden="true"></span><span>Checking…</span>' : 'Connect'}
-            </button>
-            <button type="button" class="btn-ghost" id="btn-cancel-local">Cancel</button>
-          </div>
-        </div>
-      `;
-    } else if (state.showBaseUrl) {
-      belowHtml = `
-        <div class="inline-surface">
-          <div class="field-row">
-            <label for="baseurl-input">Custom base URL (optional)</label>
-            <input id="baseurl-input" class="field-box is-mono" type="url" value="${escapeHtml(state.baseUrlInput)}" placeholder="https://proxy.example.com/v1">
-          </div>
-          <div class="surface-actions">
-            <button type="button" class="btn-ghost" id="btn-close-baseurl">Done</button>
-          </div>
-        </div>
-      `;
-    } else if (state.selectedProviderId && !hasKey) {
-      const prov = PROVIDERS[state.selectedProviderId];
-      if (prov.oauth) {
-        belowHtml = `
-          <div class="cue-stack">
-            <button type="button" class="cue-pill" id="btn-openrouter-oauth">
-              <span class="cue-icon">${KEY_SVG}</span>
-              <span class="cue-text"><strong>Sign in with OpenRouter</strong> in your browser</span>
-              <span class="cue-arrow">${CHEV_SVG}</span>
-            </button>
-            <div class="provider-helper" style="margin-top:4px;">
-              <span>Or paste an existing key above</span>
-              <button type="button" class="text-link is-quiet" id="btn-open-baseurl">Base URL</button>
+
+            <div class="field">
+              <label class="field-label" for="local-url">Base URL</label>
+              <div class="field-box ${localError ? 'is-error' : ''}">
+                <input
+                  id="local-url"
+                  name="localUrl"
+                  class="field-input is-mono"
+                  type="url"
+                  value="${escapeHtml(state.localUrl)}"
+                  placeholder="https://gateway.example.com/v1"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  enterkeyhint="${isCustom ? 'next' : 'done'}"
+                  ${localError ? 'aria-invalid="true" aria-describedby="local-url-error"' : ''}
+                  ${isBusy || isVerified ? 'readonly' : ''}
+                >
+              </div>
+              ${localError ? `
+                <div class="field-error" id="local-url-error" role="alert">
+                  <div class="field-error-line">
+                    <span class="field-error-icon">${ICON_ALERT}</span>
+                    <span>${escapeHtml(localError)}</span>
+                  </div>
+                </div>` : ''}
             </div>
-          </div>
-        `;
-      } else {
-        belowHtml = `
-          <div class="provider-helper">
-            ${prov.note ? `<span>${prov.note}</span>` : ''}
-            <button type="button" class="text-link" data-open-key-url="${prov.id}">Get a ${prov.name} key ↗</button>
-            <button type="button" class="text-link is-quiet" id="btn-open-baseurl">Base URL</button>
-          </div>
-        `;
-      }
-    } else if (!hasKey && !isVerified && (state.simOllama || state.simLmStudio || state.simEnv)) {
-      belowHtml = `
-        <div class="cue-stack">
-          ${state.simOllama ? `
-            <button type="button" class="cue-pill" data-connect-detected="ollama" ${isBusy ? 'disabled' : ''}>
-              <span class="cue-icon">${MAC_SVG}</span>
-              <span class="cue-text">${isBusy && state.verifyingTarget === 'ollama' ? 'Connecting Ollama…' : 'Use <strong>Ollama</strong> on this Mac (4 models)'}</span>
-              <span class="cue-arrow">${CHEV_SVG}</span>
-            </button>
-          ` : ''}
-          ${state.simLmStudio ? `
-            <button type="button" class="cue-pill" data-connect-detected="lmstudio" ${isBusy ? 'disabled' : ''}>
-              <span class="cue-icon">${MAC_SVG}</span>
-              <span class="cue-text">${isBusy && state.verifyingTarget === 'lmstudio' ? 'Connecting LM Studio…' : 'Use <strong>LM Studio</strong> on this Mac (2 models)'}</span>
-              <span class="cue-arrow">${CHEV_SVG}</span>
-            </button>
-          ` : ''}
-          ${state.simEnv ? `
-            <button type="button" class="cue-pill" data-connect-detected="env-anthropic" ${isBusy ? 'disabled' : ''}>
-              <span class="cue-icon">${KEY_SVG}</span>
-              <span class="cue-text">${isBusy && state.verifyingTarget === 'env-anthropic' ? 'Verifying environment key…' : 'Use <code>ANTHROPIC_API_KEY</code> from environment'}</span>
-              <span class="cue-arrow">${CHEV_SVG}</span>
-            </button>
-          ` : ''}
-        </div>
-      `;
-    }
 
-    return `
-      <div class="stage-body">
-        <div class="stage-above">
-          <h1 class="stage-heading">Connect a model to start</h1>
-        </div>
+            ${isCustom ? `
+              <div class="field">
+                <label class="field-label" for="local-key">API key <span class="field-optional">(optional)</span></label>
+                <div class="field-box">
+                  <input
+                    id="local-key"
+                    name="localKey"
+                    class="field-input ${state.localKey ? 'is-mono' : ''}"
+                    type="${state.showLocalKey ? 'text' : 'password'}"
+                    value="${escapeHtml(state.localKey)}"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    enterkeyhint="done"
+                    ${isBusy || isVerified ? 'readonly' : ''}
+                  >
+                  ${state.localKey.length > 0 ? `
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      id="btn-toggle-local-eye"
+                      aria-label="${state.showLocalKey ? 'Hide API key' : 'Show API key'}"
+                      aria-pressed="${state.showLocalKey}"
+                      ${isBusy || isVerified ? 'disabled' : ''}
+                    >
+                      ${state.showLocalKey ? ICON_EYE_OFF : ICON_EYE}
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
 
-        <div class="pill-slot" data-mode="setup">
-          <div class="composer-pill" data-error="${state.error ? 'true' : 'false'}" data-verified="${isVerified ? 'true' : 'false'}">
-            <span class="pill-leading ${effId && hasKey ? 'is-detected' : ''}">${KEY_SVG}</span>
-            <input
-              id="main-pill-input"
-              class="pill-input ${hasKey ? 'is-key-value' : ''}"
-              type="${state.showKey ? 'text' : 'password'}"
-              aria-label="API key"
-              value="${escapeHtml(state.keyInput)}"
-              placeholder="${escapeHtml(placeholder)}"
-              autocomplete="off"
-              spellcheck="false"
-              ${isBusy || isVerified ? 'readonly' : ''}
-            />
-            ${hasKey && !isBusy && !isVerified ? `
-              <button type="button" class="pill-eye" id="btn-toggle-eye" aria-label="${state.showKey ? 'Hide API key' : 'Show API key'}">
-                ${state.showKey
-                  ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a18 18 0 0 1-3.4 4.3M6.6 6.6C4.1 8.3 2 12 2 12s4 7 10 7c1.6 0 3-.4 4.3-1"/></svg>`
-                  : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>`
-                }
-              </button>
+              <div class="field">
+                <label class="field-label" for="local-wire">API format</label>
+                <div class="select-wrap">
+                  <select id="local-wire" name="localWire" class="field-select" ${isBusy || isVerified ? 'disabled' : ''}>
+                    <option value="openai" ${state.localWire === 'openai' ? 'selected' : ''}>Chat Completions (OpenAI-compatible)</option>
+                    <option value="openai-responses" ${state.localWire === 'openai-responses' ? 'selected' : ''}>Responses API</option>
+                    <option value="anthropic" ${state.localWire === 'anthropic' ? 'selected' : ''}>Anthropic</option>
+                    <option value="gemini-interactions" ${state.localWire === 'gemini-interactions' ? 'selected' : ''}>Gemini</option>
+                  </select>
+                  <span class="select-chevron" aria-hidden="true">${ICON_CHEV_DOWN}</span>
+                </div>
+              </div>
             ` : ''}
-            <button
-              type="button"
-              class="pill-action ${isVerified ? 'is-verified' : canSubmit || isBusy ? 'is-ready' : ''}"
-              id="btn-connect-action"
-              aria-label="${effId ? `Connect ${PROVIDERS[effId].fullName}` : 'Connect'}"
-              ${isBusy ? 'aria-busy="true"' : ''}
-            >
-              ${isBusy ? `<span class="spinner" aria-hidden="true"></span>` : isVerified ? CHECK_SVG : ARROW_RIGHT_SVG}
-            </button>
-          </div>
-        </div>
 
-        <div class="stage-below">
-          <div class="under-pill">
-            ${underPillHtml}
-            ${errorHtml}
-          </div>
-          ${belowHtml}
+            <div class="setup-submit-stack">
+              <button
+                type="submit"
+                id="btn-connect-local"
+                class="btn btn-l btn-block ${verifiedHere ? 'btn-success' : 'btn-primary'} ${busyHere ? 'is-loading' : ''}"
+                ${busyHere ? 'aria-busy="true"' : ''}
+              >
+                <span class="btn-content">
+                  ${verifiedHere
+                    ? `${ICON_CHECK}<span>Connected to ${escapeHtml(verifiedProv?.name || '')}</span>`
+                    : 'Connect'}
+                </span>
+                ${busyHere ? '<span class="btn-spinner-overlay"><span class="spinner" aria-hidden="true"></span></span>' : ''}
+              </button>
+              ${busyHere ? `
+                <div class="verifying-cancel-row">
+                  <span>Probing server…</span>
+                  <button type="button" class="inline-link" id="btn-cancel-verify">Cancel</button>
+                </div>` : ''}
+            </div>
+          </form>
         </div>
-      </div>
-      <p class="stage-footnote">Keys stay on this Mac and are checked at zero cost.</p>
-    `;
+      </div>`;
   }
 
-  function renderWelcomeComposer() {
-    const activeProv = getActiveProvider();
-    const canSend = state.composerText.trim().length > 0;
-    const voiceVisible = hasDeepSeek();
-
+  function renderSetupBaseUrl(entering) {
+    const prov = PROVIDERS[effectiveProviderId()] || null;
+    const isBusy = state.phase === 'verifying';
     return `
-      <div class="stage-body">
-        <div class="stage-above">
-          <h1 class="stage-heading">${state.greeting}</h1>
-        </div>
-
-        <div class="pill-slot" data-mode="welcome">
-          <div class="composer-pill">
-            <input
-              id="main-pill-input"
-              class="pill-input"
-              type="text"
-              aria-label="Message"
-              value="${escapeHtml(state.composerText)}"
-              placeholder="Enter a message"
-              autocomplete="off"
-            />
-            <button
-              type="button"
-              class="pill-action ${canSend ? 'is-ready' : ''}"
-              id="btn-send-action"
-              aria-label="Send message"
-            >
-              ${ARROW_UP_SVG}
+      <div class="setup-stage">
+        <div class="setup-column ${entering ? 'is-entering' : ''}">
+          <div class="setup-back-row">
+            <button type="button" class="btn btn-s btn-ghost setup-back-btn" id="btn-setup-back" ${isBusy ? 'disabled' : ''}>
+              ${ICON_ARROW_LEFT}<span>Back</span>
             </button>
           </div>
-          <div class="composer-toolbar">
-            <div class="toolbar-left">
-              <button type="button" class="icon-btn" aria-label="Attach files" title="Attach files">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
-              </button>
-              ${voiceVisible ? `
-                <button type="button" class="icon-btn" aria-label="Voice input" title="Voice input">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-                </button>
-              ` : ''}
-            </div>
-            <div class="toolbar-right">
-              <button type="button" class="run-pill" id="btn-run-menu" aria-haspopup="dialog" aria-expanded="${state.runMenuOpen}">
-                <span>${escapeHtml(state.activeModel || '')}</span>
-              </button>
-              ${state.runMenuOpen ? renderRunMenu(activeProv) : ''}
-            </div>
+          <div class="setup-header">
+            <h1 class="setup-sub-title" id="setup-view-heading" tabindex="-1">Use a different URL${prov ? ` for ${escapeHtml(prov.fullName)}` : ''}</h1>
+            <p class="setup-desc">Route requests through a proxy or gateway instead of the default endpoint.</p>
           </div>
-        </div>
 
-        <div class="stage-below"></div>
-      </div>
-    `;
+          <form class="setup-form" id="baseurl-form" novalidate>
+            <div class="field">
+              <label class="field-label" for="baseurl-input">Base URL</label>
+              <p class="field-hint" id="baseurl-hint">Leave empty to use ${prov ? `${escapeHtml(prov.fullName)}’s` : 'the provider’s'} default address.</p>
+              <div class="field-box">
+                <input
+                  id="baseurl-input"
+                  name="baseUrl"
+                  class="field-input is-mono"
+                  type="url"
+                  value="${escapeHtml(state.baseUrlInput)}"
+                  placeholder="https://proxy.example.com/v1"
+                  aria-describedby="baseurl-hint"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                >
+              </div>
+            </div>
+
+            <div class="setup-submit-stack">
+              <button type="submit" class="btn btn-l btn-block btn-primary" id="btn-save-baseurl">Save and try again</button>
+            </div>
+          </form>
+        </div>
+      </div>`;
   }
 
+  function renderSetupStage(entering) {
+    if (state.setupView === 'get-key') return renderSetupGetKey(entering);
+    if (state.setupView === 'local') return renderSetupLocal(entering);
+    if (state.setupView === 'baseurl') return renderSetupBaseUrl(entering);
+    return renderSetupMain(entering);
+  }
+
+  /* ==========================================================================
+   * Welcome Composer & Conversation Views (Post-Setup)
+   * ========================================================================== */
   function renderRunMenu() {
     const allModels = state.connectedProviders.flatMap((p) =>
       p.models.map((m) => ({ providerId: p.id, providerName: p.name, model: m, context: p.context }))
     );
     return `
-      <div class="run-menu" role="dialog" aria-label="Model and tools">
+      <div class="run-menu is-entering" role="dialog" aria-label="Model and reasoning" id="run-menu-popover">
         <div class="menu-sec">Model</div>
         ${allModels.map((item) => {
           const active = item.model === state.activeModel && item.providerId === state.activeProviderId;
@@ -2592,27 +3169,78 @@
             <button type="button" class="menu-row" data-pick-model="${item.providerId}::${escapeHtml(item.model)}">
               <span>
                 <span>${escapeHtml(item.model)}</span>
-                <span class="menu-row-sub">${escapeHtml(item.providerName)}, ${item.context}</span>
+                <span class="menu-row-sub">${escapeHtml(item.providerName)}, ${escapeHtml(item.context)}</span>
               </span>
-              ${active ? `<span style="color:var(--ui-accent-text)">${CHECK_SVG}</span>` : ''}
-            </button>
-          `;
+              ${active ? `<span style="color:var(--ui-accent-text)">${ICON_CHECK}</span>` : ''}
+            </button>`;
         }).join('')}
         <div class="menu-sep"></div>
         <div class="menu-sec" style="display:flex; justify-content:space-between;">
           <span>Reasoning effort</span>
-          <span style="color:var(--ui-text-primary)">${['Off', 'Low', 'Medium', 'High'][state.reasoningEffort]}</span>
+          <span style="color:var(--ui-text-primary); font-variant-numeric: tabular-nums;" id="effort-value">${state.reasoningEffort}</span>
         </div>
         <div style="padding: 4px 10px 8px;">
           <input type="range" id="effort-slider" min="0" max="3" value="${state.reasoningEffort}" style="width:100%; accent-color:var(--ui-accent-solid);" aria-label="Reasoning effort">
         </div>
         <div class="menu-sep"></div>
         <button type="button" class="menu-row" id="btn-menu-manage-providers">
-          <span>Manage providers…</span>
-          <span style="color:var(--ui-text-muted)">${CHEV_SVG}</span>
+          <span>Providers</span>
+          <span style="color:var(--ui-text-muted)">${ICON_CHEV_RIGHT}</span>
         </button>
-      </div>
-    `;
+      </div>`;
+  }
+
+  function renderWelcomeComposer(entering) {
+    const canSend = state.composerText.trim().length > 0;
+    const voiceVisible = hasDeepSeek();
+    return `
+      <div class="welcome-stage ${entering ? 'is-entering' : ''}">
+        <div class="welcome-above">
+          <h1 class="welcome-greeting">${escapeHtml(state.greeting)}</h1>
+        </div>
+        <div class="composer-slot">
+          <form class="composer-pill" id="composer-form" novalidate>
+            <input
+              id="main-composer-input"
+              class="composer-input"
+              type="text"
+              aria-label="Message"
+              value="${escapeHtml(state.composerText)}"
+              placeholder="Enter a message"
+              autocomplete="off"
+              enterkeyhint="send"
+            >
+            <button
+              type="submit"
+              class="send-circle ${canSend ? 'is-ready' : ''}"
+              id="btn-send-action"
+              aria-label="Send"
+            >
+              ${ICON_ARROW_UP}
+            </button>
+          </form>
+          <div class="composer-toolbar">
+            <div class="toolbar-left">
+              <button type="button" class="icon-btn" aria-label="Attach files" title="Attach files">${ICON_PLUS}</button>
+              ${voiceVisible ? `<button type="button" class="icon-btn" aria-label="Voice input" title="Voice input">${ICON_MIC}</button>` : ''}
+            </div>
+            <div class="toolbar-right">
+              <button
+                type="button"
+                class="run-pill"
+                id="btn-run-menu"
+                aria-haspopup="dialog"
+                aria-expanded="${state.runMenuOpen}"
+                aria-label="Model and settings: ${escapeHtml(state.activeModel || '')}"
+              >
+                <span>${escapeHtml(state.activeModel || '')}</span>
+              </button>
+              ${state.runMenuOpen ? renderRunMenu() : ''}
+            </div>
+          </div>
+        </div>
+        <div class="welcome-below"></div>
+      </div>`;
   }
 
   function renderConversationView() {
@@ -2633,11 +3261,11 @@
             m.role === 'user'
               ? `<div class="user-bubble">${escapeHtml(m.text)}</div>`
               : `<div class="agent-turn">
-                   <div class="activity-row">
+                   <div class="activity-row ${m.muted ? 'is-muted' : ''}">
                      <span class="activity-drop">${DROP_16_SVG}</span>
                      <span>${escapeHtml(m.activity)}</span>
                    </div>
-                   <p class="agent-prose">${escapeHtml(m.text)}</p>
+                   ${m.text ? `<p class="agent-prose">${escapeHtml(m.text)}</p>` : ''}
                  </div>`
           ).join('')}
           ${state.activeChat === 'live' && msgs.length % 2 === 1 ? `
@@ -2646,31 +3274,31 @@
                 <span class="activity-drop is-pulsing">${DROP_16_SVG}</span>
                 <span>Thinking…</span>
               </div>
-            </div>
-          ` : ''}
+            </div>` : ''}
         </div>
       </div>
 
       <div class="chat-footer">
         ${configured ? `
-          <div class="composer-pill">
+          <form class="composer-pill" id="composer-form" novalidate>
             <input
-              id="main-pill-input"
-              class="pill-input"
+              id="main-composer-input"
+              class="composer-input"
               type="text"
               aria-label="Reply"
               value="${escapeHtml(state.composerText)}"
               placeholder="Reply"
               autocomplete="off"
-            />
-            <button type="button" class="pill-action ${canSend ? 'is-ready' : ''}" id="btn-send-action" aria-label="Send reply">
-              ${ARROW_UP_SVG}
+              enterkeyhint="send"
+            >
+            <button type="submit" class="send-circle ${canSend ? 'is-ready' : ''}" id="btn-send-action" aria-label="Send">
+              ${ICON_ARROW_UP}
             </button>
-          </div>
+          </form>
           <div class="composer-toolbar">
             <div class="toolbar-left">
-              <button type="button" class="icon-btn" aria-label="Attach files"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></button>
-              ${voiceVisible ? `<button type="button" class="icon-btn" aria-label="Voice input"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : ''}
+              <button type="button" class="icon-btn" aria-label="Attach files">${ICON_PLUS}</button>
+              ${voiceVisible ? `<button type="button" class="icon-btn" aria-label="Voice input">${ICON_MIC}</button>` : ''}
             </div>
             <div class="toolbar-right">
               <button type="button" class="run-pill" id="btn-run-menu" aria-expanded="${state.runMenuOpen}">
@@ -2681,69 +3309,111 @@
           </div>
         ` : `
           <div class="unconfigured-bar">
-            <span>Connect a model to continue this chat.</span>
-            <button type="button" class="btn-primary" id="btn-chat-go-setup">Connect a model</button>
-          </div>
-        `}
-      </div>
-    `;
+            <span>Connect a provider to keep chatting.</span>
+            <button type="button" class="btn btn-s btn-primary" id="btn-chat-go-setup">Connect provider</button>
+          </div>`}
+      </div>`;
   }
 
-  function renderSettingsModal() {
-    if (!state.settingsOpen) {
-      settingsModalEl.hidden = true;
-      settingsModalEl.innerHTML = '';
-      return;
-    }
-    settingsModalEl.hidden = false;
-    settingsModalEl.innerHTML = `
-      <div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  /* ==========================================================================
+   * Native <dialog> Settings Modal
+   * ========================================================================== */
+  function renderSettingsDialogContents() {
+    const available = ['anthropic', 'openai', 'google', 'deepseek', 'openrouter'].filter(
+      (id) => !state.connectedProviders.some((p) => p.id === id)
+    );
+    const adding = state.settingsAdd ? PROVIDERS[state.settingsAdd] : null;
+
+    settingsDialogEl.innerHTML = `
+      <div class="settings-panel">
         <div class="settings-head">
-          <h2 id="settings-title">Providers</h2>
-          <button type="button" class="icon-btn" id="btn-close-settings" aria-label="Close settings">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>
+          <h1 id="settings-title">Providers</h1>
+          <button type="button" class="icon-btn" id="btn-close-settings" aria-label="Close">
+            ${ICON_CLOSE}
           </button>
         </div>
         <div class="settings-scroll">
           ${state.connectedProviders.length === 0 ? `
             <div class="setting-row">
               <div class="setting-text">
-                <span class="setting-label">No model providers connected</span>
-                <span class="setting-desc">Paste an API key or choose a provider on the main screen to get started.</span>
+                <span class="setting-label">No providers connected</span>
+                <span class="setting-desc">Connect a provider on the setup screen to start chatting.</span>
               </div>
             </div>
           ` : state.connectedProviders.map((p) => `
             <div class="setting-row">
               <div class="setting-text">
                 <span class="setting-label">${escapeHtml(p.name)}</span>
-                <span class="setting-desc">${p.models.length} models enabled${p.id === 'deepseek' ? ', voice available' : ''}</span>
+                <span class="setting-desc">${p.models.length} ${p.models.length === 1 ? 'model' : 'models'}</span>
               </div>
-              <button type="button" class="btn-outlined" data-remove-provider="${p.id}">Remove</button>
+              <button type="button" class="btn btn-s btn-secondary" data-remove-provider="${p.id}" aria-label="Remove ${escapeHtml(p.name)}">Remove</button>
             </div>
           `).join('')}
 
-          <div class="setting-row">
-            <div class="setting-text">
+          ${available.length ? `
+            <div class="settings-add-section">
               <span class="setting-label">Add another provider</span>
-              <span class="setting-desc">DeepSeek, Anthropic, OpenAI, Gemini, OpenRouter, and local servers are all equal peers.</span>
+              <div class="choice-grid" role="radiogroup" aria-label="Add another provider">
+                ${available.map((id) => `
+                  <button
+                    type="button"
+                    class="choice-chip"
+                    role="radio"
+                    aria-checked="${state.settingsAdd === id}"
+                    data-quick-add-settings="${id}"
+                  >${escapeHtml(PROVIDERS[id].shortName || PROVIDERS[id].name)}</button>
+                `).join('')}
+              </div>
+              ${adding ? `
+                <form id="settings-add-form" novalidate class="field">
+                  <label class="field-label" for="settings-key">${escapeHtml(adding.fullName)} API key</label>
+                  <div class="settings-key-row">
+                    <div class="field-box ${state.settingsError ? 'is-error' : ''}">
+                      <input
+                        id="settings-key"
+                        class="field-input is-mono"
+                        type="password"
+                        autocomplete="off"
+                        autocorrect="off"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        value="${escapeHtml(state.settingsKey)}"
+                        ${state.settingsError ? 'aria-invalid="true" aria-describedby="settings-key-err"' : ''}
+                      >
+                    </div>
+                    <button type="submit" class="btn btn-m btn-primary">Connect</button>
+                  </div>
+                  ${state.settingsError ? `
+                    <div class="field-error" id="settings-key-err" role="alert">
+                      <div class="field-error-line">
+                        <span class="field-error-icon">${ICON_ALERT}</span>
+                        <span>${escapeHtml(state.settingsError)}</span>
+                      </div>
+                    </div>` : ''}
+                </form>
+              ` : ''}
             </div>
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:6px; padding-bottom:14px;">
-            ${FEATURED.filter((id) => !state.connectedProviders.some((p) => p.id === id)).map((id) => `
-              <button type="button" class="btn-outlined" data-quick-add-settings="${id}">${PROVIDERS[id].name}</button>
-            `).join('')}
-          </div>
+          ` : ''}
 
           <div class="setting-row">
             <div class="setting-text">
-              <span class="setting-label">Web search (Firecrawl)</span>
-              <span class="setting-desc">Works on the free tier out of the box. Add a key only for higher limits.</span>
+              <span class="setting-label">Web search</span>
+              <span class="setting-desc">Uses Firecrawl’s free daily limit. Add a Firecrawl key if you need more.</span>
             </div>
-            <button type="button" class="btn-ghost" disabled>Optional</button>
+            <button type="button" class="btn btn-s btn-secondary">Add key</button>
           </div>
         </div>
-      </div>
-    `;
+      </div>`;
+
+    wireSettingsEvents();
+  }
+
+  function openSettingsDialog() {
+    state.settingsAdd = null;
+    state.settingsKey = '';
+    state.settingsError = '';
+    renderSettingsDialogContents();
+    if (!settingsDialogEl.open) settingsDialogEl.showModal();
   }
 
   function renderBrowserSheet() {
@@ -2753,32 +3423,35 @@
     }
     if (state.browserSheet.kind === 'oauth') {
       browserHostEl.innerHTML = `
-        <div class="browser-sheet" role="dialog" aria-label="Simulated OpenRouter sign-in">
+        <div class="browser-sheet is-entering" role="dialog" aria-labelledby="sheet-title">
           <div class="browser-url">openrouter.ai/auth</div>
-          <p class="browser-title">Authorize Simple Syrup</p>
-          <p class="browser-desc">OpenRouter creates a scoped key and returns it to Simple Syrup over localhost (PKCE).</p>
-          <div class="surface-actions">
-            <button type="button" class="btn-primary" id="btn-approve-oauth">Approve and return</button>
-            <button type="button" class="btn-ghost" id="btn-close-sheet">Cancel</button>
+          <p class="browser-title" id="sheet-title">Connect Simple Syrup to OpenRouter</p>
+          <p class="browser-desc">OpenRouter will create a key for Simple Syrup and send it back to the app. You can revoke it any time in your OpenRouter settings.</p>
+          <div class="browser-actions">
+            <button type="button" class="btn btn-m btn-primary" id="btn-approve-oauth">Allow</button>
+            <button type="button" class="btn btn-m btn-ghost" id="btn-close-sheet">Cancel</button>
           </div>
-        </div>
-      `;
+          <p class="browser-note">Simulated browser window</p>
+        </div>`;
       return;
     }
     const prov = PROVIDERS[state.browserSheet.providerId];
     browserHostEl.innerHTML = `
-      <div class="browser-sheet" role="dialog" aria-label="Simulated external browser">
-        <div class="browser-url">${prov.keyUrl}</div>
-        <p class="browser-title">Opened in your system browser</p>
-        <p class="browser-desc">Simulate copying a ${prov.fullName} key and returning. Focus stays inside the pill.</p>
-        <div class="surface-actions">
-          <button type="button" class="btn-primary" id="btn-copy-return">Copy key and return</button>
-          <button type="button" class="btn-ghost" id="btn-close-sheet">Close</button>
+      <div class="browser-sheet is-entering" role="dialog" aria-labelledby="sheet-title">
+        <div class="browser-url">${escapeHtml(prov.keyUrl)}</div>
+        <p class="browser-title" id="sheet-title">${escapeHtml(prov.fullName)} API keys</p>
+        <p class="browser-desc">Create a key here, copy it, and return to Simple Syrup.</p>
+        <div class="browser-actions">
+          <button type="button" class="btn btn-m btn-primary" id="btn-copy-return">Copy key and return</button>
+          <button type="button" class="btn btn-m btn-ghost" id="btn-close-sheet">Close</button>
         </div>
-      </div>
-    `;
+        <p class="browser-note">Simulated browser window</p>
+      </div>`;
   }
 
+  /* ==========================================================================
+   * Render & Event Wiring
+   * ========================================================================== */
   function render() {
     winEl.dataset.viewport = state.viewport;
     winEl.dataset.hasSider = state.simHistory ? 'true' : 'false';
@@ -2789,66 +3462,85 @@
       btn.setAttribute('aria-current', active ? 'page' : 'false');
     });
 
+    const inSetup = !state.activeChat && (!isConfigured() || state.phase === 'verified');
     const brandEl = $('titlebar-brand');
     const chatTitleEl = $('titlebar-chat');
-    if (state.activeChat) {
+    const settingsBtn = $('btn-open-settings');
+
+    if (inSetup) {
+      brandEl.hidden = true;
+      chatTitleEl.hidden = true;
+      settingsBtn.hidden = true;
+    } else if (state.activeChat) {
       brandEl.hidden = true;
       chatTitleEl.hidden = false;
       chatTitleEl.textContent = state.activeChat === 'live'
-        ? (state.liveMessages[0]?.text.slice(0, 38) || 'New chat')
+        ? (state.liveMessages[0]?.text || 'New chat')
         : SAMPLE_CHATS[state.activeChat].title;
+      settingsBtn.hidden = !isConfigured();
     } else {
       brandEl.hidden = false;
       chatTitleEl.hidden = true;
+      settingsBtn.hidden = false;
     }
+
+    const viewKey = state.activeChat
+      ? `chat:${state.activeChat}`
+      : inSetup
+        ? `setup:${state.setupView}`
+        : 'welcome';
+    const entering = viewKey !== lastViewKey;
+    lastViewKey = viewKey;
 
     if (state.activeChat) {
       stageRoot.innerHTML = renderConversationView();
-    } else if (!isConfigured() || state.phase === 'verified' || state.phase === 'morphing') {
-      stageRoot.innerHTML = renderSetupStage();
+    } else if (inSetup) {
+      stageRoot.innerHTML = renderSetupStage(entering);
     } else {
-      stageRoot.innerHTML = renderWelcomeComposer();
+      stageRoot.innerHTML = renderWelcomeComposer(entering);
     }
 
-    renderSettingsModal();
+    if (settingsDialogEl.open) renderSettingsDialogContents();
     renderBrowserSheet();
-    wireEvents();
+    wireStageEvents();
   }
 
-  function wireEvents() {
-    const input = $('main-pill-input');
-    if (input) {
-      input.addEventListener('input', (e) => {
-        if (isConfigured() && state.phase === 'ready') {
-          state.composerText = e.target.value;
-          const btn = $('btn-send-action');
-          if (btn) btn.classList.toggle('is-ready', state.composerText.trim().length > 0);
-        } else {
-          const prevDet = detectKey(state.keyInput);
-          const prevHas = state.keyInput.trim().length > 0;
-          state.keyInput = e.target.value;
-          state.error = null;
-          if (!state.keyInput.trim()) state.overrideDetected = false;
-          const nextDet = detectKey(state.keyInput);
-          const nextHas = state.keyInput.trim().length > 0;
-          if (prevDet.kind !== nextDet.kind || prevDet.providerId !== nextDet.providerId || prevHas !== nextHas) {
-            const pos = input.selectionStart;
-            render();
-            const nextInput = $('main-pill-input');
-            if (nextInput) {
-              nextInput.focus();
-              try { nextInput.setSelectionRange(pos, pos); } catch {}
-            }
+  function wireStageEvents() {
+    // View 1: API key form
+    const keyForm = $('api-key-form');
+    if (keyForm) {
+      keyForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        startKeyVerify();
+      });
+    }
+
+    const keyInput = $('api-key-input');
+    if (keyInput) {
+      keyInput.addEventListener('input', (e) => {
+        const prevDet = detectKey(state.keyInput);
+        const prevHas = state.keyInput.trim().length > 0;
+        const hadError = Boolean(state.error);
+        state.keyInput = e.target.value;
+        state.error = null;
+        if (!state.keyInput.trim()) state.overrideDetected = false;
+        const nextDet = detectKey(state.keyInput);
+        const nextHas = state.keyInput.trim().length > 0;
+
+        if (hadError || prevDet.kind !== nextDet.kind || prevDet.providerId !== nextDet.providerId || prevHas !== nextHas) {
+          const pos = keyInput.selectionStart;
+          render();
+          const nextEl = $('api-key-input');
+          if (nextEl) {
+            nextEl.focus({ preventScroll: true });
+            try { nextEl.setSelectionRange(pos, pos); } catch {}
           }
         }
       });
 
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          if (isConfigured() && state.phase === 'ready') sendComposerPrompt();
-          else startKeyVerify();
-        } else if (e.key === 'Escape' && state.phase === 'verifying') {
+      keyInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.isComposing) return;
+        if (e.key === 'Escape' && state.phase === 'verifying') {
           e.preventDefault();
           cancelVerify();
         }
@@ -2858,114 +3550,177 @@
     $('btn-toggle-eye')?.addEventListener('click', () => {
       state.showKey = !state.showKey;
       render();
-      $('main-pill-input')?.focus();
+      $('api-key-input')?.focus({ preventScroll: true });
     });
-
-    $('btn-connect-action')?.addEventListener('click', startKeyVerify);
-    $('btn-send-action')?.addEventListener('click', sendComposerPrompt);
 
     $('btn-override')?.addEventListener('click', () => {
       state.overrideDetected = true;
       state.selectedProviderId = null;
-      render();
-    });
-
-    document.querySelectorAll('[data-pick-disambig]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.selectedProviderId = btn.dataset.pickDisambig;
-        state.error = null;
-        render();
-        $('main-pill-input')?.focus();
-      });
-    });
-
-    document.querySelectorAll('[data-pick-provider]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.pickProvider;
-        state.showLocalForm = false;
-        state.showBaseUrl = false;
-        state.selectedProviderId = state.selectedProviderId === id ? null : id;
-        state.overrideDetected = false;
-        state.error = null;
-        render();
-        $('main-pill-input')?.focus();
-      });
-    });
-
-    $('btn-tab-local')?.addEventListener('click', () => {
-      state.showLocalForm = !state.showLocalForm;
-      state.showBaseUrl = false;
-      state.selectedProviderId = null;
       state.error = null;
       render();
-      if (state.showLocalForm) $('local-url')?.focus();
+      $('provider-select')?.focus();
     });
 
-    $('btn-tab-more')?.addEventListener('click', () => {
-      state.showMore = !state.showMore;
+    $('btn-clear-chosen')?.addEventListener('click', () => {
+      state.selectedProviderId = null;
       render();
+      $('api-key-input')?.focus({ preventScroll: true });
     });
 
-    $('btn-open-baseurl')?.addEventListener('click', () => {
-      state.showBaseUrl = true;
-      render();
-      $('baseurl-input')?.focus();
-    });
-
-    $('btn-error-baseurl')?.addEventListener('click', () => {
-      state.showBaseUrl = true;
-      render();
-      $('baseurl-input')?.focus();
-    });
-
-    $('btn-close-baseurl')?.addEventListener('click', () => {
-      state.showBaseUrl = false;
-      render();
-      $('main-pill-input')?.focus();
-    });
-
-    $('baseurl-input')?.addEventListener('input', (e) => { state.baseUrlInput = e.target.value; });
-
-    document.querySelectorAll('[data-preset]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const p = btn.dataset.preset;
-        state.localPreset = p;
-        if (p === 'ollama') { state.localName = 'Ollama'; state.localUrl = 'http://localhost:11434/v1'; }
-        else if (p === 'lmstudio') { state.localName = 'LM Studio'; state.localUrl = 'http://localhost:1234/v1'; }
-        else { state.localName = ''; state.localUrl = ''; }
+    document.querySelectorAll('input[name="ambig-provider"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        state.selectedProviderId = radio.value;
+        state.error = null;
         render();
+        $(`ambig-${radio.value}`)?.focus({ preventScroll: true });
       });
     });
 
-    $('local-url')?.addEventListener('input', (e) => { state.localUrl = e.target.value; });
-    $('local-name')?.addEventListener('input', (e) => { state.localName = e.target.value; });
-    $('local-key')?.addEventListener('input', (e) => { state.localKey = e.target.value; });
-    $('btn-local-format')?.addEventListener('click', () => { state.localFormatOpen = !state.localFormatOpen; render(); });
-    document.querySelectorAll('[data-wire]').forEach((btn) => {
-      btn.addEventListener('click', () => { state.localWire = btn.dataset.wire; render(); });
+    $('provider-select')?.addEventListener('change', (e) => {
+      state.selectedProviderId = e.target.value || null;
+      state.error = null;
+      render();
+      $('provider-select')?.focus({ preventScroll: true });
     });
-    $('btn-connect-local')?.addEventListener('click', connectLocalEndpoint);
-    $('btn-cancel-local')?.addEventListener('click', () => { state.showLocalForm = false; render(); });
 
     document.querySelectorAll('[data-connect-detected]').forEach((btn) => {
       btn.addEventListener('click', () => connectDetected(btn.dataset.connectDetected));
     });
 
-    document.querySelectorAll('[data-open-key-url]').forEach((btn) => {
+    $('btn-cancel-verify')?.addEventListener('click', cancelVerify);
+    $('btn-retry')?.addEventListener('click', startKeyVerify);
+
+    $('btn-open-get-key')?.addEventListener('click', () => {
+      state.lastSubTrigger = 'btn-open-get-key';
+      state.setupView = 'get-key';
+      state.error = null;
+      render();
+      $('setup-view-heading')?.focus({ preventScroll: true });
+    });
+
+    $('btn-open-local')?.addEventListener('click', () => {
+      state.lastSubTrigger = 'btn-open-local';
+      state.setupView = 'local';
+      state.error = null;
+      render();
+      $(state.localPreset === 'custom' ? 'local-name' : 'local-url')?.focus({ preventScroll: true });
+    });
+
+    $('btn-open-baseurl')?.addEventListener('click', () => {
+      state.lastSubTrigger = 'api-key-input';
+      state.setupView = 'baseurl';
+      state.error = null;
+      render();
+      $('baseurl-input')?.focus({ preventScroll: true });
+    });
+
+    $('btn-setup-back')?.addEventListener('click', () => {
+      const returnId = state.lastSubTrigger || 'api-key-input';
+      state.setupView = 'main';
+      if (state.error?.kind === 'local') state.error = null;
+      render();
+      $(returnId)?.focus({ preventScroll: true });
+    });
+
+    // View 2: Get key / OpenRouter OAuth
+    document.querySelectorAll('[data-get-key]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.browserSheet = { kind: 'getKey', providerId: btn.dataset.openKeyUrl };
-        renderBrowserSheet();
-        wireBrowserSheet();
+        const id = btn.dataset.getKey;
+        if (PROVIDERS[id].oauth && !state.keyInput.trim()) {
+          state.browserSheet = { kind: 'oauth' };
+        } else {
+          state.browserSheet = { kind: 'getKey', providerId: id };
+          if (!state.keyInput.trim()) state.selectedProviderId = id;
+        }
+        render();
+        $(state.browserSheet.kind === 'oauth' ? 'btn-approve-oauth' : 'btn-copy-return')?.focus();
       });
     });
 
-    $('btn-openrouter-oauth')?.addEventListener('click', () => {
-      state.browserSheet = { kind: 'oauth' };
-      renderBrowserSheet();
-      wireBrowserSheet();
+    // View 3: Local / custom server form
+    const localForm = $('local-server-form');
+    if (localForm) {
+      localForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        connectLocalEndpoint();
+      });
+    }
+
+    document.querySelectorAll('input[name="local-preset"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        const p = radio.value;
+        state.localPreset = p;
+        if (p === 'ollama') state.localUrl = 'http://localhost:11434/v1';
+        else if (p === 'lmstudio') state.localUrl = 'http://localhost:1234/v1';
+        else state.localUrl = '';
+        if (state.error?.kind === 'local') state.error = null;
+        render();
+        $(`preset-${p}`)?.focus({ preventScroll: true });
+      });
     });
 
-    // Run menu
+    $('local-name')?.addEventListener('input', (e) => { state.localName = e.target.value; });
+    $('local-url')?.addEventListener('input', (e) => {
+      const hadError = state.error?.kind === 'local';
+      state.localUrl = e.target.value;
+      if (hadError) {
+        state.error = null;
+        const pos = e.target.selectionStart;
+        render();
+        const el = $('local-url');
+        if (el) {
+          el.focus({ preventScroll: true });
+          try { el.setSelectionRange(pos, pos); } catch {}
+        }
+      }
+    });
+    $('local-key')?.addEventListener('input', (e) => {
+      const prevHas = state.localKey.length > 0;
+      state.localKey = e.target.value;
+      const nextHas = state.localKey.length > 0;
+      if (prevHas !== nextHas) {
+        const pos = e.target.selectionStart;
+        render();
+        const el = $('local-key');
+        if (el) {
+          el.focus({ preventScroll: true });
+          try { el.setSelectionRange(pos, pos); } catch {}
+        }
+      }
+    });
+    $('btn-toggle-local-eye')?.addEventListener('click', () => {
+      state.showLocalKey = !state.showLocalKey;
+      render();
+      $('local-key')?.focus({ preventScroll: true });
+    });
+    $('local-wire')?.addEventListener('change', (e) => { state.localWire = e.target.value; });
+
+    // View 4: Base URL form
+    $('baseurl-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.setupView = 'main';
+      state.error = null;
+      startKeyVerify();
+    });
+    $('baseurl-input')?.addEventListener('input', (e) => { state.baseUrlInput = e.target.value; });
+
+    // Welcome / Conversation composer
+    $('composer-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendComposerPrompt();
+    });
+
+    const composerInput = $('main-composer-input');
+    if (composerInput) {
+      composerInput.addEventListener('input', (e) => {
+        state.composerText = e.target.value;
+        $('btn-send-action')?.classList.toggle('is-ready', state.composerText.trim().length > 0);
+      });
+      composerInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.isComposing) return;
+      });
+    }
+
     $('btn-run-menu')?.addEventListener('click', (e) => {
       e.stopPropagation();
       state.runMenuOpen = !state.runMenuOpen;
@@ -2984,26 +3739,28 @@
 
     $('effort-slider')?.addEventListener('input', (e) => {
       state.reasoningEffort = Number(e.target.value);
-      render();
+      const out = $('effort-value');
+      if (out) out.textContent = String(state.reasoningEffort);
     });
 
     $('btn-menu-manage-providers')?.addEventListener('click', () => {
       state.runMenuOpen = false;
-      state.settingsOpen = true;
       render();
+      openSettingsDialog();
     });
 
     $('btn-chat-go-setup')?.addEventListener('click', () => {
       state.activeChat = null;
+      state.setupView = 'main';
       render();
-      $('main-pill-input')?.focus();
+      $('api-key-input')?.focus();
     });
 
-    // Settings
-    $('btn-close-settings')?.addEventListener('click', () => { state.settingsOpen = false; render(); });
-    settingsModalEl.onclick = (e) => {
-      if (e.target === settingsModalEl) { state.settingsOpen = false; render(); }
-    };
+    wireBrowserSheet();
+  }
+
+  function wireSettingsEvents() {
+    $('btn-close-settings')?.addEventListener('click', () => settingsDialogEl.close());
 
     document.querySelectorAll('[data-remove-provider]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -3013,7 +3770,8 @@
           state.activeProviderId = null;
           state.activeModel = null;
           state.phase = 'idle';
-          state.settingsOpen = false;
+          state.setupView = 'main';
+          settingsDialogEl.close();
         } else if (state.activeProviderId === id) {
           state.activeProviderId = state.connectedProviders[0].id;
           state.activeModel = state.connectedProviders[0].models[0];
@@ -3025,26 +3783,60 @@
     document.querySelectorAll('[data-quick-add-settings]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.quickAddSettings;
-        const p = PROVIDERS[id];
-        state.connectedProviders.push({
-          id, name: p.fullName, models: [...p.models], context: p.context, hasVoice: Boolean(p.hasVoice),
-        });
-        if (!state.activeProviderId) {
-          state.activeProviderId = id;
-          state.activeModel = p.models[0];
-          state.phase = 'ready';
-        }
-        render();
+        state.settingsAdd = state.settingsAdd === id ? null : id;
+        state.settingsKey = '';
+        state.settingsError = '';
+        renderSettingsDialogContents();
+        $('settings-key')?.focus();
       });
     });
 
-    wireBrowserSheet();
+    $('settings-key')?.addEventListener('input', (e) => {
+      state.settingsKey = e.target.value;
+      if (state.settingsError) {
+        state.settingsError = '';
+        const pos = e.target.selectionStart;
+        renderSettingsDialogContents();
+        const el = $('settings-key');
+        if (el) {
+          el.focus();
+          try { el.setSelectionRange(pos, pos); } catch {}
+        }
+      }
+    });
+
+    $('settings-add-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = state.settingsAdd;
+      if (!id) return;
+      if (!state.settingsKey.trim()) {
+        state.settingsError = 'Paste an API key first.';
+        renderSettingsDialogContents();
+        $('settings-key')?.focus();
+        return;
+      }
+      const p = PROVIDERS[id];
+      state.connectedProviders.push({
+        id, name: p.fullName, models: [...p.models], context: p.context, hasVoice: Boolean(p.hasVoice),
+      });
+      if (!state.activeProviderId) {
+        state.activeProviderId = id;
+        state.activeModel = p.models[0];
+        state.phase = 'ready';
+      }
+      state.settingsAdd = null;
+      state.settingsKey = '';
+      state.settingsError = '';
+      announce(`Connected to ${p.fullName}.`);
+      render();
+      $('btn-close-settings')?.focus();
+    });
   }
 
   function wireBrowserSheet() {
     $('btn-close-sheet')?.addEventListener('click', () => {
       state.browserSheet = null;
-      renderBrowserSheet();
+      render();
     });
 
     $('btn-copy-return')?.addEventListener('click', () => {
@@ -3054,9 +3846,9 @@
       state.overrideDetected = false;
       state.error = null;
       state.browserSheet = null;
+      state.setupView = 'main';
       render();
-      const input = $('main-pill-input');
-      if (input) { input.focus(); input.select(); }
+      $('api-key-input')?.focus();
     });
 
     $('btn-approve-oauth')?.addEventListener('click', () => {
@@ -3071,9 +3863,26 @@
           models: [...PROVIDERS.openrouter.models],
           context: PROVIDERS.openrouter.context,
         });
-      }, 420);
+      }, 650);
     });
   }
+
+  // Safari fallback for <dialog closedby="any">
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (e, dialog) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    settingsDialogEl.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, settingsDialogEl); });
+    settingsDialogEl.addEventListener('pointerup', (e) => {
+      if (pressedOutside && outside(e, settingsDialogEl)) settingsDialogEl.close();
+    });
+  }
+
+  settingsDialogEl.addEventListener('close', () => {
+    settingsDialogEl.returnValue = '';
+  });
 
   // Bottom dock controls
   $('dock-theme').addEventListener('click', () => {
@@ -3115,23 +3924,31 @@
     chip.addEventListener('click', () => {
       if (isConfigured()) resetAll();
       state.activeChat = null;
-      state.showLocalForm = false;
-      state.showBaseUrl = false;
+      state.setupView = 'main';
       state.keyInput = chip.dataset.paste;
       state.overrideDetected = false;
+      state.selectedProviderId = null;
       state.error = null;
       state.dockOpen = false;
       $('dock-popover').hidden = true;
       $('dock-sim-btn').setAttribute('aria-expanded', 'false');
       render();
-      $('main-pill-input')?.focus();
+      $('api-key-input')?.focus();
     });
   });
 
-  $('btn-open-settings').addEventListener('click', () => { state.settingsOpen = true; render(); });
-  $('sider-new-chat').addEventListener('click', () => { state.activeChat = null; state.runMenuOpen = false; render(); $('main-pill-input')?.focus(); });
+  $('btn-open-settings').addEventListener('click', openSettingsDialog);
+  $('sider-new-chat').addEventListener('click', () => {
+    state.activeChat = null;
+    state.runMenuOpen = false;
+    render();
+  });
   document.querySelectorAll('[data-chat]').forEach((btn) => {
-    btn.addEventListener('click', () => { state.activeChat = btn.dataset.chat; state.runMenuOpen = false; render(); });
+    btn.addEventListener('click', () => {
+      state.activeChat = btn.dataset.chat;
+      state.runMenuOpen = false;
+      render();
+    });
   });
 
   document.addEventListener('click', (e) => {
@@ -3148,16 +3965,29 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (state.browserSheet) { state.browserSheet = null; renderBrowserSheet(); }
-      else if (state.settingsOpen) { state.settingsOpen = false; render(); }
-      else if (state.runMenuOpen) { state.runMenuOpen = false; render(); }
-      else if (state.dockOpen) { state.dockOpen = false; $('dock-popover').hidden = true; $('dock-sim-btn').setAttribute('aria-expanded', 'false'); }
-      else if (state.phase === 'verifying') { cancelVerify(); }
+      if (state.browserSheet) {
+        state.browserSheet = null;
+        render();
+      } else if (state.runMenuOpen) {
+        state.runMenuOpen = false;
+        render();
+      } else if (state.dockOpen) {
+        state.dockOpen = false;
+        $('dock-popover').hidden = true;
+        $('dock-sim-btn').setAttribute('aria-expanded', 'false');
+      } else if (state.phase === 'verifying') {
+        cancelVerify();
+      } else if (!isConfigured() && !state.activeChat && state.setupView !== 'main') {
+        const returnId = state.lastSubTrigger || 'api-key-input';
+        state.setupView = 'main';
+        if (state.error?.kind === 'local') state.error = null;
+        render();
+        $(returnId)?.focus({ preventScroll: true });
+      }
     }
   });
 
   render();
-  $('main-pill-input')?.focus();
 })();
 </script>
 </body>
