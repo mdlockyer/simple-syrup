@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { HttpFetch } from '@simple-syrup/spine/ports'
 import { memoryStore } from '@simple-syrup/test-support'
-import { createTestRuntime as createAppRuntime } from './testRuntime.js'
+import { createTestRuntime as createAppRuntime, memoryProviderSecrets } from './testRuntime.js'
 
 const sseResponse = (chunks: readonly string[]): Response => {
   const encoder = new TextEncoder()
@@ -20,8 +20,8 @@ const sseResponse = (chunks: readonly string[]): Response => {
   })
 }
 
-describe('app BYOK opt-in routing & zero-regression DeepSeek default', () => {
-  it('routes to DeepSeek by default, switches to BYOK when enabled, and snaps back cleanly when disabled', async () => {
+describe('app unified peer provider routing', () => {
+  it('starts unconfigured with zero keys, connects OpenAI and DeepSeek as equal peers, and fails over on remove', async () => {
     const store = memoryStore()
     const seenUrls: string[] = []
 
@@ -33,6 +33,9 @@ describe('app BYOK opt-in routing & zero-regression DeepSeek default', () => {
       }
       if (url === 'https://api.openai.com/v1/models') {
         return new Response(JSON.stringify({ data: [{ id: 'gpt-4.1' }] }), { status: 200 })
+      }
+      if (url === 'https://api.deepseek.com/models') {
+        return new Response(JSON.stringify({ data: [{ id: 'deepseek-flash' }] }), { status: 200 })
       }
       if (url === 'https://api.openai.com/v1/responses') {
         return sseResponse([
@@ -47,13 +50,11 @@ describe('app BYOK opt-in routing & zero-regression DeepSeek default', () => {
     const runtime = createAppRuntime({
       store,
       fetch: fetchFn,
-      apiOrigin: 'https://api.deepseek.com',
       autoTitle: false,
       enabledSlices: {
         browser: false,
         python: false,
         mcp: false,
-        voice: false,
         webResearch: false,
         deepResearch: false,
         workspaceFiles: false,
@@ -65,16 +66,14 @@ describe('app BYOK opt-in routing & zero-regression DeepSeek default', () => {
 
     await runtime.hydrate()
 
-    // Default state: BYOK off, zero models.dev requests, DeepSeek primary
-    assert.equal(runtime.slices.providers?.getState().enabled, false)
-    assert.equal(runtime.provider.id, 'deepseek')
-    assert.equal(runtime.provider.defaultModel, 'deepseek-flash')
+    // Unconfigured state: zero models.dev requests, explicit unconfigured router
+    assert.equal(runtime.provider.id, 'unconfigured')
+    assert.equal(runtime.provider.defaultModel, '')
+    assert.equal(runtime.provider.isConfigured(), false)
     assert.ok(!seenUrls.some((u) => u.includes('models.dev')))
 
-    // Enable BYOK and connect OpenAI (with NO DeepSeek key set)
-    const providers = runtime.slices.providers
-    assert.ok(providers)
-    providers.setEnabled(true)
+    // Connect OpenAI directly without any BYOK toggle or DeepSeek key
+    const { providers } = runtime.slices
     const verify = await providers.verifyAndConnectProvider('openai', 'sk-proj-valid')
     assert.equal(verify.kind, 'valid')
     providers.setActiveModel('openai/gpt-4.1')
@@ -83,7 +82,7 @@ describe('app BYOK opt-in routing & zero-regression DeepSeek default', () => {
     assert.equal(runtime.provider.defaultModel, 'openai/gpt-4.1')
     assert.equal(runtime.settings.ensureApiKey(), true)
 
-    // Send a real chat turn through conversations -> ProviderRouter -> OpenAICompatProvider
+    // Send a real chat turn through conversations -> ProviderRouter -> OpenAIResponsesProvider
     runtime.slices.conversations.commands.setDraft(null, 'Say hi')
     const sent = runtime.slices.conversations.commands.send(null)
     assert.equal(sent, true)
@@ -97,22 +96,32 @@ describe('app BYOK opt-in routing & zero-regression DeepSeek default', () => {
     assert.equal(reply.model, 'openai/gpt-4.1')
     assert.ok(reply.blocks.some((b) => b.type === 'text' && b.text.includes('Hello from GPT')))
 
-    // Turn BYOK OFF -> snaps cleanly back to DeepSeek
-    providers.setEnabled(false)
+    // Connect DeepSeek as an equal peer; removing OpenAI fails over cleanly to DeepSeek
+    const dsVerify = await providers.verifyAndConnectProvider('deepseek', 'sk-ds-valid')
+    assert.equal(dsVerify.kind, 'valid')
+    await providers.removeProvider('openai')
     assert.equal(runtime.provider.id, 'deepseek')
-    assert.equal(runtime.provider.defaultModel, 'deepseek-flash')
+    assert.equal(runtime.provider.defaultModel, 'deepseek/deepseek-flash')
+    assert.ok(runtime.provider.attachments)
+
+    // Removing the last provider returns cleanly to unconfigured
+    await providers.removeProvider('deepseek')
+    assert.equal(runtime.provider.id, 'unconfigured')
+    assert.equal(runtime.provider.isConfigured(), false)
 
     runtime.dispose()
   })
 
-  it('boots cleanly when providers slice is omitted via enabledSlices', async () => {
+  it('auto-seeds DeepSeek as active peer when hydrated with a migrated deepseek secret', async () => {
     const runtime = createAppRuntime({
       store: memoryStore(),
-      enabledSlices: { providers: false },
+      fetch: async () => new Response(null, { status: 304 }),
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-migrated' }) },
     })
     await runtime.hydrate()
-    assert.equal(runtime.slices.providers, null)
     assert.equal(runtime.provider.id, 'deepseek')
+    assert.equal(runtime.provider.defaultModel, 'deepseek/deepseek-flash')
+    assert.equal(runtime.provider.isConfigured(), true)
     runtime.dispose()
   })
 })

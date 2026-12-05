@@ -26,15 +26,14 @@ flowchart TD
   Libs --> Spine
 ```
 
-## The 13 Sealed Slices
+## The 12 Sealed Slices
 
-| Slice             | Package                                | Role                                                                                               | Optional? | Owns                                                                     |
-| :---------------- | :------------------------------------- | :------------------------------------------------------------------------------------------------- | :-------- | :----------------------------------------------------------------------- |
-| `account`         | `@simple-syrup/slice-account`         | DeepSeek API key hydration, verification, settings row                                             | Core      | `chat-demo:api-key`                                                      |
-| `conversations`   | `@simple-syrup/slice-conversations`   | Depth-2 (`kernel/` + 5 cells: `storage`, `compaction`, `turn-loop`, `views`, `activity-inspector`) | Core      | `chat-demo:thinking`, `simple-syrup-sessions`, Activity & Sources drawer     |
-| `preferences`     | `@simple-syrup/slice-preferences`     | Theme, locale, user location settings                                                              | Yes       | `chat-demo:theme-preference`, `chat-demo:locale`, `chat-demo:location`   |
-| `voice`           | `@simple-syrup/slice-voice`           | Voice dictation & read-aloud (stops on session/reply facts)                                        | Yes       | `chat-demo:tts-voice`                                                    |
-| `web-research`    | `@simple-syrup/slice-web-research`    | Everyday Firecrawl `web_search` and local/Firecrawl `web_scrape`                                   | Yes       | `chat-demo:search`, Firecrawl key                                        |
+| Slice             | Package                                | Role                                                                                                | Optional? | Owns                                                                     |
+| :---------------- | :------------------------------------- | :-------------------------------------------------------------------------------------------------- | :-------- | :----------------------------------------------------------------------- |
+| `providers`       | `@simple-syrup/slice-providers`        | Depth-2 (`kernel/` + 4 cells: `runtime`, `first-run`, `settings`, `model-picker`): unified providers | Core      | `chat-demo:byok-*`, `provider-keys/*`, FirstRun, ModelList, Settings UI  |
+| `conversations`   | `@simple-syrup/slice-conversations`    | Depth-2 (`kernel/` + 5 cells: `storage`, `compaction`, `turn-loop`, `views`, `activity-inspector`)  | Core      | `chat-demo:reasoning-effort`, `simple-syrup-sessions`, Activity drawer   |
+| `preferences`     | `@simple-syrup/slice-preferences`      | Theme, locale, user location, custom instructions settings                                          | Yes       | `chat-demo:theme-preference`, `chat-demo:locale`, `chat-demo:location`   |
+| `web-research`    | `@simple-syrup/slice-web-research`     | Everyday Firecrawl `web_search` and local/Firecrawl `web_scrape`                                    | Yes       | `chat-demo:search`, Firecrawl key                                        |
 | `deep-research`   | `@simple-syrup/slice-deep-research`   | Always-available 5-step Deep Research workflow & quote-verified `'research'` profile               | Yes       | `chat-demo:deep-research`                                                |
 | `python`          | `@simple-syrup/slice-python`          | Native desktop sandboxed Python runner                                                             | Yes       | `chat-demo:python`, uploads mounting                                     |
 | `workspace-files` | `@simple-syrup/slice-workspace-files` | Depth-1: `present_file`, `edit_file`, `read_file`, `list_files`, File Preview panel                | Yes       | Artifact versions, `HeaderToggle`, `PreviewPanel`                        |

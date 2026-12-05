@@ -11,10 +11,6 @@ import { fileURLToPath } from 'node:url'
 
 const { experiments } = createRequire(import.meta.url)('@rspack/core')
 
-Object.assign(globalThis, {
-  __API_ORIGIN__: 'https://api.deepseek.com',
-})
-
 const CSS_MODULE_STUB =
   'export default new Proxy({}, { get: (_target, name) => (typeof name === "string" ? name : undefined) })'
 

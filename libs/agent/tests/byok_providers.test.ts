@@ -2120,7 +2120,7 @@ describe('ProviderRouter', () => {
     assert.equal(router.billingUrl, undefined)
     assert.equal(router.attachments, undefined)
     await assert.rejects(async () => {
-      for await (const _ev of router.streamMessage(
+      for await (const ev of router.streamMessage(
         {
           model: 'unknown/model',
           system: '',
@@ -2129,7 +2129,7 @@ describe('ProviderRouter', () => {
         },
         new AbortController().signal
       )) {
-        // unreachable
+        void ev
       }
     }, /No model provider configured/)
 

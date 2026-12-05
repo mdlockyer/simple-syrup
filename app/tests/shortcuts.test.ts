@@ -168,7 +168,6 @@ describe('app runtime wiring: custom instructions flow to lead replies only', ()
         workspaceFiles: false,
         browser: false,
         askUser: false,
-        voice: false,
         historyBackup: false,
       },
     })

@@ -32,9 +32,6 @@
       "path": "../../libs/ui"
     },
     {
-      "path": "../../slices/account"
-    },
-    {
       "path": "../../slices/ask-user"
     },
     {
@@ -56,13 +53,13 @@
       "path": "../../slices/preferences"
     },
     {
+      "path": "../../slices/providers"
+    },
+    {
       "path": "../../slices/python"
     },
     {
       "path": "../../slices/subagents"
-    },
-    {
-      "path": "../../slices/voice"
     },
     {
       "path": "../../slices/web-research"

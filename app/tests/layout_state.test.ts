@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import type { Session } from '@simple-syrup/slice-conversations'
-import { memorySecretSlot, memoryStore } from '@simple-syrup/test-support'
+import { memoryStore } from '@simple-syrup/test-support'
 import {
   DEFAULT_SIDER_WIDTH,
   INITIAL_SIDER_LAYOUT,
@@ -11,7 +11,11 @@ import {
   clampStoredSiderWidth,
   stepSiderLayout,
 } from '../layout.js'
-import { createTestRuntime as createAppRuntime, memorySessionStore } from './testRuntime.js'
+import {
+  createTestRuntime as createAppRuntime,
+  memoryProviderSecrets,
+  memorySessionStore,
+} from './testRuntime.js'
 
 const savedGlobals = new Map<string, PropertyDescriptor | undefined>()
 
@@ -197,7 +201,7 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
 
     const runtime = createAppRuntime({
       store: memoryStore(),
-      desktop: { accountSecret: memorySecretSlot('sk-returning') },
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-returning' }) },
       sessions,
       fetch: makeInstantReplyFetch(),
       autoTitle: false,
@@ -217,7 +221,7 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
   it('shows the collapsed toolbar on first message, preserves manual toggles, and hides again when last chat is deleted', async () => {
     const runtime = createAppRuntime({
       store: memoryStore(),
-      desktop: { accountSecret: memorySecretSlot('sk-first') },
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-first' }) },
       fetch: makeInstantReplyFetch(),
       autoTitle: false,
     })
@@ -260,7 +264,7 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
   it('expands the full sidebar immediately when importing history into a zero-session runtime, without leaking on empty imports', async () => {
     const runtime = createAppRuntime({
       store: memoryStore(),
-      desktop: { accountSecret: memorySecretSlot('sk-import') },
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-import' }) },
       fetch: makeInstantReplyFetch(),
       autoTitle: false,
     })
@@ -294,13 +298,13 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
   it('isolates sidebar layout state across side-by-side runtime instances', async () => {
     const runtimeA = createAppRuntime({
       store: memoryStore(),
-      desktop: { accountSecret: memorySecretSlot('sk-a') },
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-a' }) },
       fetch: makeInstantReplyFetch(),
       autoTitle: false,
     })
     const runtimeB = createAppRuntime({
       store: memoryStore(),
-      desktop: { accountSecret: memorySecretSlot('sk-b') },
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-b' }) },
       fetch: makeInstantReplyFetch(),
       autoTitle: false,
     })
@@ -365,7 +369,7 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
   it('hides the desktop sidebar when the last active chat is archived and reveals it on unarchive', async () => {
     const runtime = createAppRuntime({
       store: memoryStore(),
-      desktop: { accountSecret: memorySecretSlot('sk-test') },
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-test' }) },
       sessions: memorySessionStore([sampleSession('s1', 'Only chat')]),
       fetch: makeInstantReplyFetch(),
       autoTitle: false,

@@ -79,17 +79,12 @@ export const createStreamTraceHandler =
   }
 
 type ConfigOptions = {
-  /** 公开 API 的地址，注入为 __API_ORIGIN__ */
-  apiOrigin?: string
   /** 开发服务器配置，支持本地接口代理 */
   devServer?: Configuration['devServer']
 }
 
-/** 创建构建配置，支持自定义 API 地址和开发服务器选项 */
-export const createConfig = ({
-  apiOrigin = 'https://api.deepseek.com',
-  devServer,
-}: ConfigOptions = {}): Configuration => ({
+/** 创建构建配置，支持开发服务器选项 */
+export const createConfig = ({ devServer }: ConfigOptions = {}): Configuration => ({
   mode: dev ? 'development' : 'production',
   entry: './app/main.tsx',
   output: {
@@ -145,7 +140,6 @@ export const createConfig = ({
       meta: { 'application-version': version },
     }),
     new rspack.DefinePlugin({
-      __API_ORIGIN__: JSON.stringify(apiOrigin),
       __DEV__: JSON.stringify(dev),
     }),
     new rspack.CopyRspackPlugin({

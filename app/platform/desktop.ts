@@ -13,13 +13,6 @@ const invoke = async <T>(...args: Parameters<typeof import('@tauri-apps/api/core
 export const desktopFetch = async (url: string, init: RequestInit): Promise<Response> =>
   (await import('@tauri-apps/plugin-http')).fetch(url, init)
 
-/** 从桌面端私有存储读取 API Key（含旧版钥匙串一次性迁移）；没有保存过时为 null */
-export const loadKeychainApiKey = (): Promise<string | null> => invoke<string | null>('get_api_key')
-
-/** 写入桌面端私有存储；null 表示删除 */
-export const saveKeychainApiKey = (key: string | null): Promise<void> =>
-  invoke<null>('set_api_key', { key }).then(() => undefined)
-
 /** 从桌面端私有存储读取 Firecrawl API Key；没有保存过时为 null */
 export const loadFirecrawlApiKey = (): Promise<string | null> =>
   invoke<string | null>('get_firecrawl_api_key')
@@ -28,15 +21,15 @@ export const loadFirecrawlApiKey = (): Promise<string | null> =>
 export const saveFirecrawlApiKey = (key: string | null): Promise<void> =>
   invoke<null>('set_firecrawl_api_key', { key }).then(() => undefined)
 
-/** Reads a BYOK provider API key from private desktop storage; `null` when unset. */
+/** Reads a provider API key from private desktop storage; `null` when unset. */
 export const loadProviderApiKey = (providerId: string): Promise<string | null> =>
   invoke<string | null>('get_provider_api_key', { providerId })
 
-/** Writes a BYOK provider API key to private desktop storage; `null` removes it. */
+/** Writes a provider API key to private desktop storage; `null` removes it. */
 export const saveProviderApiKey = (providerId: string, key: string | null): Promise<void> =>
   invoke<null>('set_provider_api_key', { providerId, key }).then(() => undefined)
 
-/** Lists provider IDs that currently have a saved BYOK API key on desktop. */
+/** Lists provider IDs that currently have a saved API key on desktop. */
 export const listProviderApiKeyIds = (): Promise<string[]> =>
   invoke<string[]>('list_provider_api_key_ids')
 

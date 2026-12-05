@@ -4,7 +4,7 @@ A coding agent built like a chat app. Packaged as a desktop app with [Tauri 2](h
 
 English | [简体中文](README.zh-CN.md)
 
-Runs on DeepSeek by default (with your own API key from [platform.deepseek.com](https://platform.deepseek.com/api_keys)), or connect Anthropic, OpenAI, OpenRouter, Google Gemini, or local endpoints with your own key in Settings. Chats and attachments stay local in IndexedDB.
+Connect Anthropic, OpenAI, Google Gemini, DeepSeek, OpenRouter, xAI, Groq, Mistral, Together AI, Fireworks AI, or local endpoints (Ollama, LM Studio, custom proxies) with your own API keys. Chats and attachments stay local in IndexedDB.
 
 ## Download
 

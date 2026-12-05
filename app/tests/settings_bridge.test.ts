@@ -1,13 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createPreferencesSlice } from '@simple-syrup/slice-preferences'
-import { createSubagentsSlice } from '@simple-syrup/slice-subagents'
-import { createVoiceSlice } from '@simple-syrup/slice-voice'
 import { createLocaleStore } from '@simple-syrup/spine/i18n'
 import { noopNoticePort } from '@simple-syrup/spine/ports'
-import { EventLog } from '@simple-syrup/spine/runtime'
-import { createToolRegistry } from '@simple-syrup/lib-tools'
-import { createDeepSeekProvider } from '@simple-syrup/lib-agent'
 import { memoryBlobStore, memoryStore } from '@simple-syrup/test-support'
 import {
   attachSettingsBridgeHost,
@@ -16,7 +11,7 @@ import {
   type SettingsBridgeMessage,
   type SettingsBridgeTransport,
 } from '../settings/bridge.js'
-import { createTestRuntime, memorySessionStore } from './testRuntime.js'
+import { createTestRuntime, memoryProviderSecrets, memorySessionStore } from './testRuntime.js'
 
 const createPairedTransports = (): {
   readonly main: SettingsBridgeTransport
@@ -77,7 +72,7 @@ describe('native settings window routing & cross-window bridge', () => {
     const settingsBaseStore = memoryStore()
     const sharedBlobs = memoryBlobStore()
 
-    let savedDeepSeekKey: string | null = 'sk-initial-1234'
+    const providerSecrets = memoryProviderSecrets({ deepseek: 'sk-initial-1234' })
     let savedFirecrawlKey: string | null = null
     let pythonResets = 0
     let mainFocused = 0
@@ -90,6 +85,16 @@ describe('native settings window routing & cross-window bridge', () => {
     const runtime = createTestRuntime({
       store: mainStore,
       blobs: sharedBlobs,
+      fetch: async (input) => {
+        const url = String(input)
+        if (url.includes('models.dev')) {
+          return new Response(null, { status: 304 })
+        }
+        if (url === 'https://api.deepseek.com/models') {
+          return new Response(JSON.stringify({ data: [{ id: 'deepseek-flash' }] }), { status: 200 })
+        }
+        return new Response('{}', { status: 404 })
+      },
       sessions: memorySessionStore([
         {
           id: 'session-1',
@@ -103,12 +108,7 @@ describe('native settings window routing & cross-window bridge', () => {
         exportedFiles.push({ name, size: blob.size })
       },
       desktop: {
-        accountSecret: {
-          load: async () => savedDeepSeekKey,
-          save: async (value) => {
-            savedDeepSeekKey = value
-          },
-        },
+        providerSecrets,
         firecrawlSecret: {
           load: async () => savedFirecrawlKey,
           save: async (value) => {
@@ -161,44 +161,25 @@ describe('native settings window routing & cross-window bridge', () => {
 
     await client.ready()
 
-    // 1. General tab: Preferences, Voice, Subagents sync live into main without leaking keys to app/.
+    // 1. General tab: Preferences and Subagents KV sync live into main without leaking keys to app/.
     const settingsLocale = createLocaleStore('en-US')
     const settingsPrefs = createPreferencesSlice({
       store: client.store,
       locale: settingsLocale,
       browserLanguage: 'en-US',
     })
-    const settingsVoice = createVoiceSlice({
-      log: new EventLog(),
-      fetch: async () => new Response(),
-      apiOrigin: 'https://api.deepseek.com',
-      apiKey: () => null,
-      store: client.store,
-    })
-    const settingsSubagents = createSubagentsSlice({
-      log: new EventLog(),
-      provider: createDeepSeekProvider({
-        fetch: async () => new Response(),
-        apiOrigin: 'https://api.deepseek.com',
-        getApiKey: () => null,
-      }),
-      toolHost: createToolRegistry([]),
-      store: client.store,
-    })
 
     settingsPrefs.setThemePreference('dark')
     settingsPrefs.setLocale('zh-CN')
     settingsPrefs.setCustomInstructions('Always answer concisely.')
     settingsPrefs.setCustomInstructionsEnabled(false)
-    settingsVoice.setTtsVoice('tide')
-    settingsSubagents.setEnabled(false)
+    client.store.set('chat-demo:subagents', 'false')
 
     assert.equal(runtime.slices.preferences?.getThemePreference(), 'dark')
     assert.equal(runtime.slices.preferences?.getLocale(), 'zh-CN')
     assert.equal(runtime.slices.preferences?.getCustomInstructions(), 'Always answer concisely.')
     assert.equal(runtime.slices.preferences?.getCustomInstructionsEnabled(), false)
     assert.equal(runtime.slices.preferences?.getEffectiveCustomInstructions(), '')
-    assert.equal(runtime.slices.voice?.getTtsVoice(), 'tide')
     assert.equal(runtime.slices.subagents?.isEnabled(), false)
 
     // Re-enabling from main syncs back to the Settings window immediately
@@ -213,11 +194,14 @@ describe('native settings window routing & cross-window bridge', () => {
     await client.pythonRuntime.reset()
     assert.equal(pythonResets, 1)
 
-    // 3. API keys tab: loading & saving updates main's Account and WebResearch slices live.
-    assert.equal(await client.accountSecret.load(), 'sk-initial-1234')
-    await client.accountSecret.save('sk-updated-9999')
-    assert.equal(runtime.slices.account.getApiKey(), 'sk-updated-9999')
-    assert.equal(savedDeepSeekKey, 'sk-updated-9999')
+    // 3. API keys tab: unified providers & WebResearch secrets update main live.
+    assert.deepEqual(client.providersPort.getState().connectedProviderIds, ['deepseek'])
+    const updatedDs = await client.providersPort.verifyAndConnectProvider(
+      'deepseek',
+      'sk-updated-9999'
+    )
+    assert.equal(updatedDs.kind, 'valid')
+    assert.equal(await providerSecrets.get('deepseek'), 'sk-updated-9999')
 
     await client.firecrawlSecret.save('fc-new-key')
     assert.equal(runtime.slices.webResearch?.getApiKey(), 'fc-new-key')
@@ -296,8 +280,6 @@ describe('native settings window routing & cross-window bridge', () => {
     assert.equal(runtime.slices.conversations.getState().sessions.length, 0)
     assert.equal(runtime.slices.conversations.getHistoryState().empty, true)
 
-    settingsSubagents.dispose()
-    settingsVoice.dispose()
     settingsPrefs.dispose()
     client.dispose()
     detachHost()
@@ -397,7 +379,6 @@ describe('native settings window routing & cross-window bridge', () => {
     })
     await client.ready()
 
-    client.providersPort.setEnabled(true)
     const created = await client.providersPort.probeAndSaveCustomEndpoint({
       name: 'Gateway',
       baseUrl: 'https://gateway.example.com/v1',

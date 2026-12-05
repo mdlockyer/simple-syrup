@@ -166,8 +166,8 @@ export const memorySessionStore = (initial: readonly Session[] = []): SessionSto
   }
 }
 
-const memoryProviderSecrets = (): ProviderSecretStore => {
-  const map = new Map<string, string>()
+export const memoryProviderSecrets = (initial?: Record<string, string>): ProviderSecretStore => {
+  const map = new Map<string, string>(Object.entries(initial ?? {}))
   return {
     get: async (id) => map.get(id) ?? null,
     set: async (id, key) => {
@@ -303,7 +303,6 @@ export const createTestRuntime = (overrides: TestRuntimeOverrides = {}) => {
       mcpHost: stubMcpHost(),
       pythonNative: stubPythonNative(),
       localScrape: stubLocalScrape,
-      accountSecret: memorySecretSlot(),
       firecrawlSecret: memorySecretSlot(),
       providerSecrets: memoryProviderSecrets(),
       openExternal: async () => undefined,

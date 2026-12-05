@@ -2,7 +2,7 @@ import { ApiError } from './client.js'
 import { classifyApiError } from './errors.js'
 import { resolveModelSpec, type ModelId, type ModelSpec } from './models.js'
 import type { ModelProvider, ProviderAttachmentPort } from './provider.js'
-import type { CreateMessageRequest, MessageStreamEvent } from './types.js'
+import type { CreateMessageRequest } from './types.js'
 
 export type ResolvedModelRoute = {
   readonly provider: ModelProvider
@@ -22,13 +22,6 @@ export type ProviderRouterDeps = {
 }
 
 const UNCONFIGURED_PROVIDER_ID = 'unconfigured'
-
-const streamUnconfigured = async function* (
-  _body: CreateMessageRequest,
-  _signal: AbortSignal
-): AsyncGenerator<MessageStreamEvent> {
-  throw new ApiError('http', 'No model provider configured', 401)
-}
 
 /**
  * Composes multiple peer `ModelProvider` instances behind a single provider-neutral
@@ -76,8 +69,7 @@ export const createProviderRouter = (deps: ProviderRouterDeps): ModelProvider =>
     streamMessage: async function* (body: CreateMessageRequest, signal: AbortSignal) {
       const route = deps.resolveModel(body.model) ?? activeRoute()
       if (!route) {
-        yield* streamUnconfigured(body, signal)
-        return
+        throw new ApiError('http', 'No model provider configured', 401)
       }
       const wireBody =
         route.wireModelId === body.model ? body : { ...body, model: route.wireModelId }

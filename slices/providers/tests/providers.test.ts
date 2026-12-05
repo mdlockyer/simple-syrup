@@ -137,7 +137,7 @@ describe('slices/providers lifecycle, verify-before-save, and peer provider rout
 
     // Base URL override works for DeepSeek just like every other peer provider.
     slice.setProviderBaseUrl('deepseek', 'https://ds-proxy.example.com')
-    for await (const _ev of router.streamMessage(
+    for await (const ev of router.streamMessage(
       {
         model: 'deepseek/deepseek-flash',
         system: '',
@@ -146,7 +146,7 @@ describe('slices/providers lifecycle, verify-before-save, and peer provider rout
       },
       new AbortController().signal
     )) {
-      // drain
+      void ev
     }
     assert.equal(postedUrls[0], 'https://ds-proxy.example.com/anthropic/v1/messages')
 

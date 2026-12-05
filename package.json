@@ -1,7 +1,7 @@
 {
   "name": "simple-syrup",
   "version": "0.4.0",
-  "description": "Simple Syrup: a coding agent built like a chat app (Tauri 2 + React, DeepSeek default with BYOK).",
+  "description": "Simple Syrup: a coding agent built like a chat app (Tauri 2 + React, multi-provider).",
   "license": "MIT",
   "private": true,
   "type": "module",
