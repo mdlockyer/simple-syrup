@@ -758,7 +758,7 @@ describe('slice-subagents: randomized caps, read-only guard, board isolation, & 
           waitDefaultTimeoutS: 1,
         },
         provider: createDeepSeekProvider({
-          apiOrigin: 'https://api.test',
+          baseUrl: 'https://api.test',
           getApiKey: () => 'sk-test',
           fetch: async (_url, init) => {
             const body = JSON.parse(String(init.body)) as {

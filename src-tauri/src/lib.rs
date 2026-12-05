@@ -1,22 +1,16 @@
 //! Native side of the Simple Syrup desktop app.
 //!
-//! The web UI stays the same as the browser build; this crate replaces the few
-//! browser features that do not work, or are not safe enough, inside a desktop
-//! webview:
+//! Provides OS-level capabilities for the desktop webview:
 //!
-//! - The DeepSeek API key is stored in the app's private data directory
-//!   (`api-key` with `0600` permissions on Unix) instead of the webview's
-//!   `localStorage`.
-//! - Files the Python tool offers for download are saved through a native save
-//!   dialog. WKWebView ignores `<a download>` links to `blob:` URLs
-//!   (WebKit bug 216918), so the browser path does nothing there. The page never
-//!   gets general file-system access: this one command shows the dialog and
-//!   writes the bytes to the path the user picked.
-//! - API requests go out through `tauri-plugin-http` (reqwest) instead of the
-//!   webview's fetch, so CORS does not apply to the app's `tauri://` origin. The
-//!   capability file allows only `https://api.deepseek.com/*`.
-//! - Links that would open a new browser window (`target="_blank"`) open in the
-//!   default browser through `tauri-plugin-opener`; the webview ignores them.
+//! - Model provider API keys are stored under `<app_data_dir>/provider-keys/<provider_id>`
+//!   with `0600` permissions on Unix (plus `firecrawl-api-key` for optional Firecrawl search).
+//! - Files delivered for download are saved through a native save dialog. WKWebView ignores
+//!   `<a download>` links to `blob:` URLs (WebKit bug 216918); this command shows the dialog
+//!   and writes the bytes to the path the user picked without granting general filesystem access.
+//! - API requests go out through `tauri-plugin-http` (reqwest) instead of the webview's fetch,
+//!   so CORS does not apply to the app's `tauri://` origin.
+//! - Links that would open a new browser window (`target="_blank"`) open in the default browser
+//!   through `tauri-plugin-opener`; the webview ignores them.
 
 mod browser;
 mod mcp;
@@ -45,7 +39,6 @@ use tauri::Manager;
 use tauri::ipc::{InvokeBody, Request};
 use tauri_plugin_dialog::DialogExt;
 
-const API_KEY_FILE_NAME: &str = "api-key";
 const FIRECRAWL_API_KEY_FILE_NAME: &str = "firecrawl-api-key";
 #[cfg(target_os = "macos")]
 const CHECK_FOR_UPDATES_MENU_ID: &str = "check-for-updates";
@@ -136,10 +129,6 @@ fn key_file_path<R: tauri::Runtime>(
         .map_err(|e| e.to_string())
 }
 
-fn api_key_path<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result<PathBuf, String> {
-    key_file_path(app, API_KEY_FILE_NAME)
-}
-
 fn read_key_file(path: &Path) -> Result<Option<String>, String> {
     match std::fs::read_to_string(path) {
         Ok(contents) => Ok(Some(contents.trim().to_string())),
@@ -174,44 +163,6 @@ fn write_key_file(path: &Path, key: Option<&str>) -> Result<(), String> {
         std::fs::write(path, value.as_bytes()).map_err(|e| e.to_string())?;
     }
     Ok(())
-}
-
-/// Returns the stored API key, or `None` when none has been saved.
-///
-/// Reads from the app's private data directory rather than the macOS Keychain, so
-/// ad-hoc signed dev and release builds do not lose access across rebuilds.
-#[tauri::command]
-async fn get_api_key<R: tauri::Runtime>(
-    app: tauri::AppHandle<R>,
-    webview: tauri::Webview<R>,
-) -> Result<Option<String>, String> {
-    browser::ensure_main_webview(&webview)?;
-    let path = api_key_path(&app)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        Ok(read_key_file(&path)?.filter(|stored| !stored.is_empty()))
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-/// Stores the API key; `None` or an empty string clears it.
-#[tauri::command]
-async fn set_api_key<R: tauri::Runtime>(
-    app: tauri::AppHandle<R>,
-    webview: tauri::Webview<R>,
-    key: Option<String>,
-) -> Result<(), String> {
-    browser::ensure_main_webview(&webview)?;
-    let path = api_key_path(&app)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let cleaned = key
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty());
-        write_key_file(&path, cleaned)
-    })
-    .await
-    .map_err(|e| e.to_string())?
 }
 
 /// Returns the stored Firecrawl API key, or `None` when none has been saved.
@@ -249,7 +200,7 @@ async fn set_firecrawl_api_key<R: tauri::Runtime>(
     .map_err(|e| e.to_string())?
 }
 
-/// Returns the stored BYOK API key for `provider_id`, or `None` when unset.
+/// Returns the stored API key for `provider_id`, or `None` when unset.
 #[tauri::command]
 async fn get_provider_api_key<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
@@ -265,7 +216,7 @@ async fn get_provider_api_key<R: tauri::Runtime>(
     .map_err(|e| e.to_string())?
 }
 
-/// Stores or clears (`None`/empty) the BYOK API key for `provider_id`.
+/// Stores or clears (`None`/empty) the API key for `provider_id`.
 #[tauri::command]
 async fn set_provider_api_key<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
@@ -282,7 +233,7 @@ async fn set_provider_api_key<R: tauri::Runtime>(
     .map_err(|e| e.to_string())?
 }
 
-/// Lists provider IDs that currently have a stored BYOK API key on disk.
+/// Lists provider IDs that currently have a stored API key on disk.
 #[tauri::command]
 async fn list_provider_api_key_ids<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
@@ -624,8 +575,6 @@ fn build_macos_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<t
 /// Production IPC dispatcher for every desktop command.
 pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
     let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool = tauri::generate_handler![
-        get_api_key,
-        set_api_key,
         get_firecrawl_api_key,
         set_firecrawl_api_key,
         get_provider_api_key,
@@ -788,7 +737,7 @@ mod tests {
     fn key_file_round_trip() {
         let dir =
             std::env::temp_dir().join(format!("simple-syrup-chat-test-{}", std::process::id()));
-        let path = dir.join(API_KEY_FILE_NAME);
+        let path = dir.join(FIRECRAWL_API_KEY_FILE_NAME);
         let _ = std::fs::remove_dir_all(&dir);
 
         assert_eq!(read_key_file(&path).unwrap(), None);
@@ -941,8 +890,6 @@ mod ipc_tests {
             .manage(mcp::McpState::default())
             .manage(settings_window::WindowAppearanceState::default())
             .invoke_handler(tauri::generate_handler![
-                get_api_key,
-                set_api_key,
                 get_firecrawl_api_key,
                 set_firecrawl_api_key,
                 get_provider_api_key,
@@ -1033,8 +980,6 @@ mod ipc_tests {
             assert!(guard_err.contains("Unauthorized webview caller"));
 
             for req in [
-                json_request("get_api_key", serde_json::json!({})),
-                json_request("set_api_key", serde_json::json!({ "key": "sk-evil" })),
                 json_request("get_firecrawl_api_key", serde_json::json!({})),
                 json_request(
                     "get_provider_api_key",
@@ -1359,8 +1304,14 @@ mod ipc_tests {
         );
 
         for req in [
-            json_request("get_api_key", serde_json::json!({})),
-            json_request("set_api_key", serde_json::json!({ "key": "sk-denied" })),
+            json_request(
+                "get_provider_api_key",
+                serde_json::json!({ "providerId": "anthropic" }),
+            ),
+            json_request(
+                "set_provider_api_key",
+                serde_json::json!({ "providerId": "anthropic", "key": "sk-denied" }),
+            ),
             json_request(
                 "set_window_appearance",
                 serde_json::json!({ "theme": "light", "backgroundColor": null }),

@@ -81,7 +81,6 @@ describe('composer run menu pill', () => {
     for (const available of [true, false]) {
       const slice = createTestSlice({
         ui: {
-          voice: null,
           openSettings: () => {},
           openInApp: null,
           saveFile: async () => {},

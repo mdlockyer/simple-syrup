@@ -1,4 +1,6 @@
-import type { ModelId, ModelSpec } from './models.js'
+import { ApiError } from './client.js'
+import { classifyApiError } from './errors.js'
+import { resolveModelSpec, type ModelId, type ModelSpec } from './models.js'
 import type { ModelProvider, ProviderAttachmentPort } from './provider.js'
 import type { CreateMessageRequest } from './types.js'
 
@@ -6,80 +8,68 @@ export type ResolvedModelRoute = {
   readonly provider: ModelProvider
   /** Bare wire model ID passed to `provider.streamMessage` / `provider.modelSpec`. */
   readonly wireModelId: ModelId
-  /** Public model ID exposed to callers (e.g. `anthropic/claude-sonnet-4-5` or `deepseek-flash`). */
+  /** Public model ID exposed to callers (e.g. `anthropic/claude-sonnet-4-5` or `deepseek/deepseek-flash`). */
   readonly publicModelId: ModelId
 }
 
 export type ProviderRouterDeps = {
-  /** Default provider used whenever BYOK is disabled or no alternate route resolves. */
-  readonly primary: ModelProvider
-  /**
-   * Resolves the currently active route when BYOK is enabled.
-   * Returning `null` falls back to `primary` with zero behavioral change.
-   */
+  /** Resolves the currently active route, or `null` when no model is configured. */
   readonly resolveActive: () => ResolvedModelRoute | null
-  /**
-   * Resolves a specific `publicModelId` (for example from `modelSpec(id)` or `streamMessage(body)`).
-   * Returning `null` falls back to `primary`.
-   */
+  /** Resolves a specific `publicModelId` (e.g. from `modelSpec(id)` or `streamMessage(body)`). */
   readonly resolveModel: (publicModelId: ModelId) => ResolvedModelRoute | null
   /** Optional catalog of all currently enabled models across active providers. */
   readonly listModels?: () => readonly ModelSpec[]
 }
 
+const UNCONFIGURED_PROVIDER_ID = 'unconfigured'
+
 /**
- * Composes multiple `ModelProvider` instances behind a single provider-neutral `ModelProvider`
- * boundary. When `resolveActive()` returns `null` (BYOK off), every method delegates directly to
- * `primary` (DeepSeek) with zero overhead or behavioral drift.
+ * Composes multiple peer `ModelProvider` instances behind a single provider-neutral
+ * `ModelProvider` boundary. When no route is configured, exposes an explicit unconfigured state
+ * rather than falling back to any hardcoded provider.
  */
 export const createProviderRouter = (deps: ProviderRouterDeps): ModelProvider => {
   const activeRoute = (): ResolvedModelRoute | null => deps.resolveActive()
 
   return {
     get id() {
-      const route = activeRoute()
-      return route ? route.provider.id : deps.primary.id
+      return activeRoute()?.provider.id ?? UNCONFIGURED_PROVIDER_ID
     },
     get label() {
-      const route = activeRoute()
-      return route ? route.provider.label : deps.primary.label
+      return activeRoute()?.provider.label ?? ''
     },
     get defaultModel() {
-      const route = activeRoute()
-      return route ? route.publicModelId : deps.primary.defaultModel
+      return activeRoute()?.publicModelId ?? ''
     },
     get models() {
       if (deps.listModels) {
         return deps.listModels()
       }
-      const route = activeRoute()
-      return route ? route.provider.models : deps.primary.models
+      return activeRoute()?.provider.models ?? []
+    },
+    get billingUrl() {
+      return activeRoute()?.provider.billingUrl
     },
     get attachments(): ProviderAttachmentPort | undefined {
-      const route = activeRoute()
-      return route ? route.provider.attachments : deps.primary.attachments
+      return activeRoute()?.provider.attachments
     },
-    isConfigured: () => {
-      const route = activeRoute()
-      return route ? route.provider.isConfigured() : deps.primary.isConfigured()
-    },
+    isConfigured: () => Boolean(activeRoute()?.provider.isConfigured()),
     modelSpec: (modelId: ModelId): ModelSpec => {
       const route = deps.resolveModel(modelId)
       if (!route) {
-        return deps.primary.modelSpec(modelId)
+        return resolveModelSpec([], UNCONFIGURED_PROVIDER_ID, modelId)
       }
       const spec = route.provider.modelSpec(route.wireModelId)
       return spec.id === route.publicModelId ? spec : { ...spec, id: route.publicModelId }
     },
     classifyError: (error: unknown) => {
       const route = activeRoute()
-      return route ? route.provider.classifyError(error) : deps.primary.classifyError(error)
+      return route ? route.provider.classifyError(error) : classifyApiError(error)
     },
     streamMessage: async function* (body: CreateMessageRequest, signal: AbortSignal) {
       const route = deps.resolveModel(body.model) ?? activeRoute()
       if (!route) {
-        yield* deps.primary.streamMessage(body, signal)
-        return
+        throw new ApiError('http', 'No model provider configured', 401)
       }
       const wireBody =
         route.wireModelId === body.model ? body : { ...body, model: route.wireModelId }

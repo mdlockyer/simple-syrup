@@ -1,5 +1,3 @@
-import { createDeepSeekProvider } from '@simple-syrup/lib-agent'
-import { createToolRegistry } from '@simple-syrup/lib-tools'
 import {
   ContextMenuHost,
   IconDataOutline16,
@@ -17,7 +15,6 @@ import {
   createNoticeBus,
   createOverlayCoordinator,
 } from '@simple-syrup/lib-ui'
-import { createAccountSlice } from '@simple-syrup/slice-account'
 import { createBrowserLocalhostSetting } from '@simple-syrup/slice-browser'
 import { createArchivedChatsViews } from '@simple-syrup/slice-conversations'
 import { createDataSettingsViews } from '@simple-syrup/slice-history-backup'
@@ -25,12 +22,10 @@ import { createMcpSettings } from '@simple-syrup/slice-mcp'
 import { createPreferencesSlice } from '@simple-syrup/slice-preferences'
 import { createProvidersSettingsView } from '@simple-syrup/slice-providers'
 import { createRuntimeSetting } from '@simple-syrup/slice-python'
-import { createSubagentsSlice } from '@simple-syrup/slice-subagents'
-import { createVoiceSlice } from '@simple-syrup/slice-voice'
+import { createSubagentsSettingRow } from '@simple-syrup/slice-subagents'
 import { createFirecrawlKeySettings } from '@simple-syrup/slice-web-research'
 import { LocaleProvider, createLocaleStore, useLocale } from '@simple-syrup/spine/i18n'
 import { noopOverlayPort } from '@simple-syrup/spine/ports'
-import { EventLog } from '@simple-syrup/spine/runtime'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createFallbackContextMenuHandler } from '../contextMenu.js'
 import { useTranslate, type TranslationKey } from '../i18n/index.js'
@@ -60,8 +55,7 @@ const normalizeSection = (raw: string | undefined): AppSettingsSection =>
  * Renders the exact slice-owned Settings views while delegating secrets, MCP connections,
  * Python runtime actions, and chat-history operations to `"main"` over the Settings bridge.
  */
-export const createSettingsWindowRuntime = (apiOrigin: string) => {
-  const log = new EventLog()
+export const createSettingsWindowRuntime = () => {
   const locale = createLocaleStore()
   const notices = createNoticeBus()
   const overlays = createOverlayCoordinator()
@@ -99,37 +93,12 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
     browserLanguage: typeof navigator === 'undefined' ? 'en-US' : navigator.language,
   })
 
-  const account = createAccountSlice({
-    secret: bridge.accountSecret,
-    fetch: desktopFetch,
-    apiOrigin,
-  })
-
   const webResearch = createFirecrawlKeySettings({
     fetch: desktopFetch,
     secret: bridge.firecrawlSecret,
   })
 
-  const voice = createVoiceSlice({
-    log,
-    fetch: desktopFetch,
-    apiOrigin,
-    apiKey: () => account.getApiKey(),
-    store: bridge.store,
-    notify: notices,
-  })
-
-  const subagents = createSubagentsSlice({
-    log,
-    provider: createDeepSeekProvider({
-      fetch: desktopFetch,
-      apiOrigin,
-      getApiKey: () => null,
-    }),
-    toolHost: createToolRegistry([]),
-    store: bridge.store,
-    newId: createId,
-  })
+  const subagents = createSubagentsSettingRow(bridge.store)
 
   const browser = createBrowserLocalhostSetting(bridge.store)
 
@@ -148,7 +117,7 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
 
   const hydrate = async () => {
     await bridge.ready()
-    await Promise.all([account.hydrate(), webResearch.hydrate()])
+    await webResearch.hydrate()
   }
 
   const dispose = () => {
@@ -156,9 +125,7 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
     contextMenu.close()
     browser.dispose()
     subagents.dispose()
-    voice.dispose()
     webResearch.dispose()
-    account.dispose()
     preferences.dispose()
     bridge.dispose()
     blobs.close?.()
@@ -170,9 +137,7 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
     overlays,
     contextMenu,
     preferences,
-    account,
     webResearch,
-    voice,
     subagents,
     browser,
     PythonRuntimeSetting,
@@ -197,7 +162,6 @@ const SettingsWindowBody = ({
   const t = useTranslate()
   const locale = useLocale()
   const [section, setSection] = useState<AppSettingsSection>(initialSection)
-  const accountEditor = runtime.account.useKeyEditor()
   const firecrawlEditor = runtime.webResearch.useKeyEditor()
   const dataSettings = runtime.dataViews.useDataSettings()
   const archivedSettings = runtime.archivedChatsViews.useArchivedChatsSettings()
@@ -308,11 +272,9 @@ const SettingsWindowBody = ({
 
   const {
     preferences,
-    voice,
     subagents,
     browser,
     PythonRuntimeSetting,
-    account,
     webResearch,
     McpSettings,
     ProvidersSettings,
@@ -337,7 +299,6 @@ const SettingsWindowBody = ({
           <div className={styles.contentTopDrag} data-tauri-drag-region="" />
           <preferences.ThemeSetting />
           <preferences.LocaleSetting />
-          <voice.VoiceSetting />
           <preferences.LocationSetting />
           <preferences.CustomInstructionsSetting />
           <subagents.SubagentsSetting />
@@ -347,9 +308,8 @@ const SettingsWindowBody = ({
 
         <TabPanel value="apiKey" className={styles.content}>
           <div className={styles.contentTopDrag} data-tauri-drag-region="" />
-          <account.KeySettings editor={accountEditor} />
-          <webResearch.KeySettings editor={firecrawlEditor} />
           <ProvidersSettings />
+          <webResearch.KeySettings editor={firecrawlEditor} />
         </TabPanel>
 
         <TabPanel value="mcp" className={styles.content}>

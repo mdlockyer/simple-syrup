@@ -15,9 +15,9 @@ import {
 import { TOOL_SEARCH_CAPABILITY_ID, TOOL_SEARCH_TOOL_NAME } from '@simple-syrup/lib-tools'
 import type { BrowserHost } from '@simple-syrup/slice-browser'
 import type { McpHost } from '@simple-syrup/slice-mcp'
-import { memorySecretSlot, memoryStore } from '@simple-syrup/test-support'
+import { memoryStore } from '@simple-syrup/test-support'
 import { COMPOSITION_PROMPT_NOTES } from '../runtime.js'
-import { createTestRuntime as createAppRuntime } from './testRuntime.js'
+import { createTestRuntime as createAppRuntime, memoryProviderSecrets } from './testRuntime.js'
 
 const savedGlobals = new Map<string, PropertyDescriptor | undefined>()
 
@@ -337,9 +337,12 @@ describe('app wiring: composed ToolRegistry', () => {
     })
     const runtime = createAppRuntime({
       store,
-      desktop: { accountSecret: memorySecretSlot('sk-test') },
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-test' }) },
       autoTitle: false,
       fetch: async (url, init) => {
+        if (url.includes('models.dev')) {
+          return new Response(null, { status: 304 })
+        }
         if (!url.endsWith('/messages')) {
           throw new Error(`unexpected URL: ${url}`)
         }
@@ -402,7 +405,7 @@ describe('app wiring: composed ToolRegistry', () => {
       },
     })
 
-    await runtime.slices.conversations.commands.init()
+    await runtime.hydrate()
     runtime.slices.conversations.commands.setDraft(null, 'Research SSA')
     assert.equal(runtime.slices.conversations.commands.send(null), true)
     await runtime.slices.conversations.commands.whenIdle()

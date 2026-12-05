@@ -7,20 +7,20 @@ import { createConversationsSlice, type ConversationsDeps } from '@simple-syrup/
 import { memorySessionStore } from './memorySessionStore.js'
 
 export type TestSliceOverrides = Partial<ConversationsDeps> & {
-  readonly apiOrigin?: string
+  readonly baseUrl?: string
   readonly fetch?: HttpFetch
   readonly getApiKey?: () => string | null
 }
 
 /** Creates an isolated conversations slice instance with in-memory offline ports. */
 export const createTestSlice = (overrides: TestSliceOverrides = {}) => {
-  const { apiOrigin, fetch, getApiKey, provider, ...rest } = overrides
+  const { baseUrl, fetch, getApiKey, provider, ...rest } = overrides
   return createConversationsSlice({
     log: new EventLog(),
     provider:
       provider ??
       createDeepSeekProvider({
-        apiOrigin: apiOrigin ?? 'https://api.test',
+        baseUrl: baseUrl ?? 'https://api.test',
         fetch:
           fetch ??
           ((url) => {
@@ -34,7 +34,6 @@ export const createTestSlice = (overrides: TestSliceOverrides = {}) => {
     tools: createToolRegistry([]),
     getLocationLabel: () => '',
     ui: {
-      voice: null,
       openSettings: () => {},
       openInApp: null,
       saveFile: async () => {},

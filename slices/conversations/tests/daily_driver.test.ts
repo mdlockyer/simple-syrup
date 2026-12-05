@@ -189,7 +189,6 @@ describe('conversations: standalone Markdown export', () => {
     const slice = createTestSlice({
       locale,
       ui: {
-        voice: null,
         openSettings: () => {},
         openInApp: null,
         saveFile: async (name, blob) => {
@@ -237,7 +236,6 @@ describe('conversations: standalone Markdown export', () => {
       locale: createLocaleStore('en-US'),
       notify,
       ui: {
-        voice: null,
         openSettings: () => {},
         openInApp: null,
         saveFile: async () => {
@@ -619,7 +617,6 @@ describe('conversations: archived chats invariants', () => {
         throw new Error('archived chat must not call model API')
       },
       ui: {
-        voice: null,
         openSettings: () => {},
         openInApp: null,
         saveFile: async (name) => {

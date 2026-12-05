@@ -1,18 +1,20 @@
 import { useSyncExternalStore, type ComponentType } from 'react'
-import { createFirstRunView, type FirstRunProps } from './FirstRun.js'
-import { createFirstRunController, type DeepSeekKeyPort, type SetupHost } from './firstRunFlow.js'
-import { createModelListView } from './ModelList.js'
-import { createProvidersSettingsView } from './ProvidersSettings.js'
+import {
+  createFirstRunController,
+  createFirstRunView,
+  type FirstRunProps,
+} from '../cells/first-run/index.js'
+import { createModelListView } from '../cells/model-picker/index.js'
 import {
   createProvidersController,
   type ProvidersController,
   type ProvidersControllerDeps,
-} from './providers.js'
-import type { ProvidersState } from './types.js'
+} from '../cells/runtime/index.js'
+import { createProvidersSettingsView } from '../cells/settings/index.js'
+import type { ProvidersState, SetupHost } from '../kernel/index.js'
 
-export { createProvidersSettingsView, type ProvidersSettingsPort } from './ProvidersSettings.js'
-export type { DeepSeekKeyPort, SetupHost } from './firstRunFlow.js'
-export type { FirstRunProps } from './FirstRun.js'
+export { createProvidersSettingsView }
+export type { FirstRunProps }
 export type {
   CatalogModel,
   CatalogModelCost,
@@ -26,13 +28,13 @@ export type {
   ProbeAndSaveCustomEndpointResult,
   ProviderSecretStore,
   ProviderVerifyResult,
+  ProvidersSettingsPort,
   ProvidersState,
+  SetupHost,
   WireFormat,
-} from './types.js'
+} from '../kernel/index.js'
 
 export type ProvidersSliceDeps = ProvidersControllerDeps & {
-  /** DeepSeek's key check and save (the account slice), so first run can connect it too. */
-  readonly deepSeek?: DeepSeekKeyPort | null
   /** Host abilities first run can offer: OpenRouter sign-in, keys from the environment. */
   readonly setupHost?: SetupHost
 }
@@ -40,7 +42,7 @@ export type ProvidersSliceDeps = ProvidersControllerDeps & {
 export type ProvidersSlice = ProvidersController & {
   readonly useState: () => ProvidersState
   readonly ProvidersSettings: ComponentType
-  /** Whether the composer can offer a choice of model: BYOK on and at least two models. */
+  /** Whether the composer can offer a choice of model (at least two enabled models). */
   readonly hasModelChoice: () => boolean
   /** The composer run menu's model page list; calls `onPicked` after a pick. */
   readonly ModelList: ComponentType<{ readonly onPicked: () => void }>
@@ -56,21 +58,16 @@ export const createProvidersSlice = (deps: ProvidersSliceDeps): ProvidersSlice =
   const setupHost: SetupHost = deps.setupHost ?? {}
   const firstRun = createFirstRunController({
     providers: controller,
-    deepSeek: deps.deepSeek ?? null,
     host: setupHost,
   })
   const FirstRun = createFirstRunView(firstRun, setupHost)
   const ProvidersSettings = createProvidersSettingsView(controller)
-  const { hasModelChoice, ModelList } = createModelListView(
-    controller,
-    deps.isDeepSeekConfigured ?? (() => true)
-  )
+  const { hasModelChoice, ModelList } = createModelListView(controller)
 
   return {
     getState: controller.getState,
     subscribe: controller.subscribe,
     hydrate: controller.hydrate,
-    setEnabled: controller.setEnabled,
     setActiveModel: controller.setActiveModel,
     detectProviderFromKey: controller.detectProviderFromKey,
     verifyAndConnectProvider: controller.verifyAndConnectProvider,

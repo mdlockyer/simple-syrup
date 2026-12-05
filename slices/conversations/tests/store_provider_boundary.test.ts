@@ -163,7 +163,6 @@ describe('conversations: provider-neutral boundary proof (synthetic inline-base6
       autoTitle: true,
       params: { retryBaseDelayMs: 1 },
       ui: {
-        voice: null,
         openSettings: () => {},
         openInApp: null,
         saveFile: async () => {},
@@ -465,7 +464,7 @@ describe('conversations: provider-neutral boundary proof (synthetic inline-base6
       tools: createToolRegistry([pingCap]),
       getLocationLabel: () => '',
       autoTitle: false,
-      ui: { voice: null, openSettings: () => {}, openInApp: null, saveFile: async () => {} },
+      ui: { openSettings: () => {}, openInApp: null, saveFile: async () => {} },
     })
     await slice.commands.init()
 
@@ -575,15 +574,24 @@ describe('conversations: provider-neutral boundary proof (synthetic inline-base6
       },
     }
 
+    const deepseekRoute = {
+      provider: primaryProvider,
+      wireModelId: 'deepseek-flash',
+      publicModelId: 'deepseek/deepseek-flash',
+    }
     const route = {
       provider: byokProvider,
       wireModelId: 'claude-haiku-4-5',
       publicModelId: 'anthropic/claude-haiku-4-5',
     }
     const router = createProviderRouter({
-      primary: primaryProvider,
       resolveActive: () => route,
-      resolveModel: (id) => (id === route.publicModelId ? route : null),
+      resolveModel: (id) =>
+        id === route.publicModelId
+          ? route
+          : id === deepseekRoute.publicModelId
+            ? deepseekRoute
+            : null,
     })
 
     const browserSnapCap: ToolCapability = {
@@ -657,7 +665,7 @@ describe('conversations: provider-neutral boundary proof (synthetic inline-base6
       tools: createToolRegistry([browserSnapCap]),
       getLocationLabel: () => '',
       autoTitle: false,
-      ui: { voice: null, openSettings: () => {}, openInApp: null, saveFile: async () => {} },
+      ui: { openSettings: () => {}, openInApp: null, saveFile: async () => {} },
     })
 
     await slice.commands.init()

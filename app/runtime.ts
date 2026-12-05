@@ -4,7 +4,7 @@
  * Zero module-level slice instances, zero `lateBindings`, zero domain logic: every runtime
  * owns its own Spine `EventLog`, stores, capability registry, slices, and clean `dispose()`.
  */
-import { createDeepSeekProvider, type ModelProvider } from '@simple-syrup/lib-agent'
+import type { ModelProvider } from '@simple-syrup/lib-agent'
 import {
   createToolRegistry,
   type CompositionPromptNote,
@@ -18,7 +18,6 @@ import {
   createOverlayCoordinator,
   type EditActionHandler,
 } from '@simple-syrup/lib-ui'
-import { createAccountSlice, type AccountSlice } from '@simple-syrup/slice-account'
 import { createAskUserSlice, type AskUserSlice } from '@simple-syrup/slice-ask-user'
 import {
   createBrowserSlice,
@@ -52,7 +51,6 @@ import {
   type PythonSlice,
 } from '@simple-syrup/slice-python'
 import { createSubagentsSlice, type SubagentsSlice } from '@simple-syrup/slice-subagents'
-import { createVoiceSlice, type VoiceSlice } from '@simple-syrup/slice-voice'
 import {
   createWebResearchSlice,
   type LocalScraper,
@@ -77,8 +75,6 @@ export type AppSettingsSection = SettingsSection | 'mcp'
 
 export type EnabledSlices = {
   readonly preferences?: boolean
-  readonly providers?: boolean
-  readonly voice?: boolean
   readonly webResearch?: boolean
   readonly deepResearch?: boolean
   readonly python?: boolean
@@ -96,7 +92,6 @@ export type DesktopHostAdapters = {
   readonly mcpHost: McpHost
   readonly pythonNative: NativePythonHost
   readonly localScrape: LocalScraper
-  readonly accountSecret: SecretSlot
   readonly firecrawlSecret: SecretSlot
   readonly providerSecrets: ProviderSecretStore
   /** What first run can offer beyond pasting a key: OpenRouter sign-in, keys in the environment. */
@@ -112,8 +107,7 @@ export type AppRuntimeConfig = {
   readonly blobs: BlobStore & { close?: () => void }
   readonly sessions: SessionStore
   readonly fetch?: HttpFetch
-  readonly apiOrigin?: string
-  /** Optional model provider override (defaults to DeepSeek Messages API over `fetch`/`apiOrigin`). */
+  /** Optional model provider override for tests (defaults to `providers.createRouter()`). */
   readonly provider?: ModelProvider
   readonly locale?: LocaleStore
   readonly browserLanguage?: string
@@ -197,14 +191,9 @@ export const COMPOSITION_PROMPT_NOTES: readonly CompositionPromptNote[] = [
   },
 ]
 
-const defaultApiOrigin = () =>
-  typeof __API_ORIGIN__ === 'string' ? __API_ORIGIN__ : 'https://api.deepseek.com'
-
 export const createAppRuntime = (config: AppRuntimeConfig) => {
   const enabled: Required<EnabledSlices> = {
     preferences: config.enabledSlices?.preferences ?? true,
-    providers: config.enabledSlices?.providers ?? true,
-    voice: config.enabledSlices?.voice ?? true,
     webResearch: config.enabledSlices?.webResearch ?? true,
     deepResearch: config.enabledSlices?.deepResearch ?? true,
     python: config.enabledSlices?.python ?? true,
@@ -218,7 +207,6 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
 
   const { store, blobs, sessions, desktop } = config
   const httpFetch: HttpFetch = config.fetch ?? ((url, init) => globalThis.fetch(url, init))
-  const apiOrigin = config.apiOrigin ?? defaultApiOrigin()
   const saveFile = config.saveFile ?? (async () => {})
   const copy = config.copyText ?? copyText
   const openExternal = desktop.openExternal
@@ -261,46 +249,15 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       })
     : null
 
-  const account: AccountSlice = createAccountSlice({
-    secret: desktop.accountSecret,
+  const providers: ProvidersSlice = createProvidersSlice({
+    store,
     fetch: httpFetch,
-    apiOrigin,
+    secrets: desktop.providerSecrets,
+    openExternal,
+    setupHost: desktop.providerSetup,
   })
 
-  const providers: ProvidersSlice | null =
-    enabled.providers !== false
-      ? createProvidersSlice({
-          store,
-          fetch: httpFetch,
-          secrets: desktop.providerSecrets,
-          isDeepSeekConfigured: () => Boolean(account.getApiKey()?.trim()),
-          openExternal,
-          deepSeek: { verifyKey: account.verifyKey, saveKey: account.setApiKey },
-          setupHost: desktop.providerSetup,
-        })
-      : null
-
-  const primaryProvider: ModelProvider =
-    config.provider ??
-    createDeepSeekProvider({
-      fetch: httpFetch,
-      apiOrigin,
-      getApiKey: () => account.getApiKey(),
-    })
-
-  const provider: ModelProvider =
-    config.provider ?? (providers ? providers.createRouter(primaryProvider) : primaryProvider)
-
-  const voice: VoiceSlice | null = enabled.voice
-    ? createVoiceSlice({
-        log,
-        fetch: httpFetch,
-        apiOrigin,
-        apiKey: () => account.getApiKey(),
-        store,
-        notify: notices,
-      })
-    : null
+  const provider: ModelProvider = config.provider ?? providers.createRouter()
 
   const webResearch: WebResearchSlice | null = enabled.webResearch
     ? createWebResearchSlice({
@@ -435,17 +392,13 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         }
       : undefined
 
-  /** True once storage has loaded and no model can answer: no DeepSeek key, no routed provider. */
+  /** True once provider secrets have hydrated and no configured model can answer. */
   const useNeedsModel = (): boolean => {
-    const accountState = account.useState()
-    const providersState = providers?.useState()
+    const providersState = providers.useState()
     if (config.provider) {
       return !config.provider.isConfigured()
     }
-    if (providersState?.enabled && provider.isConfigured()) {
-      return false
-    }
-    return accountState.status === 'ready' && !accountState.apiKey
+    return providersState.ready && !provider.isConfigured()
   }
 
   const conversations: ConversationsSlice = createConversationsSlice({
@@ -464,24 +417,14 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     notify: notices,
     newId: createId,
     ui: {
-      voice: voice
-        ? {
-            useVoiceInput: voice.useVoiceInput,
-            VoiceButton: voice.VoiceButton,
-            Spectrum: voice.Spectrum,
-            ReadAloudButton: voice.ReadAloudButton,
-          }
-        : null,
       headerActions,
       composerDock: ComposerDock,
       useHasComposerDock,
-      composerModelChooser: providers
-        ? {
-            isAvailable: providers.hasModelChoice,
-            subscribe: providers.subscribe,
-            List: providers.ModelList,
-          }
-        : undefined,
+      composerModelChooser: {
+        isAvailable: providers.hasModelChoice,
+        subscribe: providers.subscribe,
+        List: providers.ModelList,
+      },
       composerActions: mcp?.composerActions,
       composerSwitches: preferences ? [preferences.customInstructionsSwitch] : undefined,
       slashCommands: mcp?.slashCommands,
@@ -542,8 +485,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
 
   const hydrate = async (): Promise<void> => {
     await Promise.all([
-      account.hydrate(),
-      providers?.hydrate() ?? Promise.resolve(),
+      providers.hydrate(),
       webResearch?.hydrate() ?? Promise.resolve(),
       mcp?.hydrate() ?? Promise.resolve(),
       conversations.commands.init(),
@@ -571,9 +513,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     python?.dispose()
     deepResearch?.dispose()
     webResearch?.dispose()
-    voice?.dispose()
-    providers?.dispose()
-    account.dispose()
+    providers.dispose()
     preferences?.dispose()
     rightPanel.dispose()
   }
@@ -616,9 +556,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     },
     slices: {
       preferences,
-      account,
       providers,
-      voice,
       webResearch,
       deepResearch,
       python,

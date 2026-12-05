@@ -1286,10 +1286,10 @@ mod tests {
     fn blocks_reading_secret_files_and_writing_outside_workspace() {
         let (mut worker, ws) = spawn_test_worker("fs-deny");
 
-        // Create a secret file outside the workspace (simulating app_data_dir()/api-key).
+        // Create a secret file outside the workspace (simulating app_data_dir()/provider-keys/anthropic).
         let outside_dir = temp_workspace("outside-secret");
         std::fs::create_dir_all(&outside_dir).unwrap();
-        let secret_file = outside_dir.join("api-key");
+        let secret_file = outside_dir.join("anthropic");
         std::fs::write(&secret_file, "sk-super-secret-value").unwrap();
         let canonical_secret = std::fs::canonicalize(&secret_file).unwrap();
         let escape_target = outside_dir.join("escaped.txt");

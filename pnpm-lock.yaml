@@ -68,9 +68,6 @@ importers:
       '@simple-syrup/lib-ui':
         specifier: workspace:*
         version: link:../libs/ui
-      '@simple-syrup/slice-account':
-        specifier: workspace:*
-        version: link:../slices/account
       '@simple-syrup/slice-ask-user':
         specifier: workspace:*
         version: link:../slices/ask-user
@@ -101,9 +98,6 @@ importers:
       '@simple-syrup/slice-subagents':
         specifier: workspace:*
         version: link:../slices/subagents
-      '@simple-syrup/slice-voice':
-        specifier: workspace:*
-        version: link:../slices/voice
       '@simple-syrup/slice-web-research':
         specifier: workspace:*
         version: link:../slices/web-research
@@ -255,25 +249,6 @@ importers:
       react-dom:
         specifier: 18.3.1
         version: 18.3.1(react@18.3.1)
-
-  slices/account:
-    dependencies:
-      '@simple-syrup/lib-ui':
-        specifier: workspace:*
-        version: link:../../libs/ui
-      '@simple-syrup/spine':
-        specifier: workspace:*
-        version: link:../../spine
-      clsx:
-        specifier: 2.1.1
-        version: 2.1.1
-      react:
-        specifier: 18.3.1
-        version: 18.3.1
-    devDependencies:
-      '@simple-syrup/test-support':
-        specifier: workspace:*
-        version: link:../../test-support
 
   slices/ask-user:
     dependencies:
@@ -531,25 +506,6 @@ importers:
       react:
         specifier: 18.3.1
         version: 18.3.1
-
-  slices/voice:
-    dependencies:
-      '@simple-syrup/lib-ui':
-        specifier: workspace:*
-        version: link:../../libs/ui
-      '@simple-syrup/spine':
-        specifier: workspace:*
-        version: link:../../spine
-      clsx:
-        specifier: 2.1.1
-        version: 2.1.1
-      react:
-        specifier: 18.3.1
-        version: 18.3.1
-    devDependencies:
-      '@simple-syrup/test-support':
-        specifier: workspace:*
-        version: link:../../test-support
 
   slices/web-research:
     dependencies:

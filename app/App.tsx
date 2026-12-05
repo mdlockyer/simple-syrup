@@ -24,7 +24,7 @@ import { useRuntimeTheme } from './theme.js'
 export const App = () => {
   const runtime = useAppRuntime()
   const { browser, conversations, preferences, providers } = runtime.slices
-  const FirstRun = providers?.FirstRun
+  const FirstRun = providers.FirstRun
   const { ChatMain, ChatSaveBanner, MobileSider, Sider, SiderToolbar } = conversations
 
   const isMobile = useIsMobile()

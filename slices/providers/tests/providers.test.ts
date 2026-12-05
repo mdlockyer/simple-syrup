@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createDeepSeekProvider } from '@simple-syrup/lib-agent'
 import { createProvidersSlice, type ProviderSecretStore } from '@simple-syrup/slice-providers'
 import type { HttpFetch } from '@simple-syrup/spine/ports'
 import { memoryStore } from '@simple-syrup/test-support'
 
-const memorySecrets = (): ProviderSecretStore & { map: Map<string, string> } => {
-  const map = new Map<string, string>()
+const memorySecrets = (
+  initial?: Record<string, string>
+): ProviderSecretStore & { map: Map<string, string> } => {
+  const map = new Map<string, string>(Object.entries(initial ?? {}))
   return {
     map,
     get: async (id) => map.get(id) ?? null,
@@ -59,8 +60,8 @@ describe('slices/providers key auto-detection', () => {
   })
 })
 
-describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation', () => {
-  it('stays OFF by default, makes zero models.dev requests, and delegates 100% to primary', async () => {
+describe('slices/providers lifecycle, verify-before-save, and peer provider routing', () => {
+  it('exposes explicit unconfigured state when zero providers are connected and skips catalog fetch on empty boot', async () => {
     const store = memoryStore()
     const secrets = memorySecrets()
     let fetchCalls = 0
@@ -72,24 +73,87 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
     const slice = createProvidersSlice({ store, fetch: fetchFn, secrets })
     await slice.hydrate()
 
-    assert.equal(slice.getState().enabled, false)
+    assert.equal(slice.getState().ready, true)
+    assert.equal(slice.getState().activeModel, null)
+    assert.equal(slice.hasModelChoice(), false)
     assert.equal(fetchCalls, 0)
 
-    const primary = createDeepSeekProvider({
-      fetch: fetchFn,
-      apiOrigin: 'https://api.deepseek.com',
-      getApiKey: () => 'sk-ds',
-    })
-    const router = slice.createRouter(primary)
-    assert.equal(router.id, 'deepseek')
-    assert.equal(router.defaultModel, 'deepseek-flash')
-    assert.equal(router.isConfigured(), true)
-    assert.ok(router.attachments)
+    const router = slice.createRouter()
+    assert.equal(router.id, 'unconfigured')
+    assert.equal(router.defaultModel, '')
+    assert.equal(router.isConfigured(), false)
+    assert.equal(router.attachments, undefined)
+    assert.equal(router.billingUrl, undefined)
 
     slice.dispose()
   })
 
-  it('never saves an invalid key, stores valid keys only in secret store, and preserves keys when toggled OFF', async () => {
+  it('auto-seeds curated models and activeModel on hydrate for silently migrated DeepSeek keys and routes DeepSeek as an equal peer', async () => {
+    const store = memoryStore()
+    const secrets = memorySecrets({ deepseek: 'sk-ds-migrated' })
+    const postedUrls: string[] = []
+    const fetchFn: HttpFetch = async (input, init) => {
+      const url = String(input)
+      if (url.includes('models.dev')) {
+        return new Response(null, { status: 304 })
+      }
+      if (init?.method === 'POST') {
+        postedUrls.push(url)
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(
+                new TextEncoder().encode(
+                  'event: message_start\ndata: {"type":"message_start","message":{"id":"m1","model":"deepseek-flash"}}\n\n' +
+                    'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null}}\n\n' +
+                    'event: message_stop\ndata: {"type":"message_stop"}\n\n'
+                )
+              )
+              controller.close()
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'text/event-stream' } }
+        )
+      }
+      return new Response(JSON.stringify({ data: [{ id: 'deepseek-flash' }] }), { status: 200 })
+    }
+
+    const slice = createProvidersSlice({ store, fetch: fetchFn, secrets })
+    await slice.hydrate()
+
+    assert.deepEqual(slice.getState().connectedProviderIds, ['deepseek'])
+    assert.ok(slice.getState().providers.deepseek?.enabledModels.includes('deepseek-flash'))
+    assert.equal(slice.getState().activeModel, 'deepseek/deepseek-flash')
+
+    const router = slice.createRouter()
+    assert.equal(router.id, 'deepseek')
+    assert.equal(router.defaultModel, 'deepseek/deepseek-flash')
+    assert.equal(router.isConfigured(), true)
+    assert.equal(router.billingUrl, 'https://platform.deepseek.com/top_up')
+    assert.ok(router.attachments)
+    assert.equal(router.modelSpec('deepseek/deepseek-flash').capabilities.deferredTools, true)
+    // Historic bare deepseek-flash IDs still resolve cleanly.
+    assert.equal(router.modelSpec('deepseek-flash').capabilities.deferredTools, true)
+
+    // Base URL override works for DeepSeek just like every other peer provider.
+    slice.setProviderBaseUrl('deepseek', 'https://ds-proxy.example.com')
+    for await (const ev of router.streamMessage(
+      {
+        model: 'deepseek/deepseek-flash',
+        system: '',
+        messages: [{ role: 'user', content: 'hi' }],
+        tools: [],
+      },
+      new AbortController().signal
+    )) {
+      void ev
+    }
+    assert.equal(postedUrls[0], 'https://ds-proxy.example.com/anthropic/v1/messages')
+
+    slice.dispose()
+  })
+
+  it('never saves an invalid key, stores valid keys only in secret store, and fails activeModel over when removing a provider', async () => {
     const store = memoryStore()
     const secrets = memorySecrets()
     const fetchFn: HttpFetch = async (input, init) => {
@@ -100,18 +164,20 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
       const headers = (init?.headers ?? {}) as Record<string, string>
       if (headers['x-api-key'] === 'sk-ant-valid') {
         return new Response(
-          JSON.stringify({ data: [{ id: 'claude-sonnet-4-5' }, { id: 'claude-haiku-4-5' }] }),
+          JSON.stringify({ data: [{ id: 'claude-sonnet-4-6' }, { id: 'claude-haiku-4-5' }] }),
           { status: 200 }
         )
       }
-      return new Response(JSON.stringify({ error: { message: 'invalid x-api-key' } }), {
+      if (headers.Authorization === 'Bearer sk-ds-valid') {
+        return new Response(JSON.stringify({ data: [{ id: 'deepseek-flash' }] }), { status: 200 })
+      }
+      return new Response(JSON.stringify({ error: { message: 'invalid api key' } }), {
         status: 401,
       })
     }
 
     const slice = createProvidersSlice({ store, fetch: fetchFn, secrets })
     await slice.hydrate()
-    slice.setEnabled(true)
 
     const bad = await slice.verifyAndConnectProvider('anthropic', 'sk-ant-bad')
     assert.equal(bad.kind, 'invalid')
@@ -121,35 +187,31 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
     const ok = await slice.verifyAndConnectProvider('anthropic', 'sk-ant-valid')
     assert.equal(ok.kind, 'valid')
     assert.equal(secrets.map.get('anthropic'), 'sk-ant-valid')
-    // Zero secrets stored in KeyValueStore on desktop
     assert.equal(store.get('chat-demo:byok-key:anthropic'), null)
     assert.ok(!String(store.get('chat-demo:byok-config') ?? '').includes('sk-ant-valid'))
 
     const enabledModels = slice.getState().providers.anthropic?.enabledModels ?? []
     assert.ok(enabledModels.length >= 1)
 
-    slice.setActiveModel(`anthropic/${enabledModels[0]}`)
-    const primary = createDeepSeekProvider({
-      fetch: fetchFn,
-      apiOrigin: 'https://api.deepseek.com',
-      getApiKey: () => 'sk-ds',
-    })
-    const router = slice.createRouter(primary)
+    const router = slice.createRouter()
     assert.equal(router.id, 'anthropic')
     assert.equal(router.defaultModel, `anthropic/${enabledModels[0]}`)
+    assert.equal(router.billingUrl, 'https://console.anthropic.com/settings/billing')
     assert.equal(router.attachments, undefined)
 
-    // Turning BYOK off snaps cleanly to DeepSeek without erasing keys
-    slice.setEnabled(false)
+    // Connect DeepSeek as a peer; removing Anthropic fails activeModel over to DeepSeek cleanly.
+    const dsOk = await slice.verifyAndConnectProvider('deepseek', 'sk-ds-valid')
+    assert.equal(dsOk.kind, 'valid')
+    assert.equal(slice.hasModelChoice(), true)
+
+    await slice.removeProvider('anthropic')
+    assert.equal(slice.getState().activeModel, 'deepseek/deepseek-flash')
     assert.equal(router.id, 'deepseek')
-    assert.equal(router.defaultModel, 'deepseek-flash')
-    assert.ok(router.attachments)
-    assert.equal(secrets.map.get('anthropic'), 'sk-ant-valid')
 
-    // Turning BYOK back on restores routing
-    slice.setEnabled(true)
-    assert.equal(router.id, 'anthropic')
-    assert.equal(router.attachments, undefined)
+    // Removing the last provider returns cleanly to unconfigured state.
+    await slice.removeProvider('deepseek')
+    assert.equal(slice.getState().activeModel, null)
+    assert.equal(router.isConfigured(), false)
 
     slice.dispose()
   })
@@ -191,7 +253,6 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
     }
 
     const slice = createProvidersSlice({ store, fetch: fetchFn, secrets: memorySecrets() })
-    slice.setEnabled(true)
 
     const probe = await slice.probeCustomEndpoint({
       baseUrl: 'http://localhost:11434/v1',
@@ -282,7 +343,6 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
     }
 
     const slice = createProvidersSlice({ store, fetch, secrets })
-    slice.setEnabled(true)
 
     const saved = await slice.saveCustomEndpoint(
       {
@@ -297,12 +357,7 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
     )
     slice.setActiveModel(`${saved.id}/claude-opus-5-5`)
 
-    const primary = createDeepSeekProvider({
-      apiOrigin: 'https://api.deepseek.test',
-      fetch: async () => new Response('{}'),
-      getApiKey: () => null,
-    })
-    const router = slice.createRouter(primary)
+    const router = slice.createRouter()
 
     const opusSpec = router.modelSpec(`${saved.id}/claude-opus-5-5`)
     assert.equal(opusSpec.maxOutputTokens, 128_000)
@@ -392,7 +447,6 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
 
     const slice = createProvidersSlice({ store, fetch, secrets })
     await slice.hydrate()
-    slice.setEnabled(true)
 
     const verified = await slice.verifyAndConnectProvider('openai', 'sk-proj-valid')
     assert.equal(verified.kind, 'valid')
@@ -410,12 +464,7 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
       'az-key'
     )
 
-    const primary = createDeepSeekProvider({
-      apiOrigin: 'https://api.deepseek.test',
-      fetch,
-      getApiKey: () => null,
-    })
-    const router = slice.createRouter(primary)
+    const router = slice.createRouter()
 
     // Built-in openai posts to /v1/responses
     let builtInEvents = 0
@@ -544,7 +593,6 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
 
     const slice = createProvidersSlice({ store, fetch, secrets })
     await slice.hydrate()
-    slice.setEnabled(true)
 
     // Invalid Gemini key (HTTP 400 API_KEY_INVALID) maps cleanly to kind: 'invalid'
     const invalidRes = await slice.verifyAndConnectProvider('google', 'AIzaBadKey')
@@ -590,12 +638,7 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
       'AIzaProxy'
     )
 
-    const primary = createDeepSeekProvider({
-      apiOrigin: 'https://api.deepseek.test',
-      fetch,
-      getApiKey: () => null,
-    })
-    const router = slice.createRouter(primary)
+    const router = slice.createRouter()
 
     // Built-in google streams to /v1beta/interactions
     let builtInCount = 0
@@ -714,7 +757,6 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
 
     const slice = createProvidersSlice({ store, fetch: fetchFn, secrets })
     await slice.hydrate()
-    slice.setEnabled(true)
 
     // 1. Create a keyed custom endpoint via probeAndSaveCustomEndpoint
     const createdRes = await slice.probeAndSaveCustomEndpoint({
@@ -869,12 +911,7 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
       }
 
       const slice = createProvidersSlice({ store, fetch: fetchFn, secrets })
-      const primary = createDeepSeekProvider({
-        apiOrigin: 'https://api.deepseek.test',
-        fetch: fetchFn,
-        getApiKey: () => null,
-      })
-      const router = slice.createRouter(primary)
+      const router = slice.createRouter()
       const streamOnce = async () => {
         for await (const ev of router.streamMessage(
           {
@@ -903,8 +940,6 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
     const b = makeEnv()
     await a.slice.hydrate()
     await b.slice.hydrate()
-    a.slice.setEnabled(true)
-    b.slice.setEnabled(true)
     assert.equal((await a.slice.verifyAndConnectProvider('openai', 'sk-proj-a')).kind, 'valid')
     assert.equal((await b.slice.verifyAndConnectProvider('openai', 'sk-proj-b')).kind, 'valid')
     a.slice.setActiveModel('openai/gpt-5.4')

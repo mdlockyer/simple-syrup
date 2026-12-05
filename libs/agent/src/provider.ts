@@ -52,6 +52,8 @@ export type ModelProvider = {
   streamMessage(body: CreateMessageRequest, signal: AbortSignal): AsyncGenerator<MessageStreamEvent>
   /** Classifies transport/API errors into normalized conditions (including contextOverflow). */
   classifyError(error: unknown): ApiErrorCondition
+  /** Optional provider-specific billing or top-up URL shown when the API reports 402. */
+  readonly billingUrl?: string
   /** Optional server-side file upload support; absent for providers that inline base64 attachments. */
   readonly attachments?: ProviderAttachmentPort
 }

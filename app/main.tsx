@@ -17,7 +17,6 @@ import {
   listEnvProviderKeyNames,
   listProviderApiKeyIds,
   loadFirecrawlApiKey,
-  loadKeychainApiKey,
   loadProviderApiKey,
   onMenuAction,
   onPythonPhase,
@@ -33,7 +32,6 @@ import {
   pythonStageUpload,
   readEnvProviderKey,
   saveFirecrawlApiKey,
-  saveKeychainApiKey,
   saveProviderApiKey,
   sendDesktopSettingsBridgeMessage,
   setDesktopWindowAppearance,
@@ -55,7 +53,7 @@ import { setupDocumentTheme } from './theme.js'
 const rootElement = document.getElementById('root') as HTMLElement
 
 if (window.__SIMPLE_SYRUP_WINDOW__ === 'settings') {
-  const settingsRuntime = createSettingsWindowRuntime(__API_ORIGIN__)
+  const settingsRuntime = createSettingsWindowRuntime()
   const renderSettings = () =>
     createRoot(rootElement).render(
       <AppErrorBoundary fullScreen>
@@ -81,7 +79,6 @@ if (window.__SIMPLE_SYRUP_WINDOW__ === 'settings') {
     blobs: createIndexedDbBlobStore(),
     sessions: createIndexedDbSessionStore(),
     fetch: desktopFetch,
-    apiOrigin: __API_ORIGIN__,
     browserLanguage: typeof navigator === 'undefined' ? 'zh' : navigator.language,
     saveFile,
     syncDocumentTheme: true,
@@ -99,7 +96,6 @@ if (window.__SIMPLE_SYRUP_WINDOW__ === 'settings') {
         resetRuntime: pythonRuntimeReset,
       },
       localScrape: desktopScrape,
-      accountSecret: { load: loadKeychainApiKey, save: saveKeychainApiKey },
       firecrawlSecret: { load: loadFirecrawlApiKey, save: saveFirecrawlApiKey },
       providerSecrets: {
         get: loadProviderApiKey,

@@ -35,17 +35,6 @@ import { DragMask, useFileDrop } from './DragMask.js'
 import { MarkdownComposer, type MarkdownComposerHandle } from './MarkdownComposer.js'
 import { RunMenu } from './RunMenu.js'
 
-const NO_VOICE = {
-  status: 'idle' as const,
-  seconds: 0,
-  available: false,
-  getAnalyser: () => null,
-  toggle: () => {},
-  cancel: () => {},
-}
-
-const useNoVoiceInput = () => NO_VOICE
-
 const useCapabilityToggles = (tools: ToolRegistry): ComposerToolSwitch[] => {
   const locale = useLocale()
   const [, setVersion] = useState(0)
@@ -158,7 +147,7 @@ const useSlashMatches = (
 
 /**
  * Composer. The box holds only the draft: attachments, the auto-growing text field and
- * send / stop. The row under it holds "+" (files, compact) and voice on the left, the AI caveat
+ * send / stop. The row under it holds "+" (files, compact) on the left, the AI caveat
  * centred, and the run menu's pill (model, reasoning effort and tool switches) on the right.
  */
 export const ChatInput = memo(function ChatInput({
@@ -204,7 +193,6 @@ const Input = ({
     tools,
     useChatState,
     getChatState,
-    subscribeChatState,
     drafts,
     uploads,
     sendMessage,
@@ -214,8 +202,6 @@ const Input = ({
     showNotice,
   } = useConversations()
 
-  const voiceViews = deps.ui.voice
-  const useVoiceInput = voiceViews ? voiceViews.useVoiceInput : useNoVoiceInput
   const draft = drafts.useDrafts((state) => state.drafts.get(sessionId) ?? EMPTY_DRAFT)
   const { text, attachments } = draft
   const setText = (value: string) => drafts.setDraftText(sessionId, value)
@@ -358,35 +344,12 @@ const Input = ({
   )
   const dragging = useFileDrop(acceptFiles)
 
-  const voice = useVoiceInput((transcript) => {
-    const composer = composerRef.current
-    if (composer) {
-      composer.insertText(transcript)
-      return
-    }
-    const current = drafts.getDraft(sessionId).text
-    setText(current + transcript)
-  })
-
-  const cancelVoice = voice.cancel
-  useEffect(
-    () =>
-      subscribeChatState((state, previous) => {
-        if (isHistoryReplacing(state) && !isHistoryReplacing(previous)) {
-          cancelVoice()
-        }
-      }),
-    [cancelVoice, subscribeChatState]
-  )
-
-  const recording = voice.status === 'recording'
   const busy = streaming || compacting
-  const canSend = !importingHistory && !busy && voice.status === 'idle' && draftReady
+  const canSend = !importingHistory && !busy && draftReady
 
   const send = () => {
     if (
       isHistoryReplacing(getChatState()) ||
-      voice.status !== 'idle' ||
       !prepareDraftMessage(drafts.getDraft(sessionId), uploads.getTasks())
     ) {
       return
@@ -461,14 +424,10 @@ const Input = ({
               )}
               autoFocus={!isMobile}
               disabled={importingHistory}
-              hidden={recording && isMobile}
               onSubmit={send}
               onKeyDownIntercept={handleComposerKeyIntercept}
               onPasteFiles={acceptFiles}
             />
-            {recording && isMobile && voiceViews ? (
-              <voiceViews.Spectrum getAnalyser={voice.getAnalyser} />
-            ) : null}
           </div>
           {busy && sessionId ? (
             <button
@@ -513,21 +472,6 @@ const Input = ({
             onUploadFiles={openFilePicker}
             onCompact={sessionId ? () => void compactSession(sessionId) : undefined}
           />
-          {voiceViews ? (
-            <voiceViews.VoiceButton
-              status={voice.status}
-              disabled={!voice.available}
-              seconds={voice.seconds}
-              onClick={() => {
-                if (
-                  voice.status !== 'idle' ||
-                  (!isHistoryReplacing(getChatState()) && ensureApiKey())
-                ) {
-                  void voice.toggle()
-                }
-              }}
-            />
-          ) : null}
           {compacting && !streaming ? (
             <span className={styles.compactingStatus} role="status" aria-live="polite">
               {t('compactingConversation')}

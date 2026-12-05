@@ -182,6 +182,7 @@ export type AnthropicProviderDeps = {
   readonly defaultModel?: ModelId
   readonly anthropicVersion?: string
   readonly extraHeaders?: Readonly<Record<string, string>>
+  readonly billingUrl?: string
 }
 
 /**
@@ -210,6 +211,7 @@ export const createAnthropicProvider = (deps: AnthropicProviderDeps): ModelProvi
     isConfigured: () => Boolean(deps.getApiKey()?.trim()),
     modelSpec,
     classifyError: classifyApiError,
+    ...(deps.billingUrl ? { billingUrl: deps.billingUrl } : {}),
     streamMessage: async function* (body: CreateMessageRequest, signal: AbortSignal) {
       const spec = modelSpec(body.model)
       const supportsDeferred = Boolean(spec.capabilities.deferredTools)

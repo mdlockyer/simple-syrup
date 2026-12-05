@@ -17,9 +17,9 @@ import type {
 } from '@simple-syrup/spine/facts/session'
 import type { KeyValueStore } from '@simple-syrup/spine/ports'
 import type { EventLog } from '@simple-syrup/spine/runtime'
-import { memorySecretSlot, memoryStore } from '@simple-syrup/test-support'
+import { memoryStore } from '@simple-syrup/test-support'
 import type { EnabledSlices } from '../runtime.js'
-import { createTestRuntime as createAppRuntime } from './testRuntime.js'
+import { createTestRuntime as createAppRuntime, memoryProviderSecrets } from './testRuntime.js'
 
 const savedGlobals = new Map<string, PropertyDescriptor | undefined>()
 
@@ -236,13 +236,13 @@ describe('SSA Proof 1: Multi-instance isolation in the same process', () => {
 
     const runtimeA = createAppRuntime({
       store: memoryStore({ 'chat-demo:reasoning-effort': '0' }),
-      desktop: { accountSecret: memorySecretSlot('sk-a') },
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-a' }) },
       fetch: apiA.fetch,
       autoTitle: false,
     })
     const runtimeB = createAppRuntime({
       store: memoryStore({ 'chat-demo:reasoning-effort': '0' }),
-      desktop: { accountSecret: memorySecretSlot('sk-b') },
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-b' }) },
       fetch: apiB.fetch,
       autoTitle: false,
     })
@@ -319,7 +319,6 @@ describe('SSA Proof 1: Multi-instance isolation in the same process', () => {
 describe('SSA Proof 2: Minimal boot & N-1 optional slice omission matrix', () => {
   const OPTIONAL_SLICE_KEYS: readonly (keyof EnabledSlices)[] = [
     'preferences',
-    'voice',
     'webResearch',
     'deepResearch',
     'python',
@@ -331,12 +330,12 @@ describe('SSA Proof 2: Minimal boot & N-1 optional slice omission matrix', () =>
     'historyBackup',
   ]
 
-  it('boots and completes a chat turn with ALL 11 optional slices disabled (bare 2-slice app)', async () => {
+  it('boots and completes a chat turn with ALL 10 optional slices disabled (bare 2-slice app)', async () => {
     const allOff = Object.fromEntries(OPTIONAL_SLICE_KEYS.map((k) => [k, false])) as EnabledSlices
     const api = makeSseFetch(() => ({ text: 'Bare chat works!' }))
     const runtime = createAppRuntime({
       store: memoryStore(),
-      desktop: { accountSecret: memorySecretSlot('sk-bare') },
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-bare' }) },
       fetch: api.fetch,
       enabledSlices: allOff,
       autoTitle: false,
@@ -366,7 +365,7 @@ describe('SSA Proof 2: Minimal boot & N-1 optional slice omission matrix', () =>
       const api = makeSseFetch(() => ({ text: `OK without ${omitted}` }))
       const runtime = createAppRuntime({
         store: memoryStore(),
-        desktop: { accountSecret: memorySecretSlot('sk-matrix') },
+        desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-matrix' }) },
         fetch: api.fetch,
         enabledSlices: { [omitted]: false },
         autoTitle: false,
@@ -414,7 +413,7 @@ describe('SSA Proof 3: Zero-touch drop-in synthetic capability slice', () => {
 
     const runtime = createAppRuntime({
       store,
-      desktop: { accountSecret: memorySecretSlot('sk-calc') },
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-calc' }) },
       fetch: api.fetch,
       extraCapabilities: [calc.capability],
       autoTitle: false,
@@ -533,7 +532,7 @@ describe('SSA Proof 4: Spine EventLog sticky replay, tombstones, and causal hist
 
     const runtime = createAppRuntime({
       store: memoryStore(),
-      desktop: { accountSecret: memorySecretSlot('sk-spine') },
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-spine' }) },
       fetch: api.fetch,
       autoTitle: false,
     })

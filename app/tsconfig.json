@@ -29,9 +29,6 @@
       "path": "../libs/ui"
     },
     {
-      "path": "../slices/account"
-    },
-    {
       "path": "../slices/ask-user"
     },
     {
@@ -60,9 +57,6 @@
     },
     {
       "path": "../slices/subagents"
-    },
-    {
-      "path": "../slices/voice"
     },
     {
       "path": "../slices/web-research"

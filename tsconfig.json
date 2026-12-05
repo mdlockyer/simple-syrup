@@ -44,12 +44,6 @@
       "path": "./libs/ui/tsconfig.test.json"
     },
     {
-      "path": "./slices/account"
-    },
-    {
-      "path": "./slices/account/tsconfig.test.json"
-    },
-    {
       "path": "./slices/ask-user"
     },
     {
@@ -108,12 +102,6 @@
     },
     {
       "path": "./slices/subagents/tsconfig.test.json"
-    },
-    {
-      "path": "./slices/voice"
-    },
-    {
-      "path": "./slices/voice/tsconfig.test.json"
     },
     {
       "path": "./slices/web-research"

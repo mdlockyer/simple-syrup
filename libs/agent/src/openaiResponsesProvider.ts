@@ -23,6 +23,7 @@ export type OpenAIResponsesProviderDeps = {
   /** True for local endpoints (Ollama / LM Studio) where an API key is optional. */
   readonly allowEmptyKey?: boolean
   readonly extraHeaders?: Readonly<Record<string, string>>
+  readonly billingUrl?: string
   /**
    * Optional initial value and notification hook for unverified-org `reasoning.summary` fallback so
    * callers that rebuild provider instances (e.g. on catalog refresh) retain the capability state.
@@ -71,6 +72,7 @@ export const createOpenAIResponsesProvider = (deps: OpenAIResponsesProviderDeps)
     isConfigured: () => Boolean(deps.allowEmptyKey || deps.getApiKey()?.trim()),
     modelSpec,
     classifyError: classifyApiError,
+    ...(deps.billingUrl ? { billingUrl: deps.billingUrl } : {}),
     streamMessage: async function* (
       body: CreateMessageRequest,
       signal: AbortSignal

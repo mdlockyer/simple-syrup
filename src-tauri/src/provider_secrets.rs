@@ -1,4 +1,4 @@
-//! Private `0600` per-provider API key storage for opt-in BYOK model providers.
+//! Private `0600` per-provider API key storage for model providers.
 //!
 //! Keys are stored under `<app_data_dir>/provider-keys/<provider_id>` and are accessible
 //! only from the `main` webview (enforced by `browser::ensure_main_webview`).
@@ -6,6 +6,8 @@
 use std::path::{Path, PathBuf};
 
 const KEYS_DIR_NAME: &str = "provider-keys";
+const LEGACY_API_KEY_FILE_NAME: &str = "api-key";
+const LEGACY_MIGRATION_PROVIDER_ID: &str = "deepseek";
 const MAX_PROVIDER_ID_LEN: usize = 64;
 
 /// Validates a provider identifier so it can never traverse outside `provider-keys/`.
@@ -28,7 +30,39 @@ pub fn key_file_path(app_data_dir: &Path, provider_id: &str) -> Result<PathBuf, 
     Ok(app_data_dir.join(KEYS_DIR_NAME).join(clean))
 }
 
+/// One-time silent migration from the legacy single-provider `<app_data_dir>/api-key` file into
+/// `<app_data_dir>/provider-keys/deepseek`. Preserves any newer `provider-keys/deepseek` file if
+/// both exist and removes the legacy file so the migration never repeats.
+pub fn migrate_legacy_api_key(app_data_dir: &Path) -> Result<(), String> {
+    let legacy_path = app_data_dir.join(LEGACY_API_KEY_FILE_NAME);
+    let raw = match std::fs::read_to_string(&legacy_path) {
+        Ok(contents) => contents,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(err) => return Err(format!("read legacy api-key: {err}")),
+    };
+    let trimmed = raw.trim();
+    if !trimmed.is_empty() {
+        let dest = key_file_path(app_data_dir, LEGACY_MIGRATION_PROVIDER_ID)?;
+        let already_present = match std::fs::read_to_string(&dest) {
+            Ok(existing) => !existing.trim().is_empty(),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => false,
+            Err(err) => return Err(format!("check provider key before migration: {err}")),
+        };
+        if !already_present {
+            write_provider_key(app_data_dir, LEGACY_MIGRATION_PROVIDER_ID, Some(trimmed))?;
+        }
+    }
+    match std::fs::remove_file(&legacy_path) {
+        Ok(()) => Ok(()),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(err) => Err(format!("remove legacy api-key: {err}")),
+    }
+}
+
 pub fn read_provider_key(app_data_dir: &Path, provider_id: &str) -> Result<Option<String>, String> {
+    if provider_id.trim() == LEGACY_MIGRATION_PROVIDER_ID {
+        migrate_legacy_api_key(app_data_dir)?;
+    }
     let path = key_file_path(app_data_dir, provider_id)?;
     match std::fs::read_to_string(&path) {
         Ok(raw) => {
@@ -91,6 +125,7 @@ pub fn write_provider_key(
 }
 
 pub fn list_provider_key_ids(app_data_dir: &Path) -> Result<Vec<String>, String> {
+    migrate_legacy_api_key(app_data_dir)?;
     let dir = app_data_dir.join(KEYS_DIR_NAME);
     let entries = match std::fs::read_dir(&dir) {
         Ok(entries) => entries,
@@ -161,6 +196,76 @@ mod tests {
             list_provider_key_ids(&dir).unwrap(),
             vec!["openai".to_string()]
         );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn migrates_legacy_api_key_into_deepseek_provider_key_and_deletes_legacy_file() {
+        let dir = std::env::temp_dir().join(format!(
+            "simple-syrup-legacy-migrate-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let legacy = dir.join(LEGACY_API_KEY_FILE_NAME);
+        std::fs::write(&legacy, "  sk-legacy-deepseek  \n").unwrap();
+
+        let ids = list_provider_key_ids(&dir).unwrap();
+        assert_eq!(ids, vec!["deepseek".to_string()]);
+        assert_eq!(
+            read_provider_key(&dir, "deepseek").unwrap(),
+            Some("sk-legacy-deepseek".to_string())
+        );
+        assert!(!legacy.exists());
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(key_file_path(&dir, "deepseek").unwrap())
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o600);
+        }
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn preserves_existing_deepseek_provider_key_when_legacy_file_also_exists() {
+        let dir = std::env::temp_dir().join(format!(
+            "simple-syrup-legacy-precedence-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        write_provider_key(&dir, "deepseek", Some("sk-newer-key")).unwrap();
+        let legacy = dir.join(LEGACY_API_KEY_FILE_NAME);
+        std::fs::write(&legacy, "sk-older-key").unwrap();
+
+        migrate_legacy_api_key(&dir).unwrap();
+        assert_eq!(
+            read_provider_key(&dir, "deepseek").unwrap(),
+            Some("sk-newer-key".to_string())
+        );
+        assert!(!legacy.exists());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cleans_up_empty_legacy_api_key_without_creating_provider_file() {
+        let dir =
+            std::env::temp_dir().join(format!("simple-syrup-legacy-empty-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let legacy = dir.join(LEGACY_API_KEY_FILE_NAME);
+        std::fs::write(&legacy, "   \n").unwrap();
+
+        assert_eq!(list_provider_key_ids(&dir).unwrap(), Vec::<String>::new());
+        assert!(!legacy.exists());
+        assert_eq!(read_provider_key(&dir, "deepseek").unwrap(), None);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

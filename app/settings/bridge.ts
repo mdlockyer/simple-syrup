@@ -52,8 +52,6 @@ export type HistorySettingsSnapshot = {
 export type ArchivedChatsSettingsSnapshot = ArchivedChatsSettingsState
 
 export type SettingsRpcMap = {
-  'account.load': { readonly params: undefined; readonly result: string | null }
-  'account.save': { readonly params: string | null; readonly result: null }
   'webResearch.load': { readonly params: undefined; readonly result: string | null }
   'webResearch.save': { readonly params: string | null; readonly result: null }
   'python.status': { readonly params: undefined; readonly result: NativeRuntimeStatus }
@@ -109,7 +107,6 @@ export type SettingsRpcMap = {
   'mcp.startOAuth': { readonly params: string; readonly result: null }
   'mcp.cancelOAuth': { readonly params: string; readonly result: null }
   'mcp.signOutOAuth': { readonly params: string; readonly result: null }
-  'providers.setEnabled': { readonly params: boolean; readonly result: null }
   'providers.verifyAndConnect': {
     readonly params: readonly [string, string, { readonly baseUrlOverride?: string } | undefined]
     readonly result: ProviderVerifyResult
@@ -245,7 +242,6 @@ const EMPTY_ARCHIVED_CHATS_STATE: ArchivedChatsSettingsSnapshot = {
 
 const EMPTY_PROVIDERS_STATE: ProvidersState = {
   ready: false,
-  enabled: false,
   activeModel: null,
   connectedProviderIds: [],
   providers: {},
@@ -296,8 +292,7 @@ export const attachSettingsBridgeHost = ({
   readonly saveFile: (name: string, blob: Blob) => Promise<void>
   readonly focusMainWindow?: () => void
 }): (() => void) => {
-  const { account, conversations, historyBackup, mcp, providers, python, webResearch } =
-    runtime.slices
+  const { conversations, historyBackup, mcp, providers, python, webResearch } = runtime.slices
   const send = (message: SettingsBridgeMessage) => {
     void transport.send(message).catch(() => undefined)
   }
@@ -343,14 +338,14 @@ export const attachSettingsBridgeHost = ({
   }
 
   const pushProvidersSnapshot = () => {
-    if (!peerConnected || !providers) {
+    if (!peerConnected) {
       return
     }
     send({ kind: 'providers-snapshot', state: providers.getState() })
   }
 
   const unsubMcp = mcp ? mcp.settingsPort.subscribe(pushMcpSnapshot) : () => {}
-  const unsubProviders = providers ? providers.subscribe(pushProvidersSnapshot) : () => {}
+  const unsubProviders = providers.subscribe(pushProvidersSnapshot)
   const unsubConversations = conversations.subscribe(() => {
     pushHistoryState(false)
     pushArchivedChatsState(false)
@@ -358,12 +353,6 @@ export const attachSettingsBridgeHost = ({
 
   const handleRpc = async (req: SettingsRpcRequest): Promise<unknown> => {
     switch (req.method) {
-      case 'account.load':
-        await account.hydrate()
-        return account.getApiKey()
-      case 'account.save':
-        await account.setApiKey(req.params as SettingsRpcMap['account.save']['params'])
-        return null
       case 'webResearch.load':
         if (!webResearch) {
           return null
@@ -551,67 +540,43 @@ export const attachSettingsBridgeHost = ({
           req.params as SettingsRpcMap['mcp.signOutOAuth']['params']
         )
         return null
-      case 'providers.setEnabled':
-        providers?.setEnabled(req.params as SettingsRpcMap['providers.setEnabled']['params'])
-        return null
       case 'providers.verifyAndConnect': {
-        if (!providers) {
-          throw new Error('Providers are unavailable')
-        }
         const [providerId, apiKey, options] =
           req.params as SettingsRpcMap['providers.verifyAndConnect']['params']
         return providers.verifyAndConnectProvider(providerId, apiKey, options)
       }
       case 'providers.remove':
-        if (!providers) {
-          throw new Error('Providers are unavailable')
-        }
         await providers.removeProvider(req.params as SettingsRpcMap['providers.remove']['params'])
         return null
       case 'providers.toggleModel': {
         const [providerId, modelId, enabled] =
           req.params as SettingsRpcMap['providers.toggleModel']['params']
-        providers?.toggleModel(providerId, modelId, enabled)
+        providers.toggleModel(providerId, modelId, enabled)
         return null
       }
       case 'providers.setBaseUrl': {
         const [providerId, baseUrl] = req.params as SettingsRpcMap['providers.setBaseUrl']['params']
-        providers?.setProviderBaseUrl(providerId, baseUrl)
+        providers.setProviderBaseUrl(providerId, baseUrl)
         return null
       }
       case 'providers.probeCustom':
-        if (!providers) {
-          throw new Error('Providers are unavailable')
-        }
         return providers.probeCustomEndpoint(
           req.params as SettingsRpcMap['providers.probeCustom']['params']
         )
       case 'providers.saveCustom': {
-        if (!providers) {
-          throw new Error('Providers are unavailable')
-        }
         const { config, apiKey } = req.params as SettingsRpcMap['providers.saveCustom']['params']
         return providers.saveCustomEndpoint(config, apiKey)
       }
       case 'providers.probeAndSaveCustom':
-        if (!providers) {
-          throw new Error('Providers are unavailable')
-        }
         return providers.probeAndSaveCustomEndpoint(
           req.params as SettingsRpcMap['providers.probeAndSaveCustom']['params']
         )
       case 'providers.removeCustom':
-        if (!providers) {
-          throw new Error('Providers are unavailable')
-        }
         await providers.removeCustomEndpoint(
           req.params as SettingsRpcMap['providers.removeCustom']['params']
         )
         return null
       case 'providers.refreshCatalog':
-        if (!providers) {
-          return false
-        }
         return providers.refreshCatalog(
           req.params as SettingsRpcMap['providers.refreshCatalog']['params']
         )
@@ -662,7 +627,6 @@ export const attachSettingsBridgeHost = ({
 
 export type SettingsBridgeClient = {
   readonly store: SyncedKeyValueStore
-  readonly accountSecret: SecretSlot
   readonly firecrawlSecret: SecretSlot
   readonly pythonRuntime: {
     readonly status: () => Promise<NativeRuntimeStatus>
@@ -803,11 +767,6 @@ export const createSettingsBridgeClient = ({
     }
   })
 
-  const accountSecret: SecretSlot = {
-    load: () => call('account.load', undefined),
-    save: (value) => call('account.save', value).then(() => undefined),
-  }
-
   const firecrawlSecret: SecretSlot = {
     load: () => call('webResearch.load', undefined),
     save: (value) => call('webResearch.save', value).then(() => undefined),
@@ -919,9 +878,6 @@ export const createSettingsBridgeClient = ({
         providersListeners.delete(listener)
       }
     },
-    setEnabled: (enabled) => {
-      void call('providers.setEnabled', enabled).catch(() => undefined)
-    },
     verifyAndConnectProvider: (providerId, apiKey, options) =>
       call('providers.verifyAndConnect', [providerId, apiKey, options]),
     removeProvider: (providerId) => call('providers.remove', providerId).then(() => undefined),
@@ -960,7 +916,6 @@ export const createSettingsBridgeClient = ({
 
   return {
     store,
-    accountSecret,
     firecrawlSecret,
     pythonRuntime,
     mcpPort,
