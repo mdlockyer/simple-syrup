@@ -10,7 +10,7 @@ export const MAX_SIDER_WIDTH = 420
 const MIN_CHAT_MAIN_WIDTH = 360
 
 /** App-shell layout key for the desktop sidebar width (px). */
-const SIDER_WIDTH_KEY = 'chat-demo:sider-width'
+const SIDER_WIDTH_KEY = 'simple-syrup:sider-width'
 
 export const clampStoredSiderWidth = (value: number): number =>
   Number.isFinite(value)

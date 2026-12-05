@@ -15,9 +15,9 @@ import type {
   WireFormat,
 } from './types.js'
 
-export const PROVIDERS_CONFIG_KEY = 'chat-demo:byok-config'
-export const PROVIDERS_ACTIVE_MODEL_KEY = 'chat-demo:byok-active-model'
-export const PROVIDERS_CATALOG_CACHE_KEY = 'chat-demo:byok-catalog-cache'
+export const PROVIDERS_CONFIG_KEY = 'simple-syrup:byok-config'
+export const PROVIDERS_ACTIVE_MODEL_KEY = 'simple-syrup:byok-active-model'
+export const PROVIDERS_CATALOG_CACHE_KEY = 'simple-syrup:byok-catalog-cache'
 
 export const CATALOG_SCHEMA_VERSION = 3
 

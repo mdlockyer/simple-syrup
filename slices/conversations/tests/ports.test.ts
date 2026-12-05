@@ -9,8 +9,8 @@ import { memorySessionStore } from './memorySessionStore.js'
 
 describe('conversations: multi-instance isolation & dispose', () => {
   it('supports multiple isolated instances in the same process without cross-talk', async () => {
-    const storeA = memoryStore({ 'chat-demo:reasoning-effort': '3' })
-    const storeB = memoryStore({ 'chat-demo:reasoning-effort': '0' })
+    const storeA = memoryStore({ 'simple-syrup:reasoning-effort': '3' })
+    const storeB = memoryStore({ 'simple-syrup:reasoning-effort': '0' })
     const sliceA = createTestSlice({ store: storeA })
     const sliceB = createTestSlice({ store: storeB })
 
@@ -19,8 +19,8 @@ describe('conversations: multi-instance isolation & dispose', () => {
 
     sliceA.setReasoningEffort(0)
     sliceB.setReasoningEffort(2)
-    assert.equal(storeA.get('chat-demo:reasoning-effort'), '0')
-    assert.equal(storeB.get('chat-demo:reasoning-effort'), '2')
+    assert.equal(storeA.get('simple-syrup:reasoning-effort'), '0')
+    assert.equal(storeB.get('simple-syrup:reasoning-effort'), '2')
     assert.equal(sliceA.getReasoningEffort(), 0)
     assert.equal(sliceB.getReasoningEffort(), 2)
 

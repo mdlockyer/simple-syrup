@@ -46,9 +46,11 @@ import {
   type SettingsBridgeMessage,
 } from './settings/bridge.js'
 import { createSettingsWindowRuntime, SettingsWindowApp } from './settings/SettingsWindow.js'
-import { localStore } from './storage.js'
+import { localStore, migrateLegacyStorageKeys } from './storage.js'
 import { createIndexedDbBlobStore } from './storage/indexedDbBlobStore.js'
 import { setupDocumentTheme } from './theme.js'
+
+migrateLegacyStorageKeys()
 
 const rootElement = document.getElementById('root') as HTMLElement
 

@@ -16,7 +16,7 @@ thin `src/index.ts`.
 
 | Member                                                                                                 | Meaning                                                                                                                         |
 | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
-| `capability`                                                                                           | Open `ToolCapability` (`id: 'browser'`, owns `chat-demo:browser` toggle, `presenter`, `buildCompactionLedger`).                 |
+| `capability`                                                                                           | Open `ToolCapability` (`id: 'browser'`, owns `simple-syrup:browser` toggle, `presenter`, `buildCompactionLedger`).              |
 | `declareTools({ enabled })`, `instructions`, `handles(name)`, `toolNames`                              | Tool declaration (invariant 1). `toolNames` are persisted in chat history; never rename.                                        |
 | `run(name, input, { signal, sessionId? })`                                                             | Runs one tool call sequentially; always resolves to `{ status, text, images, meta, durationMs }`.                               |
 | `setActiveSession(id \| null)`, `start()`                                                              | Active chat (`null` = new-chat screen; also driven by `ActiveSessionChanged`) and host-event binding returning unbind.          |
@@ -73,7 +73,7 @@ the native Settings window without instantiating a full browser slice.
     or glow), stays hidden during screenshots, ignores pointer events, preserves visual size under
     zoom, and fades out on reply settle, user takeover, or trusted user input.
 11. **Viewports, localhost, & new-chat links.** Viewports fit per tab into stage bounds;
-    `chat-demo:browser-allow-localhost` (default off) syncs to host on `start()` and change;
+    `simple-syrup:browser-allow-localhost` (default off) syncs to host on `start()` and change;
     `openUrl` with no active chat opens externally.
 
 ## Facts

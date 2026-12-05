@@ -21,7 +21,7 @@ export type SidePanelState = {
   panelResizing: boolean
   overlayLocks: number
   stageSize: { width: number; height: number } | null
-  /** Browser/preview panel width (px), persisted under `chat-demo:browser-panel-width`. */
+  /** Browser/preview panel width (px), persisted under `simple-syrup:browser-panel-width`. */
   width: number
   /** Activity inspector width (px), defaulting slimmer so chat content stays unclipped. */
   activityWidth: number
@@ -33,7 +33,7 @@ export const MIN_SIDE_PANEL_WIDTH = 360
 export const MIN_ACTIVITY_PANEL_WIDTH = 320
 
 /** App-shell layout key kept from the original app so saved panel width survives upgrades. */
-const WIDTH_KEY = 'chat-demo:browser-panel-width'
+const WIDTH_KEY = 'simple-syrup:browser-panel-width'
 
 const clampStoredWidth = (value: number, minWidth = MIN_SIDE_PANEL_WIDTH) =>
   Number.isFinite(value)

@@ -128,7 +128,7 @@ export type ConversationsDeps = {
   readonly locale?: LocaleStore
   /** Provider-neutral model transport (streaming messages + optional file upload port). */
   readonly provider: ModelProvider
-  /** Persists the `chat-demo:thinking` toggle owned by this slice. */
+  /** Persists the `simple-syrup:thinking` toggle owned by this slice. */
   readonly store: KeyValueStore
   /** Domain-blind blob store for user uploads and delivered files. */
   readonly blobs: BlobStore
@@ -148,7 +148,7 @@ export type ConversationsDeps = {
   readonly ui: ConversationsViewDeps
 }
 
-const WELCOME_HISTORY_KEY = 'chat-demo:welcome-history'
+const WELCOME_HISTORY_KEY = 'simple-syrup:welcome-history'
 const SESSION_CACHE_LIMIT = 5
 const NO_MESSAGES: readonly Message[] = []
 const NO_CHECKPOINTS: readonly CompactionCheckpoint[] = []
@@ -164,8 +164,8 @@ const blobToBase64 = async (blob: Blob): Promise<string> => {
   return btoa(binary)
 }
 
-const REASONING_EFFORT_KEY = 'chat-demo:reasoning-effort'
-const LEGACY_THINKING_KEY = 'chat-demo:thinking'
+const REASONING_EFFORT_KEY = 'simple-syrup:reasoning-effort'
+const LEGACY_THINKING_KEY = 'simple-syrup:thinking'
 
 /** The stored effort preset; a pre-preset `thinking: false` reads as 0, anything else the default. */
 const readReasoningEffort = (store: KeyValueStore): number => {

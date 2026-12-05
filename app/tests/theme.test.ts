@@ -225,7 +225,7 @@ describe('app/theme setupDocumentTheme appearance sync', () => {
     // matchMedia stays dark until Rust receives preference='system' and clears NSApp.appearance.
     const dom = createFakeDom({ initialOsDark: true })
     const prefs = createPreferencesSlice({
-      store: memoryStore({ 'chat-demo:theme-preference': 'dark' }),
+      store: memoryStore({ 'simple-syrup:theme-preference': 'dark' }),
       browserLanguage: 'en-US',
     })
     const seen: WindowAppearance[] = []

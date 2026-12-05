@@ -243,8 +243,8 @@ describe('MCP config imports, argv parsing, URL validation, and secret separatio
       assert.equal(imported.added.length, 2)
     }
 
-    // Secret values MUST NEVER appear in KeyValueStore (`chat-demo:mcp-servers`).
-    const rawStored = kv.get('chat-demo:mcp-servers') ?? ''
+    // Secret values MUST NEVER appear in KeyValueStore (`simple-syrup:mcp-servers`).
+    const rawStored = kv.get('simple-syrup:mcp-servers') ?? ''
     assert.equal(rawStored.includes('ghp_super_secret'), false)
     assert.equal(rawStored.includes('lin_secret_token'), false)
     assert.equal(rawStored.includes('LOG_LEVEL'), true)
@@ -269,7 +269,7 @@ describe('MCP config imports, argv parsing, URL validation, and secret separatio
       assert.deepEqual(quoted.server.config.args, ['-y', '@scope/mcp server', '/Users/me/My Docs'])
       assert.deepEqual(quoted.server.config.env, { NODE_ENV: 'production' })
     }
-    assert.equal((kv.get('chat-demo:mcp-servers') ?? '').includes('sk-secret'), false)
+    assert.equal((kv.get('simple-syrup:mcp-servers') ?? '').includes('sk-secret'), false)
 
     const badQuote = await slice.addLocalCommandServer({ commandLine: 'npx -y "unclosed' })
     assert.deepEqual(badQuote, { ok: false, reason: 'unterminatedQuote' })

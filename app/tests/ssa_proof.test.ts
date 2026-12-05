@@ -120,7 +120,7 @@ const createCalculatorSlice = (deps: {
   readonly store: KeyValueStore
   readonly log?: EventLog
 }) => {
-  const KEY = 'chat-demo:calc'
+  const KEY = 'simple-syrup:calc'
   let enabled = deps.store.get(KEY) === 'true'
   const listeners = new Set<() => void>()
   const countsBySession = new Map<string, number>()
@@ -226,13 +226,13 @@ describe('SSA Proof 1: Multi-instance isolation in the same process', () => {
     const apiB = makeSseFetch(() => ({ text: 'Reply from B' }))
 
     const runtimeA = createAppRuntime({
-      store: memoryStore({ 'chat-demo:reasoning-effort': '0' }),
+      store: memoryStore({ 'simple-syrup:reasoning-effort': '0' }),
       desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-a' }) },
       fetch: apiA.fetch,
       autoTitle: false,
     })
     const runtimeB = createAppRuntime({
-      store: memoryStore({ 'chat-demo:reasoning-effort': '0' }),
+      store: memoryStore({ 'simple-syrup:reasoning-effort': '0' }),
       desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-b' }) },
       fetch: apiB.fetch,
       autoTitle: false,
@@ -414,11 +414,11 @@ describe('SSA Proof 3: Zero-touch drop-in synthetic capability slice', () => {
       calc.onSessionDeleted(fact.sessionId)
     })
 
-    // 1. Composer toggle auto-discovered and persisted under chat-demo:calc.
+    // 1. Composer toggle auto-discovered and persisted under simple-syrup:calc.
     const toggle = runtime.tools.toggles.find((t) => t.id === 'calculator')
     assert.ok(toggle, 'drop-in toggle appears in ToolRegistry.toggles')
     toggle.setEnabled(true)
-    assert.equal(store.get('chat-demo:calc'), 'true')
+    assert.equal(store.get('simple-syrup:calc'), 'true')
 
     // 2. Send turn -> declared tool gets summary auto-prepended, instructions appended, tool executes.
     await runtime.hydrate()

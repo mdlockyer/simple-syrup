@@ -177,7 +177,7 @@ export type SubagentsSliceDeps = {
   readonly provider: ModelProvider
   /** Read-only host of non-subagent capabilities (makes recursive subagent spawning impossible). */
   readonly toolHost: SubagentsToolHost
-  /** Optional key-value store persisting the `chat-demo:subagents` Settings switch (defaults to enabled). */
+  /** Optional key-value store persisting the `simple-syrup:subagents` Settings switch (defaults to enabled). */
   readonly store?: KeyValueStore
   readonly params?: Partial<SubagentsParams>
   readonly newId?: () => string

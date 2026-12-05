@@ -91,7 +91,7 @@ const assertSchemaNoEmDash = (node: unknown, path: string): void => {
 describe('app wiring: composed ToolRegistry', () => {
   it('declares every capability tool with summary prepended and classifies effects accurately', () => {
     const runtime = createAppRuntime({
-      store: memoryStore({ 'chat-demo:search': 'true', 'chat-demo:python': 'true' }),
+      store: memoryStore({ 'simple-syrup:search': 'true', 'simple-syrup:python': 'true' }),
     })
     const { tools } = runtime
     const declared = tools.declare({
@@ -333,7 +333,7 @@ describe('app wiring: composed ToolRegistry', () => {
     ]
 
     const store = memoryStore({
-      'chat-demo:deep-research': 'true',
+      'simple-syrup:deep-research': 'true',
     })
     const runtime = createAppRuntime({
       store,
@@ -425,13 +425,17 @@ describe('app wiring: composed ToolRegistry', () => {
       assert.equal(subState?.agents?.[0]?.title, 'SSA overview')
       assert.equal(subState?.agents?.[0]?.state.status, 'finished')
     }
-    // Deep Research remains enabled across completed turns without mutating chat-demo:search.
+    // Deep Research remains enabled across completed turns without mutating simple-syrup:search.
     assert.equal(
       runtime.slices.deepResearch?.isEnabled(),
       true,
       'Deep Research stays enabled after completing a turn'
     )
-    assert.equal(store.get('chat-demo:search'), null, 'saved Web Search toggle was never mutated')
+    assert.equal(
+      store.get('simple-syrup:search'),
+      null,
+      'saved Web Search toggle was never mutated'
+    )
     runtime.dispose()
   })
 
@@ -552,7 +556,7 @@ describe('app wiring: composed ToolRegistry', () => {
     }
 
     const runtime = createAppRuntime({
-      store: memoryStore({ 'chat-demo:deep-research': 'true' }),
+      store: memoryStore({ 'simple-syrup:deep-research': 'true' }),
       provider: customProvider,
       autoTitle: false,
     })
@@ -711,7 +715,7 @@ describe('app wiring: composed ToolRegistry', () => {
     }
 
     const runtime = createAppRuntime({
-      store: memoryStore({ 'chat-demo:search': 'false', 'chat-demo:deep-research': 'false' }),
+      store: memoryStore({ 'simple-syrup:search': 'false', 'simple-syrup:deep-research': 'false' }),
       provider: customProvider,
       autoTitle: false,
     })
@@ -946,7 +950,7 @@ describe('app wiring: composed ToolRegistry', () => {
     }
 
     const runtime = createAppRuntime({
-      store: memoryStore({ 'chat-demo:search': 'true', 'chat-demo:deep-research': 'true' }),
+      store: memoryStore({ 'simple-syrup:search': 'true', 'simple-syrup:deep-research': 'true' }),
       provider: customProvider,
       autoTitle: false,
       desktop: {
@@ -995,9 +999,9 @@ describe('app wiring: composed ToolRegistry', () => {
 
   it('respects Web Search toggle and degrades Deep Research cleanly when Subagents is disabled in Settings', async () => {
     const store = memoryStore({
-      'chat-demo:deep-research': 'true',
-      'chat-demo:search': 'false',
-      'chat-demo:subagents': 'false',
+      'simple-syrup:deep-research': 'true',
+      'simple-syrup:search': 'false',
+      'simple-syrup:subagents': 'false',
     })
     const spec = {
       id: 'portable-1',
@@ -1092,7 +1096,7 @@ describe('app wiring: composed ToolRegistry', () => {
       true,
       'Deep Research stays enabled after completing in single-agent mode'
     )
-    assert.equal(store.get('chat-demo:search'), 'false', 'Web Search toggle stayed untouched')
+    assert.equal(store.get('simple-syrup:search'), 'false', 'Web Search toggle stayed untouched')
     runtime.dispose()
   })
 

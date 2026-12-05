@@ -73,8 +73,8 @@ const S4_BANNED_IN_CONVERSATIONS = [
 ]
 const S4_REGEX = new RegExp(`\\b(?:${S4_BANNED_IN_CONVERSATIONS.join('|')})\\b`, 'g')
 const S5_ALLOWED_APP_STORAGE_KEYS = new Set([
-  'chat-demo:browser-panel-width',
-  'chat-demo:sider-width',
+  'simple-syrup:browser-panel-width',
+  'simple-syrup:sider-width',
 ])
 
 const errors = []
@@ -774,9 +774,15 @@ for (const file of listSourceFiles(appDir)) {
         `app file ${rel(file)} renders SettingRow directly; settings rows belong to their owning slice`
       )
     }
-    const keyMatches = [...source.matchAll(/['"](chat-demo:[a-z0-9-]+)['"]/gi)].map((m) => m[1])
+    const keyMatches = [
+      ...source.matchAll(/['"]((?:simple-syrup|chat-demo):[a-z0-9-]+)['"]/gi),
+    ].map((m) => m[1])
     const forbiddenKeys = [
-      ...new Set(keyMatches.filter((k) => !S5_ALLOWED_APP_STORAGE_KEYS.has(k))),
+      ...new Set(
+        keyMatches.filter(
+          (k) => !S5_ALLOWED_APP_STORAGE_KEYS.has(k) && path.basename(file) !== 'storage.ts'
+        )
+      ),
     ]
     if (forbiddenKeys.length > 0) {
       fail(

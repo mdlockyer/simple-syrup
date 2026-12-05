@@ -45,7 +45,7 @@ export type {
   SessionBrowserState,
 } from '../kernel/index.js'
 
-const BROWSER_TOGGLE_KEY = 'chat-demo:browser'
+const BROWSER_TOGGLE_KEY = 'simple-syrup:browser'
 
 export type BrowserSliceDeps = {
   readonly log: EventLog
@@ -53,7 +53,7 @@ export type BrowserSliceDeps = {
   readonly host: BrowserHost
   /** This slice's slot in the app's right-hand panel. */
   readonly panel: PanelSlot
-  /** Persists the localhost-access choice and `chat-demo:browser` toggle. */
+  /** Persists the localhost-access choice and `simple-syrup:browser` toggle. */
   readonly store: KeyValueStore
   /** Opens a URL outside the app (system browser). */
   readonly openExternal: (url: string) => Promise<void>

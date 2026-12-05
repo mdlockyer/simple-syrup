@@ -10,15 +10,15 @@ limiter, concurrency cap, per-reply credit budget, and per-reply scrape coalesci
 
 `createWebResearchSlice({ fetch, store, secret, localScrape, params? })` returns:
 
-| Member                                                                         | Meaning                                                                                              |
-| :----------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| `toolNames`                                                                    | `{ search: 'web_search', scrape: 'web_scrape' }`. Persisted in history; never rename.                |
-| `declareTools({ searchEnabled, questionText })`, `handles(name)`               | Tool declaration (invariant 1) and direct-call ownership (`web_search`, `web_scrape`).               |
-| `instructions`, `instructionsFor(audience)`                                    | Static prompt section worded for `reply` or `agent` callers, interpolating configured parameters.    |
-| `capability`                                                                   | `ToolCapability` (`id: 'web-research'`, `chat-demo:search`, `effectOf: 'read'`, presenter, archive). |
-| `run(name, input, { signal, inputJson?, citedUrls?, caller?, replyKey? })`     | Runs one call through limiter / scrape gate; always resolves to `WebToolResult`.                     |
-| `verifyKey`, `getApiKey`, `getKeyState`, `useKeyState`, `hydrate`, `setApiKey` | Keyless/keyed state, private secret hydration, credit-free verification.                             |
-| `useKeyEditor()`, `KeySettings({ editor })`, `dispose()`                       | Settings UI (verifies before saving) and cache/listener teardown.                                    |
+| Member                                                                         | Meaning                                                                                                 |
+| :----------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
+| `toolNames`                                                                    | `{ search: 'web_search', scrape: 'web_scrape' }`. Persisted in history; never rename.                   |
+| `declareTools({ searchEnabled, questionText })`, `handles(name)`               | Tool declaration (invariant 1) and direct-call ownership (`web_search`, `web_scrape`).                  |
+| `instructions`, `instructionsFor(audience)`                                    | Static prompt section worded for `reply` or `agent` callers, interpolating configured parameters.       |
+| `capability`                                                                   | `ToolCapability` (`id: 'web-research'`, `simple-syrup:search`, `effectOf: 'read'`, presenter, archive). |
+| `run(name, input, { signal, inputJson?, citedUrls?, caller?, replyKey? })`     | Runs one call through limiter / scrape gate; always resolves to `WebToolResult`.                        |
+| `verifyKey`, `getApiKey`, `getKeyState`, `useKeyState`, `hydrate`, `setApiKey` | Keyless/keyed state, private secret hydration, credit-free verification.                                |
+| `useKeyEditor()`, `KeySettings({ editor })`, `dispose()`                       | Settings UI (verifies before saving) and cache/listener teardown.                                       |
 
 Also exports `createFirecrawlKeySettings({ fetch, secret, params? })` for mounting the Firecrawl
 key editor in the native Settings window without instantiating a full slice.

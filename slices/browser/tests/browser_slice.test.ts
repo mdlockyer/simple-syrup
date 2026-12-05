@@ -592,7 +592,7 @@ describe('browser: links and preferences', () => {
   })
 
   it('sends the saved localhost choice to the host on start', async () => {
-    const store = memoryStore({ 'chat-demo:browser-allow-localhost': 'true' })
+    const store = memoryStore({ 'simple-syrup:browser-allow-localhost': 'true' })
     const { browser, host } = setup({ store })
     browser.start()
     await flush()
@@ -1018,7 +1018,7 @@ describe('browser: tool runs, framing, deltas, stale refs, and navigation settle
 })
 
 describe('browser: ToolCapability, toggle, and presenter summary', () => {
-  it('exposes toggle, persists chat-demo:browser, summarizes actions, and serializes archives', async () => {
+  it('exposes toggle, persists simple-syrup:browser, summarizes actions, and serializes archives', async () => {
     const store = memoryStore()
     const env = setup({ store })
     const toggle = env.browser.capability.toggle
@@ -1026,7 +1026,7 @@ describe('browser: ToolCapability, toggle, and presenter summary', () => {
     assert.equal(toggle.isEnabled(), false)
     toggle.setEnabled(true)
     assert.equal(toggle.isEnabled(), true)
-    assert.equal(store.get('chat-demo:browser'), 'true')
+    assert.equal(store.get('simple-syrup:browser'), 'true')
 
     assert.equal(
       env.browser.capability.declareTools({

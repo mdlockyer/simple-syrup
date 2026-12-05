@@ -25,7 +25,7 @@ returns:
 | `HeaderToggle`, `AppPanel`          | Right-hand side-panel toggle and full-height sandboxed MCP App host (`PanelSlot`).                                                                                                                                                                            |
 | `hydrate()`, `dispose()`            | Startup hydration / auto-connect for enabled servers and complete subscription/process teardown.                                                                                                                                                              |
 
-Owns storage keys: `chat-demo:mcp-servers`, `chat-demo:mcp-enabled`, `chat-demo:mcp-cimd-url`.
+Owns storage keys: `simple-syrup:mcp-servers`, `simple-syrup:mcp-enabled`, `simple-syrup:mcp-cimd-url`.
 
 ## Behavioural invariants
 

@@ -118,7 +118,7 @@ describe('composer run menu pill', () => {
     const plain = spec('plain', null)
     expectNameOnly(await pill(createTestSlice({ provider: providerFor(plain) })), plain.label)
     const store = memoryStore()
-    store.set('chat-demo:reasoning-effort', '0')
+    store.set('simple-syrup:reasoning-effort', '0')
     const always = spec('always', [
       { kind: 'effort', value: 'minimal' },
       { kind: 'effort', value: 'high' },
@@ -130,7 +130,7 @@ describe('composer run menu pill', () => {
 
   it('reads a legacy DeepThink-off flag as preset 0', async () => {
     const store = memoryStore()
-    store.set('chat-demo:thinking', 'false')
+    store.set('simple-syrup:thinking', 'false')
     assert.equal(createTestSlice({ store }).getReasoningEffort(), 0)
   })
 })

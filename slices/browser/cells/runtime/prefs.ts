@@ -2,7 +2,7 @@ import type { KeyValueStore } from '@simple-syrup/spine/ports'
 import type { LocalhostPreference } from '../../kernel/index.js'
 
 /** Storage key kept from the original app so the saved choice survives the upgrade. */
-const ALLOW_LOCALHOST_KEY = 'chat-demo:browser-allow-localhost'
+const ALLOW_LOCALHOST_KEY = 'simple-syrup:browser-allow-localhost'
 
 /** Whether the model may navigate the built-in browser to localhost / private addresses. */
 export const createLocalhostPreference = (store: KeyValueStore): LocalhostPreference => {

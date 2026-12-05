@@ -173,7 +173,7 @@ describe('native settings window routing & cross-window bridge', () => {
     settingsPrefs.setLocale('zh-CN')
     settingsPrefs.setCustomInstructions('Always answer concisely.')
     settingsPrefs.setCustomInstructionsEnabled(false)
-    client.store.set('chat-demo:subagents', 'false')
+    client.store.set('simple-syrup:subagents', 'false')
 
     assert.equal(runtime.slices.preferences?.getThemePreference(), 'dark')
     assert.equal(runtime.slices.preferences?.getLocale(), 'zh-CN')

@@ -533,7 +533,7 @@ describe('web-research: private desktop key storage', () => {
 })
 
 describe('web-research: ToolCapability, toggle, and citation renumbering', () => {
-  it('owns chat-demo:search toggle, formats race-free citations, and serializes search/scrape', async () => {
+  it('owns simple-syrup:search toggle, formats race-free citations, and serializes search/scrape', async () => {
     const store = memoryStore()
     const { web } = setup(
       (call) =>
@@ -566,7 +566,7 @@ describe('web-research: ToolCapability, toggle, and citation renumbering', () =>
     })
     toggle.setEnabled(true)
     assert.equal(toggle.isEnabled(), true)
-    assert.equal(store.get('chat-demo:search'), 'true')
+    assert.equal(store.get('simple-syrup:search'), 'true')
     assert.equal(notifications, 1)
 
     assert.equal(web.capability.effectOf('web_search'), 'read')
