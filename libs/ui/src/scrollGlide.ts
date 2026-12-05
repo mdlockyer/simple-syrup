@@ -7,6 +7,8 @@
  * The spring maths is pure and exported for tests; `createScrollGlide` binds it to one element.
  */
 
+import { prefersReducedMotion } from './motion.js'
+
 export type ScrollSpring = { readonly position: number; readonly velocity: number }
 
 /** Spring stiffness (1/s²). Damping is critical (2√k), so a glide never overshoots its target. */
@@ -63,11 +65,6 @@ type GlideRun = {
   onDone: (() => void) | undefined
   dead: boolean
 }
-
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Binds a spring glide to one scroll container. Create one per element and keep it. */
 export const createScrollGlide = (el: HTMLElement): ScrollGlide => {

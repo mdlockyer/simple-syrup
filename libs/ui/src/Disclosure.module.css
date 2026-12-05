@@ -1,0 +1,41 @@
+@layer components {
+  .root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1-5);
+  }
+
+  .trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-1);
+    align-self: flex-start;
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-xs);
+    background: none;
+    font: var(--ui-type-micro);
+    font-weight: 500;
+    color: var(--ui-text-secondary);
+    cursor: pointer;
+    transition: color var(--ui-duration-fast) var(--ui-ease-standard);
+  }
+
+  .trigger:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .trigger:hover {
+      color: var(--ui-text-primary);
+    }
+  }
+
+  .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ui-text-muted);
+  }
+}

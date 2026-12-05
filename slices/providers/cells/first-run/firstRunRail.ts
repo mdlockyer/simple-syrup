@@ -14,7 +14,11 @@
  * the copies it creates in the present layer.
  */
 
-import { boxOf, reducedMotion, type Box } from './firstRunFlights.js'
+import {
+  boxOf,
+  prefersReducedMotion as reducedMotion,
+  type ElementBox as Box,
+} from '@simple-syrup/lib-ui'
 
 const RAIL_SPEED = 24 // px per second
 const DRIFT_SETTLE_S = 0.7

@@ -1,8 +1,12 @@
 import clsx from 'clsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { DROP_MARK_16_PATH, DROP_MARK_PATH } from '../brand/SimpleSyrupMark.js'
+import {
+  DROP_MARK_16_PATH,
+  DROP_MARK_PATH,
+  readDurationMs,
+  readMotionToken,
+} from '@simple-syrup/lib-ui'
 import styles from './DropLoader.module.css'
-import { readDurationMs, readMotionToken } from './motion.js'
 
 export type DropLoaderState = 'working' | 'your-turn' | 'settled'
 

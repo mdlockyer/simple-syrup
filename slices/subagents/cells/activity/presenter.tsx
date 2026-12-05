@@ -1,11 +1,5 @@
 import type { Locale } from '@simple-syrup/spine/i18n'
-import {
-  Banner,
-  Button,
-  IconChevronDownOutline14,
-  IconChevronRightOutline14,
-  IconThinkOutline14,
-} from '@simple-syrup/lib-ui'
+import { Banner, Button, Disclosure, IconThinkOutline14 } from '@simple-syrup/lib-ui'
 import type { ActivityStepDetailProps, LiveTrack, ToolStepPresenter } from '@simple-syrup/lib-tools'
 import clsx from 'clsx'
 import { useState } from 'react'
@@ -213,51 +207,35 @@ export const createSubagentsPresenter = (deps: SubagentsPresenterDeps = {}): Too
         ) : null}
 
         {resultText ? (
-          <div className={styles.section}>
-            <button
-              type="button"
-              className={styles.disclosureButton}
-              aria-expanded={resultOpen}
-              onClick={() => setResultOpenOverride(!resultOpen)}
-            >
-              <span className={styles.disclosureIcon} aria-hidden="true">
-                {resultOpen ? <IconChevronDownOutline14 /> : <IconChevronRightOutline14 />}
-              </span>
-              <span>{t('resultHeading')}</span>
-            </button>
-            {resultOpen ? (
-              <div className={styles.markdownBody}>
-                {renderMarkdown({
-                  content: resultText,
-                  cacheKey: `subagent-${agent.runId}-result`,
-                })}
-              </div>
-            ) : null}
-          </div>
+          <Disclosure
+            className={styles.section}
+            label={t('resultHeading')}
+            open={resultOpen}
+            onOpenChange={(next) => setResultOpenOverride(next)}
+          >
+            <div className={styles.markdownBody}>
+              {renderMarkdown({
+                content: resultText,
+                cacheKey: `subagent-${agent.runId}-result`,
+              })}
+            </div>
+          </Disclosure>
         ) : null}
 
         {reasoningMarkdown ? (
-          <div className={styles.section}>
-            <button
-              type="button"
-              className={styles.disclosureButton}
-              aria-expanded={reasoningOpen}
-              onClick={() => setReasoningOpen((open) => !open)}
-            >
-              <span className={styles.disclosureIcon} aria-hidden="true">
-                {reasoningOpen ? <IconChevronDownOutline14 /> : <IconChevronRightOutline14 />}
-              </span>
-              <span>{t('reasoningHeading')}</span>
-            </button>
-            {reasoningOpen ? (
-              <div className={clsx(styles.markdownBody, styles.reasoningBody)}>
-                {renderMarkdown({
-                  content: reasoningMarkdown,
-                  cacheKey: `subagent-${agent.runId}-reasoning`,
-                })}
-              </div>
-            ) : null}
-          </div>
+          <Disclosure
+            className={styles.section}
+            label={t('reasoningHeading')}
+            open={reasoningOpen}
+            onOpenChange={setReasoningOpen}
+          >
+            <div className={clsx(styles.markdownBody, styles.reasoningBody)}>
+              {renderMarkdown({
+                content: reasoningMarkdown,
+                cacheKey: `subagent-${agent.runId}-reasoning`,
+              })}
+            </div>
+          </Disclosure>
         ) : null}
 
         {notes.length > 0 ? (

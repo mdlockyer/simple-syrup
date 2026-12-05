@@ -35,6 +35,7 @@ import {
   type MorphShape,
   type MorphSide,
 } from './morph.js'
+import { prefersReducedMotion } from './motion.js'
 import { Popover, type PopoverProps } from './Popover.js'
 import styles from './MorphMenu.module.css'
 
@@ -67,8 +68,6 @@ type MorphRun = {
   /** Copies placed outside React's tree: flying icons and the outgoing page. */
   stray: HTMLElement[]
 }
-
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Ends a run: cancels its animations (or only those holding an end state) and drops copies. */
 const stopRun = (run: MorphRun, only?: (animation: Animation) => boolean) => {

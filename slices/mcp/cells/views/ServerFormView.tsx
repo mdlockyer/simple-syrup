@@ -2,9 +2,8 @@ import {
   Badge,
   Banner,
   Button,
-  IconChevronDownOutline14,
+  Disclosure,
   IconChevronLeftOutline14,
-  IconChevronRightOutline14,
   IconLockOutline12,
   TextAreaField,
   TextField,
@@ -445,50 +444,42 @@ export const ServerFormView = ({
           clearFieldError('headers')
         }}
       />
-      <div className={styles.oauthSection}>
-        <button
-          type="button"
-          className={styles.disclosureToggle}
-          aria-expanded={oauthOpen}
-          onClick={() => setOauthOpen((open) => !open)}
-        >
-          <span className={styles.chevron} aria-hidden="true">
-            {oauthOpen ? <IconChevronDownOutline14 /> : <IconChevronRightOutline14 />}
-          </span>
-          <span>{t('mcpOAuthOptions')}</span>
-        </button>
-        {oauthOpen ? (
-          <div className={styles.oauthFields}>
-            <TextField
-              label={t('mcpFieldClientId')}
-              hint={t('mcpFieldClientIdHint')}
-              monospace
-              value={clientId}
-              onChange={(event) => setClientId(event.target.value)}
-            />
-            <TextField
-              label={t('mcpFieldScopes')}
-              hint={t('mcpFieldScopesHint')}
-              placeholder="read write"
-              value={scopes}
-              onChange={(event) => setScopes(event.target.value)}
-            />
-            <TextField
-              label={t('mcpCimdLabel')}
-              hint={t('mcpCimdHint')}
-              type="url"
-              monospace
-              placeholder="https://example.com/oauth-client.json"
-              value={cimdDraft}
-              error={errors.cimd ?? null}
-              onChange={(event) => {
-                setCimdDraft(event.target.value)
-                clearFieldError('cimd')
-              }}
-            />
-          </div>
-        ) : null}
-      </div>
+      <Disclosure
+        className={styles.oauthSection}
+        label={t('mcpOAuthOptions')}
+        open={oauthOpen}
+        onOpenChange={setOauthOpen}
+      >
+        <div className={styles.oauthFields}>
+          <TextField
+            label={t('mcpFieldClientId')}
+            hint={t('mcpFieldClientIdHint')}
+            monospace
+            value={clientId}
+            onChange={(event) => setClientId(event.target.value)}
+          />
+          <TextField
+            label={t('mcpFieldScopes')}
+            hint={t('mcpFieldScopesHint')}
+            placeholder="read write"
+            value={scopes}
+            onChange={(event) => setScopes(event.target.value)}
+          />
+          <TextField
+            label={t('mcpCimdLabel')}
+            hint={t('mcpCimdHint')}
+            type="url"
+            monospace
+            placeholder="https://example.com/oauth-client.json"
+            value={cimdDraft}
+            error={errors.cimd ?? null}
+            onChange={(event) => {
+              setCimdDraft(event.target.value)
+              clearFieldError('cimd')
+            }}
+          />
+        </div>
+      </Disclosure>
     </div>
   )
 
@@ -626,24 +617,14 @@ export const ServerFormView = ({
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                 />
-                <div className={styles.disclosureBlock}>
-                  <button
-                    type="button"
-                    className={styles.disclosureToggle}
-                    aria-expanded={moreOpen}
-                    onClick={() => setMoreOpen((open) => !open)}
-                  >
-                    <span className={styles.chevron} aria-hidden="true">
-                      {moreOpen ? <IconChevronDownOutline14 /> : <IconChevronRightOutline14 />}
-                    </span>
-                    <span>{t('mcpMoreOptions')}</span>
-                  </button>
-                  {moreOpen
-                    ? detectedKind === 'remote'
-                      ? renderRemoteOptions()
-                      : renderLocalOptions()
-                    : null}
-                </div>
+                <Disclosure
+                  className={styles.disclosureBlock}
+                  label={t('mcpMoreOptions')}
+                  open={moreOpen}
+                  onOpenChange={setMoreOpen}
+                >
+                  {detectedKind === 'remote' ? renderRemoteOptions() : renderLocalOptions()}
+                </Disclosure>
               </>
             ) : null}
           </>
