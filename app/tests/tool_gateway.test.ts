@@ -15,7 +15,7 @@ import {
 import { TOOL_SEARCH_CAPABILITY_ID, TOOL_SEARCH_TOOL_NAME } from '@simple-syrup/lib-tools'
 import type { BrowserHost } from '@simple-syrup/slice-browser'
 import type { McpHost } from '@simple-syrup/slice-mcp'
-import { memoryStore } from '@simple-syrup/test-support'
+import { memorySecretSlot, memoryStore } from '@simple-syrup/test-support'
 import { COMPOSITION_PROMPT_NOTES } from '../runtime.js'
 import { createTestRuntime as createAppRuntime } from './testRuntime.js'
 
@@ -113,8 +113,7 @@ describe('app wiring: composed ToolRegistry', () => {
     assert.ok(names.includes('wait'))
     assert.ok(names.includes('post'))
     assert.ok(names.includes('stop_subagent'))
-    // On web (no desktop browserHost), browser tools are not declared.
-    assert.ok(!names.some((name) => name.startsWith('browser_')))
+    assert.ok(names.some((name) => name.startsWith('browser_')))
 
     for (const tool of declared) {
       const props = tool.input_schema.properties as Record<string, { type?: string }> | undefined
@@ -145,7 +144,6 @@ describe('app wiring: composed ToolRegistry', () => {
 
   it('declares Python only when enabled and gates instructions + composition notes to declared tools', () => {
     const runtime = createAppRuntime({
-      platform: 'desktop',
       desktop: { browserHost: stubBrowserHost() },
     })
     const { tools } = runtime
@@ -191,7 +189,6 @@ describe('app wiring: composed ToolRegistry', () => {
 
   it('keeps all slice instructions, composition notes, profiles, and tool schemas free of em dashes', () => {
     const runtime = createAppRuntime({
-      platform: 'desktop',
       desktop: { browserHost: stubBrowserHost() },
     })
     const { tools } = runtime
@@ -336,11 +333,11 @@ describe('app wiring: composed ToolRegistry', () => {
     ]
 
     const store = memoryStore({
-      'chat-demo:api-key': 'sk-test',
       'chat-demo:deep-research': 'true',
     })
     const runtime = createAppRuntime({
       store,
+      desktop: { accountSecret: memorySecretSlot('sk-test') },
       autoTitle: false,
       fetch: async (url, init) => {
         if (!url.endsWith('/messages')) {
@@ -1161,7 +1158,6 @@ describe('app wiring: composed ToolRegistry', () => {
     ]
 
     const mcpHost: McpHost = {
-      supportsStdio: true,
       connect: async () => ({
         status: 'ready',
         era: '2026-07-28',
@@ -1273,7 +1269,6 @@ describe('app wiring: composed ToolRegistry', () => {
 
     const runtime = createAppRuntime({
       provider,
-      platform: 'desktop',
       desktop: { mcpHost },
       autoTitle: false,
     })

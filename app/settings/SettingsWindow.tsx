@@ -18,18 +18,18 @@ import {
   createOverlayCoordinator,
 } from '@simple-syrup/lib-ui'
 import { createAccountSlice } from '@simple-syrup/slice-account'
-import { createBrowserSlice } from '@simple-syrup/slice-browser'
+import { createBrowserLocalhostSetting } from '@simple-syrup/slice-browser'
 import { createArchivedChatsViews } from '@simple-syrup/slice-conversations'
 import { createDataSettingsViews } from '@simple-syrup/slice-history-backup'
 import { createMcpSettings } from '@simple-syrup/slice-mcp'
 import { createPreferencesSlice } from '@simple-syrup/slice-preferences'
 import { createProvidersSettingsView } from '@simple-syrup/slice-providers'
-import { createPythonSlice } from '@simple-syrup/slice-python'
+import { createRuntimeSetting } from '@simple-syrup/slice-python'
 import { createSubagentsSlice } from '@simple-syrup/slice-subagents'
 import { createVoiceSlice } from '@simple-syrup/slice-voice'
-import { createWebResearchSlice } from '@simple-syrup/slice-web-research'
+import { createFirecrawlKeySettings } from '@simple-syrup/slice-web-research'
 import { LocaleProvider, createLocaleStore, useLocale } from '@simple-syrup/spine/i18n'
-import { noopOverlayPort, type PanelSlot } from '@simple-syrup/spine/ports'
+import { noopOverlayPort } from '@simple-syrup/spine/ports'
 import { EventLog } from '@simple-syrup/spine/runtime'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createFallbackContextMenuHandler } from '../contextMenu.js'
@@ -51,33 +51,6 @@ import { setupDocumentTheme } from '../theme.js'
 import { createId } from '../utils/id.js'
 import { createSettingsBridgeClient, type SettingsBridgeMessage } from './bridge.js'
 import styles from './SettingsWindow.module.css'
-
-const noopPanelSlot: PanelSlot = {
-  useStageSize: () => null,
-  setStageSize: () => undefined,
-  setResizing: () => undefined,
-  isResizing: () => false,
-  isOpen: () => false,
-  open: () => undefined,
-  close: () => undefined,
-  setAnimating: () => undefined,
-  getLayout: () => ({
-    activeSessionId: null,
-    animating: false,
-    resizing: false,
-    overlayLocked: false,
-    width: 0,
-  }),
-  subscribe: () => () => undefined,
-  useLayout: (select) =>
-    select({
-      activeSessionId: null,
-      animating: false,
-      resizing: false,
-      overlayLocked: false,
-      width: 0,
-    }),
-}
 
 const normalizeSection = (raw: string | undefined): AppSettingsSection =>
   raw === 'apiKey' || raw === 'mcp' || raw === 'data' ? raw : 'general'
@@ -127,19 +100,14 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
   })
 
   const account = createAccountSlice({
-    store: bridge.store,
     secret: bridge.accountSecret,
     fetch: desktopFetch,
     apiOrigin,
   })
 
-  const webResearch = createWebResearchSlice({
+  const webResearch = createFirecrawlKeySettings({
     fetch: desktopFetch,
-    store: bridge.store,
     secret: bridge.firecrawlSecret,
-    localScrape: async () => {
-      throw new Error('Local scrape is unavailable in the Settings window')
-    },
   })
 
   const voice = createVoiceSlice({
@@ -163,34 +131,9 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
     newId: createId,
   })
 
-  const browser = createBrowserSlice({
-    log,
-    host: null,
-    panel: noopPanelSlot,
-    store: bridge.store,
-    openExternal: openExternalUrl,
-    notify: notices,
-    newId: createId,
-  })
+  const browser = createBrowserLocalhostSetting(bridge.store)
 
-  const python = createPythonSlice({
-    log,
-    native: {
-      run: async () => {
-        throw new Error('Python execution is unavailable in the Settings window')
-      },
-      interrupt: async () => undefined,
-      reset: async () => undefined,
-      stageUpload: async () => '',
-      onPhase: () => () => undefined,
-      runtimeStatus: bridge.pythonRuntime.status,
-      resetRuntime: bridge.pythonRuntime.reset,
-    },
-    pyodideIndexURL: '',
-    store: bridge.store,
-    notify: notices,
-    newId: createId,
-  })
+  const PythonRuntimeSetting = createRuntimeSetting(bridge.pythonRuntime)
 
   const McpSettings = createMcpSettings(bridge.mcpPort)
   const ProvidersSettings = createProvidersSettingsView({
@@ -211,7 +154,6 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
   const dispose = () => {
     unsubTheme()
     contextMenu.close()
-    python.dispose()
     browser.dispose()
     subagents.dispose()
     voice.dispose()
@@ -233,7 +175,7 @@ export const createSettingsWindowRuntime = (apiOrigin: string) => {
     voice,
     subagents,
     browser,
-    python,
+    PythonRuntimeSetting,
     McpSettings,
     ProvidersSettings,
     dataViews,
@@ -369,7 +311,7 @@ const SettingsWindowBody = ({
     voice,
     subagents,
     browser,
-    python,
+    PythonRuntimeSetting,
     account,
     webResearch,
     McpSettings,
@@ -400,7 +342,7 @@ const SettingsWindowBody = ({
           <preferences.CustomInstructionsSetting />
           <subagents.SubagentsSetting />
           <browser.LocalhostSetting />
-          <python.RuntimeSetting />
+          <PythonRuntimeSetting />
         </TabPanel>
 
         <TabPanel value="apiKey" className={styles.content}>

@@ -10,14 +10,14 @@ DeepSeek API (chat, uploads, speech) reads the key from here.
 
 `createAccountSlice({ secret, fetch, apiOrigin, params? })` returns:
 
-| Member                                       | Meaning                                                                                        |
-| :------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| `getState()` / `subscribe` / `useState()`    | `{ status: 'loading' }` or `{ status: 'ready', apiKey: string \| null }`.                      |
-| `getApiKey()`                                | The key, or `null` while loading or when none is saved.                                        |
-| `hydrate()`                                  | Read the key from the private desktop secret slot. Never rejects.                              |
-| `setApiKey(key \| null)`                     | Save (trimmed) or remove. Rejects if the secret slot cannot be written; state is unchanged.    |
-| `verifyKey(key, signal?)`                    | A `KeyCheck`: `valid`, `invalid`, `unreachable` or `failed(message)`. Spends nothing.          |
-| `useKeyEditor()` + `KeySettings({ editor })` | Settings view; the editor hook keeps typed input across section switches.                      |
+| Member                                       | Meaning                                                                                     |
+| :------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| `getState()` / `subscribe` / `useState()`    | `{ status: 'loading' }` or `{ status: 'ready', apiKey: string \| null }`.                   |
+| `getApiKey()`                                | The key, or `null` while loading or when none is saved.                                     |
+| `hydrate()`                                  | Read the key from the private desktop secret slot. Never rejects.                           |
+| `setApiKey(key \| null)`                     | Save (trimmed) or remove. Rejects if the secret slot cannot be written; state is unchanged. |
+| `verifyKey(key, signal?)`                    | A `KeyCheck`: `valid`, `invalid`, `unreachable` or `failed(message)`. Spends nothing.       |
+| `useKeyEditor()` + `KeySettings({ editor })` | Settings view; the editor hook keeps typed input across section switches.                   |
 
 ## Behavioural invariants
 

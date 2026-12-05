@@ -17,7 +17,7 @@ import type {
 } from '@simple-syrup/spine/facts/session'
 import type { KeyValueStore } from '@simple-syrup/spine/ports'
 import type { EventLog } from '@simple-syrup/spine/runtime'
-import { memoryStore } from '@simple-syrup/test-support'
+import { memorySecretSlot, memoryStore } from '@simple-syrup/test-support'
 import type { EnabledSlices } from '../runtime.js'
 import { createTestRuntime as createAppRuntime } from './testRuntime.js'
 
@@ -235,12 +235,14 @@ describe('SSA Proof 1: Multi-instance isolation in the same process', () => {
     const apiB = makeSseFetch(() => ({ text: 'Reply from B' }))
 
     const runtimeA = createAppRuntime({
-      store: memoryStore({ 'chat-demo:api-key': 'sk-a', 'chat-demo:reasoning-effort': '0' }),
+      store: memoryStore({ 'chat-demo:reasoning-effort': '0' }),
+      desktop: { accountSecret: memorySecretSlot('sk-a') },
       fetch: apiA.fetch,
       autoTitle: false,
     })
     const runtimeB = createAppRuntime({
-      store: memoryStore({ 'chat-demo:api-key': 'sk-b', 'chat-demo:reasoning-effort': '0' }),
+      store: memoryStore({ 'chat-demo:reasoning-effort': '0' }),
+      desktop: { accountSecret: memorySecretSlot('sk-b') },
       fetch: apiB.fetch,
       autoTitle: false,
     })
@@ -333,7 +335,8 @@ describe('SSA Proof 2: Minimal boot & N-1 optional slice omission matrix', () =>
     const allOff = Object.fromEntries(OPTIONAL_SLICE_KEYS.map((k) => [k, false])) as EnabledSlices
     const api = makeSseFetch(() => ({ text: 'Bare chat works!' }))
     const runtime = createAppRuntime({
-      store: memoryStore({ 'chat-demo:api-key': 'sk-bare' }),
+      store: memoryStore(),
+      desktop: { accountSecret: memorySecretSlot('sk-bare') },
       fetch: api.fetch,
       enabledSlices: allOff,
       autoTitle: false,
@@ -362,7 +365,8 @@ describe('SSA Proof 2: Minimal boot & N-1 optional slice omission matrix', () =>
     for (const omitted of OPTIONAL_SLICE_KEYS) {
       const api = makeSseFetch(() => ({ text: `OK without ${omitted}` }))
       const runtime = createAppRuntime({
-        store: memoryStore({ 'chat-demo:api-key': 'sk-matrix' }),
+        store: memoryStore(),
+        desktop: { accountSecret: memorySecretSlot('sk-matrix') },
         fetch: api.fetch,
         enabledSlices: { [omitted]: false },
         autoTitle: false,
@@ -388,7 +392,7 @@ describe('SSA Proof 2: Minimal boot & N-1 optional slice omission matrix', () =>
 
 describe('SSA Proof 3: Zero-touch drop-in synthetic capability slice', () => {
   it('plugs into toggles, tool loop, summary injection, Work Strip, Activity Inspector, and ZIP archive with zero edits to existing slices', async () => {
-    const store = memoryStore({ 'chat-demo:api-key': 'sk-calc' })
+    const store = memoryStore()
     const calc = createCalculatorSlice({ store })
 
     let round = 0
@@ -410,6 +414,7 @@ describe('SSA Proof 3: Zero-touch drop-in synthetic capability slice', () => {
 
     const runtime = createAppRuntime({
       store,
+      desktop: { accountSecret: memorySecretSlot('sk-calc') },
       fetch: api.fetch,
       extraCapabilities: [calc.capability],
       autoTitle: false,
@@ -426,7 +431,7 @@ describe('SSA Proof 3: Zero-touch drop-in synthetic capability slice', () => {
     assert.equal(store.get('chat-demo:calc'), 'true')
 
     // 2. Send turn -> declared tool gets summary auto-prepended, instructions appended, tool executes.
-    await runtime.slices.conversations.commands.init()
+    await runtime.hydrate()
     runtime.slices.conversations.commands.setDraft(null, 'What is 6 times 7?')
     assert.equal(runtime.slices.conversations.commands.send(null), true)
     await runtime.slices.conversations.commands.whenIdle()
@@ -527,12 +532,13 @@ describe('SSA Proof 4: Spine EventLog sticky replay, tombstones, and causal hist
     })
 
     const runtime = createAppRuntime({
-      store: memoryStore({ 'chat-demo:api-key': 'sk-spine' }),
+      store: memoryStore(),
+      desktop: { accountSecret: memorySecretSlot('sk-spine') },
       fetch: api.fetch,
       autoTitle: false,
     })
 
-    await runtime.slices.conversations.commands.init()
+    await runtime.hydrate()
     runtime.slices.conversations.commands.setDraft(null, 'Create hello.md')
     assert.equal(runtime.slices.conversations.commands.send(null), true)
     await runtime.slices.conversations.commands.whenIdle()

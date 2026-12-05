@@ -11,11 +11,9 @@ import styles from './SiderResizer.module.css'
 
 export const SiderResizer = ({
   width,
-  embedded = false,
   onPreviewWidth,
 }: {
   width: number
-  embedded?: boolean
   onPreviewWidth: (width: number | null) => void
 }) => {
   const t = useTranslate()
@@ -61,9 +59,9 @@ export const SiderResizer = ({
     }
 
     const startX = event.clientX
-    const startWidth = embedded
-      ? width
-      : Math.round(Math.min(width, Math.max(MIN_SIDER_WIDTH, window.innerWidth - 360)))
+    const startWidth = Math.round(
+      Math.min(width, Math.max(MIN_SIDER_WIDTH, window.innerWidth - 360))
+    )
     let latestWidth = startWidth
     let ended = false
     onPreviewWidth(startWidth)

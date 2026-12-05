@@ -155,7 +155,7 @@ export const createUseKeyEditor = (account: Account) => () => {
 
 export type KeyEditor = ReturnType<ReturnType<typeof createUseKeyEditor>>
 
-export const createKeySettings = (account: Account) => {
+export const createKeySettings = () => {
   const KeySettings = ({ editor }: { editor: KeyEditor }) => {
     const tr = accountMessages.useTranslate()
     const isMobile = useIsMobile()

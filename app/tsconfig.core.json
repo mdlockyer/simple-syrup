@@ -6,7 +6,7 @@
     "tsBuildInfoFile": ".tsbuild/core.tsbuildinfo"
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["main.tsx", "tests", "workbench", ".tsbuild"],
+  "exclude": ["main.tsx", "tests", ".tsbuild"],
   "references": [
     {
       "path": "../spine"

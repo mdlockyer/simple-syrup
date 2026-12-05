@@ -23,7 +23,6 @@ import {
   DEFAULT_PYTHON_PARAMS,
   createKernel,
   type NativePythonHost,
-  type NativeRuntimeStatus,
   type PythonParams,
   type PythonRunResult,
   type PythonUpload,

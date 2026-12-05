@@ -17,7 +17,7 @@ export const createAccountSlice = (deps: AccountDeps) => {
     setApiKey: account.setApiKey,
     verifyKey: account.verifyKey,
     useKeyEditor: createUseKeyEditor(account),
-    KeySettings: createKeySettings(account),
+    KeySettings: createKeySettings(),
     dispose: account.dispose,
   }
 }

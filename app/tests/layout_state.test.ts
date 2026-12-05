@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import type { Session } from '@simple-syrup/slice-conversations'
-import { memoryStore } from '@simple-syrup/test-support'
+import { memorySecretSlot, memoryStore } from '@simple-syrup/test-support'
 import {
   DEFAULT_SIDER_WIDTH,
   INITIAL_SIDER_LAYOUT,
@@ -162,10 +162,16 @@ describe('stepSiderLayout pure state machine', () => {
 
 describe('AppRuntime sidebar lifecycle & startup hydration', () => {
   it('boots into absent sidebar with no forced API key dialog on fresh zero-session launch', async () => {
+    let settingsOpened = 0
     const runtime = createAppRuntime({
       store: memoryStore(),
       fetch: makeInstantReplyFetch(),
       autoTitle: false,
+      desktop: {
+        openSettingsWindow: async () => {
+          settingsOpened += 1
+        },
+      },
     })
 
     await runtime.hydrate()
@@ -174,9 +180,9 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
     assert.equal(runtime.slices.conversations.getState().sessions.length, 0)
     assert.deepEqual(runtime.layout.getState(), { mode: 'absent' })
     assert.equal(
-      runtime.settingsDialog.useStore.getState().open,
-      false,
-      'fresh launch must not slam open the Settings modal before the user sees the composer'
+      settingsOpened,
+      0,
+      'fresh launch must not slam open the Settings window before the user sees the composer'
     )
 
     // Attempting to expand an empty sidebar is a no-op.
@@ -190,7 +196,8 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
     await sessions.saveSession(sampleSession('s-existing', 'Existing chat'))
 
     const runtime = createAppRuntime({
-      store: memoryStore({ 'chat-demo:api-key': 'sk-returning' }),
+      store: memoryStore(),
+      desktop: { accountSecret: memorySecretSlot('sk-returning') },
       sessions,
       fetch: makeInstantReplyFetch(),
       autoTitle: false,
@@ -209,7 +216,8 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
 
   it('shows the collapsed toolbar on first message, preserves manual toggles, and hides again when last chat is deleted', async () => {
     const runtime = createAppRuntime({
-      store: memoryStore({ 'chat-demo:api-key': 'sk-first' }),
+      store: memoryStore(),
+      desktop: { accountSecret: memorySecretSlot('sk-first') },
       fetch: makeInstantReplyFetch(),
       autoTitle: false,
     })
@@ -251,7 +259,8 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
 
   it('expands the full sidebar immediately when importing history into a zero-session runtime, without leaking on empty imports', async () => {
     const runtime = createAppRuntime({
-      store: memoryStore({ 'chat-demo:api-key': 'sk-import' }),
+      store: memoryStore(),
+      desktop: { accountSecret: memorySecretSlot('sk-import') },
       fetch: makeInstantReplyFetch(),
       autoTitle: false,
     })
@@ -284,12 +293,14 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
 
   it('isolates sidebar layout state across side-by-side runtime instances', async () => {
     const runtimeA = createAppRuntime({
-      store: memoryStore({ 'chat-demo:api-key': 'sk-a' }),
+      store: memoryStore(),
+      desktop: { accountSecret: memorySecretSlot('sk-a') },
       fetch: makeInstantReplyFetch(),
       autoTitle: false,
     })
     const runtimeB = createAppRuntime({
-      store: memoryStore({ 'chat-demo:api-key': 'sk-b' }),
+      store: memoryStore(),
+      desktop: { accountSecret: memorySecretSlot('sk-b') },
       fetch: makeInstantReplyFetch(),
       autoTitle: false,
     })
@@ -353,7 +364,8 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
 
   it('hides the desktop sidebar when the last active chat is archived and reveals it on unarchive', async () => {
     const runtime = createAppRuntime({
-      store: memoryStore({ 'chat-demo:api-key': 'sk-test' }),
+      store: memoryStore(),
+      desktop: { accountSecret: memorySecretSlot('sk-test') },
       sessions: memorySessionStore([sampleSession('s1', 'Only chat')]),
       fetch: makeInstantReplyFetch(),
       autoTitle: false,

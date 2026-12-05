@@ -7,7 +7,7 @@
  * 2. Every registered Rust command matches an `invoke('...')` call in `app/platform/desktop.ts` 1-to-1,
  *    and no other TS module imports `@tauri-apps/api/core` or `@tauri-apps/api/event`.
  * 3. Every Rust `.emit(...)` / `.emit_to(...)` event name matches a listener in `app/platform/desktop.ts` 1-to-1.
- * 4. Shared security/UX policy constants across Rust, native Python, Web Pyodide, and TypeScript stay in sync.
+ * 4. Shared security/UX policy constants across Rust, native Python, and TypeScript stay in sync.
  *
  * Exits 1 with every violation listed.
  */

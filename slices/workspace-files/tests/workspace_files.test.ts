@@ -424,7 +424,7 @@ describe('workspace-files: present_file, edit_file, and read_file at capability 
     const files = createWorkspaceFilesSlice({
       log,
       panel: panel.slot,
-      host: null,
+      host: fakePreviewHost,
       blobs: failingBlobs,
       saveFile: async () => {},
       copyText: async () => true,

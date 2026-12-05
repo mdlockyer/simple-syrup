@@ -20,9 +20,9 @@ export const isMacPlatform = (): boolean =>
 /**
  * Resolves a global keyboard shortcut to its app action, or `null` if unhandled.
  *
- * On macOS desktop, the native Tauri menu bar already owns these accelerators and emits
+ * On macOS, the native Tauri menu bar already owns these accelerators and emits
  * `app://menu-action` / `open-settings` directly, so DOM handling is skipped to prevent
- * double-firing toggle actions. On web builds (and non-macOS), DOM handling drives the full set.
+ * double-firing toggle actions. On non-macOS desktop platforms, DOM handling drives the full set.
  *
  * Explicitly leaves `Mod+B` / `Mod+I` (MarkdownComposer), `Mod+L` (BrowserPanel omnibox),
  * `Mod+U` (ComposerMenu upload), and bare `Escape` untouched.
@@ -30,21 +30,16 @@ export const isMacPlatform = (): boolean =>
 export const matchAppShortcut = (
   event: ShortcutKeyEvent,
   {
-    platform,
     isMac = isMacPlatform(),
   }: {
-    readonly platform: 'desktop' | 'web'
     readonly isMac?: boolean
-  }
+  } = {}
 ): AppShortcutAction | null => {
-  if (event.defaultPrevented || event.isComposing) {
-    return null
-  }
-  if (platform === 'desktop' && isMac) {
+  if (event.defaultPrevented || event.isComposing || isMac) {
     return null
   }
 
-  const mod = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
+  const mod = event.ctrlKey && !event.metaKey
   if (!mod) {
     return null
   }

@@ -38,7 +38,6 @@ export type SettingsBridgeTransport = {
 }
 
 export type McpSettingsSnapshot = {
-  readonly supportsStdio: boolean
   readonly cimdUrl: string
   readonly servers: readonly McpServerRecord[]
   readonly runtimes: Readonly<Record<string, McpServerRuntimeState>>
@@ -227,7 +226,6 @@ const isBridgeMessage = (raw: unknown): raw is SettingsBridgeMessage =>
   Boolean(raw && typeof raw === 'object' && typeof (raw as { kind?: unknown }).kind === 'string')
 
 const EMPTY_MCP_SNAPSHOT: McpSettingsSnapshot = {
-  supportsStdio: true,
   cimdUrl: '',
   servers: [],
   runtimes: {},
@@ -275,7 +273,6 @@ const sameArchivedChatsState = (
   })
 
 const readMcpSnapshot = (port: McpSettingsPort): McpSettingsSnapshot => ({
-  supportsStdio: port.supportsStdio,
   cimdUrl: port.getCimdUrl(),
   servers: port.getServers(),
   runtimes: port.getRuntimes(),
@@ -822,9 +819,6 @@ export const createSettingsBridgeClient = ({
   }
 
   const mcpPort: McpSettingsPort = {
-    get supportsStdio() {
-      return mcpSnapshot.supportsStdio
-    },
     subscribe: (listener) => {
       mcpListeners.add(listener)
       return () => {
@@ -943,11 +937,7 @@ export const createSettingsBridgeClient = ({
     probeAndSaveCustomEndpoint: (params) => call('providers.probeAndSaveCustom', params),
     removeCustomEndpoint: (id) => call('providers.removeCustom', id).then(() => undefined),
     refreshCatalog: (force) => call('providers.refreshCatalog', force),
-    openExternal: async (url) => {
-      if (typeof window !== 'undefined') {
-        window.open(url, '_blank', 'noopener,noreferrer')
-      }
-    },
+    openExternal: async () => undefined,
   }
 
   const ready = async () => {

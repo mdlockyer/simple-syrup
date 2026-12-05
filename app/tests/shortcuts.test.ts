@@ -23,90 +23,67 @@ const keyEvent = (overrides: Partial<ShortcutKeyEvent> = {}): ShortcutKeyEvent =
 })
 
 describe('app shortcuts (matchAppShortcut)', () => {
-  it('yields to native macOS menu accelerators on desktop macOS so actions never double-fire', () => {
-    assert.equal(
-      matchAppShortcut(keyEvent({ key: 'k', metaKey: true }), {
-        platform: 'desktop',
-        isMac: true,
-      }),
-      null
-    )
-    assert.equal(
-      matchAppShortcut(keyEvent({ key: 'f', metaKey: true }), {
-        platform: 'desktop',
-        isMac: true,
-      }),
-      null
-    )
-    assert.equal(
-      matchAppShortcut(keyEvent({ key: 'n', metaKey: true }), {
-        platform: 'desktop',
-        isMac: true,
-      }),
-      null
-    )
+  it('yields to native macOS menu accelerators so actions never double-fire', () => {
+    assert.equal(matchAppShortcut(keyEvent({ key: 'k', metaKey: true }), { isMac: true }), null)
+    assert.equal(matchAppShortcut(keyEvent({ key: 'f', metaKey: true }), { isMac: true }), null)
+    assert.equal(matchAppShortcut(keyEvent({ key: 'n', metaKey: true }), { isMac: true }), null)
   })
 
-  it('matches web macOS and non-Mac daily-driver shortcuts cleanly', () => {
-    const webMac = { platform: 'web' as const, isMac: true }
-    const winDesktop = { platform: 'desktop' as const, isMac: false }
+  it('matches non-Mac desktop daily-driver shortcuts cleanly', () => {
+    const nonMac = { isMac: false }
 
-    assert.equal(matchAppShortcut(keyEvent({ key: 'n', metaKey: true }), webMac), 'new-chat')
-    assert.equal(matchAppShortcut(keyEvent({ key: 'k', metaKey: true }), webMac), 'search-chats')
-    assert.equal(matchAppShortcut(keyEvent({ key: 'f', metaKey: true }), webMac), 'find-in-chat')
-    assert.equal(matchAppShortcut(keyEvent({ key: 'g', metaKey: true }), webMac), 'find-next')
+    assert.equal(matchAppShortcut(keyEvent({ key: 'n', ctrlKey: true }), nonMac), 'new-chat')
+    assert.equal(matchAppShortcut(keyEvent({ key: 'k', ctrlKey: true }), nonMac), 'search-chats')
+    assert.equal(matchAppShortcut(keyEvent({ key: 'f', ctrlKey: true }), nonMac), 'find-in-chat')
+    assert.equal(matchAppShortcut(keyEvent({ key: 'g', ctrlKey: true }), nonMac), 'find-next')
     assert.equal(
-      matchAppShortcut(keyEvent({ key: 'G', metaKey: true, shiftKey: true }), webMac),
+      matchAppShortcut(keyEvent({ key: 'G', ctrlKey: true, shiftKey: true }), nonMac),
       'find-previous'
     )
-    assert.equal(matchAppShortcut(keyEvent({ key: '\\', metaKey: true }), webMac), 'toggle-sidebar')
-    assert.equal(matchAppShortcut(keyEvent({ key: '.', metaKey: true }), webMac), 'stop-reply')
+    assert.equal(matchAppShortcut(keyEvent({ key: '\\', ctrlKey: true }), nonMac), 'toggle-sidebar')
+    assert.equal(matchAppShortcut(keyEvent({ key: '.', ctrlKey: true }), nonMac), 'stop-reply')
     assert.equal(
-      matchAppShortcut(keyEvent({ key: 'c', metaKey: true, shiftKey: true }), webMac),
+      matchAppShortcut(keyEvent({ key: 'c', ctrlKey: true, shiftKey: true }), nonMac),
       'copy-last-response'
     )
     assert.equal(
-      matchAppShortcut(keyEvent({ key: 'e', metaKey: true, shiftKey: true }), webMac),
+      matchAppShortcut(keyEvent({ key: 'e', ctrlKey: true, shiftKey: true }), nonMac),
       'export-markdown'
     )
-    assert.equal(matchAppShortcut(keyEvent({ key: ',', metaKey: true }), webMac), 'open-settings')
+    assert.equal(matchAppShortcut(keyEvent({ key: ',', ctrlKey: true }), nonMac), 'open-settings')
     assert.equal(
-      matchAppShortcut(keyEvent({ key: '¡', code: 'Digit1', metaKey: true, altKey: true }), webMac),
+      matchAppShortcut(keyEvent({ key: '1', code: 'Digit1', ctrlKey: true, altKey: true }), nonMac),
       'toggle-activity'
     )
     assert.equal(
-      matchAppShortcut(keyEvent({ key: '™', code: 'Digit2', metaKey: true, altKey: true }), webMac),
+      matchAppShortcut(keyEvent({ key: '2', code: 'Digit2', ctrlKey: true, altKey: true }), nonMac),
       'toggle-files'
     )
     assert.equal(
-      matchAppShortcut(keyEvent({ key: '£', code: 'Digit3', metaKey: true, altKey: true }), webMac),
+      matchAppShortcut(keyEvent({ key: '3', code: 'Digit3', ctrlKey: true, altKey: true }), nonMac),
       'toggle-browser'
     )
 
-    // Non-Mac uses Ctrl instead of Cmd
-    assert.equal(
-      matchAppShortcut(keyEvent({ key: 'k', ctrlKey: true }), winDesktop),
-      'search-chats'
-    )
-    assert.equal(matchAppShortcut(keyEvent({ key: 'k', metaKey: true }), winDesktop), null)
+    // Non-Mac ignores Meta/Cmd
+    assert.equal(matchAppShortcut(keyEvent({ key: 'k', metaKey: true }), nonMac), null)
   })
 
   it('never hijacks browser/editing/dialog shortcuts, IME composition, or prevented events', () => {
-    const webMac = { platform: 'web' as const, isMac: true }
+    const nonMac = { isMac: false }
     for (const key of ['b', 'i', 'l', 'u', 'c', 'v', 'x', 'a', 'z']) {
       assert.equal(
-        matchAppShortcut(keyEvent({ key, metaKey: true }), webMac),
+        matchAppShortcut(keyEvent({ key, ctrlKey: true }), nonMac),
         null,
-        `Cmd+${key} must not be hijacked`
+        `Ctrl+${key} must not be hijacked`
       )
     }
-    assert.equal(matchAppShortcut(keyEvent({ key: 'Escape' }), webMac), null)
+    assert.equal(matchAppShortcut(keyEvent({ key: 'Escape' }), nonMac), null)
     assert.equal(
-      matchAppShortcut(keyEvent({ key: 'k', metaKey: true, isComposing: true }), webMac),
+      matchAppShortcut(keyEvent({ key: 'k', ctrlKey: true, isComposing: true }), nonMac),
       null
     )
     assert.equal(
-      matchAppShortcut(keyEvent({ key: 'k', metaKey: true, defaultPrevented: true }), webMac),
+      matchAppShortcut(keyEvent({ key: 'k', ctrlKey: true, defaultPrevented: true }), nonMac),
       null
     )
   })

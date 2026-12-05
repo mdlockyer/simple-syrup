@@ -119,8 +119,7 @@ const formatArchivedDate = (
 
 /**
  * Factory for the Settings → Data archived-chats rows, inline drill-in view, and confirmation modals.
- * Portable across the web `SettingsDialog` and the separate native macOS `SettingsWindow`
- * without instantiating a second conversations store or IndexedDB connection.
+ * Drives the native `SettingsWindow` without instantiating a second conversations store or IndexedDB connection.
  */
 export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
   const useArchivedChatsSettings = ({

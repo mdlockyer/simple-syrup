@@ -81,7 +81,7 @@ describe('app BYOK opt-in routing & zero-regression DeepSeek default', () => {
 
     assert.equal(runtime.provider.id, 'openai')
     assert.equal(runtime.provider.defaultModel, 'openai/gpt-4.1')
-    assert.equal(runtime.settingsDialog.ensureApiKey(), true)
+    assert.equal(runtime.settings.ensureApiKey(), true)
 
     // Send a real chat turn through conversations -> ProviderRouter -> OpenAICompatProvider
     runtime.slices.conversations.commands.setDraft(null, 'Say hi')

@@ -55,30 +55,20 @@ const createPairedTransports = (): {
 }
 
 describe('native settings window routing & cross-window bridge', () => {
-  it('delegates openSettings to the native window on desktop and keeps the web modal fallback', () => {
+  it('delegates open, shortcut, and ensureApiKey to the native Settings window', () => {
     const opened: (string | undefined)[] = []
     const desktopRuntime = createTestRuntime({
-      platform: 'desktop',
       desktop: {
         openSettingsWindow: async (section) => {
           opened.push(section)
         },
       },
     })
-    assert.equal(desktopRuntime.usesNativeSettingsWindow, true)
-    desktopRuntime.settingsDialog.open('mcp')
-    desktopRuntime.settingsDialog.openFromShortcut()
-    assert.equal(desktopRuntime.settingsDialog.ensureApiKey(), false)
+    desktopRuntime.settings.open('mcp')
+    desktopRuntime.settings.openFromShortcut()
+    assert.equal(desktopRuntime.settings.ensureApiKey(), false)
     assert.deepEqual(opened, ['mcp', undefined, 'apiKey'])
-    assert.equal(desktopRuntime.settingsDialog.useStore.getState().open, false)
     desktopRuntime.dispose()
-
-    const webRuntime = createTestRuntime({ platform: 'web' })
-    assert.equal(webRuntime.usesNativeSettingsWindow, false)
-    webRuntime.settingsDialog.open('data')
-    assert.equal(webRuntime.settingsDialog.useStore.getState().open, true)
-    assert.equal(webRuntime.settingsDialog.useStore.getState().section, 'data')
-    webRuntime.dispose()
   })
 
   it('keeps main as the single state owner and syncs all four tabs live over the bridge', async () => {
@@ -98,7 +88,6 @@ describe('native settings window routing & cross-window bridge', () => {
     })
 
     const runtime = createTestRuntime({
-      platform: 'desktop',
       store: mainStore,
       blobs: sharedBlobs,
       sessions: memorySessionStore([
@@ -359,7 +348,6 @@ describe('native settings window routing & cross-window bridge', () => {
     const probeAuthHeaders: Array<string | undefined> = []
 
     const runtime = createTestRuntime({
-      platform: 'desktop',
       store: mainStore,
       fetch: async (input, init) => {
         const url = String(input)

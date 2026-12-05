@@ -11,7 +11,7 @@ import {
 /** 右侧面板统一宿主：在同一 SidePanel 壳层内切换文件预览、内置浏览器与本轮活动/来源检查器 */
 export const RightPanel = () => {
   const runtime = useAppRuntime()
-  const { rightPanel, slices, platform } = runtime
+  const { rightPanel, slices } = runtime
   const { browser, workspaceFiles, conversations, mcp } = slices
 
   const activeSessionId = rightPanel.useStore((state) => state.activeSessionId)
@@ -20,7 +20,7 @@ export const RightPanel = () => {
 
   const canShowKind = (kind: RightPanelKind | null): boolean => {
     if (kind === 'browser') {
-      return Boolean(browser?.available)
+      return browser !== null
     }
     if (kind === 'preview') {
       return workspaceFiles !== null
@@ -64,11 +64,11 @@ export const RightPanel = () => {
     if (effectiveKind === 'browser' && browser) {
       lastHoverSnapshotAtRef.current = now
       void browser.refreshSnapshot()
-    } else if (effectiveKind === 'preview' && workspaceFiles && platform === 'desktop') {
+    } else if (effectiveKind === 'preview' && workspaceFiles) {
       lastHoverSnapshotAtRef.current = now
       workspaceFiles.refreshSnapshot()
     }
-  }, [browser, effectiveKind, platform, workspaceFiles])
+  }, [browser, effectiveKind, workspaceFiles])
 
   const handleWidthChange = useCallback(
     (nextWidth: number) => {

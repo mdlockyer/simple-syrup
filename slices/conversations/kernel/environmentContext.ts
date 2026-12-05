@@ -7,10 +7,7 @@ import { translate } from './messages.js'
  * appears or changes, keeping the static `system` prompt KV-cacheable across turns on any provider.
  */
 export const createEnvironmentContext = (
-  {
-    locale,
-    locationLabel,
-  }: { locale: Locale; locationLabel: string },
+  { locale, locationLabel }: { locale: Locale; locationLabel: string },
   now = new Date()
 ): string => {
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(now)

@@ -278,7 +278,10 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
         if (alwaysFail) {
           return json({ error: 'Rate limit exceeded' }, 429)
         }
-        return json({ success: true, data: { web: [{ url: 'https://r.example/ok', title: 'Ok' }] } })
+        return json({
+          success: true,
+          data: { web: [{ url: 'https://r.example/ok', title: 'Ok' }] },
+        })
       },
       store: memoryStore(),
       secret: memorySecretSlot('fc-key'),
@@ -320,7 +323,10 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
         if (failMode) {
           return json({ error: 'Insufficient credits for this request' }, 429)
         }
-        return json({ success: true, data: { web: [{ url: 'https://r.example/ok', title: 'Ok' }] } })
+        return json({
+          success: true,
+          data: { web: [{ url: 'https://r.example/ok', title: 'Ok' }] },
+        })
       },
       store: memoryStore(),
       secret: memorySecretSlot('fc-key'),

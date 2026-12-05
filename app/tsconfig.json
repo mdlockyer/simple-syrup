@@ -11,9 +11,6 @@
       "path": "./tsconfig.core.json"
     },
     {
-      "path": "./workbench"
-    },
-    {
       "path": "../spine"
     },
     {
