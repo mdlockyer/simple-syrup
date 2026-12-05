@@ -7,9 +7,8 @@ import {
   type MenuOption,
 } from '@simple-syrup/lib-ui'
 import { useState } from 'react'
+import { formatSize, workspaceMessages } from '../../../kernel/index.js'
 import { useWorkspace } from '../context.js'
-import { workspaceMessages } from '../messages.js'
-import { formatSize } from '../format.js'
 import styles from '../PreviewPanel.module.css'
 
 /** 位图与 SVG 安全预览：统一经 <img> 渲染，避免在主应用 DOM 中执行未消毒的 SVG 脚本 */

@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
-import { workspaceMessages } from '../messages.js'
-import { getTableDelimiter, parseDelimitedText } from '../fileKinds.js'
+import { getTableDelimiter, parseDelimitedText, workspaceMessages } from '../../../kernel/index.js'
 import styles from '../PreviewPanel.module.css'
 
 const MAX_TABLE_ROWS = 2_000

@@ -16,10 +16,19 @@ import {
   type MenuOption,
 } from '@simple-syrup/lib-ui'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  classifyPreviewKind,
+  collectUserUploadEntries,
+  collectWorkspaceArtifacts,
+  isTextPreviewKind,
+  makeUploadPreviewKey,
+  supportsPreviewToggle,
+  workspaceMessages,
+  type FileRecord,
+  type FileVersionEntry,
+} from '../../kernel/index.js'
 import { useWorkspace, WorkspaceProvider, type WorkspaceEnv } from './context.js'
-import { classifyPreviewKind, isTextPreviewKind, supportsPreviewToggle } from './fileKinds.js'
 import { FileSwitcherMenu, type PreviewFileItem } from './FileSwitcherMenu.js'
-import { workspaceMessages } from './messages.js'
 import styles from './PreviewPanel.module.css'
 import { EMPTY_SESSION_PREVIEW_STATE } from './state.js'
 import { VersionMenu } from './VersionMenu.js'
@@ -31,13 +40,6 @@ import { MarkdownPreview } from './viewers/MarkdownPreview.js'
 import { MermaidPreview } from './viewers/MermaidPreview.js'
 import { PdfPreview } from './viewers/PdfPreview.js'
 import { TablePreview } from './viewers/TablePreview.js'
-import {
-  collectUserUploadEntries,
-  collectWorkspaceArtifacts,
-  makeUploadPreviewKey,
-  type FileRecord,
-  type FileVersionEntry,
-} from './workspace.js'
 
 type LoadedFilePayload = {
   fileId: string

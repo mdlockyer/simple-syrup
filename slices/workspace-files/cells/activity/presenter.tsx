@@ -10,8 +10,12 @@ import type {
   ToolResultRecord,
   ToolStepPresenter,
 } from '@simple-syrup/lib-tools'
-import { workspaceMessages } from './messages.js'
-import { EDIT_FILE_TOOL_NAME, LIST_FILES_TOOL_NAME, READ_FILE_TOOL_NAME } from './tools.js'
+import {
+  EDIT_FILE_TOOL_NAME,
+  LIST_FILES_TOOL_NAME,
+  READ_FILE_TOOL_NAME,
+  workspaceMessages,
+} from '../../kernel/index.js'
 import styles from './FileActivity.module.css'
 
 type FileActionPayload = {

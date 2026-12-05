@@ -1,5 +1,5 @@
+import { getCodeLanguage } from '../../../kernel/index.js'
 import { useWorkspace } from '../context.js'
-import { getCodeLanguage } from '../fileKinds.js'
 import styles from '../PreviewPanel.module.css'
 
 /** 代码/文本源码预览：高亮由应用按需加载语言包，默认自动换行 */

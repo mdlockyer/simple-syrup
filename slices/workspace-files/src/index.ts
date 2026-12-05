@@ -4,7 +4,6 @@ import type {
   DeliveredFileRef,
   ToolCapability,
 } from '@simple-syrup/lib-tools'
-import { IconBrowseOutline16, IconButton } from '@simple-syrup/lib-ui'
 import type {
   SessionDeleted,
   SessionFileDescriptor,
@@ -19,38 +18,45 @@ import {
   type PanelSlot,
 } from '@simple-syrup/spine/ports'
 import type { EventLog } from '@simple-syrup/spine/runtime'
-import { createElement, useMemo, type ComponentType } from 'react'
 import { create } from 'zustand'
-import type { PreviewHost, WorkspaceViews } from './context.js'
-import headerToggleStyles from './HeaderToggle.module.css'
-import { workspaceMessages } from './messages.js'
-import { workspaceFilesPresenter } from './presenter.js'
-import { createPreviewPanel } from './PreviewPanel.js'
-import { createPreviewState, type PreviewViewMode, type SessionPreviewState } from './state.js'
+import { workspaceFilesPresenter } from '../cells/activity/index.js'
+import {
+  createHeaderToggle,
+  createPreviewPanel,
+  createPreviewState,
+  type PreviewHost,
+  type PreviewViewMode,
+  type SessionPreviewState,
+  type WorkspaceViews,
+} from '../cells/preview/index.js'
 import {
   AGENT_PREVIEW_TOOL_INSTRUCTIONS,
   AGENT_PREVIEW_TOOL_NAMES,
   AGENT_PREVIEW_TOOLS,
-  LIST_FILES_TOOL_NAME,
   PREVIEW_TOOL_INSTRUCTIONS,
   PREVIEW_TOOL_NAMES,
   PREVIEW_TOOLS,
-  READ_FILE_TOOL_NAME,
   runPreviewTool,
   type FileToolDefinition,
   type PreviewToolRunResult,
-} from './tools.js'
+} from '../cells/tools/index.js'
 import {
   collectWorkspaceArtifacts,
+  LIST_FILES_TOOL_NAME,
   makeArtifactKey,
   makeUploadPreviewKey,
+  READ_FILE_TOOL_NAME,
   type FileRecord,
-} from './workspace.js'
+} from '../kernel/index.js'
 
-export type { PreviewHost, WorkspaceViews } from './context.js'
-export type { PreviewViewMode, SessionPreviewState } from './state.js'
-export type { FileToolDefinition, PreviewToolRunResult } from './tools.js'
-export type { FileRecord } from './workspace.js'
+export type {
+  PreviewHost,
+  PreviewViewMode,
+  SessionPreviewState,
+  WorkspaceViews,
+} from '../cells/preview/index.js'
+export type { FileToolDefinition, PreviewToolRunResult } from '../cells/tools/index.js'
+export type { FileRecord } from '../kernel/index.js'
 
 export type WorkspaceFilesDeps = {
   readonly log: EventLog
@@ -198,32 +204,11 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
     return isOpen && session.activeKey === makeUploadPreviewKey(fileId)
   }
 
-  const HeaderToggle: ComponentType<{ readonly sessionId: string }> = ({ sessionId }) => {
-    const t = workspaceMessages.useTranslate()
-    const records = useSessionFiles(sessionId)
-    const sessionPreview = state.usePreviewStore((current) =>
-      state.getSessionPreview(current, sessionId)
-    )
-    const open = deps.panel.useLayout(() => deps.panel.isOpen(sessionId))
-    const artifactKeys = useMemo(
-      () => collectWorkspaceArtifacts(records).map((item) => item.key),
-      [records]
-    )
-    const visible = artifactKeys.length > 0 || sessionPreview.uploadKeys.length > 0
-    if (!visible) {
-      return null
-    }
-    return createElement(IconButton, {
-      size: 'm',
-      tone: 'primary',
-      className: open ? headerToggleStyles.active : undefined,
-      icon: createElement(IconBrowseOutline16),
-      tooltip: t(open ? 'previewClosePanel' : 'previewOpenPanel'),
-      tooltipPlacement: 'bottom',
-      'aria-pressed': open,
-      onClick: () => state.togglePreviewPanel(sessionId, artifactKeys),
-    })
-  }
+  const HeaderToggle = createHeaderToggle({
+    panel: deps.panel,
+    state,
+    useSessionFiles,
+  })
 
   const capability: ToolCapability = {
     id: 'workspace-files',

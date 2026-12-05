@@ -1,7 +1,6 @@
 import { Button, EmptyState } from '@simple-syrup/lib-ui'
+import { formatSize, getExtension, workspaceMessages } from '../../../kernel/index.js'
 import { useWorkspace } from '../context.js'
-import { formatSize, getExtension } from '../format.js'
-import { workspaceMessages } from '../messages.js'
 import styles from '../PreviewPanel.module.css'
 
 const FileIcon = ({ ext }: { ext: string }) => {

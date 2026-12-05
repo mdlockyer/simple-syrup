@@ -1,14 +1,20 @@
-import { formatSize } from './format.js'
-import { classifyPreviewKind, inferMimeType, isTextPreviewKind } from './fileKinds.js'
 import {
+  EDIT_FILE_TOOL_NAME,
+  LIST_FILES_TOOL_NAME,
+  PRESENT_FILE_TOOL_NAME,
+  READ_FILE_TOOL_NAME,
+  classifyPreviewKind,
   collectWorkspaceArtifacts,
   findWorkspaceFile,
+  formatSize,
   getBasename,
+  inferMimeType,
+  isTextPreviewKind,
   makeArtifactKey,
   normalizeWorkspacePath,
   type FileRecord,
   type PresentedFile,
-} from './workspace.js'
+} from '../../kernel/index.js'
 
 /** Model-visible client tool definition (client tools carry no `type` field). */
 export type FileToolDefinition = {
@@ -16,11 +22,6 @@ export type FileToolDefinition = {
   readonly description: string
   readonly input_schema: Record<string, unknown>
 }
-
-export const PRESENT_FILE_TOOL_NAME = 'present_file'
-export const EDIT_FILE_TOOL_NAME = 'edit_file'
-export const READ_FILE_TOOL_NAME = 'read_file'
-export const LIST_FILES_TOOL_NAME = 'list_files'
 
 const MAX_TEXT_FILE_BYTES = 10 * 1024 * 1024
 const MAX_READ_CHARS = 40_000
