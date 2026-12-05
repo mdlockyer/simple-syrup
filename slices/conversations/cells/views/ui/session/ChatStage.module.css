@@ -153,6 +153,23 @@
       both;
   }
 
+  /* When the sent text flies to its bubble, the flight replaces the rise. */
+  .stage[data-transition='launch'][data-flight]
+    [data-stage-enter='messages']
+    > [data-stage-message='first'] {
+    animation: none;
+  }
+
+  /* The flying copy of the sent text: above the composer so it can leave the field. */
+  .flyer {
+    position: absolute;
+    z-index: var(--ui-z-panel);
+    margin: 0;
+    white-space: pre;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
   /* The reply's "Thinking" strip follows at 300 ms. */
   .stage[data-transition='launch'] [data-stage-enter='messages'] > [data-stage-message='rest'] {
     animation: stage-fade-in var(--ui-duration-normal) var(--ui-ease-fade) var(--ui-duration-slow)
