@@ -28,7 +28,6 @@ import {
   isMcpWireToolName,
   mcpMessages,
   parseMcpAppMeta,
-  serializeMcpForArchive,
   stripSyntheticSummary,
   toModelToolDefinition,
   type McpAppEmbedData,
@@ -524,7 +523,6 @@ export const createMcpToolsCell = (params: {
       }
     },
     presenter,
-    serializeForArchive: serializeMcpForArchive,
     buildCompactionLedger: (entries) => buildMcpCompactionLedger(entries),
   }
 

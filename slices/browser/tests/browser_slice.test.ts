@@ -1017,7 +1017,7 @@ describe('browser: tool runs, framing, deltas, stale refs, and navigation settle
   })
 })
 
-describe('browser: ToolCapability, toggle, presenter summary, and archive serialization', () => {
+describe('browser: ToolCapability, toggle, and presenter summary', () => {
   it('exposes toggle, persists chat-demo:browser, summarizes actions, and serializes archives', async () => {
     const store = memoryStore()
     const env = setup({ store })
@@ -1055,11 +1055,6 @@ describe('browser: ToolCapability, toggle, presenter summary, and archive serial
       ctx
     )
     assert.equal(nav.status, 'ok')
-    const navArchive = env.browser.capability.serializeForArchive?.(
-      { id: 'b1', name: 'browser_navigate', input: { url: 'https://example.com/' } },
-      { tool_use_id: 'b1', content: nav.content, status: 'ok', payload: nav.payload }
-    )
-    assert.equal(navArchive?.[0]?.type, 'TOOL_OPEN')
 
     const summary = env.browser.capability.presenter?.summarize(
       {

@@ -39,7 +39,6 @@ export {
   parseRawResourceSpec,
   parseRawResourceTemplateSpec,
   parseRawToolSpec,
-  serializeMcpForArchive,
   wrapUntrustedMcpOutput,
   type ExtractedMcpContent,
 } from './content.js'

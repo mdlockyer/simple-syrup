@@ -3,7 +3,7 @@
 ## Purpose
 
 Defines the domain-blind contract that lets feature slices contribute client tools, composer
-toggles, subagent profiles, activity-inspector presenters, archive serializers, and turn-lifecycle
+toggles, subagent profiles, activity-inspector presenters, and turn-lifecycle
 hooks to the application without coupling slices to one another or requiring a switchboard in
 `app/`.
 
@@ -18,7 +18,7 @@ hooks to the application without coupling slices to one another or requiring a s
    registration order, expands optional `impliedCapabilities` transitively without mutating slice
    toggles, collects turn-scoped `declareAgentProfiles`, routes calls by `handles(name)` (with
    `agentProfile` fallback for spawned profiles), resolves `effectOf`, `presenterFor`,
-   `serializeForArchive`, `buildCompactionLedger`, `turnHooks`, and appends static
+   `buildCompactionLedger`, `turnHooks`, and appends static
    `CompositionPromptNote` entries only when all required capability IDs are active in the current
    turn (whether via declared tools or active workflow instructions).
 4. **Domain-blind deferred tool discovery (`tool_search`).** Capabilities may mark declared

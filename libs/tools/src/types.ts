@@ -75,7 +75,7 @@ export type ToolProgress = {
   readonly detail?: string
 }
 
-/** Minimal tool-call snapshot passed to presenters and archive serializers. */
+/** Minimal tool-call snapshot passed to presenters and compaction ledgers. */
 export type ToolCallRecord = {
   readonly id: string
   readonly name: string
@@ -83,7 +83,7 @@ export type ToolCallRecord = {
   readonly inputJson?: string
 }
 
-/** Minimal tool-result snapshot passed to presenters and archive serializers. */
+/** Minimal tool-result snapshot passed to presenters and compaction ledgers. */
 export type ToolResultRecord = {
   readonly tool_use_id: string
   readonly capability?: string
@@ -370,36 +370,6 @@ export type ToolStepPresenter = {
   readonly renderMessageEmbed?: ComponentType<MessageEmbedProps>
 }
 
-/** Portable v3 archive fragment emitted by a capability's `serializeForArchive`. */
-export type ArchiveFragment =
-  | {
-      readonly type: 'TOOL_SEARCH'
-      readonly queries: string[]
-      readonly status: 'WIP' | 'FINISHED' | 'FAILED'
-      readonly results: readonly {
-        readonly url: string
-        readonly title: string
-        readonly snippet: string
-        readonly published_at: string | null
-        readonly site_name: string | null
-        readonly site_icon: string | null
-      }[]
-    }
-  | {
-      readonly type: 'TOOL_OPEN'
-      readonly status: 'WIP' | 'FINISHED' | 'FAILED'
-      readonly url: string | null
-      readonly title: string | null
-      readonly snippet: string | null
-      readonly site_name: string | null
-      readonly published_at: string | null
-    }
-  | {
-      readonly type: 'MARKDOWN'
-      readonly content: string
-      readonly separate?: boolean
-    }
-
 /** Optional lifecycle hooks allowing a capability to coordinate with the turn loop cleanly. */
 export type TurnLifecycleHooks = {
   /**
@@ -455,10 +425,6 @@ export type ToolCapability = {
   agentProfile?(name: string): AgentProfileSpec | null
   run(call: ToolCallRecord, ctx: ToolRunContext): Promise<ToolRunResult>
   readonly presenter?: ToolStepPresenter
-  serializeForArchive?(
-    call: ToolCallRecord,
-    result: ToolResultRecord | undefined
-  ): readonly ArchiveFragment[]
   buildCompactionLedger?(
     entries: readonly ActivityStepEntry[],
     capabilityStates: readonly unknown[]
@@ -478,7 +444,7 @@ export type CreateToolRegistryOptions = {
   readonly toolSearchIcon?: ReactNode
 }
 
-/** Aggregated capability registry injected into conversations, subagents, activity-inspector, and history-backup. */
+/** Aggregated capability registry injected into conversations, subagents, and activity-inspector. */
 export type ToolRegistry = {
   readonly capabilities: readonly ToolCapability[]
   readonly toggles: readonly ComposerToggleDescriptor[]
@@ -517,10 +483,6 @@ export type ToolRegistry = {
     ctx: ToolRunContext
   ): Promise<ToolRunResult & { readonly capabilityId?: string }>
   presenterFor(capabilityId: string | undefined, toolName: string): ToolStepPresenter | null
-  serializeForArchive(
-    call: ToolCallRecord,
-    result: ToolResultRecord | undefined
-  ): readonly ArchiveFragment[] | null
   buildCompactionLedger(
     entriesByCapability: ReadonlyMap<string, readonly ActivityStepEntry[]>,
     statesByCapability: ReadonlyMap<string, readonly unknown[]>

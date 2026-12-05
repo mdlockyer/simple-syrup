@@ -1,8 +1,6 @@
 import { IconCheckedOutline14 } from '@simple-syrup/lib-ui'
 import type {
   ActivityStepDetailProps,
-  ArchiveFragment,
-  ToolCallRecord,
   ToolResultRecord,
   ToolStepPresenter,
 } from '@simple-syrup/lib-tools'
@@ -22,38 +20,6 @@ const readAskMeta = (result: ToolResultRecord | undefined): AskActionMeta | null
     return payload as AskActionMeta
   }
   return null
-}
-
-const fence = (lang: string, body: string) => {
-  const longest = Math.max(2, ...(body.match(/`+/g) ?? []).map((run) => run.length))
-  const marks = '`'.repeat(longest + 1)
-  return `${marks}${lang}\n${body}\n${marks}`
-}
-
-export const serializeAskForArchive = (
-  _call: ToolCallRecord,
-  result: ToolResultRecord | undefined
-): readonly ArchiveFragment[] => {
-  const ask = readAskMeta(result)
-  if (ask?.status === 'answered') {
-    const lines = ask.items.map((item) => {
-      const val = Array.isArray(item.answer)
-        ? item.answer.join(', ')
-        : (item.answer ?? '(unanswered)')
-      return `${item.header}: ${val}`
-    })
-    return [{ type: 'MARKDOWN', content: fence('text', lines.join('\n')), separate: true }]
-  }
-  if (ask?.status === 'skipped') {
-    return [
-      {
-        type: 'MARKDOWN',
-        content: fence('text', '[Skipped clarifying questions]'),
-        separate: true,
-      },
-    ]
-  }
-  return []
 }
 
 const AskStepDetail = ({ entry }: ActivityStepDetailProps) => {

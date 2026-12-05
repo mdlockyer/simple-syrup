@@ -41,7 +41,7 @@ flowchart TD
 | `ask-user`        | `@simple-syrup/slice-ask-user`        | `ask_user` clarifying question tool & composer dock                                                | Yes       | `ComposerDock`, Front Stage summary notes                                |
 | `mcp`             | `@simple-syrup/slice-mcp`             | Depth-2 (`kernel/` + 4 cells: `client`, `tools`, `apps`, `views`): MCP `2026-07-28` + legacy host  | Yes       | `chat-demo:mcp-*`, Settings MCP tab, `ComposerDock`, `AppPanel`          |
 | `subagents`       | `@simple-syrup/slice-subagents`       | General-purpose read-only `subagent`, shared board, `wait`, `post`, `stop_subagent`                | Yes       | `chat-demo:subagents`, `SubagentsSetting`, `TurnLifecycleHooks`          |
-| `history-backup`  | `@simple-syrup/slice-history-backup`  | Export/import v3 ZIP archives & Settings Data tab                                                  | Yes       | Delegates tool serialization to `serializeForArchive`                    |
+| `history-backup`  | `@simple-syrup/slice-history-backup`  | Export/import lossless v4 snapshot ZIP archives & Settings Data tab                                | Yes       | Backward-compatible import of older dual-layer v4 ZIPs                   |
 
 ## Collaboration Without Coupling
 
@@ -51,7 +51,7 @@ mechanisms:
 1. **Open Capability Registry (`@simple-syrup/lib-tools`):**
    Every tool-bearing slice exports a single `capability: ToolCapability` object describing its
    composer `toggle`, `declareTools`, `instructions`, `handles`, `effectOf`, optional `agentProfile`,
-   `run`, `presenter` (`summarize` + `renderActivity`), `serializeForArchive`, and optional
+   `run`, `presenter` (`summarize` + `renderActivity`), and optional
    `turnHooks`. [`app/runtime.ts`](../app/runtime.ts) first builds `childToolHost` from all
    non-subagent capabilities (making recursive subagent spawning structurally impossible), wires
    `subagents` eagerly, and composes the final `ToolRegistry` without forward-reference mutations.

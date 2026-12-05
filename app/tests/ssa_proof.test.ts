@@ -203,15 +203,6 @@ const createCalculatorSlice = (deps: {
       }),
       renderActivity: () => null,
     },
-    serializeForArchive: (call, result) => {
-      const input = (call.input ?? {}) as { a?: number; b?: number }
-      return [
-        {
-          type: 'MARKDOWN',
-          content: `Calculated ${input.a} * ${input.b} = ${result?.content ?? '?'}`,
-        },
-      ]
-    },
   }
 
   return {
@@ -468,12 +459,15 @@ describe('SSA Proof 3: Zero-touch drop-in synthetic capability slice', () => {
     assert.ok(snap)
     assert.ok(snap.blocks.some((b) => b.type === 'tool_result' && b.content === '42'))
 
-    // 4. History Backup calls drop-in serializeForArchive for the portable v3 layer and
+    // 4. History Backup exports a v4 snapshot archive (without legacy chat_sessions/*) and
     //    losslessly round-trips structured tool blocks through clear + import.
     assert.ok(runtime.slices.historyBackup)
     const exported = await runtime.slices.historyBackup.exportHistory()
-    const zipBytes = new Uint8Array(await exported.blob.arrayBuffer())
-    assert.match(new TextDecoder('utf-8').decode(zipBytes), /Calculated 6 \* 7 = 42/)
+    const zipText = new TextDecoder('utf-8').decode(
+      new Uint8Array(await exported.blob.arrayBuffer())
+    )
+    assert.ok(zipText.includes(`snapshot/sessions/${sid}.json`))
+    assert.ok(!zipText.includes(`chat_sessions/${sid}.json`))
     const zipFile = new File([exported.blob], exported.name, { type: 'application/zip' })
     await runtime.slices.historyBackup.clearHistory()
     assert.equal(runtime.slices.conversations.getState().sessions.length, 0)

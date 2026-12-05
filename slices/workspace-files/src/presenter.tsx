@@ -6,19 +6,12 @@ import {
 } from '@simple-syrup/lib-ui'
 import type {
   ActivityStepDetailProps,
-  ArchiveFragment,
   ToolCallRecord,
   ToolResultRecord,
   ToolStepPresenter,
 } from '@simple-syrup/lib-tools'
-import { getCodeLanguage } from './fileKinds.js'
 import { workspaceMessages } from './messages.js'
-import {
-  EDIT_FILE_TOOL_NAME,
-  LIST_FILES_TOOL_NAME,
-  PRESENT_FILE_TOOL_NAME,
-  READ_FILE_TOOL_NAME,
-} from './tools.js'
+import { EDIT_FILE_TOOL_NAME, LIST_FILES_TOOL_NAME, READ_FILE_TOOL_NAME } from './tools.js'
 import styles from './FileActivity.module.css'
 
 type FileActionPayload = {
@@ -55,53 +48,6 @@ const readAction = (
       ? { title: input.title.trim() }
       : {}),
   }
-}
-
-const fence = (lang: string, body: string) => {
-  const longest = Math.max(2, ...(body.match(/`+/g) ?? []).map((run) => run.length))
-  const marks = '`'.repeat(longest + 1)
-  return `${marks}${lang}\n${body}\n${marks}`
-}
-
-export const serializeWorkspaceFileForArchive = (
-  call: ToolCallRecord,
-  result: ToolResultRecord | undefined
-): readonly ArchiveFragment[] => {
-  const action = readAction(call, result)
-  const input =
-    call.input && typeof call.input === 'object'
-      ? (call.input as { content?: unknown; title?: unknown })
-      : null
-  if (call.name === PRESENT_FILE_TOOL_NAME && typeof input?.content === 'string') {
-    const lang = getCodeLanguage(action.path, '')
-    const title = action.title || action.path
-    return [
-      {
-        type: 'MARKDOWN',
-        content: `**${title}**\n\n${fence(lang === 'text' ? '' : lang, input.content)}`,
-        separate: true,
-      },
-    ]
-  }
-  if (call.name === EDIT_FILE_TOOL_NAME) {
-    return [
-      {
-        type: 'MARKDOWN',
-        content: fence(
-          'text',
-          `[Updated ${action.path}${action.version ? ` (v${action.version})` : ''}]`
-        ),
-        separate: true,
-      },
-    ]
-  }
-  if (call.name === READ_FILE_TOOL_NAME) {
-    return [{ type: 'MARKDOWN', content: fence('text', `[Read ${action.path}]`), separate: true }]
-  }
-  if (call.name === LIST_FILES_TOOL_NAME) {
-    return [{ type: 'MARKDOWN', content: fence('text', '[Listed files]'), separate: true }]
-  }
-  return []
 }
 
 const FileStepDetail = ({ entry, sessionId, openFile }: ActivityStepDetailProps) => {

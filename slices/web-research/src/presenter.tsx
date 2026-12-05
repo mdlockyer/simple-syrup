@@ -1,6 +1,5 @@
 import type {
   ActivityStepDetailProps,
-  ArchiveFragment,
   ToolCallRecord,
   ToolResultRecord,
   ToolStepPresenter,
@@ -43,54 +42,6 @@ const pageOf = (
     url: typeof input?.url === 'string' ? input.url.trim() : '',
     title: null,
   }
-}
-
-const archiveStatus = (result: ToolResultRecord | undefined): 'WIP' | 'FINISHED' | 'FAILED' => {
-  if (!result || result.status === 'running') {
-    return 'WIP'
-  }
-  return result.status === 'ok' ? 'FINISHED' : 'FAILED'
-}
-
-export const serializeWebResearchForArchive = (
-  call: ToolCallRecord,
-  result: ToolResultRecord | undefined
-): readonly ArchiveFragment[] => {
-  if (call.name === 'web_search') {
-    const query = queryOf(call, result)
-    const sources = result?.sources ?? []
-    return [
-      {
-        type: 'TOOL_SEARCH',
-        queries: query ? [query] : [],
-        status: archiveStatus(result),
-        results: sources.map((source) => ({
-          url: source.url,
-          title: source.title,
-          snippet: source.snippet,
-          published_at: source.publishedAt,
-          site_name: source.siteName,
-          site_icon: null,
-        })),
-      },
-    ]
-  }
-  if (call.name === 'web_scrape') {
-    const page = pageOf(call, result)
-    const status = archiveStatus(result)
-    return [
-      {
-        type: 'TOOL_OPEN',
-        status,
-        url: page.url || null,
-        title: page.title,
-        snippet: status === 'FINISHED' ? '' : null,
-        site_name: page.url ? getSiteName(page.url) : null,
-        published_at: null,
-      },
-    ]
-  }
-  return []
 }
 
 const WebResearchStepDetail = ({ entry, openLink }: ActivityStepDetailProps) => {

@@ -16,7 +16,7 @@ thin `src/index.ts`.
 
 | Member                                                                                                 | Meaning                                                                                                                         |
 | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
-| `capability`                                                                                           | Open `ToolCapability` (`id: 'browser'`, owns `chat-demo:browser` toggle, `presenter`, `serializeForArchive`).                   |
+| `capability`                                                                                           | Open `ToolCapability` (`id: 'browser'`, owns `chat-demo:browser` toggle, `presenter`, `buildCompactionLedger`).                 |
 | `declareTools({ enabled })`, `instructions`, `handles(name)`, `toolNames`                              | Tool declaration (invariant 1). `toolNames` are persisted in chat history; never rename.                                        |
 | `run(name, input, { signal, sessionId? })`                                                             | Runs one tool call sequentially; always resolves to `{ status, text, images, meta, durationMs }`.                               |
 | `setActiveSession(id \| null)`, `start()`                                                              | Active chat (`null` = new-chat screen; also driven by `ActiveSessionChanged`) and host-event binding returning unbind.          |

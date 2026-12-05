@@ -481,16 +481,6 @@ describe('MCP 2026-07-28 MRTR input_required and io.modelcontextprotocol/tasks',
     assert.equal(sliceA.getServers().length, 1)
     assert.equal(sliceB.getServers().length, 0)
 
-    const archived = sliceA.capability.serializeForArchive?.(
-      { id: 'c1', name: 'mcp__onlya__ping', input: {} },
-      {
-        tool_use_id: 'c1',
-        status: 'ok',
-        content: '<mcp_tool_output server="OnlyA" tool="ping">\npong\n</mcp_tool_output>',
-        payload: { serverId: 's1', serverName: 'OnlyA', toolName: 'ping', toolTitle: 'Ping' },
-      }
-    )
-    assert.ok(archived && archived.some((part) => JSON.stringify(part).includes('OnlyA')))
     const ledger = sliceA.capability.buildCompactionLedger?.(
       [
         {

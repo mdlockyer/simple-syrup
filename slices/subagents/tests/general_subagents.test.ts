@@ -578,18 +578,13 @@ describe('slice-subagents: general-purpose subagent, attenuation, straggler stop
     assert.ok(!afterOff.includes('subagent'))
     assert.ok(!afterOff.includes('wait'))
 
-    // Legacy `research` calls still resolve via presenter and archive serializer
+    // Legacy `research` calls still resolve via presenter
     const legacySummary = slice.capability.presenter?.summarize(
       { id: 'legacy-1', name: 'research', input: { summary: 'Old research' } },
       { tool_use_id: 'legacy-1', content: 'Started', status: 'ok' },
       { streaming: false }
     )
     assert.equal(legacySummary?.lane, 'subagents')
-    const legacyArchive = slice.capability.serializeForArchive?.(
-      { id: 'legacy-1', name: 'research', input: {} },
-      { tool_use_id: 'legacy-1', content: 'Old result', status: 'ok' }
-    )
-    assert.equal(legacyArchive?.[0]?.type, 'MARKDOWN')
 
     slice.dispose()
   })

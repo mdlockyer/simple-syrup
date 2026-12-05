@@ -20,7 +20,6 @@ import {
   createBrowserHeaderToggle,
   createBrowserPanel,
   createLocalhostSetting,
-  serializeBrowserForArchive,
 } from '../cells/panel/index.js'
 import { createBrowserController, createLocalhostPreference } from '../cells/runtime/index.js'
 import { createBrowserTools } from '../cells/tools/index.js'
@@ -168,7 +167,6 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
       }
     },
     presenter: browserPresenter,
-    serializeForArchive: serializeBrowserForArchive,
     buildCompactionLedger: buildBrowserCompactionLedger,
   }
 

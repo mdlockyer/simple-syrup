@@ -463,7 +463,6 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
           snapshotForExport: conversations.snapshotForExport,
           replaceHistory: conversations.replaceSessions,
           useState: conversations.useHistoryState,
-          describeReplyNotice: conversations.describeReplyNotice,
         },
         preferences: preferences
           ? {
@@ -477,7 +476,6 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
               },
             }
           : undefined,
-        serializeToolBlock: toolRegistry.serializeForArchive,
         notify: notices,
         saveFile,
       })

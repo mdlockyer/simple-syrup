@@ -1,10 +1,4 @@
-import type {
-  ActivityStepEntry,
-  ArchiveFragment,
-  CompactionLedgerSection,
-  ToolCallRecord,
-  ToolResultRecord,
-} from '@simple-syrup/lib-tools'
+import type { ActivityStepEntry, CompactionLedgerSection } from '@simple-syrup/lib-tools'
 import {
   MAX_MCP_TOOL_OUTPUT_BYTES,
   type McpPromptSpec,
@@ -336,31 +330,6 @@ export const formatPromptResultForDraft = (
     }
   }
   return { text: parts.join('\n\n'), attachments }
-}
-
-export const serializeMcpForArchive = (
-  call: ToolCallRecord,
-  result: ToolResultRecord | undefined
-): readonly ArchiveFragment[] => {
-  const payload = result?.payload as McpToolResultPayload | undefined
-  const heading = payload
-    ? `**${payload.serverName}: ${payload.toolTitle || payload.toolName}**`
-    : `**MCP tool: \`${call.name}\`**`
-  const fragments: ArchiveFragment[] = [{ type: 'MARKDOWN', content: heading, separate: true }]
-  if (result && result.status !== 'running' && result.content.trim()) {
-    const clean = result.content
-      .replace(/^<mcp_tool_output[^>]*>\s*/i, '')
-      .replace(/\s*<\/mcp_tool_output>$/i, '')
-      .trim()
-    if (clean) {
-      fragments.push({
-        type: 'MARKDOWN',
-        content: `\`\`\`text\n${clean.slice(0, 4000)}\n\`\`\``,
-        separate: true,
-      })
-    }
-  }
-  return fragments
 }
 
 export const buildMcpCompactionLedger = (

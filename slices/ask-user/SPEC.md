@@ -14,7 +14,7 @@ Inspector card.
 | Member                                           | Meaning                                                                            |
 | :----------------------------------------------- | :--------------------------------------------------------------------------------- |
 | `toolName`, `tool`, `instructions`               | The `ask_user` tool schema and human-voiced prompt instructions.                   |
-| `capability`                                     | Sealed `ToolCapability` (interactive effect, presenter, archive serializer).       |
+| `capability`                                     | Sealed `ToolCapability` (interactive effect, presenter).                           |
 | `ComposerDock({ sessionId, onStopReply })`       | Docked card rendered in place of the composer when a session has a pending prompt. |
 | `useHasPending(sessionId)`                       | React hook indicating whether `sessionId` currently waits on user input.           |
 | `submit(sessionId, answers)` / `skip(sessionId)` | Resolves a session's active prompt (UI and programmatic tests).                    |

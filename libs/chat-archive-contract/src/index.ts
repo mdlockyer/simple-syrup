@@ -183,5 +183,4 @@ export type ChatArchiveSessionsPort = {
     }>
   ): Promise<number>
   useState(): { readonly replacing: boolean; readonly empty: boolean }
-  describeReplyNotice?(message: ArchiveAssistantMessage): string | null
 }

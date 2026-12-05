@@ -6,14 +6,7 @@ import {
   IconChevronRightOutline14,
   IconThinkOutline14,
 } from '@simple-syrup/lib-ui'
-import type {
-  ActivityStepDetailProps,
-  ArchiveFragment,
-  LiveTrack,
-  ToolCallRecord,
-  ToolResultRecord,
-  ToolStepPresenter,
-} from '@simple-syrup/lib-tools'
+import type { ActivityStepDetailProps, LiveTrack, ToolStepPresenter } from '@simple-syrup/lib-tools'
 import clsx from 'clsx'
 import { useState } from 'react'
 import { subagentsMessages } from './messages.js'
@@ -28,12 +21,6 @@ import {
 import styles from './SubagentsActivity.module.css'
 
 const SHORT_RESULT_AUTO_OPEN_CHARS = 600
-
-const fence = (lang: string, body: string) => {
-  const longest = Math.max(2, ...(body.match(/`+/g) ?? []).map((run) => run.length))
-  const marks = '`'.repeat(longest + 1)
-  return `${marks}${lang}\n${body}\n${marks}`
-}
 
 const firstErrorLine = (content: string | undefined): string | null => {
   if (!content) {
@@ -97,17 +84,6 @@ const statusLabelOf = (agent: AgentRun, locale?: Locale): string | undefined => 
     case 'failed':
       return undefined
   }
-}
-
-export const serializeSubagentForArchive = (
-  _call: ToolCallRecord,
-  result: ToolResultRecord | undefined
-): readonly ArchiveFragment[] => {
-  // Keep every tool result text (including wait results and board digests), omitting child transcripts.
-  if (result && result.status !== 'running' && result.content.trim()) {
-    return [{ type: 'MARKDOWN', content: fence('text', result.content), separate: true }]
-  }
-  return []
 }
 
 export type SubagentsPresenterDeps = {

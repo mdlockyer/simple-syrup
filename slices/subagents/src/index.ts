@@ -7,7 +7,7 @@ import {
 } from '@simple-syrup/lib-tools'
 import type { SessionDeleted, SessionHistoryReplaced } from '@simple-syrup/spine/facts/session'
 import type { KeyValueStore } from '@simple-syrup/spine/ports'
-import { createSubagentsPresenter, serializeSubagentForArchive } from './presenter.js'
+import { createSubagentsPresenter } from './presenter.js'
 import {
   createReplySubagentRuntime,
   settleHydratedSubagentsState,
@@ -337,7 +337,6 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
       return runtime.spawn(call, ctx)
     },
     presenter,
-    serializeForArchive: serializeSubagentForArchive,
     buildCompactionLedger: buildSubagentsCompactionLedger,
     turnHooks: {
       onTurnEndWithoutToolCalls: ({ sessionId, replyId }) => {
