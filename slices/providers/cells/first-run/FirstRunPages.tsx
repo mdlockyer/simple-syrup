@@ -11,17 +11,18 @@ import clsx from 'clsx'
 import { useEffect, useId, useRef } from 'react'
 import {
   effectiveProvider,
+  firstRunMessages,
   setupProviderName,
-  type FirstRunController,
+  type FirstRunMessageKey,
   type FirstRunState,
   type LocalError,
   type LocalPreset,
   type SetupHost,
   type SetupProviderId,
-} from './firstRunFlow.js'
+  type WireFormat,
+} from '../../kernel/index.js'
+import type { FirstRunController } from './firstRunController.js'
 import { ArrowLeftIcon } from './firstRunIcons.js'
-import { firstRunMessages, type FirstRunMessageKey } from './firstRunMessages.js'
-import type { WireFormat } from './types.js'
 import styles from './FirstRun.module.css'
 
 /** The providers worth starting with, with what sets each apart for a first-timer. */

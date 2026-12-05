@@ -6,6 +6,19 @@ export type WireFormat =
   | 'openai-responses'
   | 'gemini-interactions'
   | 'gemini'
+  | 'deepseek'
+
+export type SetupProviderId =
+  | 'anthropic'
+  | 'openai'
+  | 'google'
+  | 'deepseek'
+  | 'openrouter'
+  | 'xai'
+  | 'groq'
+  | 'mistral'
+  | 'togetherai'
+  | 'fireworks-ai'
 
 export type CatalogModelCost = {
   readonly input: number
@@ -21,6 +34,7 @@ export type CatalogModel = {
   readonly toolCall: boolean
   readonly vision: boolean
   readonly documents: boolean
+  readonly deferredTools?: boolean
   readonly context: number
   readonly output: number
   readonly releaseDate?: string
@@ -100,12 +114,75 @@ export type ProviderSecretStore = {
 
 export type ProvidersState = {
   readonly ready: boolean
-  readonly enabled: boolean
-  /** Qualified ID (`<providerId>/<modelId>`) or `null` for primary DeepSeek. */
+  /** Qualified ID (`<providerId>/<modelId>`) or `null` when zero enabled models are configured. */
   readonly activeModel: string | null
   readonly connectedProviderIds: readonly string[]
   readonly providers: Readonly<Record<string, ConfiguredProvider>>
   readonly customEndpoints: readonly CustomEndpointConfig[]
   readonly catalog: CatalogSnapshot
   readonly catalogUpdatedAt: number | null
+}
+
+/** What the host can do beyond fetch: sign in to OpenRouter, read keys from the environment. */
+export type SetupHost = {
+  readonly signInWithOpenRouter?: (signal: AbortSignal) => Promise<string>
+  readonly listEnvKeyNames?: () => Promise<readonly string[]>
+  readonly readEnvKey?: (name: string) => Promise<string | null>
+}
+
+export type ProvidersSettingsPort = {
+  readonly getState: () => ProvidersState
+  readonly subscribe: (listener: () => void) => () => void
+  readonly verifyAndConnectProvider: (
+    providerId: string,
+    apiKey: string,
+    options?: { readonly baseUrlOverride?: string }
+  ) => Promise<ProviderVerifyResult>
+  readonly removeProvider: (providerId: string) => Promise<void>
+  readonly toggleModel: (providerId: string, modelId: string, enabled: boolean) => void
+  readonly setProviderBaseUrl: (providerId: string, baseUrl: string) => void
+  readonly probeCustomEndpoint: (params: {
+    readonly baseUrl: string
+    readonly wire: WireFormat
+    readonly apiKey?: string | null
+    readonly endpointId?: string
+  }) => Promise<ProviderVerifyResult>
+  readonly saveCustomEndpoint: (
+    config: Omit<CustomEndpointConfig, 'id'> & { readonly id?: string },
+    apiKey?: string | null
+  ) => Promise<CustomEndpointConfig>
+  readonly probeAndSaveCustomEndpoint: (
+    params: ProbeAndSaveCustomEndpointParams
+  ) => Promise<ProbeAndSaveCustomEndpointResult>
+  readonly removeCustomEndpoint: (id: string) => Promise<void>
+  readonly refreshCatalog: (force?: boolean) => Promise<boolean>
+  readonly openExternal: (url: string) => Promise<void>
+}
+
+export type ModelListPort = {
+  readonly getState: () => ProvidersState
+  readonly subscribe: (listener: () => void) => () => void
+  readonly listEnabledModelOptions: () => readonly EnabledModelOption[]
+  readonly setActiveModel: (qualifiedId: string | null) => void
+}
+
+export type FirstRunProvidersPort = {
+  readonly getState: () => ProvidersState
+  readonly verifyAndConnectProvider: (
+    providerId: string,
+    apiKey: string,
+    options?: { readonly baseUrlOverride?: string; readonly signal?: AbortSignal }
+  ) => Promise<ProviderVerifyResult>
+  readonly probeCustomEndpoint: (params: {
+    readonly baseUrl: string
+    readonly wire: WireFormat
+    readonly apiKey?: string | null
+    readonly endpointId?: string
+    readonly signal?: AbortSignal
+  }) => Promise<ProviderVerifyResult>
+  readonly probeAndSaveCustomEndpoint: (
+    params: ProbeAndSaveCustomEndpointParams
+  ) => Promise<ProbeAndSaveCustomEndpointResult>
+  readonly setActiveModel: (qualifiedId: string | null) => void
+  readonly openExternal: (url: string) => Promise<void>
 }

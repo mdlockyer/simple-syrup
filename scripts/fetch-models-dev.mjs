@@ -1,20 +1,21 @@
 #!/usr/bin/env node
 /**
  * Fetches `https://models.dev/api.json`, prunes to supported chat providers and compact model
- * metadata, and writes `slices/providers/src/catalogSnapshot.ts` for zero-latency offline boot.
+ * metadata, and writes `slices/providers/kernel/catalogSnapshot.ts` for zero-latency offline boot.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const outFile = path.join(root, 'slices', 'providers', 'src', 'catalogSnapshot.ts')
+const outFile = path.join(root, 'slices', 'providers', 'kernel', 'catalogSnapshot.ts')
 
 const FEATURED_PROVIDER_IDS = new Set([
   'anthropic',
   'openai',
   'openrouter',
   'google',
+  'deepseek',
   'xai',
   'groq',
   'mistral',

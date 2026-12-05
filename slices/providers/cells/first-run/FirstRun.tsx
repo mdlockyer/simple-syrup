@@ -23,8 +23,8 @@ import {
 import {
   SETUP_PROVIDERS,
   effectiveProvider,
+  firstRunMessages,
   setupProviderName,
-  type FirstRunController,
   type FirstRunState,
   type KeyError,
   type PickerMode,
@@ -32,7 +32,8 @@ import {
   type SetupProviderId,
   type WayChoice,
   type WayError,
-} from './firstRunFlow.js'
+} from '../../kernel/index.js'
+import type { FirstRunController } from './firstRunController.js'
 import {
   FADE_EASE,
   FLIGHT_MS,
@@ -45,7 +46,6 @@ import {
   reducedMotion,
   type Box,
 } from './firstRunFlights.js'
-import { firstRunMessages } from './firstRunMessages.js'
 import { FirstRunPages } from './FirstRunPages.js'
 import { createLogoRail, type LogoRail, type RailSource } from './firstRunRail.js'
 import {
@@ -683,7 +683,7 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
           </button>
         )
       }
-      if (keyError.kind === 'unreachable' && keyError.providerId !== 'deepseek') {
+      if (keyError.kind === 'unreachable') {
         return (
           <button
             type="button"

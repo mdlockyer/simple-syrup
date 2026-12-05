@@ -1,5 +1,6 @@
 import {
   createAnthropicProvider,
+  createDeepSeekProvider,
   createGeminiInteractionsProvider,
   createGeminiProvider,
   createOpenAICompatProvider,
@@ -12,53 +13,47 @@ import {
 } from '@simple-syrup/lib-agent'
 import type { HttpFetch, KeyValueStore } from '@simple-syrup/spine/ports'
 import {
-  FEATURED_PROVIDER_ORDER,
+  CATALOG_SCHEMA_VERSION,
   KNOWN_PROVIDERS,
+  MODELS_DEV_SNAPSHOT,
+  PROVIDERS_ACTIVE_MODEL_KEY,
+  PROVIDERS_CATALOG_CACHE_KEY,
+  PROVIDERS_CONFIG_KEY,
+  allocateCustomEndpointId,
   catalogModelToSpec,
+  detectProviderFromKey,
+  ensureBuiltinCatalogProviders,
   findCatalogModel,
-  makeQualifiedModelId,
+  listEnabledModelOptions,
   parseLiveModelsDevCatalog,
-  parseQualifiedModelId,
+  parsePersistedConfig,
   pickCuratedDefaultModels,
+  reconcileAfterConnect,
+  reconcileAfterCustomRemove,
+  reconcileAfterCustomSave,
+  reconcileAfterHydration,
+  reconcileAfterRemove,
+  reconcileAfterToggleModel,
   resolveProviderBaseUrl,
   resolveProviderWire,
-} from './catalog.js'
-import { MODELS_DEV_SNAPSHOT } from './catalogSnapshot.js'
-import { detectProviderFromKey, verifyProviderEndpoint } from './detect.js'
-import type {
-  CatalogSnapshot,
-  ConfiguredProvider,
-  CustomEndpointConfig,
-  EnabledModelOption,
-  KeyDetectionResult,
-  ProbeAndSaveCustomEndpointParams,
-  ProbeAndSaveCustomEndpointResult,
-  ProviderSecretStore,
-  ProviderVerifyResult,
-  ProvidersState,
-  WireFormat,
-} from './types.js'
-
-const BYOK_ENABLED_KEY = 'chat-demo:byok-enabled'
-const BYOK_CONFIG_KEY = 'chat-demo:byok-config'
-const BYOK_ACTIVE_MODEL_KEY = 'chat-demo:byok-active-model'
-const BYOK_CATALOG_CACHE_KEY = 'chat-demo:byok-catalog-cache'
+  resolveRouteTarget,
+  type CatalogSnapshot,
+  type ConfiguredProvider,
+  type CustomEndpointConfig,
+  type EnabledModelOption,
+  type KeyDetectionResult,
+  type PersistedCatalogCache,
+  type ProbeAndSaveCustomEndpointParams,
+  type ProbeAndSaveCustomEndpointResult,
+  type ProviderSecretStore,
+  type ProviderVerifyResult,
+  type ProvidersState,
+  type WireFormat,
+} from '../../kernel/index.js'
+import { verifyProviderEndpoint } from './verify.js'
 
 const MODELS_DEV_URL = 'https://models.dev/api.json'
 const CATALOG_TTL_MS = 24 * 60 * 60 * 1000
-const CATALOG_SCHEMA_VERSION = 3
-
-type PersistedConfig = {
-  readonly providers: Record<string, ConfiguredProvider>
-  readonly customEndpoints: CustomEndpointConfig[]
-}
-
-type PersistedCatalogCache = {
-  readonly schemaVersion?: number
-  readonly etag?: string
-  readonly updatedAt: number
-  readonly catalog: CatalogSnapshot
-}
 
 const readJson = <T>(store: KeyValueStore, key: string): T | null => {
   const raw = store.get(key)
@@ -72,18 +67,10 @@ const readJson = <T>(store: KeyValueStore, key: string): T | null => {
   }
 }
 
-const sanitizeId = (value: string): string =>
-  value
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48) || 'custom'
-
 export type ProvidersControllerDeps = {
   readonly store: KeyValueStore
   readonly fetch: HttpFetch
   readonly secrets: ProviderSecretStore
-  readonly isDeepSeekConfigured?: () => boolean
   readonly openExternal?: (url: string) => Promise<void>
   readonly now?: () => number
 }
@@ -92,7 +79,6 @@ export type ProvidersController = {
   readonly getState: () => ProvidersState
   readonly subscribe: (listener: () => void) => () => void
   readonly hydrate: () => Promise<void>
-  readonly setEnabled: (enabled: boolean) => void
   readonly setActiveModel: (qualifiedId: string | null) => void
   readonly detectProviderFromKey: (rawKey: string) => KeyDetectionResult
   readonly verifyAndConnectProvider: (
@@ -120,7 +106,7 @@ export type ProvidersController = {
   readonly removeCustomEndpoint: (id: string) => Promise<void>
   readonly refreshCatalog: (force?: boolean) => Promise<boolean>
   readonly listEnabledModelOptions: () => readonly EnabledModelOption[]
-  readonly createRouter: (primary: ModelProvider) => ModelProvider
+  readonly createRouter: () => ModelProvider
   readonly openExternal: (url: string) => Promise<void>
   readonly dispose: () => void
 }
@@ -147,60 +133,25 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
     }
   }
 
-  const loadPersistedConfig = (): PersistedConfig => {
-    const parsed = readJson<Partial<PersistedConfig>>(deps.store, BYOK_CONFIG_KEY)
-    const providers: Record<string, ConfiguredProvider> = {}
-    if (parsed?.providers && typeof parsed.providers === 'object') {
-      for (const [id, entry] of Object.entries(parsed.providers)) {
-        if (entry && typeof entry === 'object' && Array.isArray(entry.enabledModels)) {
-          providers[id] = {
-            id,
-            enabledModels: entry.enabledModels.filter((m): m is string => typeof m === 'string'),
-            ...(typeof entry.baseUrlOverride === 'string' && entry.baseUrlOverride.trim()
-              ? { baseUrlOverride: entry.baseUrlOverride.trim() }
-              : {}),
-          }
-        }
-      }
-    }
-    const customEndpoints: CustomEndpointConfig[] = Array.isArray(parsed?.customEndpoints)
-      ? parsed.customEndpoints.filter(
-          (e): e is CustomEndpointConfig =>
-            Boolean(e) &&
-            typeof e.id === 'string' &&
-            typeof e.name === 'string' &&
-            typeof e.baseUrl === 'string' &&
-            (e.wire === 'openai' ||
-              e.wire === 'openai-responses' ||
-              e.wire === 'anthropic' ||
-              e.wire === 'gemini-interactions' ||
-              e.wire === 'gemini') &&
-            Array.isArray(e.enabledModels)
-        )
-      : []
-    return { providers, customEndpoints }
-  }
-
   const loadCachedCatalog = (): { catalog: CatalogSnapshot; updatedAt: number | null } => {
-    const cached = readJson<PersistedCatalogCache>(deps.store, BYOK_CATALOG_CACHE_KEY)
+    const cached = readJson<PersistedCatalogCache>(deps.store, PROVIDERS_CATALOG_CACHE_KEY)
     if (
       cached?.schemaVersion === CATALOG_SCHEMA_VERSION &&
       cached.catalog?.providers &&
       typeof cached.updatedAt === 'number'
     ) {
       catalogEtag = cached.etag
-      return { catalog: cached.catalog, updatedAt: cached.updatedAt }
+      return { catalog: ensureBuiltinCatalogProviders(cached.catalog), updatedAt: cached.updatedAt }
     }
-    return { catalog: MODELS_DEV_SNAPSHOT, updatedAt: null }
+    return { catalog: ensureBuiltinCatalogProviders(MODELS_DEV_SNAPSHOT), updatedAt: null }
   }
 
-  const initialConfig = loadPersistedConfig()
+  const initialConfig = parsePersistedConfig(deps.store.get(PROVIDERS_CONFIG_KEY))
   const initialCatalog = loadCachedCatalog()
 
   let state: ProvidersState = {
     ready: false,
-    enabled: deps.store.get(BYOK_ENABLED_KEY) === 'true',
-    activeModel: deps.store.get(BYOK_ACTIVE_MODEL_KEY) || null,
+    activeModel: deps.store.get(PROVIDERS_ACTIVE_MODEL_KEY) || null,
     connectedProviderIds: [],
     providers: initialConfig.providers,
     customEndpoints: initialConfig.customEndpoints,
@@ -234,7 +185,11 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
     providers: Readonly<Record<string, ConfiguredProvider>>,
     customEndpoints: readonly CustomEndpointConfig[]
   ) => {
-    deps.store.set(BYOK_CONFIG_KEY, JSON.stringify({ providers, customEndpoints }))
+    deps.store.set(PROVIDERS_CONFIG_KEY, JSON.stringify({ providers, customEndpoints }))
+  }
+
+  const persistActiveModel = (activeModel: string | null) => {
+    deps.store.set(PROVIDERS_ACTIVE_MODEL_KEY, activeModel)
   }
 
   const writeSecret = async (providerId: string, key: string | null): Promise<void> => {
@@ -253,6 +208,94 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
 
   const getCustomEndpoint = (providerId: string): CustomEndpointConfig | undefined =>
     state.customEndpoints.find((e) => e.id === providerId)
+
+  const buildAdapter = (params: {
+    readonly id: string
+    readonly label: string
+    readonly baseUrl: string
+    readonly wire: WireFormat
+    readonly models: readonly ModelSpec[]
+    readonly allowEmptyKey?: boolean
+    readonly extraHeaders?: Readonly<Record<string, string>>
+    readonly billingUrl?: string
+  }): ModelProvider => {
+    const getApiKey = () => apiKeys.get(params.id) ?? null
+    switch (params.wire) {
+      case 'deepseek':
+        return createDeepSeekProvider({
+          fetch: deps.fetch,
+          baseUrl: params.baseUrl,
+          getApiKey,
+          models: params.models.length > 0 ? params.models : undefined,
+          billingUrl: params.billingUrl,
+        })
+      case 'anthropic':
+        return createAnthropicProvider({
+          id: params.id,
+          label: params.label,
+          baseUrl: params.baseUrl,
+          fetch: deps.fetch,
+          getApiKey,
+          models: params.models,
+          extraHeaders: params.extraHeaders,
+          billingUrl: params.billingUrl,
+        })
+      case 'openai-responses':
+        return createOpenAIResponsesProvider({
+          id: params.id,
+          label: params.label,
+          baseUrl: params.baseUrl,
+          fetch: deps.fetch,
+          getApiKey,
+          models: params.models,
+          allowEmptyKey: params.allowEmptyKey,
+          extraHeaders: params.extraHeaders,
+          billingUrl: params.billingUrl,
+          initialSummaryUnsupported: responsesSummaryUnsupported.has(
+            summaryCacheKey(params.id, params.baseUrl)
+          ),
+          onSummaryUnsupported: () => {
+            responsesSummaryUnsupported.add(summaryCacheKey(params.id, params.baseUrl))
+          },
+        })
+      case 'gemini-interactions':
+        return createGeminiInteractionsProvider({
+          id: params.id,
+          label: params.label,
+          baseUrl: params.baseUrl,
+          fetch: deps.fetch,
+          getApiKey,
+          models: params.models,
+          allowEmptyKey: params.allowEmptyKey,
+          extraHeaders: params.extraHeaders,
+          billingUrl: params.billingUrl,
+        })
+      case 'gemini':
+        return createGeminiProvider({
+          id: params.id,
+          label: params.label,
+          baseUrl: params.baseUrl,
+          fetch: deps.fetch,
+          getApiKey,
+          models: params.models,
+          allowEmptyKey: params.allowEmptyKey,
+          extraHeaders: params.extraHeaders,
+          billingUrl: params.billingUrl,
+        })
+      case 'openai':
+        return createOpenAICompatProvider({
+          id: params.id,
+          label: params.label,
+          baseUrl: params.baseUrl,
+          fetch: deps.fetch,
+          getApiKey,
+          models: params.models,
+          allowEmptyKey: params.allowEmptyKey,
+          extraHeaders: params.extraHeaders,
+          billingUrl: params.billingUrl,
+        })
+    }
+  }
 
   const getOrCreateAdapter = (providerId: string): ModelProvider | null => {
     const cached = adapterCache.get(providerId)
@@ -287,61 +330,14 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
           },
         }
       })
-      const adapter =
-        custom.wire === 'anthropic'
-          ? createAnthropicProvider({
-              id: custom.id,
-              label: custom.name,
-              baseUrl: custom.baseUrl,
-              fetch: deps.fetch,
-              getApiKey: () => apiKeys.get(custom.id) ?? null,
-              models,
-            })
-          : custom.wire === 'openai-responses'
-            ? createOpenAIResponsesProvider({
-                id: custom.id,
-                label: custom.name,
-                baseUrl: custom.baseUrl,
-                fetch: deps.fetch,
-                getApiKey: () => apiKeys.get(custom.id) ?? null,
-                models,
-                allowEmptyKey: custom.allowEmptyKey,
-                initialSummaryUnsupported: responsesSummaryUnsupported.has(
-                  summaryCacheKey(custom.id, custom.baseUrl)
-                ),
-                onSummaryUnsupported: () => {
-                  responsesSummaryUnsupported.add(summaryCacheKey(custom.id, custom.baseUrl))
-                },
-              })
-            : custom.wire === 'gemini-interactions'
-              ? createGeminiInteractionsProvider({
-                  id: custom.id,
-                  label: custom.name,
-                  baseUrl: custom.baseUrl,
-                  fetch: deps.fetch,
-                  getApiKey: () => apiKeys.get(custom.id) ?? null,
-                  models,
-                  allowEmptyKey: custom.allowEmptyKey,
-                })
-              : custom.wire === 'gemini'
-                ? createGeminiProvider({
-                    id: custom.id,
-                    label: custom.name,
-                    baseUrl: custom.baseUrl,
-                    fetch: deps.fetch,
-                    getApiKey: () => apiKeys.get(custom.id) ?? null,
-                    models,
-                    allowEmptyKey: custom.allowEmptyKey,
-                  })
-                : createOpenAICompatProvider({
-                    id: custom.id,
-                    label: custom.name,
-                    baseUrl: custom.baseUrl,
-                    fetch: deps.fetch,
-                    getApiKey: () => apiKeys.get(custom.id) ?? null,
-                    models,
-                    allowEmptyKey: custom.allowEmptyKey,
-                  })
+      const adapter = buildAdapter({
+        id: custom.id,
+        label: custom.name,
+        baseUrl: custom.baseUrl,
+        wire: custom.wire,
+        models,
+        allowEmptyKey: custom.allowEmptyKey,
+      })
       adapterCache.set(providerId, adapter)
       return adapter
     }
@@ -356,70 +352,24 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
     }
     const wire = resolveProviderWire(providerId, state.catalog)
     const catalogProvider = state.catalog.providers[providerId]
-    const label = KNOWN_PROVIDERS[providerId]?.name ?? catalogProvider?.name ?? providerId
+    const meta = KNOWN_PROVIDERS[providerId]
+    const label = meta?.name ?? catalogProvider?.name ?? providerId
     const models = (catalogProvider?.models ?? []).map((m) => catalogModelToSpec(providerId, m))
-    const adapter =
-      wire === 'anthropic'
-        ? createAnthropicProvider({
-            id: providerId,
-            label,
-            baseUrl,
-            fetch: deps.fetch,
-            getApiKey: () => apiKeys.get(providerId) ?? null,
-            models,
-            extraHeaders: KNOWN_PROVIDERS[providerId]?.extraHeaders,
-          })
-        : wire === 'openai-responses'
-          ? createOpenAIResponsesProvider({
-              id: providerId,
-              label,
-              baseUrl,
-              fetch: deps.fetch,
-              getApiKey: () => apiKeys.get(providerId) ?? null,
-              models,
-              extraHeaders: KNOWN_PROVIDERS[providerId]?.extraHeaders,
-              initialSummaryUnsupported: responsesSummaryUnsupported.has(
-                summaryCacheKey(providerId, baseUrl)
-              ),
-              onSummaryUnsupported: () => {
-                responsesSummaryUnsupported.add(summaryCacheKey(providerId, baseUrl))
-              },
-            })
-          : wire === 'gemini-interactions'
-            ? createGeminiInteractionsProvider({
-                id: providerId,
-                label,
-                baseUrl,
-                fetch: deps.fetch,
-                getApiKey: () => apiKeys.get(providerId) ?? null,
-                models,
-                extraHeaders: KNOWN_PROVIDERS[providerId]?.extraHeaders,
-              })
-            : wire === 'gemini'
-              ? createGeminiProvider({
-                  id: providerId,
-                  label,
-                  baseUrl,
-                  fetch: deps.fetch,
-                  getApiKey: () => apiKeys.get(providerId) ?? null,
-                  models,
-                  extraHeaders: KNOWN_PROVIDERS[providerId]?.extraHeaders,
-                })
-              : createOpenAICompatProvider({
-                  id: providerId,
-                  label,
-                  baseUrl,
-                  fetch: deps.fetch,
-                  getApiKey: () => apiKeys.get(providerId) ?? null,
-                  models,
-                  extraHeaders: KNOWN_PROVIDERS[providerId]?.extraHeaders,
-                })
+    const adapter = buildAdapter({
+      id: providerId,
+      label,
+      baseUrl,
+      wire,
+      models,
+      extraHeaders: meta?.extraHeaders,
+      billingUrl: meta?.billingUrl,
+    })
     adapterCache.set(providerId, adapter)
     return adapter
   }
 
   const refreshCatalog = async (force = false): Promise<boolean> => {
-    if (disposed || (!force && !state.enabled)) {
+    if (disposed) {
       return false
     }
     if (
@@ -441,7 +391,7 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
       if (response.status === 304) {
         const updatedAt = now()
         deps.store.set(
-          BYOK_CATALOG_CACHE_KEY,
+          PROVIDERS_CATALOG_CACHE_KEY,
           JSON.stringify({
             schemaVersion: CATALOG_SCHEMA_VERSION,
             etag: catalogEtag,
@@ -461,7 +411,7 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
       const updatedAt = now()
       catalogEtag = nextEtag
       deps.store.set(
-        BYOK_CATALOG_CACHE_KEY,
+        PROVIDERS_CATALOG_CACHE_KEY,
         JSON.stringify({
           schemaVersion: CATALOG_SCHEMA_VERSION,
           etag: nextEtag,
@@ -498,34 +448,29 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
     } catch {
       // Ignore secret-store list failures so hydration never blocks boot.
     }
+
+    const connectedIds = [...apiKeys.keys()].sort()
+    const reconciled = reconcileAfterHydration(state, connectedIds)
+    if (reconciled.configChanged) {
+      persistConfig(reconciled.providers, state.customEndpoints)
+    }
+    if (reconciled.activeChanged) {
+      persistActiveModel(reconciled.activeModel)
+    }
     setState({
       ready: true,
-      connectedProviderIds: [...apiKeys.keys()].sort(),
+      connectedProviderIds: connectedIds,
+      providers: reconciled.providers,
+      activeModel: reconciled.activeModel,
     })
-    if (state.enabled) {
-      void refreshCatalog(false)
-    }
-  }
-
-  const setEnabled = (enabled: boolean): void => {
-    if (enabled) {
-      deps.store.set(BYOK_ENABLED_KEY, 'true')
-    } else {
-      deps.store.set(BYOK_ENABLED_KEY, null)
-    }
-    setState({ enabled }, 'none')
-    if (enabled) {
+    if (connectedIds.length > 0 || state.customEndpoints.length > 0) {
       void refreshCatalog(false)
     }
   }
 
   const setActiveModel = (qualifiedId: string | null): void => {
     const cleaned = qualifiedId?.trim() || null
-    if (cleaned) {
-      deps.store.set(BYOK_ACTIVE_MODEL_KEY, cleaned)
-    } else {
-      deps.store.set(BYOK_ACTIVE_MODEL_KEY, null)
-    }
+    persistActiveModel(cleaned)
     setState({ activeModel: cleaned }, 'none')
   }
 
@@ -562,37 +507,24 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
         ? existing.enabledModels
         : pickCuratedDefaultModels(providerId, state.catalog, result.availableModelIds)
 
-    const nextProviders: Record<string, ConfiguredProvider> = {
-      ...state.providers,
-      [providerId]: {
-        id: providerId,
-        enabledModels,
-        ...(options?.baseUrlOverride?.trim()
-          ? { baseUrlOverride: options.baseUrlOverride.trim() }
-          : existing?.baseUrlOverride
-            ? { baseUrlOverride: existing.baseUrlOverride }
-            : {}),
-      },
-    }
-    persistConfig(nextProviders, state.customEndpoints)
-
-    // If the user has no active BYOK model yet and DeepSeek isn't configured, select the first model.
-    let nextActive = state.activeModel
-    if (
-      !nextActive &&
-      enabledModels[0] &&
-      deps.isDeepSeekConfigured &&
-      !deps.isDeepSeekConfigured()
-    ) {
-      nextActive = makeQualifiedModelId(providerId, enabledModels[0])
-      deps.store.set(BYOK_ACTIVE_MODEL_KEY, nextActive)
+    const connectedIds = [...apiKeys.keys()].sort()
+    const reconciled = reconcileAfterConnect(
+      state,
+      providerId,
+      enabledModels,
+      options?.baseUrlOverride,
+      connectedIds
+    )
+    persistConfig(reconciled.providers, state.customEndpoints)
+    if (reconciled.activeModel !== state.activeModel) {
+      persistActiveModel(reconciled.activeModel)
     }
 
     setState(
       {
-        providers: nextProviders,
-        connectedProviderIds: [...apiKeys.keys()].sort(),
-        activeModel: nextActive,
+        providers: reconciled.providers,
+        connectedProviderIds: connectedIds,
+        activeModel: reconciled.activeModel,
       },
       providerId
     )
@@ -602,73 +534,36 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
   const removeProvider = async (providerId: string): Promise<void> => {
     await writeSecret(providerId, null)
     clearSummaryUnsupportedFor(providerId)
-    const nextProviders = Object.fromEntries(
-      Object.entries(state.providers).filter(([id]) => id !== providerId)
-    )
-    persistConfig(nextProviders, state.customEndpoints)
-
-    const activeParsed = state.activeModel ? parseQualifiedModelId(state.activeModel) : null
-    let nextActive = state.activeModel
-    if (activeParsed?.providerId === providerId) {
-      nextActive = null
-      deps.store.set(BYOK_ACTIVE_MODEL_KEY, null)
+    const connectedIds = [...apiKeys.keys()].sort()
+    const reconciled = reconcileAfterRemove(state, providerId, connectedIds)
+    persistConfig(reconciled.providers, state.customEndpoints)
+    if (reconciled.activeModel !== state.activeModel) {
+      persistActiveModel(reconciled.activeModel)
     }
     setState(
       {
-        providers: nextProviders,
-        connectedProviderIds: [...apiKeys.keys()].sort(),
-        activeModel: nextActive,
+        providers: reconciled.providers,
+        connectedProviderIds: connectedIds,
+        activeModel: reconciled.activeModel,
       },
       providerId
     )
   }
 
-  const clearActiveIfDisabled = (
-    providerId: string,
-    modelId: string,
-    enabled: boolean
-  ): string | null => {
-    let nextActive = state.activeModel
-    if (!enabled && nextActive === makeQualifiedModelId(providerId, modelId)) {
-      nextActive = null
-      deps.store.set(BYOK_ACTIVE_MODEL_KEY, null)
-    }
-    return nextActive
-  }
-
   const toggleModel = (providerId: string, modelId: string, enabled: boolean): void => {
-    const custom = getCustomEndpoint(providerId)
-    if (custom) {
-      const set = new Set(custom.enabledModels)
-      if (enabled) {
-        set.add(modelId)
-      } else {
-        set.delete(modelId)
-      }
-      const nextCustom = state.customEndpoints.map((e) =>
-        e.id === providerId ? { ...e, enabledModels: [...set] } : e
-      )
-      persistConfig(state.providers, nextCustom)
-      const nextActive = clearActiveIfDisabled(providerId, modelId, enabled)
-      setState({ customEndpoints: nextCustom, activeModel: nextActive }, providerId)
-      return
+    const reconciled = reconcileAfterToggleModel(state, providerId, modelId, enabled)
+    persistConfig(reconciled.providers, reconciled.customEndpoints)
+    if (reconciled.activeModel !== state.activeModel) {
+      persistActiveModel(reconciled.activeModel)
     }
-
-    const existing = state.providers[providerId] ?? { id: providerId, enabledModels: [] }
-    const set = new Set(existing.enabledModels)
-    if (enabled) {
-      set.add(modelId)
-    } else {
-      set.delete(modelId)
-    }
-    const nextProviders = {
-      ...state.providers,
-      [providerId]: { ...existing, enabledModels: [...set] },
-    }
-    persistConfig(nextProviders, state.customEndpoints)
-
-    const nextActive = clearActiveIfDisabled(providerId, modelId, enabled)
-    setState({ providers: nextProviders, activeModel: nextActive }, providerId)
+    setState(
+      {
+        providers: reconciled.providers,
+        customEndpoints: reconciled.customEndpoints,
+        activeModel: reconciled.activeModel,
+      },
+      providerId
+    )
   }
 
   const setProviderBaseUrl = (providerId: string, baseUrl: string): void => {
@@ -718,18 +613,7 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
     config: Omit<CustomEndpointConfig, 'id'> & { readonly id?: string },
     apiKey?: string | null
   ): Promise<CustomEndpointConfig> => {
-    const baseId = config.id ? sanitizeId(config.id) : `custom-${sanitizeId(config.name)}`
-    let id = baseId
-    if (!config.id) {
-      let n = 2
-      while (
-        state.customEndpoints.some((e) => e.id === id) ||
-        Boolean(KNOWN_PROVIDERS[id]) ||
-        id === 'deepseek'
-      ) {
-        id = `${baseId}-${n++}`
-      }
-    }
+    const id = allocateCustomEndpointId(config.id, config.name, state.customEndpoints)
     const existing = state.customEndpoints.find((e) => e.id === id)
     const nextRecord: CustomEndpointConfig = {
       id,
@@ -746,27 +630,18 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
     if (apiKey !== undefined) {
       await writeSecret(id, apiKey)
     }
-    const nextCustom = existing
-      ? state.customEndpoints.map((e) => (e.id === id ? nextRecord : e))
-      : [...state.customEndpoints, nextRecord]
-    persistConfig(state.providers, nextCustom)
-
-    const activeParsed = state.activeModel ? parseQualifiedModelId(state.activeModel) : null
-    let nextActive = state.activeModel
-    if (
-      activeParsed?.providerId === id &&
-      (!nextRecord.enabledModels.includes(activeParsed.modelId) ||
-        (!nextRecord.allowEmptyKey && !apiKeys.has(id)))
-    ) {
-      nextActive = null
-      deps.store.set(BYOK_ACTIVE_MODEL_KEY, null)
+    const connectedIds = [...apiKeys.keys()].sort()
+    const reconciled = reconcileAfterCustomSave(state, nextRecord, connectedIds)
+    persistConfig(state.providers, reconciled.customEndpoints)
+    if (reconciled.activeModel !== state.activeModel) {
+      persistActiveModel(reconciled.activeModel)
     }
 
     setState(
       {
-        customEndpoints: nextCustom,
-        connectedProviderIds: [...apiKeys.keys()].sort(),
-        activeModel: nextActive,
+        customEndpoints: reconciled.customEndpoints,
+        connectedProviderIds: connectedIds,
+        activeModel: reconciled.activeModel,
       },
       id
     )
@@ -813,110 +688,61 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
   const removeCustomEndpoint = async (id: string): Promise<void> => {
     await writeSecret(id, null)
     clearSummaryUnsupportedFor(id)
-    const nextCustom = state.customEndpoints.filter((e) => e.id !== id)
-    persistConfig(state.providers, nextCustom)
-    const activeParsed = state.activeModel ? parseQualifiedModelId(state.activeModel) : null
-    let nextActive = state.activeModel
-    if (activeParsed?.providerId === id) {
-      nextActive = null
-      deps.store.set(BYOK_ACTIVE_MODEL_KEY, null)
+    const connectedIds = [...apiKeys.keys()].sort()
+    const reconciled = reconcileAfterCustomRemove(state, id, connectedIds)
+    persistConfig(state.providers, reconciled.customEndpoints)
+    if (reconciled.activeModel !== state.activeModel) {
+      persistActiveModel(reconciled.activeModel)
     }
     setState(
       {
-        customEndpoints: nextCustom,
-        connectedProviderIds: [...apiKeys.keys()].sort(),
-        activeModel: nextActive,
+        customEndpoints: reconciled.customEndpoints,
+        connectedProviderIds: connectedIds,
+        activeModel: reconciled.activeModel,
       },
       id
     )
   }
 
-  const listEnabledModelOptions = (): readonly EnabledModelOption[] => {
-    const options: EnabledModelOption[] = []
-    for (const providerId of FEATURED_PROVIDER_ORDER) {
-      if (!apiKeys.has(providerId)) {
-        continue
-      }
-      const config = state.providers[providerId]
-      if (!config || config.enabledModels.length === 0) {
-        continue
-      }
-      const catalogProvider = state.catalog.providers[providerId]
-      const providerName = KNOWN_PROVIDERS[providerId]?.name ?? catalogProvider?.name ?? providerId
-      for (const modelId of config.enabledModels) {
-        const meta = catalogProvider?.models.find((m) => m.id === modelId)
-        options.push({
-          qualifiedId: makeQualifiedModelId(providerId, modelId),
-          providerId,
-          providerName,
-          modelId,
-          label: meta?.name ?? modelId,
-          reasoning: meta?.reasoning ?? false,
-          vision: meta?.vision ?? false,
-          contextWindow: meta?.context ?? 128_000,
-        })
-      }
-    }
-    for (const custom of state.customEndpoints) {
-      if (!custom.allowEmptyKey && !apiKeys.has(custom.id)) {
-        continue
-      }
-      for (const modelId of custom.enabledModels) {
-        const matched = findCatalogModel(state.catalog, modelId, custom.wire)
-        options.push({
-          qualifiedId: makeQualifiedModelId(custom.id, modelId),
-          providerId: custom.id,
-          providerName: custom.name,
-          modelId,
-          label: matched?.name ?? modelId,
-          reasoning: matched?.reasoning ?? false,
-          vision: matched?.vision ?? true,
-          contextWindow: matched?.context ?? 128_000,
-        })
-      }
-    }
-    return options
-  }
+  const listEnabled = (): readonly EnabledModelOption[] => listEnabledModelOptions(state)
 
   const resolveQualifiedRoute = (publicModelId: ModelId): ResolvedModelRoute | null => {
-    if (!state.enabled) {
+    const target = resolveRouteTarget(publicModelId, state)
+    if (!target) {
       return null
     }
-    const parsed = parseQualifiedModelId(publicModelId)
-    if (!parsed || parsed.providerId === 'deepseek') {
-      return null
-    }
-    const adapter = getOrCreateAdapter(parsed.providerId)
+    const adapter = getOrCreateAdapter(target.providerId)
     if (!adapter || !adapter.isConfigured()) {
       return null
     }
     return {
       provider: adapter,
-      wireModelId: parsed.modelId,
-      publicModelId,
+      wireModelId: target.wireModelId,
+      publicModelId: target.publicModelId,
     }
   }
 
-  const createRouter = (primary: ModelProvider): ModelProvider =>
+  const createRouter = (): ModelProvider =>
     createProviderRouter({
-      primary,
       resolveActive: () => {
-        if (!state.enabled || !state.activeModel) {
-          return null
+        if (state.activeModel) {
+          const direct = resolveQualifiedRoute(state.activeModel)
+          if (direct) {
+            return direct
+          }
         }
-        return resolveQualifiedRoute(state.activeModel)
+        const first = listEnabled()[0]
+        return first ? resolveQualifiedRoute(first.qualifiedId) : null
       },
       resolveModel: (publicModelId) => resolveQualifiedRoute(publicModelId),
     })
 
   // Listen to cross-window KV changes (desktop Settings window bridge).
   const unsubStore = deps.store.subscribe?.((key) => {
-    if (key === BYOK_ENABLED_KEY) {
-      setState({ enabled: deps.store.get(BYOK_ENABLED_KEY) === 'true' }, 'none')
-    } else if (key === BYOK_ACTIVE_MODEL_KEY) {
-      setState({ activeModel: deps.store.get(BYOK_ACTIVE_MODEL_KEY) || null }, 'none')
-    } else if (key === BYOK_CONFIG_KEY) {
-      const next = loadPersistedConfig()
+    if (key === PROVIDERS_ACTIVE_MODEL_KEY) {
+      setState({ activeModel: deps.store.get(PROVIDERS_ACTIVE_MODEL_KEY) || null }, 'none')
+    } else if (key === PROVIDERS_CONFIG_KEY) {
+      const next = parsePersistedConfig(deps.store.get(PROVIDERS_CONFIG_KEY))
       setState({ providers: next.providers, customEndpoints: next.customEndpoints }, 'all')
     }
   })
@@ -928,7 +754,6 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
       return () => listeners.delete(listener)
     },
     hydrate,
-    setEnabled,
     setActiveModel,
     detectProviderFromKey,
     verifyAndConnectProvider,
@@ -940,7 +765,7 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
     probeAndSaveCustomEndpoint,
     removeCustomEndpoint,
     refreshCatalog,
-    listEnabledModelOptions,
+    listEnabledModelOptions: listEnabled,
     createRouter,
     openExternal:
       deps.openExternal ??

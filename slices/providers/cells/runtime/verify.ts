@@ -1,49 +1,8 @@
 import type { HttpFetch } from '@simple-syrup/spine/ports'
-import { KNOWN_PROVIDERS } from './catalog.js'
-import type { KeyDetectionResult, ProviderVerifyResult, WireFormat } from './types.js'
+import { KNOWN_PROVIDERS, type ProviderVerifyResult, type WireFormat } from '../../kernel/index.js'
 
 const VERIFY_TIMEOUT_MS = 12_000
 const ANTHROPIC_VERSION = '2023-06-01'
-
-/**
- * Auto-detects the most likely provider from a pasted API key prefix.
- * Ambiguous `sk-` keys return `['openai']` vs `['openai', 'mistral']`? OpenAI project/service keys
- * start with `sk-proj-` / `sk-svcacct-`; generic `sk-` is commonly OpenAI or Fireworks/Together.
- */
-export const detectProviderFromKey = (rawKey: string): KeyDetectionResult => {
-  const key = rawKey.trim()
-  if (!key) {
-    return { kind: 'unknown' }
-  }
-  if (key.startsWith('sk-ant-')) {
-    return { kind: 'exact', providerId: 'anthropic' }
-  }
-  if (key.startsWith('sk-or-v1-') || key.startsWith('sk-or-')) {
-    return { kind: 'exact', providerId: 'openrouter' }
-  }
-  if (key.startsWith('AIza')) {
-    return { kind: 'exact', providerId: 'google' }
-  }
-  if (key.startsWith('gsk_')) {
-    return { kind: 'exact', providerId: 'groq' }
-  }
-  if (key.startsWith('xai-')) {
-    return { kind: 'exact', providerId: 'xai' }
-  }
-  if (key.startsWith('fw_')) {
-    return { kind: 'exact', providerId: 'fireworks-ai' }
-  }
-  if (key.startsWith('tgp_v1_')) {
-    return { kind: 'exact', providerId: 'togetherai' }
-  }
-  if (key.startsWith('sk-proj-') || key.startsWith('sk-svcacct-')) {
-    return { kind: 'exact', providerId: 'openai' }
-  }
-  if (key.startsWith('sk-')) {
-    return { kind: 'ambiguous', candidates: ['openai', 'openrouter', 'togetherai'] }
-  }
-  return { kind: 'unknown' }
-}
 
 const isGeminiWire = (wire: WireFormat): boolean =>
   wire === 'gemini' || wire === 'gemini-interactions'
@@ -152,7 +111,7 @@ const extractErrorMessage = async (response: Response): Promise<string> => {
 
 /**
  * Verifies a provider API key (or probes a custom/local endpoint) at zero token cost via
- * `GET /models`. Never spends tokens.
+ * `GET /models` (or OpenRouter's `GET /key`). Never spends tokens.
  */
 export const verifyProviderEndpoint = async ({
   fetchFn,

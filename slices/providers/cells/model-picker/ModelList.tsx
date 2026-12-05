@@ -1,8 +1,10 @@
 import { MenuRow, TextField } from '@simple-syrup/lib-ui'
 import { useState, useSyncExternalStore } from 'react'
-import { providersMessages } from './messages.js'
-import type { ProvidersController } from './providers.js'
-import type { EnabledModelOption } from './types.js'
+import {
+  providersMessages,
+  type EnabledModelOption,
+  type ModelListPort,
+} from '../../kernel/index.js'
 import styles from './ModelList.module.css'
 
 /** Above this many models the list gets a filter field. */
@@ -10,32 +12,20 @@ const FILTER_THRESHOLD = 6
 
 /**
  * The composer's model choice: whether there is one (`hasModelChoice`) and the list that makes it
- * (`ModelList`), shown on the run menu's model page. DeepSeek is listed while it is configured
- * or still the active model; BYOK models follow, grouped by provider in enabled order.
+ * (`ModelList`), shown on the run menu's model page. Lists all enabled models across connected
+ * providers, grouped by provider in featured order.
  */
-export const createModelListView = (
-  controller: ProvidersController,
-  isDeepSeekConfigured: () => boolean
-) => {
-  const showsDeepSeek = () => isDeepSeekConfigured() || controller.getState().activeModel === null
-
-  const hasModelChoice = () =>
-    controller.getState().enabled &&
-    controller.listEnabledModelOptions().length + (showsDeepSeek() ? 1 : 0) >= 2
+export const createModelListView = (port: ModelListPort) => {
+  const hasModelChoice = () => port.listEnabledModelOptions().length >= 2
 
   const ModelList = ({ onPicked }: { readonly onPicked: () => void }) => {
     const t = providersMessages.useTranslate()
-    const state = useSyncExternalStore(
-      controller.subscribe,
-      controller.getState,
-      controller.getState
-    )
+    const state = useSyncExternalStore(port.subscribe, port.getState, port.getState)
     const [search, setSearch] = useState('')
-    const options = controller.listEnabledModelOptions()
-    const deepSeek = showsDeepSeek()
+    const options = port.listEnabledModelOptions()
 
-    const pick = (qualifiedId: string | null) => {
-      controller.setActiveModel(qualifiedId)
+    const pick = (qualifiedId: string) => {
+      port.setActiveModel(qualifiedId)
       onPicked()
     }
 
@@ -53,15 +43,11 @@ export const createModelListView = (
         groups.set(option.providerName, [option])
       }
     }
-    const deepSeekLabel = t('deepseekDefaultLabel')
-    const deepSeekMatches =
-      deepSeek &&
-      (!query || 'deepseek flash'.includes(query) || deepSeekLabel.toLowerCase().includes(query))
-    const empty = !deepSeekMatches && groups.size === 0
+    const empty = groups.size === 0
 
     return (
       <>
-        {options.length + (deepSeek ? 1 : 0) > FILTER_THRESHOLD ? (
+        {options.length > FILTER_THRESHOLD ? (
           <TextField
             compact
             value={search}
@@ -72,16 +58,6 @@ export const createModelListView = (
           />
         ) : null}
         <div className={styles.list} role="group" aria-label={t('modelPickerLabel')}>
-          {deepSeekMatches ? (
-            <>
-              <div className={styles.groupLabel}>{t('deepseekGroupLabel')}</div>
-              <MenuRow
-                label={deepSeekLabel}
-                selected={state.activeModel === null}
-                onClick={() => pick(null)}
-              />
-            </>
-          ) : null}
           {[...groups.entries()].map(([providerName, items]) => (
             <div key={providerName} className={styles.group}>
               <div className={styles.groupLabel}>{providerName}</div>

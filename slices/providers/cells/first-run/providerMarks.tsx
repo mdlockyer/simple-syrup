@@ -4,17 +4,9 @@
  * for scripts and links when it was inlined.
  */
 
-export type ProviderMarkId =
-  | 'anthropic'
-  | 'openai'
-  | 'google'
-  | 'deepseek'
-  | 'openrouter'
-  | 'xai'
-  | 'groq'
-  | 'mistral'
-  | 'togetherai'
-  | 'fireworks-ai'
+import type { SetupProviderId } from '../../kernel/index.js'
+
+export type ProviderMarkId = SetupProviderId
 
 type MarkPath = { readonly d: string; readonly opacity?: number; readonly transform?: string }
 

@@ -1,4 +1,4 @@
-import type { ModelSpec, ReasoningLevel } from '@simple-syrup/lib-agent'
+import { DEEPSEEK_MODELS, type ModelSpec, type ReasoningLevel } from '@simple-syrup/lib-agent'
 import type { CatalogModel, CatalogProvider, CatalogSnapshot, WireFormat } from './types.js'
 
 export type KnownProviderMeta = {
@@ -7,13 +7,14 @@ export type KnownProviderMeta = {
   readonly baseUrl: string
   readonly wire: WireFormat
   readonly keyUrl: string
+  readonly billingUrl?: string
   readonly curatedModels: readonly string[]
   readonly extraHeaders?: Readonly<Record<string, string>>
 }
 
 /**
- * Canonical endpoints, wire formats, console key URLs, and curated default chat models for the
- * featured BYOK providers. DeepSeek is handled by the primary `account` + `DeepSeekProvider` path.
+ * Canonical endpoints, wire formats, console key/billing URLs, and curated default chat models
+ * for all featured built-in providers (every provider — including DeepSeek — is an equal peer).
  */
 export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
   anthropic: {
@@ -22,6 +23,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://api.anthropic.com',
     wire: 'anthropic',
     keyUrl: 'https://console.anthropic.com/settings/keys',
+    billingUrl: 'https://console.anthropic.com/settings/billing',
     curatedModels: [
       'claude-sonnet-5-5',
       'claude-opus-5-5',
@@ -37,6 +39,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://api.openai.com/v1',
     wire: 'openai-responses',
     keyUrl: 'https://platform.openai.com/api-keys',
+    billingUrl: 'https://platform.openai.com/settings/organization/billing/overview',
     curatedModels: [
       'gpt-6.2-sol',
       'gpt-6.1-terra',
@@ -52,6 +55,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://openrouter.ai/api/v1',
     wire: 'openai',
     keyUrl: 'https://openrouter.ai/keys',
+    billingUrl: 'https://openrouter.ai/credits',
     curatedModels: [
       'anthropic/claude-sonnet-5.5',
       'openai/gpt-6.2-sol',
@@ -71,6 +75,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
     wire: 'gemini-interactions',
     keyUrl: 'https://aistudio.google.com/apikey',
+    billingUrl: 'https://aistudio.google.com/apikey',
     curatedModels: [
       'gemini-4-neon',
       'gemini-3.8-flash',
@@ -80,12 +85,22 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
       'gemini-2.5-flash',
     ],
   },
+  deepseek: {
+    id: 'deepseek',
+    name: 'DeepSeek',
+    baseUrl: 'https://api.deepseek.com',
+    wire: 'deepseek',
+    keyUrl: 'https://platform.deepseek.com/api_keys',
+    billingUrl: 'https://platform.deepseek.com/top_up',
+    curatedModels: ['deepseek-flash', 'deepseek-chat', 'deepseek-reasoner'],
+  },
   xai: {
     id: 'xai',
     name: 'xAI',
     baseUrl: 'https://api.x.ai/v1',
     wire: 'openai',
     keyUrl: 'https://console.x.ai/',
+    billingUrl: 'https://console.x.ai/',
     curatedModels: ['grok-4.7', 'grok-4.5', 'grok-4.3', 'grok-3', 'grok-3-mini'],
   },
   groq: {
@@ -94,6 +109,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://api.groq.com/openai/v1',
     wire: 'openai',
     keyUrl: 'https://console.groq.com/keys',
+    billingUrl: 'https://console.groq.com/settings/billing',
     curatedModels: [
       'openai/gpt-oss-120b',
       'qwen/qwen3.8-27b',
@@ -107,6 +123,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://api.mistral.ai/v1',
     wire: 'openai',
     keyUrl: 'https://console.mistral.ai/api-keys',
+    billingUrl: 'https://console.mistral.ai/billing/',
     curatedModels: ['mistral-large-latest', 'mistral-large-4', 'mistral-small-latest'],
   },
   togetherai: {
@@ -115,6 +132,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://api.together.xyz/v1',
     wire: 'openai',
     keyUrl: 'https://api.together.xyz/settings/api-keys',
+    billingUrl: 'https://api.together.xyz/settings/billing',
     curatedModels: [
       'Qwen/Qwen4-Max',
       'deepseek-ai/DeepSeek-V4.1-Flash',
@@ -127,6 +145,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     baseUrl: 'https://api.fireworks.ai/inference/v1',
     wire: 'openai',
     keyUrl: 'https://fireworks.ai/account/api-keys',
+    billingUrl: 'https://fireworks.ai/account/billing',
     curatedModels: [
       'accounts/fireworks/models/qwen4-max',
       'accounts/fireworks/models/deepseek-v4p1-flash',
@@ -136,6 +155,87 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
 }
 
 export const FEATURED_PROVIDER_ORDER: readonly string[] = Object.keys(KNOWN_PROVIDERS)
+
+const BUILTIN_DEEPSEEK_CATALOG_MODELS: readonly CatalogModel[] = [
+  ...DEEPSEEK_MODELS.map(
+    (spec): CatalogModel => ({
+      id: spec.id,
+      name: spec.label,
+      reasoning: spec.capabilities.thinking,
+      ...(spec.reasoningLevels ? { reasoningLevels: spec.reasoningLevels } : {}),
+      toolCall: spec.capabilities.tools,
+      vision: spec.capabilities.vision,
+      documents: spec.capabilities.documents,
+      ...(spec.capabilities.deferredTools ? { deferredTools: true } : {}),
+      context: spec.contextWindow,
+      output: spec.maxOutputTokens,
+    })
+  ),
+  {
+    id: 'deepseek-chat',
+    name: 'DeepSeek Chat',
+    reasoning: false,
+    toolCall: true,
+    vision: false,
+    documents: true,
+    context: 128_000,
+    output: 8_192,
+  },
+  {
+    id: 'deepseek-reasoner',
+    name: 'DeepSeek Reasoner',
+    reasoning: true,
+    toolCall: true,
+    vision: false,
+    documents: true,
+    context: 128_000,
+    output: 65_536,
+  },
+]
+
+/**
+ * Ensures built-in DeepSeek model metadata (including `deepseek-flash` with deferred-tool
+ * support) is always present in any offline or live-refreshed catalog snapshot.
+ */
+export const ensureBuiltinCatalogProviders = (catalog: CatalogSnapshot): CatalogSnapshot => {
+  const existing = catalog.providers.deepseek
+  const byId = new Map<string, CatalogModel>()
+  for (const model of existing?.models ?? []) {
+    byId.set(model.id, model)
+  }
+  const mergedModels: CatalogModel[] = []
+  for (const builtin of BUILTIN_DEEPSEEK_CATALOG_MODELS) {
+    const live = byId.get(builtin.id)
+    if (live) {
+      mergedModels.push({
+        ...live,
+        ...(builtin.deferredTools ? { deferredTools: true } : {}),
+        ...(builtin.reasoningLevels && !live.reasoningLevels
+          ? { reasoningLevels: builtin.reasoningLevels }
+          : {}),
+      })
+      byId.delete(builtin.id)
+    } else {
+      mergedModels.push(builtin)
+    }
+  }
+  for (const remaining of byId.values()) {
+    mergedModels.push(remaining)
+  }
+  return {
+    providers: {
+      ...catalog.providers,
+      deepseek: {
+        id: 'deepseek',
+        name: existing?.name ?? 'DeepSeek',
+        api: existing?.api ?? KNOWN_PROVIDERS.deepseek?.baseUrl,
+        ...(existing?.npm ? { npm: existing.npm } : {}),
+        ...(existing?.doc ? { doc: existing.doc } : {}),
+        models: mergedModels,
+      },
+    },
+  }
+}
 
 export const makeQualifiedModelId = (providerId: string, modelId: string): string =>
   `${providerId}/${modelId}`
@@ -275,8 +375,8 @@ export const catalogModelToSpec = (providerId: string, model: CatalogModel): Mod
     vision: model.vision,
     documents: model.documents,
     tools: model.toolCall,
-    promptCaching: model.cost?.cacheRead !== undefined,
-    deferredTools: false,
+    promptCaching: model.cost?.cacheRead !== undefined || providerId === 'deepseek',
+    deferredTools: Boolean(model.deferredTools),
   },
   ...(model.reasoningLevels ? { reasoningLevels: model.reasoningLevels } : {}),
   ...(model.cost
@@ -293,7 +393,7 @@ export const catalogModelToSpec = (providerId: string, model: CatalogModel): Mod
 })
 
 /**
- * Picks 2-3 flagship chat/tool models for a newly connected provider so the user can chat
+ * Picks 1-3 flagship chat/tool models for a newly connected provider so the user can chat
  * immediately without manually browsing dozens of models.
  */
 export const pickCuratedDefaultModels = (
@@ -339,7 +439,7 @@ export const parseLiveModelsDevCatalog = (
   fallback: CatalogSnapshot
 ): CatalogSnapshot => {
   if (!raw || typeof raw !== 'object') {
-    return fallback
+    return ensureBuiltinCatalogProviders(fallback)
   }
   const source = raw as Record<string, unknown>
   const providers: Record<string, CatalogProvider> = { ...fallback.providers }
@@ -475,5 +575,5 @@ export const parseLiveModelsDevCatalog = (
     }
   }
 
-  return { providers }
+  return ensureBuiltinCatalogProviders({ providers })
 }
