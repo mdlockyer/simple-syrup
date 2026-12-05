@@ -1,6 +1,6 @@
 import { SettingRow, Switch } from '@simple-syrup/lib-ui'
 import { useSyncExternalStore } from 'react'
-import { subagentsMessages } from './messages.js'
+import { subagentsMessages } from '../../kernel/index.js'
 
 export type SubagentsPreference = {
   readonly get: () => boolean

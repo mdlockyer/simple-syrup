@@ -9,26 +9,24 @@ import {
   type ToolRunContext,
   type ToolRunResult,
 } from '@simple-syrup/lib-tools'
-import { createMessageBoard, formatBoardDigest } from './board.js'
-import { assignChildCitations } from './citations.js'
-import { runAgent, type AgentOutcome, type RunAgentInput } from './runAgent.js'
 import {
   POST_TOOL_NAME,
   SUBAGENT_TOOL_NAME,
-  buildSubagentOrientation,
-  createChildPostTool,
-} from './tools.js'
-import type {
-  AgentRun,
-  AgentRunResult,
-  AgentRunState,
-  ChildBlock,
-  ChildToolResultBlock,
-  ChildToolUseBlock,
-  SubagentsParams,
-  SubagentsReplyState,
-  SubagentsToolHost,
-} from './types.js'
+  assignChildCitations,
+  createMessageBoard,
+  formatBoardDigest,
+  type AgentRun,
+  type AgentRunResult,
+  type AgentRunState,
+  type ChildBlock,
+  type ChildToolResultBlock,
+  type ChildToolUseBlock,
+  type SubagentsParams,
+  type SubagentsReplyState,
+  type SubagentsToolHost,
+} from '../../kernel/index.js'
+import { runAgent, type AgentOutcome, type RunAgentInput } from './runAgent.js'
+import { buildSubagentOrientation, createChildPostTool } from './tools.js'
 
 type StopReason = Extract<AgentRunState, { status: 'stopped' }>['reason']
 const STOP_REASONS: readonly StopReason[] = ['user', 'lead', 'interrupted', 'roundLimit']

@@ -12,7 +12,7 @@ import {
   type Transcript,
 } from '@simple-syrup/lib-agent'
 import type { AgentToolResultEvidence } from '@simple-syrup/lib-tools'
-import type { ChildBlock, ChildToolResultBlock, ChildToolUseBlock } from './types.js'
+import type { ChildBlock, ChildToolResultBlock, ChildToolUseBlock } from '../../kernel/index.js'
 
 export type RunAgentInput = {
   readonly provider: ModelProvider

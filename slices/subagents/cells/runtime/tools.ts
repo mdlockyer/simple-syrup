@@ -3,14 +3,13 @@ import {
   type AgentProfileSpec,
   type ToolDefinition,
 } from '@simple-syrup/lib-tools'
-import type { SubagentsParams } from './types.js'
-
-export const SUBAGENT_TOOL_NAME = 'subagent'
-export const STOP_SUBAGENT_TOOL_NAME = 'stop_subagent'
-export const LEGACY_RESEARCH_TOOL_NAME = 'research'
-export const POST_TOOL_NAME = 'post'
-export const WAIT_TOOL_NAME = 'wait'
-export const AUTO_WAIT_ID_PREFIX = 'auto-wait-'
+import {
+  POST_TOOL_NAME,
+  STOP_SUBAGENT_TOOL_NAME,
+  SUBAGENT_TOOL_NAME,
+  WAIT_TOOL_NAME,
+  type SubagentsParams,
+} from '../../kernel/index.js'
 
 export const createSubagentTool = (
   activeProfiles: readonly AgentProfileSpec[],
