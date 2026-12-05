@@ -26,6 +26,7 @@ describe('slices/providers key auto-detection', () => {
     const slice = createProvidersSlice({
       store: memoryStore(),
       fetch: async () => new Response('{}'),
+      secrets: memorySecrets(),
     })
     assert.deepEqual(slice.detectProviderFromKey('sk-ant-api03-abc'), {
       kind: 'exact',
@@ -189,7 +190,7 @@ describe('slices/providers lifecycle, verify-before-save, and BYOK-off isolation
       return new Response('{}', { status: 404 })
     }
 
-    const slice = createProvidersSlice({ store, fetch: fetchFn })
+    const slice = createProvidersSlice({ store, fetch: fetchFn, secrets: memorySecrets() })
     slice.setEnabled(true)
 
     const probe = await slice.probeCustomEndpoint({

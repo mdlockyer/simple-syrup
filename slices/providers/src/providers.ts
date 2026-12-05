@@ -43,7 +43,6 @@ const BYOK_ENABLED_KEY = 'chat-demo:byok-enabled'
 const BYOK_CONFIG_KEY = 'chat-demo:byok-config'
 const BYOK_ACTIVE_MODEL_KEY = 'chat-demo:byok-active-model'
 const BYOK_CATALOG_CACHE_KEY = 'chat-demo:byok-catalog-cache'
-const BYOK_WEB_KEYS_PREFIX = 'chat-demo:byok-key:'
 
 const MODELS_DEV_URL = 'https://models.dev/api.json'
 const CATALOG_TTL_MS = 24 * 60 * 60 * 1000
@@ -83,7 +82,7 @@ const sanitizeId = (value: string): string =>
 export type ProvidersControllerDeps = {
   readonly store: KeyValueStore
   readonly fetch: HttpFetch
-  readonly secrets?: ProviderSecretStore | null
+  readonly secrets: ProviderSecretStore
   readonly isDeepSeekConfigured?: () => boolean
   readonly openExternal?: (url: string) => Promise<void>
   readonly now?: () => number
@@ -198,24 +197,11 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
   const initialConfig = loadPersistedConfig()
   const initialCatalog = loadCachedCatalog()
 
-  // Hydrate web keys synchronously when no desktop secret store is injected.
-  if (!deps.secrets) {
-    for (const id of [
-      ...Object.keys(initialConfig.providers),
-      ...initialConfig.customEndpoints.map((e) => e.id),
-    ]) {
-      const stored = deps.store.get(`${BYOK_WEB_KEYS_PREFIX}${id}`)?.trim()
-      if (stored) {
-        apiKeys.set(id, stored)
-      }
-    }
-  }
-
   let state: ProvidersState = {
-    ready: !deps.secrets,
+    ready: false,
     enabled: deps.store.get(BYOK_ENABLED_KEY) === 'true',
     activeModel: deps.store.get(BYOK_ACTIVE_MODEL_KEY) || null,
-    connectedProviderIds: [...apiKeys.keys()].sort(),
+    connectedProviderIds: [],
     providers: initialConfig.providers,
     customEndpoints: initialConfig.customEndpoints,
     catalog: initialCatalog.catalog,
@@ -254,13 +240,7 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
   const writeSecret = async (providerId: string, key: string | null): Promise<void> => {
     const cleaned = key?.trim() || null
     const previous = apiKeys.get(providerId) ?? null
-    if (deps.secrets) {
-      await deps.secrets.set(providerId, cleaned)
-    } else if (cleaned) {
-      deps.store.set(`${BYOK_WEB_KEYS_PREFIX}${providerId}`, cleaned)
-    } else {
-      deps.store.set(`${BYOK_WEB_KEYS_PREFIX}${providerId}`, null)
-    }
+    await deps.secrets.set(providerId, cleaned)
     if (cleaned) {
       apiKeys.set(providerId, cleaned)
     } else {
@@ -501,29 +481,27 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
   }
 
   const hydrate = async (): Promise<void> => {
-    if (deps.secrets) {
-      try {
-        const ids = await deps.secrets.listIds()
-        await Promise.all(
-          ids.map(async (id) => {
-            try {
-              const key = await deps.secrets?.get(id)
-              if (key?.trim()) {
-                apiKeys.set(id, key.trim())
-              }
-            } catch {
-              // Ignore unreadable single key so hydration never blocks boot.
+    try {
+      const ids = await deps.secrets.listIds()
+      await Promise.all(
+        ids.map(async (id) => {
+          try {
+            const key = await deps.secrets.get(id)
+            if (key?.trim()) {
+              apiKeys.set(id, key.trim())
             }
-          })
-        )
-      } catch {
-        // Ignore secret-store list failures so hydration never blocks boot.
-      }
-      setState({
-        ready: true,
-        connectedProviderIds: [...apiKeys.keys()].sort(),
-      })
+          } catch {
+            // Ignore unreadable single key so hydration never blocks boot.
+          }
+        })
+      )
+    } catch {
+      // Ignore secret-store list failures so hydration never blocks boot.
     }
+    setState({
+      ready: true,
+      connectedProviderIds: [...apiKeys.keys()].sort(),
+    })
     if (state.enabled) {
       void refreshCatalog(false)
     }
