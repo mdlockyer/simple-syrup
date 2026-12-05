@@ -1239,7 +1239,7 @@ mod tests {
     fn temp_workspace(tag: &str) -> PathBuf {
         let n = TEST_COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "deepseek-py-sandbox-{}-{}-{}",
+            "simple-syrup-py-sandbox-{}-{}-{}",
             tag,
             std::process::id(),
             n

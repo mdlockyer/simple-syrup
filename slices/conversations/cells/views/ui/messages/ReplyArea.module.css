@@ -8,8 +8,8 @@
     align-items: center;
     gap: var(--ui-space-2);
     min-height: 34px;
-    --whale-color: var(--ui-accent-text);
-    color: var(--ui-accent-text);
+    --drop-color: var(--ui-brand-mark);
+    color: var(--ui-text-secondary);
   }
 
   .liveWrap {
@@ -18,9 +18,10 @@
     gap: var(--ui-space-1);
   }
 
-  /* The reply's activity row is DeepSeek's mark in the transcript: the whale, the label and
-     the chevron all take the accent blue while working and once settled (the reader's own
-     prompts are coral). A reply that was stopped keeps the grey row. */
+  /* The reply's activity row opens the step trace. Blue belongs to the reader (their prompts and
+     what they press), coral to Simple Syrup: the label and chevron stay neutral, the drop takes
+     the brand coral, and the row turns blue only while its trace is open. A reply that was
+     stopped keeps a grey drop. */
   .stripButton {
     display: inline-flex;
     align-items: center;
@@ -33,8 +34,8 @@
     border: none;
     border-radius: var(--ui-radius-md);
     background: transparent;
-    --whale-color: var(--ui-accent-text);
-    color: var(--ui-accent-text);
+    --drop-color: var(--ui-brand-mark);
+    color: var(--ui-text-secondary);
     font: var(--ui-type-label);
     font-variant-numeric: tabular-nums;
     text-align: left;
@@ -49,12 +50,14 @@
       transform: scale(0.98);
     }
 
-    &:hover {
-      background: var(--ui-interactive-hover);
-      color: var(--ui-accent-text);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+        color: var(--ui-text-primary);
 
-      .chevron {
-        color: var(--ui-accent-text);
+        .chevron {
+          color: var(--ui-text-secondary);
+        }
       }
     }
 
@@ -68,33 +71,47 @@
     background: var(--ui-accent-subtle);
     color: var(--ui-accent-text);
 
-    &:hover {
-      background: var(--ui-accent-subtle-hover);
+    .chevron {
       color: var(--ui-accent-text);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-accent-subtle-hover);
+        color: var(--ui-accent-text);
+
+        .chevron {
+          color: var(--ui-accent-text);
+        }
+      }
     }
   }
 
   .settledButton[data-stopped] {
-    --whale-color: var(--ui-text-muted);
+    --drop-color: var(--ui-text-muted);
     color: var(--ui-text-secondary);
 
     .chevron {
       color: var(--ui-text-muted);
     }
 
-    &:hover {
-      color: var(--ui-text-primary);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--ui-text-primary);
 
-      .chevron {
-        color: var(--ui-text-secondary);
+        .chevron {
+          color: var(--ui-text-secondary);
+        }
       }
     }
 
     &.stripButtonActive {
       color: var(--ui-text-primary);
 
-      &:hover {
-        color: var(--ui-text-primary);
+      @media (hover: hover) {
+        &:hover {
+          color: var(--ui-text-primary);
+        }
       }
     }
   }
@@ -110,7 +127,9 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    color: var(--ui-accent-text);
+    width: var(--ui-space-4);
+    height: var(--ui-space-4);
+    color: inherit;
 
     > svg {
       width: 15px;
@@ -119,7 +138,7 @@
   }
 
   .stoppedIcon {
-    --whale-color: var(--ui-text-muted);
+    --drop-color: var(--ui-text-muted);
     color: var(--ui-text-muted);
   }
 
@@ -144,8 +163,8 @@
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
-    color: var(--ui-accent-text);
-    transition: transform var(--ui-duration-spring) var(--ui-ease-spring);
+    color: var(--ui-text-muted);
+    transition: transform var(--ui-duration-fast) var(--ui-ease-panel);
   }
 
   .chevronOpen {
@@ -156,7 +175,7 @@
     margin-left: var(--ui-space-2);
     padding-left: var(--ui-space-1-5);
     border-left: 1px solid var(--ui-border-default);
-    animation: detail-in var(--ui-duration-normal) ease-out both;
+    animation: detail-in var(--ui-duration-normal) var(--ui-ease-panel) both;
   }
 
   .liveDetail {
@@ -178,9 +197,11 @@
       background-color var(--ui-duration-fast) var(--ui-ease-standard),
       color var(--ui-duration-fast) var(--ui-ease-standard);
 
-    &:hover {
-      background: var(--ui-interactive-hover);
-      color: var(--ui-text-secondary);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+        color: var(--ui-text-secondary);
+      }
     }
 
     &:focus-visible {
@@ -224,8 +245,10 @@
       background-color var(--ui-duration-fast) var(--ui-ease-standard),
       color var(--ui-duration-fast) var(--ui-ease-standard);
 
-    &:hover {
-      background: var(--ui-interactive-hover);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+      }
     }
 
     &:focus-visible {
@@ -296,9 +319,11 @@
       background-color var(--ui-duration-fast) var(--ui-ease-standard),
       color var(--ui-duration-fast) var(--ui-ease-standard);
 
-    &:hover {
-      background: var(--ui-interactive-hover);
-      color: var(--ui-text-secondary);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+        color: var(--ui-text-secondary);
+      }
     }
 
     &:focus-visible {
@@ -498,7 +523,7 @@
     flex-shrink: 0;
     font: var(--ui-type-micro);
     font-variant-numeric: tabular-nums;
-    color: var(--ui-accent-text);
+    color: var(--ui-text-secondary);
   }
 
   .srOnly {

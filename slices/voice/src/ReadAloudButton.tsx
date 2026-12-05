@@ -1,5 +1,5 @@
-import { IconButton, IconPlayMediaOutline16 } from '@deepseek-chat/lib-ui'
-import type { NoticePort } from '@deepseek-chat/spine/ports'
+import { IconButton, IconPlayMediaOutline16 } from '@simple-syrup/lib-ui'
+import type { NoticePort } from '@simple-syrup/spine/ports'
 import { useSyncExternalStore } from 'react'
 import { voiceMessages } from './messages.js'
 import { type ReadAloud } from './readAloud.js'

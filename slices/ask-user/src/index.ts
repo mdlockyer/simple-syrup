@@ -1,6 +1,6 @@
-import type { ToolCapability } from '@deepseek-chat/lib-tools'
-import type { SessionDeleted, SessionHistoryReplaced } from '@deepseek-chat/spine/facts/session'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+import type { ToolCapability } from '@simple-syrup/lib-tools'
+import type { SessionDeleted, SessionHistoryReplaced } from '@simple-syrup/spine/facts/session'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import { createAskUserDock } from './AskUserCard.js'
 import {
   ASK_USER_INSTRUCTIONS,

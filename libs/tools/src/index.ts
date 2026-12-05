@@ -1,5 +1,23 @@
 export { createToolRegistry } from './registry.js'
 export { withSummaryParam } from './summary.js'
+export {
+  DEFAULT_TOOL_SEARCH_MAX_RESULTS,
+  EMPTY_DEFERRED_TOOLS_MANIFEST,
+  MAX_GROUP_EXPANSION_RESULTS,
+  MAX_MANIFEST_FULL_TOOLS,
+  MAX_MANIFEST_PREVIEW_PER_GROUP,
+  MAX_TOOL_SEARCH_RESULTS,
+  TOOL_SEARCH_CAPABILITY_ID,
+  TOOL_SEARCH_TOOL,
+  TOOL_SEARCH_TOOL_NAME,
+  createToolSearchPresenter,
+  formatDeferredToolsManifest,
+  getToolSearchInstructions,
+  runToolSearch,
+  tokenizeForSearch,
+  type ToolSearchLoadedEntry,
+  type ToolSearchResultPayload,
+} from './toolSearch.js'
 export type {
   ActivityStepDetailProps,
   ActivityStepEntry,
@@ -13,11 +31,14 @@ export type {
   CompactionLedgerSection,
   ComposerToggleDescriptor,
   CompositionPromptNote,
+  CreateToolRegistryOptions,
   DeclareToolsContext,
+  DeferredToolMeta,
   DeliveredFileRef,
   FrontStageNote,
   FrontStageNoteItem,
   LiveTrack,
+  MessageEmbedProps,
   ToolCallRecord,
   ToolCapability,
   ToolCaller,

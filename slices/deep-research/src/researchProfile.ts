@@ -3,7 +3,7 @@ import type {
   AgentSourceSpec,
   AgentToolResultEvidence,
   ToolDefinition,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 
 export const RESEARCH_PROFILE_ID = 'research'
 export const FINISH_RESEARCH_TOOL_NAME = 'finish_research'

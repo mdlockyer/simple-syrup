@@ -11,12 +11,10 @@ import styles from './SiderResizer.module.css'
 
 export const SiderResizer = ({
   width,
-  embedded = false,
-  onResizingWidthChange,
+  onPreviewWidth,
 }: {
   width: number
-  embedded?: boolean
-  onResizingWidthChange: (width: number | null) => void
+  onPreviewWidth: (width: number | null) => void
 }) => {
   const t = useTranslate()
   const { layout, rightPanel } = useAppRuntime()
@@ -61,12 +59,12 @@ export const SiderResizer = ({
     }
 
     const startX = event.clientX
-    const startWidth = embedded
-      ? width
-      : Math.round(Math.min(width, Math.max(MIN_SIDER_WIDTH, window.innerWidth - 360)))
+    const startWidth = Math.round(
+      Math.min(width, Math.max(MIN_SIDER_WIDTH, window.innerWidth - 360))
+    )
     let latestWidth = startWidth
     let ended = false
-    onResizingWidthChange(startWidth)
+    onPreviewWidth(startWidth)
 
     const prevCursor = document.body.style.cursor
     const prevUserSelect = document.body.style.userSelect
@@ -98,11 +96,14 @@ export const SiderResizer = ({
 
     const forceCancel = () => {
       cleanup()
-      onResizingWidthChange(null)
+      onPreviewWidth(null)
       layout.setSiderResizing(false)
     }
 
     const onMove = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== event.pointerId) {
+        return
+      }
       if (moveEvent.buttons === 0) {
         onEnd()
         return
@@ -112,13 +113,14 @@ export const SiderResizer = ({
         window.innerWidth,
         getActiveRightPanelWidth()
       )
-      onResizingWidthChange(latestWidth)
+      target.setAttribute('aria-valuenow', String(latestWidth))
+      onPreviewWidth(latestWidth)
     }
 
     const onEnd = () => {
       cleanup()
       layout.setSiderWidth(latestWidth)
-      onResizingWidthChange(null)
+      onPreviewWidth(null)
       cancelReleaseFrames()
       const f1 = requestAnimationFrame(() => {
         const f2 = requestAnimationFrame(() => {
@@ -139,25 +141,41 @@ export const SiderResizer = ({
     window.addEventListener('blur', onEnd)
   }
 
+  const commitWidthInstant = (nextWidth: number) => {
+    cancelReleaseFrames()
+    layout.setSiderResizing(true)
+    layout.setSiderWidth(nextWidth)
+    const f1 = requestAnimationFrame(() => {
+      const f2 = requestAnimationFrame(() => {
+        releaseFramesRef.current = []
+        if (dragCleanupRef.current === null && layout.useStore.getState().resizing) {
+          layout.setSiderResizing(false)
+        }
+      })
+      releaseFramesRef.current = [f2]
+    })
+    releaseFramesRef.current = [f1]
+  }
+
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.shiftKey ? 64 : 24
     const windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1280
     const rightWidth = getActiveRightPanelWidth()
     if (event.key === 'ArrowRight') {
       event.preventDefault()
-      layout.setSiderWidth(clampSiderResizeWidth(width + step, windowWidth, rightWidth))
+      commitWidthInstant(clampSiderResizeWidth(width + step, windowWidth, rightWidth))
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault()
-      layout.setSiderWidth(clampSiderResizeWidth(width - step, windowWidth, rightWidth))
+      commitWidthInstant(clampSiderResizeWidth(width - step, windowWidth, rightWidth))
     } else if (event.key === 'Home') {
       event.preventDefault()
-      layout.setSiderWidth(MIN_SIDER_WIDTH)
+      commitWidthInstant(MIN_SIDER_WIDTH)
     } else if (event.key === 'End') {
       event.preventDefault()
-      layout.setSiderWidth(clampSiderResizeWidth(windowWidth, windowWidth, rightWidth))
+      commitWidthInstant(clampSiderResizeWidth(windowWidth, windowWidth, rightWidth))
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      layout.setSiderWidth(DEFAULT_SIDER_WIDTH)
+      commitWidthInstant(DEFAULT_SIDER_WIDTH)
     }
   }
 

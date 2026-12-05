@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { createLocaleStore, defineMessages, LocaleProvider } from '@deepseek-chat/spine/i18n'
+import { createLocaleStore, defineMessages, LocaleProvider } from '@simple-syrup/spine/i18n'
 
 const messages = defineMessages({
   'zh-CN': { greet: '你好，{name}', count: '{n} 条', literal: '{unknown} 保留' },

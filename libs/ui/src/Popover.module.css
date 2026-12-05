@@ -15,12 +15,25 @@
     max-height: calc(100vh - var(--ui-space-4));
     overflow-y: auto;
     overscroll-behavior: contain;
-    animation: ui-popover-in 140ms var(--ui-ease-panel) both;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 140ms var(--ui-ease-fade),
+      transform 140ms var(--ui-ease-panel);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+    }
   }
 
   .surface[data-side='top'] {
     transform-origin: bottom left;
-    animation-name: ui-popover-in-top;
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(4px) scale(0.97);
+    }
   }
 
   .surface[data-side='bottom'] {
@@ -45,33 +58,30 @@
   }
 
   .exiting {
-    animation: ui-popover-out 140ms var(--ui-ease-standard) both;
+    opacity: 0;
+    transform: scale(0.98);
     pointer-events: none;
   }
 
-  @keyframes ui-popover-in {
-    from {
-      opacity: 0;
-      transform: translateY(-4px) scale(0.97);
-    }
-  }
+  @media (prefers-reduced-motion: reduce) {
+    .surface {
+      transition: opacity 120ms var(--ui-ease-fade);
 
-  @keyframes ui-popover-in-top {
-    from {
-      opacity: 0;
-      transform: translateY(4px) scale(0.97);
+      @starting-style {
+        opacity: 0;
+        transform: none;
+      }
     }
-  }
 
-  @keyframes ui-popover-out {
-    from {
-      opacity: 1;
+    .surface[data-side='top'] {
+      @starting-style {
+        opacity: 0;
+        transform: none;
+      }
+    }
+
+    .exiting {
       transform: none;
-    }
-
-    to {
-      opacity: 0;
-      transform: scale(0.98);
     }
   }
 }

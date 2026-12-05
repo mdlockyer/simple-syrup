@@ -70,6 +70,7 @@
   }
 
   .panel {
+    position: relative;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -139,8 +140,13 @@
 
   .main {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
+    margin: calc(var(--ui-space-1) * -1);
+    padding: var(--ui-space-1);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     color: var(--ui-text-secondary);
   }
 

@@ -1,4 +1,4 @@
-import { defineMessages } from '@deepseek-chat/spine/i18n'
+import { defineMessages } from '@simple-syrup/spine/i18n'
 
 export const browserMessages = defineMessages({
   'zh-CN': {
@@ -18,7 +18,7 @@ export const browserMessages = defineMessages({
     browserUrlCopied: '已复制网址',
     browserDownloadBlocked: '内置浏览器出于安全考虑已拦截自动下载',
     browserEmptyDescription:
-      '在上方输入网址，或开启输入框中的「浏览器」开关让 DeepSeek 自动浏览网页。',
+      '在上方输入网址，或开启输入框中的「浏览器」开关让 Simple Syrup 自动浏览网页。',
     browserEmptyTitle: '内置浏览器',
     browserForward: '前进',
     browserMoreActions: '更多操作',
@@ -42,7 +42,7 @@ export const browserMessages = defineMessages({
   'en-US': {
     browserAddressPlaceholder: 'Enter URL or search',
     browserAllowLocalhostDescription:
-      'Lets DeepSeek navigate the built-in browser to localhost and private network addresses.',
+      'Lets Simple Syrup navigate the built-in browser to localhost and private network addresses.',
     browserAllowLocalhostLabel: 'Allow model access to localhost',
     browserAllowLocalhostOff: 'Public only',
     browserAllowLocalhostOn: 'Allowed',
@@ -57,7 +57,7 @@ export const browserMessages = defineMessages({
     browserDownloadBlocked:
       'Automatic downloads inside the built-in browser are blocked for safety',
     browserEmptyDescription:
-      'Enter a URL above, or enable Browser in the composer so DeepSeek can open and control pages here.',
+      'Enter a URL above, or enable Browser in the composer so Simple Syrup can open and control pages here.',
     browserEmptyTitle: 'Built-in browser',
     browserForward: 'Forward',
     browserMoreActions: 'Browser actions',

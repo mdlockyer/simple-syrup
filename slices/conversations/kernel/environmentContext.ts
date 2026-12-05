@@ -1,4 +1,4 @@
-import type { Locale } from '@deepseek-chat/spine/i18n'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import { formatDate } from './format.js'
 import { translate } from './messages.js'
 
@@ -7,18 +7,14 @@ import { translate } from './messages.js'
  * appears or changes, keeping the static `system` prompt KV-cacheable across turns on any provider.
  */
 export const createEnvironmentContext = (
-  {
-    locale,
-    locationLabel,
-    platform = 'web',
-  }: { locale: Locale; locationLabel: string; platform?: 'desktop' | 'web' },
+  { locale, locationLabel }: { locale: Locale; locationLabel: string },
   now = new Date()
 ): string => {
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(now)
   const trimmedLocation = locationLabel.trim()
   const lines = [
     `Date: ${formatDate(now)} (${weekday})`,
-    `Platform: ${platform === 'desktop' ? 'Desktop app' : 'Web browser'}`,
+    'Platform: Desktop app',
     ...(trimmedLocation ? [`Location: ${trimmedLocation}`] : []),
     `Language: ${translate(locale, 'environmentContextLanguage')}`,
   ]

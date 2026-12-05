@@ -1,5 +1,5 @@
-import type { ViewportSpec } from '@deepseek-chat/lib-stage'
-import type { PanelSlot } from '@deepseek-chat/spine/ports'
+import type { ViewportSpec } from '@simple-syrup/lib-stage'
+import type { PanelSlot } from '@simple-syrup/spine/ports'
 import { create } from 'zustand'
 
 export type PreviewViewMode = 'preview' | 'code'

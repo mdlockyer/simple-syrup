@@ -69,6 +69,30 @@ export const MORPH_ICON_CLOSE_EASE = 'cubic-bezier(0.33, 1, 0.68, 1)'
 /** Spring for elements marked `data-morph-pop`, which pop in once the menu has formed. */
 export const MORPH_POP = spring(0.6)
 
+/**
+ * Page change, for a menu that drills into a second page and back: the background re-forms from
+ * the old page's box to the new page's around the corner it shares with the trigger, both axes
+ * on one near-critical spring (damping 0.9: no visible overshoot) over 240ms, so a taller page
+ * grows away from the trigger without the open's bounce.
+ *
+ * The two pages cross-fade with no empty moment between them: the outgoing page fades out over
+ * 140ms while the incoming rows fade in over 200ms from the same instant, both on the strong
+ * ease-out, so their opacities cross at about 0.5 within the first 50ms. Both blur by
+ * MORPH_PAGE_BLUR_PX at the far end of their fade, so the overlap reads as one surface changing
+ * rather than two layers of text. The outgoing page drifts MORPH_PAGE_SHIFT px against the
+ * direction of travel (200ms); the incoming rows settle from MORPH_PAGE_SHIFT px on
+ * MORPH_PAGE_SPRING (240ms), 6ms apart top to bottom. Deeper pages arrive from the right,
+ * shallower ones from the left.
+ */
+export const MORPH_PAGE: MorphMotion = { yMs: 240, y: spring(0.9), xMs: 240, x: spring(0.9) }
+export const MORPH_PAGE_SPRING = spring(0.9)
+export const MORPH_PAGE_SHIFT = 20
+export const MORPH_PAGE_BLUR_PX = 2
+export const MORPH_PAGE_OUT_FADE_MS = 140
+export const MORPH_PAGE_OUT_SLIDE_MS = 200
+export const MORPH_PAGE_IN_FADE_MS = 200
+export const MORPH_PAGE_ROW_STAGGER_MS = 6
+
 const lerp = (from: number, to: number, amount: number) => from + (to - from) * amount
 
 /** The full menu: the background covers the border box with the menu's own corner radius. */
@@ -104,6 +128,36 @@ export const triggerShape = (
 }
 
 /**
+ * Re-expresses a shape measured in a menu of size `from` in a menu of size `to`, keeping the
+ * corner the menu shares with its trigger in place: the two edges at that corner keep their
+ * insets and the two far edges move by the change in size. A shape from a larger menu gets
+ * negative insets on its far edges, which is how the background starts outside a page that
+ * shrank. `rebaseShape(menuShape(r), previousSize, size, side, align)` is the previous page's
+ * full background inside the new page.
+ */
+export const rebaseShape = (
+  shape: MorphShape,
+  from: { width: number; height: number },
+  to: { width: number; height: number },
+  side: MorphSide,
+  align: MorphAlign
+): MorphShape => {
+  const dx = to.width - from.width
+  const dy = to.height - from.height
+  return {
+    top: shape.top + (side === 'top' ? dy : 0),
+    bottom: shape.bottom + (side === 'top' ? 0 : dy),
+    left: shape.left + (align === 'end' ? dx : 0),
+    right: shape.right + (align === 'end' ? 0 : dx),
+    radius: shape.radius,
+  }
+}
+
+/** Samples a unit spring into `steps + 1` amounts from 0 to 1, for linear keyframes. */
+export const sampleSpring = (curve: (t: number) => number, steps = 20): number[] =>
+  Array.from({ length: steps + 1 }, (_, index) => curve(index / steps))
+
+/**
  * The clip for the menu's content, so content shows only where the background already is.
  * `content` is the content element's box in the menu's padding box; `padding` is the padding
  * box's size. Returns insets from the content's own edges, never negative.
@@ -117,7 +171,12 @@ export const contentClip = (
   const left = Math.max(0, shape.left - content.left)
   const right = Math.max(0, content.left + content.width - (padding.width - shape.right))
   const bottom = Math.max(0, content.top + content.height - (padding.height - shape.bottom))
-  const radius = Math.max(0, shape.radius - Math.min(content.top, content.left) + MORPH_EDGE)
+  // The clip's corners sit as far inside the background's corners as the content's top-left
+  // corner sits inside the shape (zero once the shape's edge has passed it). Measured from the
+  // shape, not the menu, so content placed outside the menu (a larger outgoing page) still gets
+  // the background's corner rather than an inflated one.
+  const inside = Math.max(0, Math.min(content.top - shape.top, content.left - shape.left))
+  const radius = Math.max(0, shape.radius - inside)
   return `inset(${top}px ${right}px ${bottom}px ${left}px round ${radius}px)`
 }
 

@@ -1,5 +1,5 @@
 @layer components {
-  .ds-markdown {
+  .syrup-markdown {
     font: var(--ui-type-body);
     color: var(--ui-text-primary);
   }
@@ -8,25 +8,25 @@
    * While a reply streams, the newest block fades in as it appears. Only the last child
    * animates, so resuming an existing reply does not make every earlier block blink.
    */
-  .ds-markdown-streaming > :last-child {
-    animation: ds-markdown-block-in var(--ui-duration-normal) var(--ui-ease-standard) both;
+  .syrup-markdown-streaming > :last-child {
+    animation: syrup-markdown-block-in var(--ui-duration-normal) var(--ui-ease-fade) both;
   }
 
-  @keyframes ds-markdown-block-in {
+  @keyframes syrup-markdown-block-in {
     from {
       opacity: 0;
     }
   }
 
-  .ds-markdown strong {
+  .syrup-markdown strong {
     font-weight: 600;
   }
 
-  .ds-markdown img {
+  .syrup-markdown img {
     max-width: 100%;
   }
 
-  .ds-markdown {
+  .syrup-markdown {
     h1 {
       font: var(--ui-type-h1);
     }
@@ -49,7 +49,7 @@
     }
   }
 
-  .ds-markdown {
+  .syrup-markdown {
     h1 strong,
     h2 strong,
     h3 strong,
@@ -60,7 +60,7 @@
     }
   }
 
-  .ds-markdown {
+  .syrup-markdown {
     h1,
     h2,
     h3 {
@@ -68,16 +68,16 @@
     }
   }
 
-  .ds-markdown {
+  .syrup-markdown {
     h4,
     h5,
     h6,
-    .ds-markdown-paragraph {
+    .syrup-markdown-paragraph {
       margin: var(--ui-space-4) 0;
     }
   }
 
-  .ds-markdown {
+  .syrup-markdown {
     h4 + ul,
     h5 + ul,
     h6 + ul,
@@ -96,7 +96,7 @@
     }
   }
 
-  .ds-markdown a:not(.ds-a) {
+  .syrup-markdown a:not(.syrup-a) {
     color: var(--ui-accent-text);
     transition: box-shadow var(--ui-duration-normal) var(--ui-ease-standard);
     position: relative;
@@ -108,57 +108,66 @@
     margin-left: -2px;
     margin-right: -2px;
 
-    &:hover,
+    @media (hover: hover) {
+      &:hover {
+        outline: none;
+        text-decoration: underline var(--ui-accent-text);
+      }
+    }
+
     &:focus {
       outline: none;
       text-decoration: underline var(--ui-accent-text);
     }
   }
 
-  .ds-markdown a:not(.ds-a):focus-visible {
+  .syrup-markdown a:not(.syrup-a):focus-visible {
     outline: 2px solid var(--ui-focus-ring);
     outline-offset: 2px;
     border-radius: var(--ui-radius-xs);
   }
 
-  .ds-markdown li > ul,
-  .ds-markdown li > ol {
+  .syrup-markdown li > ul,
+  .syrup-markdown li > ol {
     margin-top: var(--ui-space-1);
   }
 
-  .ds-markdown ul,
-  .ds-markdown ol {
+  .syrup-markdown ul,
+  .syrup-markdown ol {
     margin: var(--ui-space-4) 0;
     padding-left: var(--ui-space-5);
   }
 
-  .ds-markdown li:not(:first-child) {
+  .syrup-markdown li:not(:first-child) {
     margin-top: var(--ui-space-1-5);
   }
 
-  .ds-markdown li::marker {
+  .syrup-markdown li::marker {
     line-height: var(--ui-leading-prose);
     color: var(--ui-text-secondary);
   }
 
-  .ds-markdown ul > .ds-markdown-task-list-item {
+  .syrup-markdown ul > .syrup-markdown-task-list-item {
     list-style: none;
   }
 
-  .ds-markdown ul > .ds-markdown-task-list-item > .ds-markdown-task-checkbox {
+  .syrup-markdown ul > .syrup-markdown-task-list-item > .syrup-markdown-task-checkbox {
     margin-left: calc(-1 * var(--ui-space-5));
   }
 
-  .ds-markdown .ds-markdown-task-list-item > .ds-markdown-task-checkbox {
+  .syrup-markdown .syrup-markdown-task-list-item > .syrup-markdown-task-checkbox {
     color: var(--ui-text-secondary);
   }
 
-  .ds-markdown .ds-markdown-task-list-item > .ds-markdown-task-checkbox + .ds-markdown-paragraph {
+  .syrup-markdown
+    .syrup-markdown-task-list-item
+    > .syrup-markdown-task-checkbox
+    + .syrup-markdown-paragraph {
     display: inline;
   }
 
-  .ds-markdown ul ol,
-  .ds-markdown ol ol {
+  .syrup-markdown ul ol,
+  .syrup-markdown ol ol {
     list-style-position: inside;
     padding-left: 0;
     li p {
@@ -166,7 +175,7 @@
     }
   }
 
-  .ds-markdown hr {
+  .syrup-markdown hr {
     display: block;
     border: none;
     height: 1px;
@@ -174,20 +183,20 @@
     background-color: var(--ui-border-default);
   }
 
-  .ds-markdown blockquote {
+  .syrup-markdown blockquote {
     border-left: 2px solid var(--ui-text-disabled);
     margin: var(--ui-space-4) 0 0;
     padding-left: 14px;
   }
 
-  .ds-markdown table {
+  .syrup-markdown table {
     font-variant-numeric: tabular-nums;
     border-collapse: collapse;
     width: max-content;
     max-width: max-content;
   }
 
-  .ds-markdown th {
+  .syrup-markdown th {
     text-align: start;
     padding: var(--ui-space-2-5) var(--ui-space-4);
     border-bottom: 1px solid var(--ui-border-strong);
@@ -197,11 +206,11 @@
     min-width: 100px;
   }
 
-  .ds-markdown th:first-child {
+  .syrup-markdown th:first-child {
     padding-left: 0;
   }
 
-  .ds-markdown td {
+  .syrup-markdown td {
     padding: var(--ui-space-2-5) var(--ui-space-4);
     border-bottom: 1px solid var(--ui-border-default);
     font: var(--ui-type-table);
@@ -209,21 +218,21 @@
     min-width: 100px;
   }
 
-  .ds-markdown td:first-child {
+  .syrup-markdown td:first-child {
     padding-left: 0;
   }
 
-  .ds-markdown td:last-child {
+  .syrup-markdown td:last-child {
     padding-right: 0;
   }
 
-  .ds-markdown pre {
+  .syrup-markdown pre {
     margin: var(--ui-space-4) 0;
     font-family: var(--ui-font-mono);
     overflow: auto;
   }
 
-  .ds-markdown code {
+  .syrup-markdown code {
     display: inline-flex;
     align-items: center;
     box-sizing: border-box;
@@ -234,7 +243,7 @@
     padding: 0 var(--ui-space-1-5);
   }
 
-  .ds-markdown {
+  .syrup-markdown {
     h1,
     h2,
     h3,
@@ -248,11 +257,11 @@
     }
   }
 
-  .ds-markdown table code {
+  .syrup-markdown table code {
     font-size: var(--ui-font-size-sm);
   }
 
-  .ds-markdown-math.katex-display {
+  .syrup-markdown-math.katex-display {
     display: block;
     text-align: center;
     overflow-x: auto;
@@ -261,51 +270,51 @@
     padding: var(--ui-space-1);
   }
 
-  .ds-markdown > * .ds-markdown-math {
+  .syrup-markdown > * .syrup-markdown-math {
     margin: var(--ui-space-4) 0;
   }
 
-  .ds-markdown > * .ds-markdown-math:first-child {
+  .syrup-markdown > * .syrup-markdown-math:first-child {
     margin-top: 0;
   }
 
-  .ds-markdown > * .ds-markdown-math:last-child {
+  .syrup-markdown > * .syrup-markdown-math:last-child {
     margin-bottom: 0;
   }
 
-  .ds-markdown li > .ds-markdown-paragraph {
+  .syrup-markdown li > .syrup-markdown-paragraph {
     margin: var(--ui-space-2) 0;
   }
 
-  .ds-markdown li > *:first-child {
+  .syrup-markdown li > *:first-child {
     margin-top: 0;
   }
 
-  .ds-markdown li > *:last-child:not(.md-code-block) {
+  .syrup-markdown li > *:last-child:not(.md-code-block) {
     margin-bottom: 0;
   }
 
-  .ds-markdown .ds-markdown-paragraph:first-child {
+  .syrup-markdown .syrup-markdown-paragraph:first-child {
     margin-top: 0 !important;
   }
 
-  .ds-markdown .ds-markdown-paragraph:last-child {
+  .syrup-markdown .syrup-markdown-paragraph:last-child {
     margin-bottom: 0 !important;
   }
 
-  .ds-markdown > *:first-child {
+  .syrup-markdown > *:first-child {
     margin-top: 0 !important;
   }
 
-  .ds-markdown > *:last-child {
+  .syrup-markdown > *:last-child {
     margin-bottom: 0 !important;
   }
 
-  .ds-markdown-html {
+  .syrup-markdown-html {
     font-family: var(--ui-font-mono);
   }
 
-  .ds-markdown-cite {
+  .syrup-markdown-cite {
     position: relative;
     top: -5px;
     height: 14px;
@@ -327,16 +336,18 @@
     margin: 0 var(--ui-space-0-5);
     cursor: pointer;
 
-    + .ds-markdown-cite {
+    + .syrup-markdown-cite {
       margin-left: 0;
     }
   }
 
-  .ds-markdown-cite:hover {
-    background-color: var(--ui-surface-raised-2);
+  @media (hover: hover) {
+    .syrup-markdown-cite:hover {
+      background-color: var(--ui-surface-raised-2);
+    }
   }
 
-  .ds-markdown .md-code-block {
+  .syrup-markdown .md-code-block {
     margin: var(--ui-space-4) 0;
   }
 

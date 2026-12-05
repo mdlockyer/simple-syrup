@@ -21,6 +21,10 @@
       }
     }
 
+    &:active:not(:disabled) {
+      background-color: var(--ui-interactive-active);
+    }
+
     &:focus-visible {
       outline: 2px solid var(--ui-focus-ring);
       outline-offset: 2px;
@@ -53,8 +57,9 @@
     transition: color var(--ui-duration-normal) var(--ui-ease-standard);
   }
 
+  /* A parent can recolour the on state with --switch-on (track) and --switch-on-icon (icon). */
   .iconChecked {
-    color: var(--ui-accent-text);
+    color: var(--switch-on-icon, var(--ui-accent-text));
   }
 
   .label {
@@ -81,7 +86,7 @@
   }
 
   .trackChecked {
-    background-color: var(--ui-accent-solid);
+    background-color: var(--switch-on, var(--ui-accent-solid));
     box-shadow: none;
   }
 

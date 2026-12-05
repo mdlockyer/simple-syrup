@@ -1,4 +1,4 @@
-import { defineMessages } from '@deepseek-chat/spine/i18n'
+import { defineMessages } from '@simple-syrup/spine/i18n'
 
 export const preferencesMessages = defineMessages({
   'zh-CN': {
@@ -13,6 +13,17 @@ export const preferencesMessages = defineMessages({
     locationProvince: '请选择省份/地区',
     locationCity: '请选择市',
     locationRegion: '请选择国家或地区',
+    customInstructionsLabel: '自定义指令',
+    customInstructionsToggleLabel: '启用自定义指令',
+    customInstructionsHint: '应用于所有对话中的回复，除非当前消息另有要求。',
+    customInstructionsPausedHint: '已暂停。重新开启前不会发送已保存的指令。',
+    customInstructionsPlaceholder: '例如：优先使用简洁的 TypeScript 示例和公制单位。',
+    customInstructionsClear: '清空',
+    customInstructionsClearConfirm: '确认清空',
+    cancel: '取消',
+    customInstructionsSaved: '已保存',
+    customInstructionsCleared: '已清空',
+    customInstructionsCount: '{count} / {limit}',
   },
   'en-US': {
     themeLabel: 'Theme',
@@ -26,5 +37,18 @@ export const preferencesMessages = defineMessages({
     locationProvince: 'Select province/region',
     locationCity: 'Select city',
     locationRegion: 'Select country or region',
+    customInstructionsLabel: 'Custom instructions',
+    customInstructionsToggleLabel: 'Use custom instructions',
+    customInstructionsHint:
+      'Applies to every reply across your chats unless a message asks otherwise.',
+    customInstructionsPausedHint:
+      'Paused. Saved instructions will not be sent until turned back on.',
+    customInstructionsPlaceholder: 'e.g., Prefer concise TypeScript examples and metric units.',
+    customInstructionsClear: 'Clear',
+    customInstructionsClearConfirm: 'Clear instructions',
+    cancel: 'Cancel',
+    customInstructionsSaved: 'Saved',
+    customInstructionsCleared: 'Cleared',
+    customInstructionsCount: '{count} / {limit}',
   },
 })

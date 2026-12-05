@@ -77,6 +77,8 @@ export const HoverCard = ({
             <div
               ref={floatingRef}
               data-ui-floating=""
+              data-side={position?.resolvedSide ?? side}
+              data-align={align}
               className={clsx(styles.card, className)}
               style={
                 position

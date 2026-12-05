@@ -1,0 +1,1174 @@
+@layer slice {
+  /* ==========================================================================
+   * Screen: the setup area fills the whole window, so the column centres in the window rather
+   * than below the title bar; a drag strip lies over the top where the title bar would be. The
+   * setup area is a size container so the resting column can be centred against its height.
+   * ========================================================================== */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--ui-surface-canvas);
+    transition: opacity var(--ui-duration-normal) var(--ui-ease-fade);
+  }
+
+  /* Handing over to the chat: everything fades together. */
+  .leaving {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .dragStrip {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: var(--ui-z-chrome);
+    height: var(--ui-panel-header-height);
+  }
+
+  .root {
+    --first-run-mark: 72px;
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    container-type: size;
+  }
+
+  .srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ==========================================================================
+   * Main view: the mark, the one line of copy, the key field, one way to other options.
+   * The resting group (mark, heading, field, options link) sits a little above the centre of
+   * the window. The offset comes from that resting height rather than the live content, so an
+   * error grows downward and the mark and field stay put. It never rises under the drag strip.
+   * ========================================================================== */
+  .stage {
+    --rest-height: calc(
+      var(--first-run-mark) + var(--ui-space-8) + var(--ui-leading-xl) + var(--ui-space-4) +
+        var(--ui-control-xl) + var(--ui-space-8) + var(--ui-control-sm)
+    );
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    padding: max(
+        calc(var(--ui-panel-header-height) + var(--ui-space-2)),
+        calc((100cqh - var(--rest-height)) / 2 - var(--ui-space-6))
+      )
+      var(--ui-space-6) 52px;
+    scrollbar-color: var(--ui-scrollbar-thumb) transparent;
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    transition: opacity var(--ui-duration-normal) var(--ui-ease-fade);
+  }
+
+  /* The provider grid lies over the column, which fades away underneath. */
+  .away {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* The mark at the brand guidelines' stacked-lockup size, without the wordmark. */
+  .logo {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 var(--ui-space-8);
+  }
+
+  .drop {
+    width: var(--first-run-mark);
+    height: var(--first-run-mark);
+    color: var(--ui-brand-mark);
+  }
+
+  .keyForm {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-2);
+    min-width: 0;
+  }
+
+  /* The screen's one line of copy is the field's label, set as the heading: the same display
+     style as the greeting that replaces it once a key connects. */
+  .heading {
+    margin-bottom: var(--ui-space-2);
+    font: var(--ui-type-display);
+    letter-spacing: var(--ui-tracking-tight);
+    text-align: center;
+    text-wrap: balance;
+    color: var(--ui-text-primary);
+    cursor: default;
+  }
+
+  /* ==========================================================================
+   * Key field, in the material of the newer surfaces (composer, find bar, menus): an input
+   * surface lifted by --ui-elevation-2, whose hairline is the edge. No ring: a faint coral glow
+   * always pools under it, and focus deepens and widens the glow. The 12px radius keeps it a
+   * field; only the composer is a pill. Nothing in it ever changes size.
+   * ========================================================================== */
+  .keyfield {
+    position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--ui-control-xl);
+    padding-inline-start: var(--ui-space-3-5);
+    border-radius: var(--ui-radius-md);
+    background-color: var(--ui-surface-input);
+    box-shadow: var(--ui-elevation-2), var(--ui-glow-brand);
+    cursor: text;
+    transition: box-shadow var(--ui-duration-slow) var(--ui-ease-fade);
+  }
+
+  .keyfield:focus-within {
+    box-shadow: var(--ui-elevation-2), var(--ui-glow-brand-strong);
+  }
+
+  /* A problem is never shown in coral: the red edge replaces the glow. */
+  .keyfield[data-error='true'],
+  .keyfield[data-error='true']:focus-within {
+    box-shadow:
+      0 0 0 1px var(--ui-danger-border),
+      var(--ui-elevation-2);
+  }
+
+  /* While its copy flies to or from the grid, the real field waits hidden in place. The trail
+     sets its own visibility, so it is hidden here too. */
+  .keyfield[data-away],
+  .keyfield[data-away] .trail {
+    visibility: hidden;
+  }
+
+  .input {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--ui-control-xl);
+    margin: 0;
+    padding: 0 var(--ui-space-3-5) 0 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ui-text-primary);
+    font: var(--ui-type-body);
+    line-height: var(--ui-leading-md);
+    /* The mark's cursor below stands in for the native caret, empty or not. */
+    caret-color: transparent;
+    transition: padding-inline-end var(--ui-duration-panel) var(--ui-ease-panel);
+  }
+
+  /* A key is set in mono, where lookalikes like l, 1 and I are easy to tell apart. */
+  .inputMono {
+    font-family: var(--ui-font-mono);
+    font-size: var(--ui-font-size-md);
+  }
+
+  /* A key longer than the field fades over its last 24px at whichever end runs past the edge,
+     measured from the text area, not the room kept for the buttons. */
+  .keyfield {
+    --fade-start: 0px;
+    --fade-end: 0px;
+  }
+
+  .keyfield[data-overflow-start] {
+    --fade-start: var(--ui-space-6);
+  }
+
+  .keyfield[data-overflow-end] {
+    --fade-end: var(--ui-space-6);
+  }
+
+  .input {
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      black var(--fade-start),
+      black calc(100% - var(--fade-end)),
+      transparent 100%
+    );
+    mask-origin: content-box;
+    mask-clip: content-box;
+  }
+
+  /* Room at the end of the text for the trail (eye, gap, arrow), plus a cursor's width so the
+     cursor after the last character never runs under the eye. */
+  .keyfield[data-has-key='true'] .input {
+    padding-inline-end: calc(
+      var(--ui-control-xs) + var(--ui-space-1) + var(--ui-control-sm) + var(--ui-space-2) +
+        var(--ui-space-2-5)
+    );
+  }
+
+  /* Measures the text before the caret, drawn the way the field draws it (dots or characters). */
+  .mirror {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: pre;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* The mark's cursor: a rounded bar in the drop's 3:1 proportions on the text baseline, at the
+     caret, empty or not. It fades in and out on a steady 1060ms beat (the logo's "your turn"
+     timing) whether or not the field has focus; quick fades take the edge off the blink, and it
+     holds solid for a beat whenever the caret moves, as a caret does while typing. */
+  .cursor {
+    position: absolute;
+    top: 50%;
+    left: var(--cursor-x, var(--ui-space-3-5));
+    width: 9px;
+    height: 3px;
+    border-radius: var(--ui-radius-pill);
+    background-color: var(--ui-brand-mark);
+    transform: translateY(5px);
+    pointer-events: none;
+    animation: cursor-blink 1060ms linear infinite;
+  }
+
+  @keyframes cursor-blink {
+    0%,
+    40% {
+      opacity: 1;
+    }
+
+    50%,
+    90% {
+      opacity: 0;
+    }
+
+    100% {
+      opacity: 1;
+    }
+  }
+
+  /* A selected range shows the selection instead. */
+  .cursor[data-hidden] {
+    visibility: hidden;
+  }
+
+  /* The trail sits 6px in from the right edge, so the 32px arrow is centred in the 44px field;
+     its 8px corners follow the field's 12px corners less the inset. */
+  .trail {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-1);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(8px, -50%);
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-fade),
+      transform var(--ui-duration-fast) var(--ui-ease-fade),
+      visibility 0s linear var(--ui-duration-fast);
+  }
+
+  .keyfield[data-has-key='true'] .trail {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+    transition:
+      opacity var(--ui-duration-normal) var(--ui-ease-fade),
+      transform var(--ui-duration-panel) var(--ui-ease-panel),
+      visibility 0s;
+  }
+
+  .eye {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--ui-control-xs);
+    height: var(--ui-control-xs);
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-pill);
+    background: transparent;
+    color: var(--ui-text-secondary);
+    cursor: pointer;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
+  }
+
+  .eye:active:not(:disabled) {
+    background-color: var(--ui-interactive-active);
+    transform: scale(0.95);
+  }
+
+  .eye:disabled {
+    color: var(--ui-text-disabled);
+    cursor: default;
+  }
+
+  .eye:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* The arrow: the composer send button's colours and press, in a field's corners. */
+  .submit {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: var(--ui-control-sm);
+    height: var(--ui-control-sm);
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-sm);
+    background-color: var(--ui-accent-solid);
+    color: var(--ui-accent-on-solid);
+    cursor: pointer;
+    transition:
+      background-color var(--ui-duration-normal) var(--ui-ease-standard),
+      color var(--ui-duration-normal) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
+  }
+
+  .submit:active {
+    transform: scale(0.94);
+  }
+
+  .submit:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .eye:hover:not(:disabled) {
+      background-color: var(--ui-interactive-hover);
+      color: var(--ui-text-primary);
+    }
+
+    .keyfield[data-phase='idle'] .submit:hover {
+      background-color: var(--ui-accent-solid-hover);
+    }
+  }
+
+  /* Arrow, spinner and check share one cell: the arrow leaves to the right and the next icon
+     settles in from the left, so the button reads as moving forward. */
+  .submitIcon {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: translateX(-4px);
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-fade),
+      transform var(--ui-duration-normal) var(--ui-ease-panel);
+  }
+
+  .submitIcon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .keyfield[data-phase='busy'] .submitIcon[data-for='idle'],
+  .keyfield[data-phase='done'] .submitIcon[data-for='idle'] {
+    transform: translateX(6px);
+  }
+
+  .keyfield[data-phase='idle'] .submitIcon[data-for='idle'],
+  .keyfield[data-phase='busy'] .submitIcon[data-for='busy'],
+  .keyfield[data-phase='done'] .submitIcon[data-for='done'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .keyfield[data-phase='busy'] .submit {
+    cursor: progress;
+  }
+
+  .keyfield[data-phase='done'] .submit {
+    background-color: var(--ui-success-subtle);
+    color: var(--ui-success-text);
+    cursor: default;
+  }
+
+  .spinner {
+    width: 14px;
+    height: 14px;
+    box-sizing: border-box;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: var(--ui-radius-pill);
+    animation: spin var(--ui-duration-spin) linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .slot:empty {
+    display: none;
+  }
+
+  /* Quiet text button. */
+  .inlineLink {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-1);
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-xs);
+    background: none;
+    color: var(--ui-text-secondary);
+    font: var(--ui-type-caption-strong);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition:
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      text-decoration-color var(--ui-duration-fast) var(--ui-ease-standard);
+  }
+
+  .inlineLink:disabled {
+    color: var(--ui-text-disabled);
+    cursor: default;
+  }
+
+  .accentLink {
+    color: var(--ui-accent-text);
+  }
+
+  .inlineLink:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .inlineLink:hover:not(:disabled) {
+      color: var(--ui-text-primary);
+      text-decoration-color: currentColor;
+    }
+
+    .accentLink:hover:not(:disabled) {
+      color: var(--ui-accent-text);
+    }
+  }
+
+  /* What happened and what to do next, with the way to do it underneath. */
+  .error {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-2);
+    padding-inline-start: var(--ui-space-3-5);
+    font: var(--ui-type-caption);
+    color: var(--ui-danger-text);
+  }
+
+  .errorLine {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ui-space-1-5);
+  }
+
+  .errorIcon {
+    display: inline-flex;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .errorActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-space-3);
+    /* Lined up with the message, past the 16px icon and its gap. */
+    padding-inline-start: calc(16px + var(--ui-space-1-5));
+  }
+
+  /* ==========================================================================
+   * The line under the form: "Other ways to connect", or what is happening right now.
+   * ========================================================================== */
+  .optionsSlot {
+    display: flex;
+    justify-content: center;
+    min-height: var(--ui-control-sm);
+    margin-top: var(--ui-space-8);
+  }
+
+  .optionsStack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ui-space-2);
+  }
+
+  .wayError {
+    max-width: 420px;
+    margin: 0;
+    font: var(--ui-type-caption);
+    color: var(--ui-danger-text);
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* "Other ways to connect": a quiet link to the other ways grid. */
+  .optionsTrigger {
+    min-height: var(--ui-control-sm);
+    padding: 0 var(--ui-space-1);
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-3);
+    min-height: var(--ui-control-sm);
+    font: var(--ui-type-caption);
+    color: var(--ui-text-secondary);
+  }
+
+  .statusDone {
+    gap: var(--ui-space-1-5);
+    color: var(--ui-success-text);
+  }
+
+  .statusDone svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* ==========================================================================
+   * Provider grid: the key as a chip at the top (also the way back), one question, and the
+   * provider marks. It lies over the column; flights between the two are copies in a layer.
+   * ========================================================================== */
+  .pickPage {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    /* Clear of the drag strip at the top, and the same below so the grid stays centred. */
+    padding: calc(var(--ui-panel-header-height) + var(--ui-space-4)) var(--ui-space-6);
+    overflow-y: auto;
+  }
+
+  .pickPage[hidden] {
+    display: none;
+  }
+
+  .pickInner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 520px;
+  }
+
+  /* The key at the top of the grid: the field itself, the same size, moved up, with the way back
+     at its start. No overflow clip: the input clips its own text, and with one WebKit repaints
+     the revealed chip without its shadow or end padding. */
+  .keyChip,
+  .flightKey {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    border-radius: var(--ui-radius-md);
+    background-color: var(--ui-surface-input);
+    box-shadow: var(--ui-elevation-2), var(--ui-glow-brand);
+  }
+
+  .keyChip {
+    width: 100%;
+    height: var(--ui-control-xl);
+    padding-inline: 10px var(--ui-space-3-5);
+    color: var(--ui-text-secondary);
+    cursor: pointer;
+    transition: color var(--ui-duration-fast) var(--ui-ease-standard);
+  }
+
+  .keyChip:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .keyChipBack,
+  .flightKeyBack {
+    display: inline-flex;
+    flex: none;
+    width: 16px;
+    margin-inline-end: var(--ui-space-2);
+    overflow: hidden;
+    color: inherit;
+  }
+
+  .flightKey {
+    position: absolute;
+    padding-inline: var(--ui-space-3-5);
+    color: var(--ui-text-secondary);
+  }
+
+  .keyChip input,
+  .flightKey input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ui-text-primary);
+    font: var(--ui-type-label);
+    font-family: var(--ui-font-mono);
+    pointer-events: none;
+    /* The key starts at its beginning here, so only its end can run past the edge: it fades
+       over the last 24px rather than stopping on a half-cut dot. */
+    mask-image: linear-gradient(90deg, black calc(100% - var(--ui-space-6)), transparent);
+  }
+
+  /* One hover surface glides from tile to tile (libs/ui HoverGlide), tuned slower than the
+     menus' 120ms because these tiles sit 104px apart. */
+  .pickGrid {
+    --hover-glide-duration: var(--ui-duration-normal);
+    --hover-glide-radius: var(--ui-radius-lg);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--ui-space-2);
+    margin-top: var(--ui-space-8);
+  }
+
+  .pickGrid:has(.pickTile:active) {
+    --hover-glide-bg: var(--ui-interactive-active);
+  }
+
+  .pickTile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ui-space-2-5);
+    width: 96px;
+    height: 88px;
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-lg);
+    background: transparent;
+    color: var(--ui-text-primary);
+    cursor: pointer;
+    transition: transform var(--ui-duration-fast) var(--ui-ease-panel);
+  }
+
+  .pickTile:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .pickTile:disabled {
+    cursor: default;
+  }
+
+  .pickTile:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .pickLogo {
+    display: inline-flex;
+    width: 32px;
+    height: 32px;
+  }
+
+  .pickLogo svg,
+  .flightLogo svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Other ways tiles: wider, for two-line labels, with what was found on this machine marked.
+     Icons line up across the row however many lines a label takes. The narrow side padding
+     leaves 112px of text, room for "From environment" and "On this computer" on one line. */
+  .wayTile {
+    justify-content: flex-start;
+    width: 120px;
+    height: auto;
+    min-height: 104px;
+    padding: var(--ui-space-3) var(--ui-space-1);
+    box-sizing: border-box;
+  }
+
+  .wayText {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ui-space-0-5);
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .wayDetail {
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    color: var(--ui-text-muted);
+  }
+
+  /* The chip of an empty key: the mark's cursor, still. */
+  .chipCursor {
+    flex: none;
+    width: 9px;
+    height: 3px;
+    border-radius: var(--ui-radius-pill);
+    background-color: var(--ui-brand-mark);
+    transform: translateY(5px);
+  }
+
+  .pickName {
+    font: var(--ui-type-caption);
+    color: var(--ui-text-secondary);
+  }
+
+  /* While copies are in flight, the real marks and chip wait hidden in place. */
+  .pickPage[data-arriving] .pickLogo,
+  .pickPage[data-arriving] .keyChip {
+    visibility: hidden;
+  }
+
+  /* ==========================================================================
+   * Provider rail along the bottom: stays put, fades out at both ends, never takes input.
+   * ========================================================================== */
+  .rail {
+    position: absolute;
+    inset-inline: 0;
+    bottom: var(--ui-space-8);
+    height: var(--ui-control-lg);
+    overflow: hidden;
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent, black 22%, black 78%, transparent);
+    transition: opacity 360ms var(--ui-ease-fade);
+  }
+
+  .rail[data-hidden] {
+    opacity: 0;
+    transition-duration: var(--ui-duration-normal);
+  }
+
+  .track {
+    display: flex;
+    align-items: center;
+    width: max-content;
+    height: 100%;
+    will-change: transform;
+  }
+
+  .railLogo {
+    display: inline-flex;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-inline-end: var(--ui-space-12);
+    color: var(--ui-text-muted);
+    opacity: 0.6;
+    transform-origin: center;
+    transition:
+      opacity var(--ui-duration-slow) var(--ui-ease-fade),
+      color var(--ui-duration-slow) var(--ui-ease-fade),
+      transform var(--ui-duration-spring) var(--ui-ease-panel);
+  }
+
+  .railLogo svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Presenting: the others fall away and fade, nearest first, while the chosen mark hands off
+     to the presented copy, which flies up out of the rail. */
+  .rail[data-drop] .railLogo:not([data-chosen]) {
+    opacity: 0;
+    transform: translateY(14px) scale(0.9);
+    transition:
+      opacity var(--ui-duration-slow) var(--ui-ease-fade),
+      color var(--ui-duration-slow) var(--ui-ease-fade),
+      transform var(--ui-duration-slow) var(--ui-ease-standard);
+  }
+
+  .railLogo[data-handed] {
+    visibility: hidden;
+    transition: none;
+  }
+
+  .layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .flightLayer {
+    z-index: 3;
+  }
+
+  .present {
+    position: absolute;
+    z-index: 1;
+    display: flex;
+    color: var(--ui-text-muted);
+    pointer-events: none;
+    transform-origin: center;
+    transition:
+      color 420ms var(--ui-ease-fade),
+      top var(--ui-duration-slow) var(--ui-ease-panel),
+      left var(--ui-duration-slow) var(--ui-ease-panel),
+      width var(--ui-duration-slow) var(--ui-ease-panel),
+      height var(--ui-duration-slow) var(--ui-ease-panel);
+  }
+
+  /* "Change provider": a small edit badge on the top-right corner of the presented mark's ink,
+     in the field's material. It pops in as the mark lands and is gone while the provider can't
+     be changed (a check running, a sign-in, connected). 24px keeps the target at the WCAG AA
+     minimum. */
+  .editBadge {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-pill);
+    background-color: var(--ui-surface-input);
+    box-shadow: var(--ui-elevation-2);
+    color: var(--ui-text-secondary);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.85);
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-fade),
+      transform var(--ui-duration-fast) var(--ui-ease-fade),
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      visibility 0s linear var(--ui-duration-fast);
+  }
+
+  .editBadge svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .editBadge[data-active]:not(:disabled) {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity var(--ui-duration-normal) var(--ui-ease-fade) var(--badge-delay, 0ms),
+      transform var(--ui-duration-spring) var(--ui-ease-spring) var(--badge-delay, 0ms),
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      visibility 0s linear var(--badge-delay, 0ms);
+  }
+
+  .editBadge[data-active]:active:not(:disabled) {
+    transform: scale(0.94);
+    transition-delay: 0ms;
+  }
+
+  .editBadge:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .editBadge:hover:not(:disabled) {
+      color: var(--ui-text-primary);
+    }
+  }
+
+  .presentIn {
+    color: var(--ui-text-primary);
+  }
+
+  .present svg {
+    width: 100%;
+    height: 100%;
+    transform-origin: center;
+  }
+
+  /* The provider's name under the presented mark. The line clips, so the name can rise into
+     view from just below it. */
+  .presentName {
+    position: absolute;
+    right: 0;
+    left: 0;
+    z-index: 1;
+    overflow: hidden;
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-secondary);
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: top var(--ui-duration-slow) var(--ui-ease-panel);
+  }
+
+  .presentName > span {
+    display: inline-block;
+  }
+
+  .flightLogo {
+    position: absolute;
+    display: flex;
+    color: var(--ui-text-primary);
+    transition: color 420ms var(--ui-ease-fade);
+  }
+
+  .flightMuted {
+    color: var(--ui-text-muted);
+  }
+
+  /* ==========================================================================
+   * Sub-pages: get a key, a local or custom server, a different address.
+   * ========================================================================== */
+  .pageStage {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    padding: calc(var(--ui-panel-header-height) + var(--ui-space-4)) var(--ui-space-6);
+    scrollbar-color: var(--ui-scrollbar-thumb) transparent;
+  }
+
+  .pageColumn {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 420px;
+    margin: auto;
+  }
+
+  .pageEnter {
+    animation: page-enter var(--ui-duration-normal) var(--ui-ease-fade) both;
+  }
+
+  @keyframes page-enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  .backRow {
+    margin-bottom: var(--ui-space-4);
+  }
+
+  .backButton {
+    margin-inline-start: -10px;
+  }
+
+  .pageHeader {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1);
+    margin-bottom: var(--ui-space-6);
+  }
+
+  .pageTitle {
+    margin: 0;
+    font: var(--ui-type-h2);
+    letter-spacing: var(--ui-tracking-tight);
+    color: var(--ui-text-primary);
+  }
+
+  .pageTitle:focus {
+    outline: none;
+  }
+
+  .pageDesc {
+    margin: 0;
+    font: var(--ui-type-label);
+    color: var(--ui-text-secondary);
+  }
+
+  .groupedList {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--ui-border-default);
+    border-radius: var(--ui-radius-md);
+    background-color: var(--ui-surface-sunken);
+  }
+
+  .groupedRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-3);
+    min-height: 58px;
+    padding: var(--ui-space-2-5) var(--ui-space-3) var(--ui-space-2-5) var(--ui-space-3-5);
+  }
+
+  .groupedRow + .groupedRow {
+    box-shadow: inset 0 1px 0 0 var(--ui-border-subtle);
+  }
+
+  .rowText {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-0-5);
+    min-width: 0;
+  }
+
+  .rowTitle {
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-primary);
+  }
+
+  .rowMeta {
+    overflow: hidden;
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rowAction {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--ui-space-1);
+    min-height: var(--ui-control-sm);
+    padding: 0 var(--ui-space-2-5);
+    border: none;
+    border-radius: var(--ui-radius-pill);
+    background: transparent;
+    color: var(--ui-accent-text);
+    font: var(--ui-type-caption-strong);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
+  }
+
+  .rowAction:active:not(:disabled) {
+    background-color: var(--ui-interactive-active);
+    transform: scale(0.97);
+  }
+
+  .rowAction:disabled {
+    color: var(--ui-text-disabled);
+    cursor: default;
+  }
+
+  .rowAction:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rowAction:hover:not(:disabled) {
+      background-color: var(--ui-interactive-hover);
+    }
+
+    .keyChip:hover {
+      color: var(--ui-text-primary);
+    }
+  }
+
+  .pageNote {
+    margin: var(--ui-space-4) 0 0;
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    color: var(--ui-text-muted);
+  }
+
+  .pageForm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-4);
+  }
+
+  .selectField {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--ui-space-1-5);
+  }
+
+  .selectLabel {
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-primary);
+  }
+
+  .submitStack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-2);
+    margin-top: var(--ui-space-1);
+  }
+
+  .cancelRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 24px;
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+  }
+
+  /* ==========================================================================
+   * Narrow windows: a smaller mark and headings, tighter edges.
+   * ========================================================================== */
+  @media (max-width: 439px) {
+    .root {
+      --first-run-mark: 64px;
+    }
+
+    .heading {
+      font: var(--ui-type-h2);
+    }
+
+    /* The grid page matches the main column, so the key keeps its width as it moves. */
+    .stage,
+    .pageStage,
+    .pickPage {
+      padding-inline: var(--ui-space-5);
+    }
+
+    .rail {
+      bottom: var(--ui-space-5);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cursor {
+      animation: none;
+    }
+  }
+}

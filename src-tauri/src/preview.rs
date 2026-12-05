@@ -1,10 +1,10 @@
 //! Isolated child webview for previewing HTML and PDF files inside the main window.
 //!
 //! Security boundaries:
-//! - Served via the custom `ds-preview` URI scheme exclusively to `"file-preview"`.
+//! - Served via the custom `syrup-preview` URI scheme exclusively to `"file-preview"`.
 //! - `"file-preview"` is NOT `"main"` and has no Tauri IPC capabilities.
 //! - Uses a separate ephemeral/isolated data store from both `"main"` and `"browser-tab-*"`.
-//! - Navigation inside `"file-preview"` is restricted to `ds-preview` and `about:blank`.
+//! - Navigation inside `"file-preview"` is restricted to `syrup-preview` and `about:blank`.
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -19,15 +19,16 @@ use tauri::{
 use url::Url;
 
 use crate::browser::{
-    BrowserBounds, BrowserSnapshotResult, MAIN_WEBVIEW_LABEL, ensure_main_webview,
-    platform_take_snapshot, sanitize_zoom,
+    BrowserBounds, BrowserSnapshotResult, MAIN_WEBVIEW_LABEL,
+    configure_right_panel_child_autoresize, ensure_main_webview, platform_take_snapshot,
+    sanitize_zoom,
 };
 
 pub const PREVIEW_WEBVIEW_LABEL: &str = "file-preview";
-const PREVIEW_SCHEME: &str = "ds-preview";
+const PREVIEW_SCHEME: &str = "syrup-preview";
 /// Separate isolated data store ID so file previews never share cookies/storage with BrowserPanel.
 #[cfg(target_os = "macos")]
-const PREVIEW_DATA_STORE_ID: [u8; 16] = *b"ds-preview-v0001";
+const PREVIEW_DATA_STORE_ID: [u8; 16] = *b"syrup-preview-v1";
 
 const HTML_SANDBOX_CSP: &str = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https: data: blob:; style-src 'unsafe-inline' https: data: blob:; img-src * data: blob:; font-src https: data:; media-src * data: blob:; connect-src https: data: blob:; worker-src blob:; frame-src 'none'; object-src 'none';";
 const PREVIEW_CONTEXT_MENU_EVENT: &str = "preview://context-menu";
@@ -74,6 +75,18 @@ pub struct PreviewState {
     context_menu_monitor_installed: AtomicBool,
 }
 
+impl PreviewState {
+    #[cfg(test)]
+    pub(crate) fn set_content_for_test(&self, bytes: Vec<u8>, mime_type: &str) {
+        if let Ok(mut guard) = self.bytes.lock() {
+            *guard = bytes;
+        }
+        if let Ok(mut guard) = self.mime_type.lock() {
+            *guard = mime_type.to_string();
+        }
+    }
+}
+
 impl Default for PreviewState {
     fn default() -> Self {
         Self {
@@ -107,18 +120,18 @@ fn is_allowed_preview_navigation(url: &Url) -> bool {
     }
     #[cfg(any(target_os = "windows", target_os = "android"))]
     if (url.scheme() == "http" || url.scheme() == "https")
-        && url.host_str() == Some("ds-preview.localhost")
+        && url.host_str() == Some("syrup-preview.localhost")
     {
         return true;
     }
     false
 }
 
-pub fn handle_protocol<R: tauri::Runtime>(
-    ctx: UriSchemeContext<'_, R>,
-    _request: tauri::http::Request<Vec<u8>>,
+pub(crate) fn render_preview_protocol_response(
+    webview_label: &str,
+    state: &PreviewState,
 ) -> tauri::http::Response<Vec<u8>> {
-    if ctx.webview_label() != PREVIEW_WEBVIEW_LABEL {
+    if webview_label != PREVIEW_WEBVIEW_LABEL {
         return tauri::http::Response::builder()
             .status(403)
             .header("Content-Type", "text/plain; charset=utf-8")
@@ -126,7 +139,6 @@ pub fn handle_protocol<R: tauri::Runtime>(
             .expect("valid forbidden response");
     }
 
-    let state = ctx.app_handle().state::<PreviewState>();
     let bytes = state
         .bytes
         .lock()
@@ -148,6 +160,14 @@ pub fn handle_protocol<R: tauri::Runtime>(
     }
 
     builder.body(bytes).expect("valid preview response")
+}
+
+pub fn handle_protocol<R: tauri::Runtime>(
+    ctx: UriSchemeContext<'_, R>,
+    _request: tauri::http::Request<Vec<u8>>,
+) -> tauri::http::Response<Vec<u8>> {
+    let state = ctx.app_handle().state::<PreviewState>();
+    render_preview_protocol_response(ctx.webview_label(), &state)
 }
 
 fn ensure_preview_webview(
@@ -198,6 +218,8 @@ fn ensure_preview_webview(
             LogicalSize::new(sanitized.width, sanitized.height),
         )
         .map_err(|e| format!("Failed to create preview webview: {e}"))?;
+
+    configure_right_panel_child_autoresize(&created);
 
     let clamped_zoom = sanitize_zoom(zoom);
     if (clamped_zoom - 1.0).abs() > f64::EPSILON {
@@ -488,7 +510,7 @@ mod tests {
     #[test]
     fn restricts_preview_navigation_to_isolated_scheme_and_blank() {
         assert!(is_allowed_preview_navigation(
-            &Url::parse("ds-preview://localhost/1.html").unwrap()
+            &Url::parse("syrup-preview://localhost/1.html").unwrap()
         ));
         assert!(is_allowed_preview_navigation(
             &Url::parse("about:blank").unwrap()

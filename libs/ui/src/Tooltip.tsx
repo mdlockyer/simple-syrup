@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useAnchoredPosition, useDelayedOpen } from './anchored.js'
 import { useIsMobile } from './runtime.js'
+import { useTooltipWarmGroup } from './UiProvider.js'
 import styles from './Tooltip.module.css'
 
 export type TooltipPlacement = 'top' | 'bottom'
@@ -30,6 +31,7 @@ export const Tooltip = ({
   children,
 }: TooltipProps) => {
   const isMobile = useIsMobile()
+  const tooltipWarm = useTooltipWarmGroup()
   const { open, setOpen, schedule, cancel } = useDelayedOpen()
   const pressedRef = useRef(false)
   const { anchorRef, floatingRef, position } = useAnchoredPosition<HTMLSpanElement, HTMLDivElement>(
@@ -50,6 +52,7 @@ export const Tooltip = ({
     if (!open) {
       return
     }
+    tooltipWarm.markOpen()
     const onScroll = () => setOpen(false)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -60,10 +63,11 @@ export const Tooltip = ({
     window.addEventListener('scroll', onScroll, true)
     document.addEventListener('keydown', onKeyDown)
     return () => {
+      tooltipWarm.markClosed()
       window.removeEventListener('scroll', onScroll, true)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [cancel, open, setOpen])
+  }, [cancel, open, setOpen, tooltipWarm])
 
   const visible =
     open && !disabled && !isMobile && Boolean(content) && typeof document !== 'undefined'
@@ -80,7 +84,7 @@ export const Tooltip = ({
         className={styles.trigger}
         onMouseEnter={() => {
           if (!disabled && !pressedRef.current) {
-            schedule(true, ENTER_DELAY_MS)
+            schedule(true, tooltipWarm.isWarm() ? 0 : ENTER_DELAY_MS)
           }
         }}
         onMouseLeave={() => {

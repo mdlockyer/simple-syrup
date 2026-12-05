@@ -1,4 +1,4 @@
-import { SettingRow, Switch } from '@deepseek-chat/lib-ui'
+import { SettingRow, Switch } from '@simple-syrup/lib-ui'
 import { useSyncExternalStore } from 'react'
 import { subagentsMessages } from './messages.js'
 

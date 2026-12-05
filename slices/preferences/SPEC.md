@@ -11,14 +11,18 @@ and the app applies the theme to the page.
 
 `createPreferencesSlice({ store, browserLanguage, locale? })` returns:
 
-| Member                                                                                  | Meaning                                                                 |
-| :-------------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
-| `getLocale()` / `setLocale(locale)`                                                     | Read/save the language on this instance's live `LocaleStore`.           |
-| `getThemePreference()` / `setThemePreference(p)` / `subscribe` / `useThemePreference()` | `'light' \| 'dark' \| 'system'`.                                        |
-| `getLocation()` / `setLocation(location \| null)` / `useLocation()`                     | `{ region, province?, city? }` or `null`.                               |
-| `getLocationLabel(locale)`                                                              | The location as words for the model, `''` when unset.                   |
-| `usesProvinceLocation`                                                                  | Whether location is picked as a Chinese province/city (else a country). |
-| `ThemeSetting`, `LocaleSetting`, `LocationSetting`                                      | Settings rows.                                                          |
+| Member                                                                                                   | Meaning                                                                   |
+| :------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| `getLocale()` / `setLocale(locale)`                                                                      | Read/save the language on this instance's live `LocaleStore`.             |
+| `getThemePreference()` / `setThemePreference(p)` / `subscribe` / `useThemePreference()`                  | `'light' \| 'dark' \| 'system'`.                                          |
+| `getLocation()` / `setLocation(location \| null)` / `useLocation()`                                      | `{ region, province?, city? }` or `null`.                                 |
+| `getCustomInstructions()` / `setCustomInstructions(text)` / `useCustomInstructions()`                    | Persistent custom instructions string (`''` when unset, capped at 2000).  |
+| `getCustomInstructionsEnabled()` / `setCustomInstructionsEnabled(on)` / `useCustomInstructionsEnabled()` | Pause/resume toggle for custom instructions (`true` by default).          |
+| `getEffectiveCustomInstructions()`                                                                       | Active instructions for the model (`''` when paused or unset).            |
+| `customInstructionsSwitch`                                                                               | Domain-blind composer switch slot (visible only when instructions exist). |
+| `getLocationLabel(locale)`                                                                               | The location as words for the model, `''` when unset.                     |
+| `usesProvinceLocation`                                                                                   | Whether location is picked as a Chinese province/city (else a country).   |
+| `ThemeSetting`, `LocaleSetting`, `LocationSetting`, `CustomInstructionsSetting`                          | Settings rows.                                                            |
 
 `browserLanguage` is the browser's language tag (`navigator.language`).
 
@@ -41,7 +45,13 @@ and the app applies the theme to the page.
    invalid value) and notifies subscribers.
 7. **Location label.** `CN` with locale `zh-CN`: the city name, else the province name, else the
    region name. Otherwise the region's display name in the locale. Unset → `''`.
-8. **Storage unavailable** (the store drops writes): values still change for this session.
+8. **Custom instructions.** Saved under `chat-demo:custom-instructions`. Line endings normalize to
+   `\n`, leading/trailing whitespace trims, and values exceeding 2,000 characters clamp cleanly.
+   Saving blank or whitespace-only text removes the key and returns `''`. Pause/resume state is
+   stored under `chat-demo:custom-instructions-enabled` (`'false'` when paused, removed when
+   enabled; unset defaults to `true`). `getEffectiveCustomInstructions()` returns `''` while
+   paused without altering the stored text. Changes notify subscribers.
+9. **Storage unavailable** (the store drops writes): values still change for this session.
 
 ## Facts
 

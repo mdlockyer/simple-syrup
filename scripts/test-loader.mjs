@@ -13,7 +13,6 @@ const { experiments } = createRequire(import.meta.url)('@rspack/core')
 
 Object.assign(globalThis, {
   __API_ORIGIN__: 'https://api.deepseek.com',
-  __PYODIDE_LOCAL__: false,
 })
 
 const CSS_MODULE_STUB =

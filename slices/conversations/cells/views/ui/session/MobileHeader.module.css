@@ -21,7 +21,8 @@
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    color: var(--ui-text-primary);
+    color: var(--ui-brand-mark);
+    transform: translateY(-2px);
   }
 
   .brandName {
@@ -32,15 +33,26 @@
     color: var(--ui-text-primary);
   }
 
-  .title {
+  .titleWrap {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-1-5);
     flex: 1;
     min-width: 0;
     margin: 0 var(--ui-space-3);
+  }
+
+  .title {
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
     font: var(--ui-type-label-strong);
     color: var(--ui-text-primary);
+  }
+
+  .archivedBadge {
+    flex-shrink: 0;
   }
 
   .actions {

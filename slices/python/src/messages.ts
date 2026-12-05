@@ -1,4 +1,4 @@
-import { defineMessages } from '@deepseek-chat/spine/i18n'
+import { defineMessages } from '@simple-syrup/spine/i18n'
 
 export const pythonMessages = defineMessages({
   'zh-CN': {
@@ -19,6 +19,8 @@ export const pythonMessages = defineMessages({
     pythonCountOne: '1 次代码执行',
     pythonCountMany: '{count} 次代码执行',
     pythonOutputHeading: '输出',
+    pythonResetFailed: '重置 Python 内核失败：{message}',
+    pythonInterruptFailed: '中断 Python 执行失败：{message}',
   },
   'en-US': {
     settingsPythonRuntime: 'Python environment',
@@ -38,5 +40,7 @@ export const pythonMessages = defineMessages({
     pythonCountOne: '1 code run',
     pythonCountMany: '{count} code runs',
     pythonOutputHeading: 'Output',
+    pythonResetFailed: 'Failed to reset the Python kernel: {message}',
+    pythonInterruptFailed: 'Failed to interrupt Python execution: {message}',
   },
 })

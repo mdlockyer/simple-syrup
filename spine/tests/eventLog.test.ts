@@ -5,7 +5,7 @@ import {
   EventLog,
   type CausalEnvelope,
   type FactHandler,
-} from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/runtime'
 
 type Counter = { readonly type: 'Counter'; readonly value: number }
 type Ping = { readonly type: 'Ping'; readonly n: number }

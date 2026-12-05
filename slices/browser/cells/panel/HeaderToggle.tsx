@@ -1,5 +1,5 @@
-import { IconButton, IconGlobeLanguageOutline16 } from '@deepseek-chat/lib-ui'
-import type { PanelSlot } from '@deepseek-chat/spine/ports'
+import { IconButton, IconGlobeLanguageOutline16 } from '@simple-syrup/lib-ui'
+import type { PanelSlot } from '@simple-syrup/spine/ports'
 import type { ComponentType } from 'react'
 import {
   browserMessages,
@@ -10,7 +10,6 @@ import headerToggleStyles from './HeaderToggle.module.css'
 
 export type BrowserHeaderToggleDeps = {
   readonly panel: PanelSlot
-  readonly desktop: boolean
 }
 
 export const createBrowserHeaderToggle = (
@@ -21,9 +20,6 @@ export const createBrowserHeaderToggle = (
     const t = browserMessages.useTranslate()
     const open = deps.panel.useLayout(() => deps.panel.isOpen(sessionId))
     const controllingHere = controller.useState((s) => isControllingSession(s, sessionId))
-    if (!deps.desktop) {
-      return null
-    }
     const backgroundActive = !open && controllingHere
     return (
       <IconButton

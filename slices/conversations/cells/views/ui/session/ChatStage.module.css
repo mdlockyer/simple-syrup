@@ -38,11 +38,23 @@
     padding-top: var(--ui-space-2);
     /* Centred in the space beside the minimap's column, over the messages. */
     translate: calc(var(--transcript-rail, 0px) / -2) 0;
-    background: var(--ui-surface-canvas);
   }
 
-  .stage[data-mode='chat'] .composerSlot {
+  /* In a conversation, messages run behind the composer down to the one-line pill's vertical
+     centreline (8px slot top padding + 24px half-pill radius), where the fade reaches solid
+     canvas. MessageList adds the same bleed to its bottom padding so the resting gap stays even. */
+  .stage[data-mode='chat'] {
+    --composer-bleed: calc(var(--ui-space-2) + var(--ui-radius-xl));
+  }
+
+  .stage[data-mode='chat'] .composerSlot:not(.ghost) {
+    margin-top: calc(var(--composer-bleed) * -1);
     padding-bottom: var(--ui-space-1-5);
+    pointer-events: none;
+  }
+
+  .stage[data-mode='chat'] .composerSlot:not(.ghost) > * {
+    pointer-events: auto;
   }
 
   .stage[data-mode='welcome'] .composerSlot {
@@ -65,16 +77,18 @@
       max-width var(--ui-duration-spring) var(--ui-ease-spring);
   }
 
-  /* In a conversation, messages fade out under the composer's top edge. */
-  .stage[data-mode='chat'] .composerSlot::before {
+  .stage[data-mode='chat'] .composerSlot:not(.ghost)::before {
     content: '';
     position: absolute;
-    bottom: 100%;
-    left: 0;
-    right: 0;
-    height: 18px;
+    inset: 0 calc(var(--ui-space-4) * -1) 0;
+    z-index: -1;
     pointer-events: none;
-    background: linear-gradient(to bottom, transparent, var(--ui-surface-canvas));
+    background: linear-gradient(
+      to bottom,
+      transparent 0,
+      var(--ui-surface-canvas) var(--composer-bleed),
+      var(--ui-surface-canvas) 100%
+    );
   }
 
   .caveat {
@@ -88,7 +102,8 @@
   }
 
   @media not all and (min-width: 768px) {
-    .composerSlot {
+    .composerSlot,
+    .stage[data-mode='chat'] .composerSlot:not(.ghost) {
       padding-bottom: calc(var(--ui-space-1-5) + env(safe-area-inset-bottom));
     }
   }
@@ -132,14 +147,14 @@
   }
 
   /* The sent message rises into place from 120 ms while the composer is still travelling. */
-  .stage[data-transition='launch'] [data-stage-enter='messages'] > :first-child {
+  .stage[data-transition='launch'] [data-stage-enter='messages'] > [data-stage-message='first'] {
     transform-origin: 100% 100%;
     animation: stage-bubble-in var(--ui-duration-slow) var(--ui-ease-fade) var(--ui-duration-fast)
       both;
   }
 
   /* The reply's "Thinking" strip follows at 300 ms. */
-  .stage[data-transition='launch'] [data-stage-enter='messages'] > :nth-child(n + 2) {
+  .stage[data-transition='launch'] [data-stage-enter='messages'] > [data-stage-message='rest'] {
     animation: stage-fade-in var(--ui-duration-normal) var(--ui-ease-fade) var(--ui-duration-slow)
       both;
   }
@@ -175,8 +190,7 @@
   .stage[data-transition='open'] [data-stage-enter='actions'],
   .stage[data-transition='open'] .composerSlot:not(.ghost),
   .stage[data-transition='swap'] [data-stage-enter='messages'] {
-    animation: stage-fade-in var(--ui-duration-normal) var(--ui-ease-fade) var(--ui-duration-fast)
-      both;
+    animation: stage-fade-in var(--ui-duration-fast) var(--ui-ease-fade) both;
   }
 
   /* ---- First screen after startup ------------------------------------------------------ */
@@ -234,7 +248,7 @@
     }
 
     .stage[data-transition] [data-stage-enter],
-    .stage[data-transition] [data-stage-enter='messages'] > *,
+    .stage[data-transition] [data-stage-enter='messages'] > [data-stage-message],
     .stage[data-transition='open'] .composerSlot:not(.ghost) {
       animation: stage-fade-in 150ms var(--ui-ease-fade) both;
     }

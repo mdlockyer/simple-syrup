@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from 'react'
 import clsx from 'clsx'
-import { Button } from '@deepseek-chat/lib-ui'
-import { useLocale, type Locale } from '@deepseek-chat/spine/i18n'
+import { Button } from '@simple-syrup/lib-ui'
+import { useLocale, type Locale } from '@simple-syrup/spine/i18n'
 import { translate } from './i18n/index.js'
 import styles from './App.module.css'
 

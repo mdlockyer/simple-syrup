@@ -1,4 +1,4 @@
-import { defineMessages } from '@deepseek-chat/spine/i18n'
+import { defineMessages } from '@simple-syrup/spine/i18n'
 
 export const accountMessages = defineMessages({
   'zh-CN': {
@@ -15,8 +15,7 @@ export const accountMessages = defineMessages({
     apiKeyConsoleDescription: '在 DeepSeek 账号中创建或管理 API 密钥。',
     apiKeyConsoleAction: '打开控制台',
     apiKeyRemoveLabel: '移除 API 密钥',
-    apiKeyRemoveDescriptionDesktop: '清除此设备上保存的密钥。',
-    apiKeyRemoveDescriptionWeb: '清除此浏览器中保存的密钥。',
+    apiKeyRemoveDescription: '清除此设备上保存的密钥。',
     apiKeyRemove: '移除…',
     apiKeyRemoveConfirm: '确认移除',
     apiKeyInvalid: 'API Key 无效，请检查后重试',
@@ -39,8 +38,7 @@ export const accountMessages = defineMessages({
     apiKeyConsoleDescription: 'Create or manage API keys in your DeepSeek account.',
     apiKeyConsoleAction: 'Open console',
     apiKeyRemoveLabel: 'Remove API key',
-    apiKeyRemoveDescriptionDesktop: 'Clears the saved key from this device.',
-    apiKeyRemoveDescriptionWeb: 'Clears the saved key from this browser.',
+    apiKeyRemoveDescription: 'Clears the saved key from this device.',
     apiKeyRemove: 'Remove…',
     apiKeyRemoveConfirm: 'Remove key',
     apiKeyInvalid: 'Invalid API Key. Please check it and try again.',

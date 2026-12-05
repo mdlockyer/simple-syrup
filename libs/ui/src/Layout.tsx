@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Button, type ButtonVariant } from './Button.js'
 import styles from './Layout.module.css'
 
@@ -43,10 +43,16 @@ export const SettingRow = ({
     {label || status || description ? (
       <div className={styles.settingText}>
         {label ? <div className={styles.settingLabel}>{label}</div> : null}
-        {status || description ? (
-          <div className={clsx(styles.settingDescription, status?.error && styles.settingError)}>
-            {status ? status.text : description}
+        {status ? (
+          <div
+            role={status.error ? 'alert' : 'status'}
+            aria-live={status.error ? 'assertive' : 'polite'}
+            className={clsx(styles.settingDescription, status.error && styles.settingError)}
+          >
+            {status.text}
           </div>
+        ) : description ? (
+          <div className={styles.settingDescription}>{description}</div>
         ) : null}
       </div>
     ) : null}
@@ -62,6 +68,8 @@ export type SettingInlineConfirmProps = {
   cancelLabel: string
   triggerVariant?: ButtonVariant
   confirmVariant?: ButtonVariant
+  /** Alignment of the trigger in its row so Cancel occupies the trigger slot and prevents double-click slips. */
+  align?: 'end' | 'start'
   disabled?: boolean
   busy?: boolean
   onOpen: () => void
@@ -69,34 +77,76 @@ export type SettingInlineConfirmProps = {
   onCancel: () => void
 }
 
-/** Inline two-step destructive confirmation inside a settings row. */
+/** Inline two-step destructive confirmation inside a settings row. Quiet at rest; slip-safe on expand. */
 export const SettingInlineConfirm = ({
   confirming,
   triggerLabel,
   confirmLabel,
   cancelLabel,
-  triggerVariant = 'dangerOutlined',
+  triggerVariant = 'outlined',
   confirmVariant = 'danger',
+  align = 'end',
   disabled = false,
   busy = false,
   onOpen,
   onConfirm,
   onCancel,
-}: SettingInlineConfirmProps) =>
-  confirming ? (
-    <div className={styles.inlineConfirm}>
-      <Button variant="outlined" size="m" disabled={busy} onClick={onCancel}>
-        {cancelLabel}
+}: SettingInlineConfirmProps) => {
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const prevConfirmingRef = useRef(confirming)
+
+  useEffect(() => {
+    const prev = prevConfirmingRef.current
+    prevConfirmingRef.current = confirming
+    if (confirming && !prev) {
+      cancelRef.current?.focus()
+    } else if (!confirming && prev) {
+      triggerRef.current?.focus()
+    }
+  }, [confirming])
+
+  if (!confirming) {
+    return (
+      <Button
+        ref={triggerRef}
+        variant={triggerVariant}
+        size="m"
+        disabled={disabled || busy}
+        onClick={onOpen}
+      >
+        {triggerLabel}
       </Button>
-      <Button variant={confirmVariant} size="m" loading={busy} disabled={busy} onClick={onConfirm}>
-        {confirmLabel}
-      </Button>
-    </div>
-  ) : (
-    <Button variant={triggerVariant} size="m" disabled={disabled || busy} onClick={onOpen}>
-      {triggerLabel}
+    )
+  }
+
+  const cancelButton = (
+    <Button ref={cancelRef} variant="outlined" size="m" disabled={busy} onClick={onCancel}>
+      {cancelLabel}
     </Button>
   )
+  const confirmButton = (
+    <Button variant={confirmVariant} size="m" loading={busy} disabled={busy} onClick={onConfirm}>
+      {confirmLabel}
+    </Button>
+  )
+
+  return (
+    <div className={styles.inlineConfirm}>
+      {align === 'end' ? (
+        <>
+          {confirmButton}
+          {cancelButton}
+        </>
+      ) : (
+        <>
+          {cancelButton}
+          {confirmButton}
+        </>
+      )}
+    </div>
+  )
+}
 
 export type PanelHeaderProps = {
   title: ReactNode

@@ -1,4 +1,4 @@
-import type { BlobEntry, BlobStore } from '@deepseek-chat/spine/ports'
+import type { BlobEntry, BlobStore } from '@simple-syrup/spine/ports'
 
 /** In-memory BlobStore fake for hermetic slice tests and offline workbenches. */
 export const memoryBlobStore = (initial: readonly BlobEntry[] = []): BlobStore => {

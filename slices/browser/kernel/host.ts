@@ -35,7 +35,7 @@ export type BrowserStateResult = { url: string; canGoBack: boolean; canGoForward
 
 /**
  * The desktop host's native multi-webview browser. One native webview per tab is drawn above the
- * page at `bounds`; only the active tab is visible. The web build has no host (`null`).
+ * page at `bounds`; only the active tab is visible.
  */
 export type BrowserHost = {
   setOptions(allowLocalhost: boolean): Promise<void>
@@ -70,29 +70,4 @@ export type BrowserHost = {
   onNewTabRequested(handler: (payload: BrowserNewTabPayload) => void): () => void
   onNavigationBlocked(handler: (payload: BrowserBlockedPayload) => void): () => void
   onDownloadBlocked(handler: (payload: BrowserBlockedPayload) => void): () => void
-}
-
-const unavailable = () =>
-  Promise.reject(new Error('Built-in browser is only available in the desktop app.'))
-
-/** Stand-in used when there is no host; every call is guarded by `desktop` before it is reached. */
-export const NO_HOST: BrowserHost = {
-  setOptions: unavailable,
-  createTab: unavailable,
-  closeTab: unavailable,
-  setActiveTab: unavailable,
-  setBounds: unavailable,
-  setZoom: unavailable,
-  setVisible: unavailable,
-  navigate: unavailable,
-  history: unavailable,
-  getState: unavailable,
-  evalJs: unavailable,
-  takeSnapshot: unavailable,
-  clearData: unavailable,
-  openDevtools: unavailable,
-  onState: () => () => {},
-  onNewTabRequested: () => () => {},
-  onNavigationBlocked: () => () => {},
-  onDownloadBlocked: () => () => {},
 }

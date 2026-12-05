@@ -8,12 +8,7 @@ import { rspack, type Configuration } from '@rspack/core'
 
 const dev = process.env.NODE_ENV !== 'production'
 /** 开发诊断：流式请求时序的落盘位置，见 devServer.setupMiddlewares */
-const STREAM_TRACE_FILE = path.join(tmpdir(), 'deepseek-chat-stream-trace.jsonl')
-/**
- * PYODIDE_LOCAL=1 ships Pyodide with the build (dist/pyodide/, from vendor/pyodide/ prepared by
- * scripts/fetch-pyodide.mjs). The desktop app sets it; the web build loads Pyodide from jsDelivr.
- */
-const pyodideLocal = process.env.PYODIDE_LOCAL === '1'
+const STREAM_TRACE_FILE = path.join(tmpdir(), 'simple-syrup-stream-trace.jsonl')
 const targets = ['chrome >= 105', 'edge >= 105', 'safari >= 16', 'firefox >= 110']
 const root = path.dirname(fileURLToPath(import.meta.url))
 const { version } = JSON.parse(
@@ -106,17 +101,7 @@ export const createConfig = ({
     cssFilename: 'static/css/[name].[contenthash:8].css',
     cssChunkFilename: 'static/css/async/[name].[contenthash:8].css',
     assetModuleFilename: 'static/media/[name].[contenthash:8][ext]',
-    // ModuleWorker runs workers with `{ type: 'module' }`, where `importScripts` throws.
-    workerChunkLoading: 'import',
     clean: true,
-  },
-  optimization: {
-    // Keep dev-server / HMR modules inline inside the worker instead of splitting a JSONP vendor
-    // chunk shared with `main`, while keeping normal async chunk splitting for `main`.
-    splitChunks: {
-      chunks: (chunk) =>
-        !chunk.canBeInitial() && [...chunk.runtime].every((name) => name === 'main'),
-    },
   },
   devtool: dev ? 'cheap-module-source-map' : false,
   // 开发模式预编译异步模块，保持首次加载代码高亮和公式时的页面状态
@@ -130,11 +115,6 @@ export const createConfig = ({
     // CSS Modules 使用默认导出：`import styles from './x.module.css'`
     parser: {
       'css/module': { namedExports: false },
-      // `new ModuleWorker(new URL(...))` bundles a worker like `new Worker(...)`. rspack rewrites
-      // `{ type: 'module' }` to `{ type: undefined }` for `new Worker`, but Pyodide refuses classic
-      // workers, so ModuleWorker (slices/python/src/module-worker.ts) forces type 'module' itself.
-      // The specifier must match the import in kernel.ts exactly.
-      javascript: { worker: ['ModuleWorker from ./module-worker.js', '...'] },
     },
     generator: { 'css/module': { localIdentName: '[local]-[hash:6]' } },
     rules: [
@@ -166,18 +146,18 @@ export const createConfig = ({
     }),
     new rspack.DefinePlugin({
       __API_ORIGIN__: JSON.stringify(apiOrigin),
-      __PYODIDE_LOCAL__: JSON.stringify(pyodideLocal),
       __DEV__: JSON.stringify(dev),
     }),
     new rspack.CopyRspackPlugin({
       patterns: [
         { from: path.resolve(root, 'LICENSE'), to: 'LICENSE', toType: 'file' },
-        ...(pyodideLocal ? [{ from: path.resolve(root, 'vendor/pyodide'), to: 'pyodide' }] : []),
+        { from: path.resolve(root, 'app/favicon.svg'), to: 'favicon.svg', toType: 'file' },
       ],
     }),
   ],
   performance: { hints: false },
   devServer: {
+    host: '127.0.0.1',
     port: 8090,
     // 开发诊断：应用把每次流式请求的时序 POST 到这里，逐行追加到临时文件（只有大小与时间，没有内容）
     setupMiddlewares: (middlewares) => [

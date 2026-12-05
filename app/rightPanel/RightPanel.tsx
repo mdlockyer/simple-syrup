@@ -1,16 +1,7 @@
-import {
-  IconButton,
-  IconPanelContractOutline14,
-  IconPanelExpandOutline14,
-  useIsMobile,
-} from '@deepseek-chat/lib-ui'
 import { useCallback, useEffect, useRef } from 'react'
 import { useAppRuntime } from '../RuntimeContext.js'
-import { useTranslate } from '../i18n/index.js'
 import { SidePanel } from './SidePanel.js'
 import {
-  DEFAULT_ACTIVITY_PANEL_WIDTH,
-  WIDE_ACTIVITY_PANEL_WIDTH,
   getActiveRightPanel,
   getPanelDefaultWidth,
   getPanelMinWidth,
@@ -19,11 +10,9 @@ import {
 
 /** 右侧面板统一宿主：在同一 SidePanel 壳层内切换文件预览、内置浏览器与本轮活动/来源检查器 */
 export const RightPanel = () => {
-  const t = useTranslate()
-  const isMobile = useIsMobile()
   const runtime = useAppRuntime()
-  const { rightPanel, slices, platform } = runtime
-  const { browser, workspaceFiles, conversations } = slices
+  const { rightPanel, slices } = runtime
+  const { browser, workspaceFiles, conversations, mcp } = slices
 
   const activeSessionId = rightPanel.useStore((state) => state.activeSessionId)
   const activePanels = rightPanel.useStore((state) => state.activePanels)
@@ -31,13 +20,16 @@ export const RightPanel = () => {
 
   const canShowKind = (kind: RightPanelKind | null): boolean => {
     if (kind === 'browser') {
-      return Boolean(browser?.available)
+      return browser !== null
     }
     if (kind === 'preview') {
       return workspaceFiles !== null
     }
     if (kind === 'activity') {
       return conversations.activity !== null
+    }
+    if (kind === 'mcp-app') {
+      return mcp !== null
     }
     return false
   }
@@ -72,11 +64,11 @@ export const RightPanel = () => {
     if (effectiveKind === 'browser' && browser) {
       lastHoverSnapshotAtRef.current = now
       void browser.refreshSnapshot()
-    } else if (effectiveKind === 'preview' && workspaceFiles && platform === 'desktop') {
+    } else if (effectiveKind === 'preview' && workspaceFiles) {
       lastHoverSnapshotAtRef.current = now
       workspaceFiles.refreshSnapshot()
     }
-  }, [browser, effectiveKind, platform, workspaceFiles])
+  }, [browser, effectiveKind, workspaceFiles])
 
   const handleWidthChange = useCallback(
     (nextWidth: number) => {
@@ -86,23 +78,6 @@ export const RightPanel = () => {
     },
     [rightPanel, shownKind]
   )
-
-  const activityWide = panelWidth >= (DEFAULT_ACTIVITY_PANEL_WIDTH + WIDE_ACTIVITY_PANEL_WIDTH) / 2
-  const activityWidthToggle =
-    !isMobile && shownKind === 'activity' ? (
-      <IconButton
-        size="xs"
-        icon={activityWide ? <IconPanelContractOutline14 /> : <IconPanelExpandOutline14 />}
-        tooltip={t(activityWide ? 'narrowPanel' : 'widenPanel')}
-        tooltipPlacement="bottom"
-        onClick={() =>
-          rightPanel.setWidthForKind(
-            'activity',
-            activityWide ? DEFAULT_ACTIVITY_PANEL_WIDTH : WIDE_ACTIVITY_PANEL_WIDTH
-          )
-        }
-      />
-    ) : null
 
   return (
     <SidePanel
@@ -119,7 +94,9 @@ export const RightPanel = () => {
       ) : shownKind === 'preview' && workspaceFiles ? (
         <workspaceFiles.PreviewPanel />
       ) : shownKind === 'activity' && conversations.activity ? (
-        <conversations.ActivityPanel topActions={activityWidthToggle} />
+        <conversations.ActivityPanel />
+      ) : shownKind === 'mcp-app' && mcp ? (
+        <mcp.AppPanel />
       ) : null}
     </SidePanel>
   )

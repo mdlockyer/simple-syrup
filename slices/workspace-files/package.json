@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-chat/slice-workspace-files",
+  "name": "@simple-syrup/slice-workspace-files",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,10 +7,10 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@deepseek-chat/lib-stage": "workspace:*",
-    "@deepseek-chat/lib-tools": "workspace:*",
-    "@deepseek-chat/lib-ui": "workspace:*",
-    "@deepseek-chat/spine": "workspace:*",
+    "@simple-syrup/lib-stage": "workspace:*",
+    "@simple-syrup/lib-tools": "workspace:*",
+    "@simple-syrup/lib-ui": "workspace:*",
+    "@simple-syrup/spine": "workspace:*",
     "clsx": "2.1.1",
     "zustand": "4.4.7"
   },
@@ -18,6 +18,6 @@
     "react": "18.3.1"
   },
   "devDependencies": {
-    "@deepseek-chat/test-support": "workspace:*"
+    "@simple-syrup/test-support": "workspace:*"
   }
 }

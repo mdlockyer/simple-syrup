@@ -93,6 +93,46 @@ const resolvePalette = (host: HTMLElement): MinimapPalette => {
 
 const clamp = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value))
 
+export type MinimapResizeSurface = {
+  readonly width: number
+  readonly height: number
+  readonly dpr: number
+  readonly hidden: boolean
+  readonly canvas: Pick<HTMLCanvasElement, 'width' | 'height'>
+  readonly readDocument: () => void
+  readonly paint: () => void
+  readonly schedule: () => void
+}
+
+/**
+ * Updates the minimap canvas backing size without redundant clears and repaints synchronously
+ * inside `ResizeObserver` so window resize frames never flash blank.
+ */
+export const syncMinimapSurfaceOnResize = ({
+  width,
+  height,
+  dpr,
+  hidden,
+  canvas,
+  readDocument,
+  paint,
+  schedule,
+}: MinimapResizeSurface): void => {
+  const pixelWidth = Math.round(width * dpr)
+  const pixelHeight = Math.round(height * dpr)
+  if (canvas.width !== pixelWidth) {
+    canvas.width = pixelWidth
+  }
+  if (canvas.height !== pixelHeight) {
+    canvas.height = pixelHeight
+  }
+  if (!hidden && width > 0 && height > 0) {
+    readDocument()
+    paint()
+  }
+  schedule()
+}
+
 type Live = {
   sections: readonly MinimapSection[]
   current: number
@@ -318,11 +358,17 @@ export const Minimap = ({
         shown = !hidden
         live.current.onShownChange?.(shown)
       }
-      const dpr = window.devicePixelRatio || 1
-      canvas.width = Math.round(width * dpr)
-      canvas.height = Math.round(height * dpr)
       readPending = true
-      schedule()
+      syncMinimapSurfaceOnResize({
+        width,
+        height,
+        dpr: window.devicePixelRatio || 1,
+        hidden,
+        canvas,
+        readDocument,
+        paint,
+        schedule,
+      })
     }
     const rootObserver = new ResizeObserver(resize)
     rootObserver.observe(root)

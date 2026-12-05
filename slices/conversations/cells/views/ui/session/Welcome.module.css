@@ -72,8 +72,9 @@
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    /* The DeepSeek mark is attribution for the model provider, so it stays neutral. */
-    color: var(--ui-text-primary);
+    /* Simple Syrup's own Drop Cursor mark takes the brand coral token and sits on the text baseline. */
+    color: var(--ui-brand-mark);
+    transform: translateY(-2px);
   }
 
   .brandName {

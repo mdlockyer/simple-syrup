@@ -1,4 +1,4 @@
-import { HoverCard, type HoverCardTrigger } from '@deepseek-chat/lib-ui'
+import { HoverCard, type HoverCardTrigger } from '@simple-syrup/lib-ui'
 import type { MouseEvent } from 'react'
 import { formatDate } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'
@@ -7,7 +7,7 @@ import styles from './CitationLink.module.css'
 
 /**
  * 正文里 [citation:N] 的数字角标：悬停预览来源，点击打开来源页面。
- * 角标使用带 link 角色的 span，可嵌入链接文字。样式由 .ds-markdown-cite 提供。
+ * 角标使用带 link 角色的 span，可嵌入链接文字。样式由 .syrup-markdown-cite 提供。
  */
 export const CitationLink = ({ source }: { source: Source }) => {
   const { deps } = useConversations()
@@ -24,7 +24,7 @@ export const CitationLink = ({ source }: { source: Source }) => {
   const renderTrigger: HoverCardTrigger = ({ domRef, domProps }) => (
     <span
       ref={domRef}
-      className="ds-markdown-cite"
+      className="syrup-markdown-cite"
       data-context-href={source.url}
       {...domProps}
       role="link"

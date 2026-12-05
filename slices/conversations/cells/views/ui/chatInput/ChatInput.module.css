@@ -1,10 +1,78 @@
 @layer slice {
   /* The box plus the row under it; the row reflows by the composer's own width. */
   .composer {
+    position: relative;
     container-type: inline-size;
     display: flex;
     flex-direction: column;
     width: 100%;
+  }
+
+  .slashMenu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + var(--ui-space-2));
+    z-index: var(--ui-z-popover);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-0-5);
+    max-height: 260px;
+    padding: var(--ui-space-1-5);
+    overflow-y: auto;
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-surface-overlay);
+    box-shadow: var(--ui-elevation-2);
+  }
+
+  .slashOption {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-0-5);
+    width: 100%;
+    padding: var(--ui-space-2) var(--ui-space-2-5);
+    border: none;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .slashOptionActive {
+    background: var(--ui-interactive-hover);
+  }
+
+  .slashTop {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+  }
+
+  .slashName {
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-primary);
+  }
+
+  .slashGroup {
+    font: var(--ui-type-micro);
+    color: var(--ui-text-muted);
+  }
+
+  .slashDesc {
+    overflow: hidden;
+    font: var(--ui-type-caption);
+    color: var(--ui-text-secondary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .wrapper {
@@ -66,8 +134,10 @@
       object-fit: cover;
     }
 
-    &:hover .remove {
-      opacity: 1;
+    @media (hover: hover) {
+      &:hover .remove {
+        opacity: 1;
+      }
     }
   }
 
@@ -94,7 +164,7 @@
       border-radius: var(--ui-radius-pill);
       border: 2px solid var(--ui-border-on-scrim);
       border-top-color: var(--ui-text-on-scrim);
-      animation: spin 0.8s linear infinite;
+      animation: spin var(--ui-duration-spin) linear infinite;
     }
   }
 
@@ -234,7 +304,9 @@
 
   .right {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
+    gap: var(--ui-space-1);
     min-width: 0;
   }
 
@@ -291,16 +363,18 @@
     color: var(--ui-accent-on-solid);
     cursor: pointer;
     transition:
-      background-color var(--ui-duration-normal) var(--ui-ease-standard),
-      transform var(--ui-duration-normal) var(--ui-ease-standard),
-      opacity var(--ui-duration-normal) var(--ui-ease-standard);
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel),
+      opacity var(--ui-duration-fast) var(--ui-ease-standard);
 
     &:active:not(.disabled) {
       transform: scale(0.94);
     }
 
-    &:not(.disabled):hover {
-      background: var(--ui-accent-solid-hover);
+    @media (hover: hover) {
+      &:not(.disabled):hover {
+        background: var(--ui-accent-solid-hover);
+      }
     }
 
     &:focus-visible {
@@ -314,8 +388,10 @@
       color: var(--ui-surface-canvas);
     }
 
-    &.stopButton:hover {
-      background: var(--ui-text-secondary);
+    @media (hover: hover) {
+      &.stopButton:hover {
+        background: var(--ui-text-secondary);
+      }
     }
 
     /* Nothing to send yet: neutral, so the accent appears only once the button does something. */

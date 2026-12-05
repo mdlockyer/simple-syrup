@@ -1,5 +1,5 @@
 /* Syntax colours: each hue keeps its Prism role; lightness is set per theme on the OKLCH scale so every token clears 4.5:1 on the code-block surface. */
-[data-markdown-theme='dark'] :is(.md-code-block, .ds-code-highlight) {
+[data-markdown-theme='dark'] :is(.md-code-block, .syrup-code-highlight) {
   .token.comment,
   .token.prolog,
   .token.doctype,
@@ -241,7 +241,7 @@
   }
 }
 
-[data-markdown-theme='light'] :is(.md-code-block, .ds-code-highlight) {
+[data-markdown-theme='light'] :is(.md-code-block, .syrup-code-highlight) {
   .token.comment,
   .token.prolog,
   .token.cdata {

@@ -4,7 +4,7 @@ import {
   clampViewportWidth,
   parseAspectRatio,
   type ViewportSpec,
-} from '@deepseek-chat/lib-stage'
+} from '@simple-syrup/lib-stage'
 
 const ASPECT_RATIO_DEFAULTS: Record<string, { width: number; height: number }> = {
   '16:9': { width: 1280, height: 720 },

@@ -5,7 +5,7 @@ import {
   computeAnchoredPosition,
   createNoticeBus,
   createOverlayCoordinator,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 
 const mulberry32 = (seed: number) => {
   let state = seed >>> 0
@@ -89,6 +89,55 @@ describe('lib-ui NoticeBus', () => {
     mock.timers.tick(4999)
     assert.notEqual(bus.getSnapshot().content, null)
     mock.timers.tick(1)
+    assert.equal(bus.getSnapshot().content, null)
+
+    let undone = 0
+    bus.show({
+      text: () => 'archived',
+      action: {
+        label: () => 'Undo',
+        onAction: () => {
+          undone += 1
+        },
+      },
+    })
+    mock.timers.tick(4999)
+    const snap = bus.getSnapshot()
+    assert.equal(snap.content?.action?.label(), 'Undo')
+    snap.content?.action?.onAction()
+    assert.equal(undone, 1)
+    mock.timers.tick(1)
+    assert.equal(bus.getSnapshot().content, null)
+  })
+
+  it('pauses and resumes auto-dismiss across overlapping holds without losing remaining time', () => {
+    let clock = 1000
+    const advance = (ms: number) => {
+      clock += ms
+      mock.timers.tick(ms)
+    }
+    const bus = createNoticeBus({ defaultDurationMs: 3000, now: () => clock })
+    bus.show({ text: () => 'undoable' })
+
+    advance(1200)
+    const releaseHover = bus.pause()
+    const releaseHidden = bus.pause()
+
+    // While paused, elapsed time does not dismiss the toast.
+    advance(10000)
+    assert.equal(bus.getSnapshot().content?.text(), 'undoable')
+
+    // Releasing one hold while another is active keeps it paused (and double-release is idempotent).
+    releaseHover()
+    releaseHover()
+    advance(5000)
+    assert.equal(bus.getSnapshot().content?.text(), 'undoable')
+
+    // Releasing the final hold resumes with the remaining 1800ms.
+    releaseHidden()
+    advance(1799)
+    assert.equal(bus.getSnapshot().content?.text(), 'undoable')
+    advance(1)
     assert.equal(bus.getSnapshot().content, null)
   })
 })

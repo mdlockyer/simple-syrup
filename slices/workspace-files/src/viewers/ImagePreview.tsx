@@ -5,7 +5,7 @@ import {
   copyImageFromSrc,
   useContextMenu,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import { useState } from 'react'
 import { useWorkspace } from '../context.js'
 import { workspaceMessages } from '../messages.js'

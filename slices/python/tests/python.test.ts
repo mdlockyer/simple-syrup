@@ -4,16 +4,16 @@ import type {
   SessionDeleted,
   SessionFilesChanged,
   SessionHistoryReplaced,
-} from '@deepseek-chat/spine/facts/session'
-import { memoryBlobStore, memoryStore } from '@deepseek-chat/test-support'
-import { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/facts/session'
+import { memoryBlobStore, memoryNoticePort, memoryStore } from '@simple-syrup/test-support'
+import { EventLog } from '@simple-syrup/spine/runtime'
 import {
   createPythonSlice,
   type NativePythonHost,
   type NativeRunResponse,
   type PythonPhase,
   type PythonSliceDeps,
-} from '@deepseek-chat/slice-python'
+} from '@simple-syrup/slice-python'
 
 const RESTART_NOTICE_TAG = '<python_kernel_reset>'
 
@@ -94,7 +94,6 @@ const setup = (overrides: Partial<PythonSliceDeps> = {}) => {
   const python = createPythonSlice({
     log: events,
     native: fake.host,
-    pyodideIndexURL: 'unused://',
     store: memoryStore(),
     now: () => 0,
     ...overrides,
@@ -285,97 +284,6 @@ describe('python slice: restart notice', () => {
 
     assert.ok(!other.text.includes(RESTART_NOTICE_TAG), other.text)
   })
-
-  it('prefixes the notice once on the web engine after a worker crash or timeout', async () => {
-    let spawned = 0
-    const makeWebPython = (mode: 'crash' | 'timeout') => {
-      spawned = 0
-      return createPythonSlice({
-        log: new EventLog(),
-        native: null,
-        pyodideIndexURL: 'unused://',
-        store: memoryStore(),
-        now: () => 0,
-        params: { runTimeoutMs: 15, startupTimeoutMs: 15 },
-        spawnWorker: () => {
-          const idx = spawned++
-          const listeners = {
-            message: new Set<(ev: MessageEvent) => void>(),
-            error: new Set<(ev: ErrorEvent) => void>(),
-          }
-          return {
-            postMessage: (msg: unknown) => {
-              const data = msg as { type?: string; id?: number }
-              if (data.type === 'init') {
-                return
-              }
-              if (idx === 0) {
-                if (mode === 'crash') {
-                  queueMicrotask(() => {
-                    for (const fn of listeners.error) {
-                      fn({ message: 'worker crashed' } as ErrorEvent)
-                    }
-                  })
-                } else {
-                  queueMicrotask(() => {
-                    for (const fn of listeners.message) {
-                      fn({ data: { id: data.id, phase: 'running' } } as MessageEvent)
-                    }
-                  })
-                }
-                return
-              }
-              queueMicrotask(() => {
-                for (const fn of listeners.message) {
-                  fn({ data: { id: data.id, phase: 'running' } } as MessageEvent)
-                }
-                for (const fn of listeners.message) {
-                  fn({
-                    data: {
-                      id: data.id,
-                      ok: true,
-                      stdout: 'recovered\n',
-                      result: null,
-                      error: null,
-                      images: [],
-                      dropped: 0,
-                      files: [],
-                    },
-                  } as MessageEvent)
-                }
-              })
-            },
-            terminate: () => {},
-            addEventListener: (type: string, fn: EventListenerOrEventListenerObject) => {
-              if (type === 'message') {
-                listeners.message.add(fn as (ev: MessageEvent) => void)
-              } else if (type === 'error') {
-                listeners.error.add(fn as (ev: ErrorEvent) => void)
-              }
-            },
-            removeEventListener: (type: string, fn: EventListenerOrEventListenerObject) => {
-              if (type === 'message') {
-                listeners.message.delete(fn as (ev: MessageEvent) => void)
-              } else if (type === 'error') {
-                listeners.error.delete(fn as (ev: ErrorEvent) => void)
-              }
-            },
-          }
-        },
-      })
-    }
-
-    for (const mode of ['crash', 'timeout'] as const) {
-      const web = makeWebPython(mode)
-      const failed = await run(web, 'bad')
-      const next = await run(web, 'after')
-      const later = await run(web, 'later')
-
-      assert.equal(failed.status, 'error')
-      assert.ok(next.text.startsWith(RESTART_NOTICE_TAG), `${mode}: ${next.text}`)
-      assert.ok(!later.text.includes(RESTART_NOTICE_TAG), `${mode}: ${later.text}`)
-    }
-  })
 })
 
 describe('python slice: uploads', () => {
@@ -457,20 +365,12 @@ describe('python slice: managed runtime and tool', () => {
     assert.deepEqual(fake.log, ['resetRuntime', 'reset'])
   })
 
-  it('has no managed runtime on the web engine', () => {
-    const { python } = setup({ native: null })
-    assert.equal(python.runtime, null)
-  })
+  it('describes the sandboxed local Python REPL tool', () => {
+    const tool = setup().python.tool
 
-  it('describes the engine the tool actually runs on', () => {
-    const native = setup().python.tool
-    const web = setup({ native: null }).python.tool
-
-    assert.equal(native.name, 'python')
-    assert.equal(web.name, 'python')
-    assert.match(native.description, /sandboxed Python 3 REPL on the local machine/)
-    assert.match(web.description, /Pyodide/)
-    assert.deepEqual(native.input_schema.required, ['code'])
+    assert.equal(tool.name, 'python')
+    assert.match(tool.description, /sandboxed Python 3 REPL on the local machine/)
+    assert.deepEqual(tool.input_schema.required, ['code'])
   })
 
   it('owns its chat-demo:python toggle, mounts SessionFilesChanged uploads, and writes outputs to BlobStore', async () => {
@@ -684,7 +584,6 @@ describe('python slice: randomized kernel queue, ownership, restart notice, stag
       const python = createPythonSlice({
         log: events,
         native: host,
-        pyodideIndexURL: 'unused://',
         store: memoryStore(),
         blobs,
         now: () => 0,
@@ -939,277 +838,206 @@ describe('python slice: randomized kernel queue, ownership, restart notice, stag
       python.dispose()
     }
   })
+})
 
-  it('matches SPEC Invariants 3-4 on web engine across session switches, crashes, aborts, and lifecycle facts (C01, C04)', async () => {
-    const SESSIONS = ['s1', 's2', 's3'] as const
-
-    for (let seed = 1; seed <= 15; seed += 1) {
-      const rand = seeded(seed * 509 + 3)
-      const nextInt = (max: number) => Math.floor(rand() * max)
-
-      let workerCount = 0
-      let terminations = 0
-      let activeWorkerAlive: boolean = false
-      const plannedMode = new Map<string, 'ok' | 'crash' | 'abort'>()
-
-      const events = new EventLog()
-      const python = createPythonSlice({
-        log: events,
-        native: null,
-        pyodideIndexURL: 'unused://',
-        store: memoryStore(),
-        now: () => 0,
-        params: { runTimeoutMs: 50, startupTimeoutMs: 50 },
-        spawnWorker: () => {
-          workerCount += 1
-          activeWorkerAlive = true
-          const listeners = {
-            message: new Set<(ev: MessageEvent) => void>(),
-            error: new Set<(ev: ErrorEvent) => void>(),
-          }
-          return {
-            postMessage: (msg: unknown) => {
-              const data = msg as { type?: string; id?: number; code?: string }
-              if (data.type === 'init' || !data.code) {
-                return
-              }
-              const mode = plannedMode.get(data.code) ?? 'ok'
-              queueMicrotask(() => {
-                if (mode === 'crash') {
-                  for (const fn of [...listeners.error]) {
-                    fn({ message: 'oom' } as ErrorEvent)
-                  }
-                  return
-                }
-                if (mode === 'abort') {
-                  for (const fn of [...listeners.message]) {
-                    fn({ data: { id: data.id, phase: 'running' } } as MessageEvent)
-                  }
-                  return
-                }
-                for (const fn of [...listeners.message]) {
-                  fn({ data: { id: data.id, phase: 'running' } } as MessageEvent)
-                }
-                for (const fn of [...listeners.message]) {
-                  fn({
-                    data: {
-                      id: data.id,
-                      ok: true,
-                      stdout: `ok:${data.code}\n`,
-                      result: null,
-                      error: null,
-                      images: [],
-                      dropped: 0,
-                      files: [],
-                    },
-                  } as MessageEvent)
-                }
-              })
-            },
-            terminate: () => {
-              terminations += 1
-              activeWorkerAlive = false
-            },
-            addEventListener: (type: string, fn: EventListenerOrEventListenerObject) => {
-              if (type === 'message') {
-                listeners.message.add(fn as (ev: MessageEvent) => void)
-              } else if (type === 'error') {
-                listeners.error.add(fn as (ev: ErrorEvent) => void)
-              }
-            },
-            removeEventListener: (type: string, fn: EventListenerOrEventListenerObject) => {
-              if (type === 'message') {
-                listeners.message.delete(fn as (ev: MessageEvent) => void)
-              } else if (type === 'error') {
-                listeners.error.delete(fn as (ev: ErrorEvent) => void)
-              }
-            },
-          }
-        },
-      })
-
-      let refOwner: string | null = null
-      let refNoticeSession: string | null = null
-      let refWorkerAlive = false
-      let opCounter = 0
-
-      for (let step = 0; step < 25; step += 1) {
-        const where = `web seed ${seed} step ${step}`
-        const roll = nextInt(10)
-
-        if (roll === 0) {
-          const sid = SESSIONS[nextInt(SESSIONS.length)] ?? 's1'
-          events.publish<SessionDeleted>({ type: 'SessionDeleted', sessionId: sid })
-          if (refOwner === sid || refNoticeSession === sid) {
-            refOwner = null
-            refNoticeSession = null
-            refWorkerAlive = false
-          }
-          assert.equal(
-            activeWorkerAlive,
-            refWorkerAlive,
-            `${where}: worker alive after SessionDeleted(${sid})`
-          )
-          continue
+describe('python slice: native failure reporting (SPEC 5, 8, 9)', () => {
+  it('warns the model when native uploads are missing or fail to stage and retries uncached uploads', async () => {
+    let failStage = true
+    const stagedKeys: string[] = []
+    const fake = createFakeHost()
+    const host: NativePythonHost = {
+      ...fake.host,
+      stageUpload: async (sessionId, fileId, name, bytes) => {
+        if (name === 'huge.csv' && failStage) {
+          throw new Error('uploaded file huge.csv exceeds the 50 MB sandbox limit')
         }
-        if (roll === 1) {
-          events.publish<SessionHistoryReplaced>({ type: 'SessionHistoryReplaced' })
-          refOwner = null
-          refNoticeSession = null
-          refWorkerAlive = false
-          assert.equal(
-            activeWorkerAlive,
-            false,
-            `${where}: worker terminated on SessionHistoryReplaced`
-          )
-          continue
-        }
-
-        const code = `w-${++opCounter}`
-        const sid = SESSIONS[nextInt(SESSIONS.length)] ?? 's1'
-        const modeRoll = rand()
-        const mode: 'ok' | 'crash' | 'abort' =
-          modeRoll < 0.25 ? 'crash' : modeRoll < 0.45 ? 'abort' : 'ok'
-        plannedMode.set(code, mode)
-
-        const switchedWithLiveWorker: boolean =
-          refWorkerAlive && refOwner !== null && refOwner !== sid
-        if (refOwner !== null && refOwner !== sid) {
-          // SPEC 3: cross-session switch silently resets web worker with NO notice.
-          refWorkerAlive = false
-          refNoticeSession = null
-        }
-        const expectNotice: boolean = refNoticeSession === sid
-        refNoticeSession = null
-        refOwner = sid
-
-        const ac = new AbortController()
-        const prevTerms = terminations
-        const res = await python.run(code, {
-          signal: ac.signal,
-          sessionId: sid,
-          onPhase: (phase) => {
-            if (mode === 'abort' && phase === 'running') {
-              ac.abort()
-            }
-          },
-        })
-
-        const expectedTermsAfter: number =
-          prevTerms + (switchedWithLiveWorker ? 1 : 0) + (mode === 'ok' ? 0 : 1)
-        assert.equal(
-          terminations,
-          expectedTermsAfter,
-          `${where}: exact worker termination count (switched=${switchedWithLiveWorker}, mode=${mode})`
-        )
-
-        if (mode === 'ok') {
-          refWorkerAlive = true
-          assert.equal(res.status, 'ok', `${where}: ok run`)
-          assert.equal(
-            res.text.startsWith(RESTART_NOTICE_TAG),
-            expectNotice,
-            `${where}: web restart notice mismatch (expected ${expectNotice}, got ${JSON.stringify(res.text)})`
-          )
-        } else if (mode === 'crash') {
-          refWorkerAlive = false
-          refOwner = null
-          refNoticeSession = sid
-          assert.equal(res.status, 'error', `${where}: crash run`)
-        } else {
-          refWorkerAlive = false
-          refOwner = null
-          refNoticeSession = sid
-          assert.equal(res.status, 'aborted', `${where}: aborted run`)
-        }
-      }
-
-      assert.ok(workerCount >= 1)
-      python.dispose()
+        stagedKeys.push(`${sessionId}:${fileId}`)
+        await fake.host.stageUpload(sessionId, fileId, name, bytes)
+      },
+      run: async () => response({ stdout: 'ran ok\n' }),
     }
-  })
-
-  it('scopes web restart notice to the crashed session so another session starts silently (C04)', async () => {
-    let shouldCrash = true
+    const events = new EventLog()
     const python = createPythonSlice({
-      log: new EventLog(),
-      native: null,
-      pyodideIndexURL: 'unused://',
+      log: events,
+      native: host,
       store: memoryStore(),
       now: () => 0,
-      spawnWorker: () => {
-        const listeners = {
-          message: new Set<(ev: MessageEvent) => void>(),
-          error: new Set<(ev: ErrorEvent) => void>(),
-        }
-        return {
-          postMessage: (msg: unknown) => {
-            const data = msg as { type?: string; id?: number; code?: string }
-            if (data.type === 'init' || !data.code) {
-              return
-            }
-            queueMicrotask(() => {
-              if (shouldCrash) {
-                shouldCrash = false
-                for (const fn of [...listeners.error]) {
-                  fn({ message: 'worker crash' } as ErrorEvent)
-                }
-                return
-              }
-              for (const fn of [...listeners.message]) {
-                fn({
-                  data: {
-                    id: data.id,
-                    ok: true,
-                    stdout: 'clean\n',
-                    result: null,
-                    error: null,
-                    images: [],
-                    dropped: 0,
-                    files: [],
-                  },
-                } as MessageEvent)
-              }
-            })
-          },
-          terminate: () => undefined,
-          addEventListener: (type: string, fn: EventListenerOrEventListenerObject) => {
-            if (type === 'message') {
-              listeners.message.add(fn as (ev: MessageEvent) => void)
-            } else if (type === 'error') {
-              listeners.error.add(fn as (ev: ErrorEvent) => void)
-            }
-          },
-          removeEventListener: (type: string, fn: EventListenerOrEventListenerObject) => {
-            if (type === 'message') {
-              listeners.message.delete(fn as (ev: MessageEvent) => void)
-            } else if (type === 'error') {
-              listeners.error.delete(fn as (ev: ErrorEvent) => void)
-            }
-          },
-        }
-      },
     })
 
-    // Session s1 crashes -> switching to s2 must NOT show s1's reset notice.
-    const crash1 = await run(python, 'boom', 's1')
-    assert.equal(crash1.status, 'error')
-    const otherSession = await run(python, '1+1', 's2')
-    assert.equal(otherSession.status, 'ok')
-    assert.equal(
-      otherSession.text.startsWith(RESTART_NOTICE_TAG),
-      false,
-      'session s2 must not receive s1 reset notice'
-    )
+    const uploads = [
+      { id: 'u-missing', name: 'gone.pdf', loadBlob: async () => undefined },
+      {
+        id: 'u-big',
+        name: 'huge.csv',
+        loadBlob: async () => new Blob(['a,b\n1,2\n'], { type: 'text/csv' }),
+      },
+      {
+        id: 'u-ok',
+        name: 'ok.txt',
+        loadBlob: async () => new Blob(['hello'], { type: 'text/plain' }),
+      },
+    ]
 
-    // Session s2 crashes -> same session s2 receives the reset notice exactly once.
-    shouldCrash = true
-    const crash2 = await run(python, 'boom2', 's2')
-    assert.equal(crash2.status, 'error')
-    const sameSession1 = await run(python, '2+2', 's2')
-    assert.equal(sameSession1.text.startsWith(RESTART_NOTICE_TAG), true)
-    const sameSession2 = await run(python, '3+3', 's2')
-    assert.equal(sameSession2.text.startsWith(RESTART_NOTICE_TAG), false)
+    const first = await python.run('print("hi")', {
+      signal: new AbortController().signal,
+      sessionId: 's1',
+      uploads,
+    })
+    assert.equal(first.status, 'ok')
+    assert.match(first.text, /^<python_uploads_warning>/)
+    assert.match(first.text, /gone\.pdf: local file data is unavailable/)
+    assert.match(first.text, /huge\.csv: uploaded file huge\.csv exceeds the 50 MB sandbox limit/)
+    assert.match(first.text, /ran ok/)
+    assert.deepEqual(stagedKeys, ['s1:u-ok'])
+
+    // Once huge.csv succeeds, only gone.pdf still warns and ok.txt is not restaged.
+    failStage = false
+    const second = await python.run('print("retry")', {
+      signal: new AbortController().signal,
+      sessionId: 's1',
+      uploads,
+    })
+    assert.equal(second.status, 'ok')
+    assert.match(second.text, /gone\.pdf: local file data is unavailable/)
+    assert.doesNotMatch(second.text, /huge\.csv/)
+    assert.deepEqual(stagedKeys, ['s1:u-ok', 's1:u-big'])
+
+    python.dispose()
+  })
+
+  it('serializes in-flight native reset before subsequent run and propagates runtime.reset failures', async () => {
+    const order: string[] = []
+    const resetGate = deferred<undefined>()
+    let failReset = false
+    const fake = createFakeHost()
+    const host: NativePythonHost = {
+      ...fake.host,
+      reset: async () => {
+        order.push('reset:start')
+        if (failReset) {
+          throw new Error('reset ipc failure')
+        }
+        await resetGate.promise
+        order.push('reset:done')
+      },
+      run: async (code) => {
+        order.push(`run:${code}`)
+        return response({ stdout: 'ok\n' })
+      },
+    }
+    const events = new EventLog()
+    const notices = memoryNoticePort()
+    const python = createPythonSlice({
+      log: events,
+      native: host,
+      store: memoryStore(),
+      notify: notices,
+      now: () => 0,
+    })
+
+    // Establish s1 ownership.
+    await python.run('init', { signal: new AbortController().signal, sessionId: 's1' })
+    order.length = 0
+
+    // Delete s1 starts async reset; starting a run immediately must wait for reset to finish first.
+    events.publish<SessionDeleted>({ type: 'SessionDeleted', sessionId: 's1' })
+    const nextRun = python.run('after', { signal: new AbortController().signal, sessionId: 's2' })
+    await Promise.resolve()
+    assert.deepEqual(order, ['reset:start'])
+    resetGate.resolve(undefined)
+    const res = await nextRun
+    assert.equal(res.status, 'ok')
+    assert.deepEqual(order, ['reset:start', 'reset:done', 'run:after'])
+
+    // runtime.reset() must await kernel.reset() and surface host.reset() rejection.
+    failReset = true
+    assert.ok(python.runtime)
+    const managedRuntime = python.runtime
+    await assert.rejects(() => managedRuntime.reset(), /reset ipc failure/)
+    assert.ok(notices.history.some((n) => n.tone === 'error'))
+
+    python.dispose()
+  })
+
+  it('reports background native reset failure via notify and retries reset before next run', async () => {
+    let resetAttempts = 0
+    let shouldFailReset = true
+    const fake = createFakeHost()
+    const host: NativePythonHost = {
+      ...fake.host,
+      reset: async () => {
+        resetAttempts += 1
+        if (shouldFailReset) {
+          throw new Error('kernel busy')
+        }
+      },
+      run: async () => response({ stdout: 'clean\n' }),
+    }
+    const events = new EventLog()
+    const notices = memoryNoticePort()
+    const python = createPythonSlice({
+      log: events,
+      native: host,
+      store: memoryStore(),
+      notify: notices,
+      now: () => 0,
+    })
+
+    await python.run('x = 1', { signal: new AbortController().signal, sessionId: 's1' })
+    events.publish<SessionHistoryReplaced>({ type: 'SessionHistoryReplaced' })
+    // Let background reset rejection settle.
+    await Promise.resolve()
+    await Promise.resolve()
+    assert.equal(resetAttempts, 1)
+    assert.ok(notices.history.some((n) => n.tone === 'error'))
+
+    // While host.reset still fails, the next run fails loudly instead of running on dirty state.
+    const blocked = await python.run('x', { signal: new AbortController().signal, sessionId: 's2' })
+    assert.equal(blocked.status, 'error')
+    assert.match(blocked.text, /Failed to reset the Python kernel before running: kernel busy/)
+    assert.equal(resetAttempts, 2)
+
+    // Once host.reset recovers, dirty retry clears and execution proceeds.
+    shouldFailReset = false
+    const recovered = await python.run('x', {
+      signal: new AbortController().signal,
+      sessionId: 's2',
+    })
+    assert.equal(recovered.status, 'ok')
+    assert.equal(resetAttempts, 3)
+
+    python.dispose()
+  })
+
+  it('handles native interrupt rejection via notify and annotates the aborted result without unhandled rejection', async () => {
+    const runGate = deferred<NativeRunResponse>()
+    const fake = createFakeHost()
+    const host: NativePythonHost = {
+      ...fake.host,
+      run: () => runGate.promise,
+      interrupt: async () => {
+        throw new Error('EPERM signaling worker')
+      },
+    }
+    const notices = memoryNoticePort()
+    const python = createPythonSlice({
+      log: new EventLog(),
+      native: host,
+      store: memoryStore(),
+      notify: notices,
+      now: () => 0,
+    })
+
+    const ac = new AbortController()
+    const pending = python.run('while True: pass', { signal: ac.signal, sessionId: 's1' })
+    await Promise.resolve()
+    ac.abort()
+    runGate.resolve(response({ interrupted: true }))
+
+    const result = await pending
+    assert.equal(result.status, 'aborted')
+    assert.match(result.text, /failed to signal the native Python worker: EPERM signaling worker/)
+    assert.ok(notices.history.some((n) => n.tone === 'error'))
 
     python.dispose()
   })

@@ -1,18 +1,15 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type {
-  ActiveSessionChanged,
-  ReplyLifecycleChanged,
-} from '@deepseek-chat/spine/facts/session'
-import { memoryNoticePort, memoryStore } from '@deepseek-chat/test-support'
-import { EventLog } from '@deepseek-chat/spine/runtime'
+import type { ActiveSessionChanged, ReplyLifecycleChanged } from '@simple-syrup/spine/facts/session'
+import { memoryNoticePort, memoryStore } from '@simple-syrup/test-support'
+import { EventLog } from '@simple-syrup/spine/runtime'
 import {
   createVoiceSlice,
   type MicCapture,
   type PcmPlaybackSink,
   type VoiceAudio,
   type VoiceSliceDeps,
-} from '@deepseek-chat/slice-voice'
+} from '@simple-syrup/slice-voice'
 
 // ---------- fakes ----------
 

@@ -29,17 +29,19 @@
     --_p-neutral-1000: oklch(0.15 0.006 267);
 
     /*
-     * Brand blue. 700 is the brand's interface blue #3964FE (white text 4.7:1); 800 is its hover
-     * blue #2D55E4. The logo blue #4D6BFE (white text 4.3:1) is too light to carry text. The light steps
-     * are held to the sRGB gamut, which is narrow for blue at high lightness.
+     * Interface blue: everything the user can press, and the user's own prompts. 700 is #3964FE
+     * (white text 4.7:1); 800 is its hover blue #2D55E4. The light steps are held to the sRGB
+     * gamut, which is narrow for blue at high lightness. 200 is the dark-mode prompt surface.
      */
     --_p-blue-50: oklch(0.975 0.011 267);
     --_p-blue-100: oklch(0.95 0.022 267);
+    --_p-blue-200: oklch(0.88 0.055 267);
     --_p-blue-300: oklch(0.83 0.08 267);
     --_p-blue-400: oklch(0.75 0.125 267);
     --_p-blue-600: oklch(0.63 0.19 267);
     --_p-blue-700: oklch(0.57 0.233 267);
     --_p-blue-800: oklch(0.515 0.22 267);
+    --_p-blue-850: oklch(0.45 0.2 267);
     --_p-blue-900: oklch(0.3 0.09 267);
     --_p-blue-950: oklch(0.25 0.065 267);
 
@@ -66,9 +68,8 @@
     --_p-green-900: oklch(0.3 0.07 140);
 
     --_p-azure-500: oklch(0.62 0.16 252);
-    --_p-coral-50: oklch(0.96 0.018 32);
-    --_p-coral-500: oklch(0.63 0.19 32);
-    --_p-coral-900: oklch(0.275 0.032 32);
+    --_p-coral-400: oklch(0.755 0.125 36);
+    --_p-coral-500: oklch(0.665 0.155 36);
     --_p-teal-500: oklch(0.66 0.123 175);
     --_p-orange-500: oklch(0.72 0.16 58);
     --_p-purple-500: oklch(0.6 0.19 295);
@@ -111,6 +112,8 @@
     --ui-border-subtle: light-dark(oklch(0.15 0.006 267 / 0.06), oklch(1 0 0 / 0.06));
     --ui-border-default: light-dark(oklch(0.15 0.006 267 / 0.11), oklch(1 0 0 / 0.11));
     --ui-border-strong: light-dark(oklch(0.15 0.006 267 / 0.2), oklch(1 0 0 / 0.18));
+    /* Interactive control border (>= 3:1 WCAG 1.4.11 on canvas, sunken, raised-1, and overlay). */
+    --ui-border-control: light-dark(var(--_p-neutral-500), var(--_p-neutral-600));
     --ui-border-on-scrim: oklch(1 0 0 / 0.4);
 
     /* Accent — the only colour that means "you can act on this". */
@@ -158,11 +161,42 @@
     --ui-glyph-media: var(--_p-purple-500);
 
     /* Marker: the colour for what opens each section of a long document (in a chat, the reader's
-       own prompts), wherever it shows: solid on the minimap and in focus rings, subtle (at the
-       lightness of raised-1) as the surface of the marked element itself, so the two read as the
-       same thing. Coral sits opposite the blue accent, so the two can't be confused at any size. */
-    --ui-marker-solid: var(--_p-coral-500);
-    --ui-marker-subtle: light-dark(var(--_p-coral-50), var(--_p-coral-900));
+       own prompts), wherever it shows: solid on the minimap and in landing rings, soft blue as
+       the surface of the marked element (pale blue in light mode, pastel blue in dark mode).
+       Because the surface stays light in both themes, ink and chrome on it use fixed dark-polarity
+       tokens so text, links, quotes, and inline code clear AA in both themes. */
+    --ui-marker-solid: light-dark(var(--_p-blue-700), var(--_p-blue-400));
+    --ui-marker-subtle: light-dark(var(--_p-blue-100), var(--_p-blue-200));
+    --ui-marker-on-subtle: var(--_p-neutral-1000);
+    --ui-marker-on-subtle-secondary: light-dark(var(--_p-neutral-700), var(--_p-neutral-750));
+    --ui-marker-on-subtle-link: light-dark(var(--_p-blue-800), var(--_p-blue-850));
+    --ui-marker-on-subtle-code: oklch(0.15 0.006 267 / 0.08);
+    --ui-marker-on-subtle-rule: oklch(0.15 0.006 267 / 0.2);
+
+    /* Brand mark: Simple Syrup's coral, for the mark, the activity-row drop and the run menu's on
+       states. A shape, never text: 3:1+ on light and dark surfaces, but too light for 4.5:1 text
+       on white. */
+    --ui-brand-mark: light-dark(var(--_p-coral-500), var(--_p-coral-400));
+
+    /* Brand glow: a faint coral pool under the first-run key field instead of a ring. The strong
+       step is the focused field: deeper and a little wider. Dark surfaces absorb more of the
+       colour, so dark mode mixes in more of it. One layer each, so the two ease into each other. */
+    --ui-glow-brand: 0 8px 24px -10px
+      light-dark(
+        color-mix(in oklch, var(--ui-brand-mark) 20%, transparent),
+        color-mix(in oklch, var(--ui-brand-mark) 30%, transparent)
+      );
+    --ui-glow-brand-strong: 0 12px 32px -10px
+      light-dark(
+        color-mix(in oklch, var(--ui-brand-mark) 34%, transparent),
+        color-mix(in oklch, var(--ui-brand-mark) 46%, transparent)
+      );
+
+    /* Search & in-transcript find highlights (WCAG 2.2 AA verified in light and dark) */
+    --ui-highlight-match: light-dark(var(--_p-amber-400), var(--_p-amber-900));
+    --ui-highlight-match-text: var(--ui-text-primary);
+    --ui-highlight-current: var(--ui-accent-solid);
+    --ui-highlight-current-text: var(--ui-accent-on-solid);
 
     /* ==========================================================================
      * Elevation — three levels. Each carries a 1px hairline ring, so elevated
@@ -291,6 +325,7 @@
     --ui-duration-panel-close: 220ms;
     --ui-duration-slow: 300ms;
     --ui-duration-spring: 440ms;
+    --ui-duration-spin: 750ms;
     --ui-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
     --ui-ease-panel: cubic-bezier(0.32, 0.72, 0, 1);
     /* Decelerating curve for opacity fades: quick to start, soft to settle. */
@@ -343,5 +378,6 @@
     --ui-duration-panel-close: 1ms;
     --ui-duration-slow: 1ms;
     --ui-duration-spring: 1ms;
+    --ui-duration-spin: 1800ms;
   }
 }

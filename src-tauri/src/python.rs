@@ -197,6 +197,7 @@ struct PythonManager {
     active_pgid: AtomicI32,
     run_seq: AtomicU64,
     workspace_seq: AtomicU64,
+    skip_managed_download: bool,
 }
 
 impl Default for PythonManager {
@@ -207,6 +208,7 @@ impl Default for PythonManager {
             active_pgid: AtomicI32::new(0),
             run_seq: AtomicU64::new(0),
             workspace_seq: AtomicU64::new(1),
+            skip_managed_download: false,
         }
     }
 }
@@ -214,6 +216,19 @@ impl Default for PythonManager {
 #[derive(Default)]
 pub struct PythonState {
     manager: Arc<PythonManager>,
+}
+
+impl PythonState {
+    /// Creates a `PythonState` that resolves an already-installed or system Python interpreter
+    /// without attempting network downloads (used by automated IPC/smoke tests).
+    pub fn without_managed_download() -> Self {
+        Self {
+            manager: Arc::new(PythonManager {
+                skip_managed_download: true,
+                ..PythonManager::default()
+            }),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -245,7 +260,7 @@ struct ResolvedPython {
 
 fn candidate_python_binaries(app_data_dir: Option<&Path>) -> Vec<PathBuf> {
     let mut candidates = Vec::new();
-    if let Ok(env_py) = std::env::var("DEEPSEEK_PYTHON") {
+    if let Ok(env_py) = std::env::var("SIMPLE_SYRUP_PYTHON") {
         let trimmed = env_py.trim();
         if !trimmed.is_empty() {
             candidates.push(PathBuf::from(trimmed));
@@ -317,14 +332,14 @@ fn probe_python_binary(candidate: &Path) -> Option<ResolvedPython> {
 }
 
 fn resolve_python_runtime(app_data_dir: Option<&Path>) -> Result<ResolvedPython, String> {
-    if let Ok(env_py) = std::env::var("DEEPSEEK_PYTHON") {
+    if let Ok(env_py) = std::env::var("SIMPLE_SYRUP_PYTHON") {
         let trimmed = env_py.trim();
         if !trimmed.is_empty() {
             if let Some(resolved) = probe_python_binary(Path::new(trimmed)) {
                 return Ok(resolved);
             }
             return Err(format!(
-                "DEEPSEEK_PYTHON={trimmed} is not a usable Python 3 interpreter"
+                "SIMPLE_SYRUP_PYTHON={trimmed} is not a usable Python 3 interpreter"
             ));
         }
     }
@@ -361,7 +376,7 @@ fn resolve_python_runtime(app_data_dir: Option<&Path>) -> Result<ResolvedPython,
             "Failed to provision managed Python ({err}) and no system Python 3 was found."
         )),
         None => Err(
-            "No usable Python 3 interpreter was found on this machine. Install Python 3 or set DEEPSEEK_PYTHON."
+            "No usable Python 3 interpreter was found on this machine. Install Python 3 or set SIMPLE_SYRUP_PYTHON."
                 .into(),
         ),
     }
@@ -408,13 +423,17 @@ fn read_staged_files(
 
 fn allocate_workspace_dir(manager: &PythonManager) -> PathBuf {
     let seq = manager.workspace_seq.fetch_add(1, Ordering::Relaxed);
-    std::env::temp_dir().join(format!("deepseek-python-{}-{}", std::process::id(), seq))
+    std::env::temp_dir().join(format!(
+        "simple-syrup-python-{}-{}",
+        std::process::id(),
+        seq
+    ))
 }
 
 fn allocate_uploads_dir(manager: &PythonManager) -> PathBuf {
     let seq = manager.workspace_seq.fetch_add(1, Ordering::Relaxed);
     std::env::temp_dir().join(format!(
-        "deepseek-python-uploads-{}-{}",
+        "simple-syrup-python-uploads-{}-{}",
         std::process::id(),
         seq
     ))
@@ -457,13 +476,37 @@ fn decode_header(request: &Request<'_>, name: &str) -> Option<String> {
         .filter(|v| !v.is_empty())
 }
 
+#[cfg(unix)]
+fn signal_process_group(pgid: i32, sig: i32) -> Result<(), String> {
+    if pgid <= 0 {
+        return Ok(());
+    }
+    // SAFETY: `kill(-pgid, sig)` delivers `sig` to the worker's isolated process group.
+    let rc = unsafe { libc::kill(-pgid, sig) };
+    if rc == 0 {
+        return Ok(());
+    }
+    let err = std::io::Error::last_os_error();
+    if err.raw_os_error() == Some(libc::ESRCH) {
+        return Ok(());
+    }
+    Err(format!(
+        "failed to send signal {sig} to python process group {pgid}: {err}"
+    ))
+}
+
+#[cfg(not(unix))]
+fn signal_process_group(_pgid: i32, _sig: i32) -> Result<(), String> {
+    Ok(())
+}
+
 /// Stages a user-attached chat file into the session's read-only `uploads/` directory.
 ///
 /// The body is raw file bytes; metadata arrives in `x-session-id`, `x-file-id`, and
 /// `x-file-name` (percent-encoded). Returns the sanitized filename mounted inside `uploads/`.
 #[tauri::command]
-pub async fn python_stage_upload(
-    webview: Webview,
+pub async fn python_stage_upload<R: tauri::Runtime>(
+    webview: Webview<R>,
     state: State<'_, PythonState>,
     request: Request<'_>,
 ) -> Result<String, String> {
@@ -509,9 +552,9 @@ pub async fn python_stage_upload(
 }
 
 #[tauri::command]
-pub async fn python_run(
-    app: AppHandle,
-    webview: Webview,
+pub async fn python_run<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    webview: Webview<R>,
     state: State<'_, PythonState>,
     code: String,
     session_id: Option<String>,
@@ -524,7 +567,11 @@ pub async fn python_run(
             .clamp(MIN_TIMEOUT_MS, MAX_TIMEOUT_MS),
     );
     let manager = Arc::clone(&state.manager);
-    let app_data_dir = app.path().app_data_dir().ok();
+    let app_data_dir = if manager.skip_managed_download {
+        None
+    } else {
+        app.path().app_data_dir().ok()
+    };
 
     tauri::async_runtime::spawn_blocking(move || {
         let mut guard = manager
@@ -542,7 +589,7 @@ pub async fn python_run(
         }
 
         if guard.is_none() {
-            let has_env_override = std::env::var("DEEPSEEK_PYTHON")
+            let has_env_override = std::env::var("SIMPLE_SYRUP_PYTHON")
                 .ok()
                 .is_some_and(|v| !v.trim().is_empty());
             let needs_install = !has_env_override
@@ -635,8 +682,8 @@ pub async fn python_run(
 }
 
 #[tauri::command]
-pub async fn python_interrupt(
-    webview: Webview,
+pub async fn python_interrupt<R: tauri::Runtime>(
+    webview: Webview<R>,
     state: State<'_, PythonState>,
 ) -> Result<(), String> {
     ensure_main_webview(&webview)?;
@@ -648,9 +695,7 @@ pub async fn python_interrupt(
     }
 
     #[cfg(unix)]
-    unsafe {
-        libc::kill(-pgid, libc::SIGINT);
-    }
+    signal_process_group(pgid, libc::SIGINT)?;
 
     // If the cell is stuck in a C extension that ignores SIGINT, escalate to SIGKILL.
     std::thread::spawn(move || {
@@ -659,8 +704,8 @@ pub async fn python_interrupt(
             && manager.active_pgid.load(Ordering::SeqCst) == pgid
         {
             #[cfg(unix)]
-            unsafe {
-                libc::kill(-pgid, libc::SIGKILL);
+            if let Err(error) = signal_process_group(pgid, libc::SIGKILL) {
+                log::warn!("Python interrupt escalation failed: {error}");
             }
         }
     });
@@ -669,7 +714,10 @@ pub async fn python_interrupt(
 }
 
 #[tauri::command]
-pub async fn python_reset(webview: Webview, state: State<'_, PythonState>) -> Result<(), String> {
+pub async fn python_reset<R: tauri::Runtime>(
+    webview: Webview<R>,
+    state: State<'_, PythonState>,
+) -> Result<(), String> {
     ensure_main_webview(&webview)?;
     let manager = Arc::clone(&state.manager);
 
@@ -677,9 +725,7 @@ pub async fn python_reset(webview: Webview, state: State<'_, PythonState>) -> Re
     let pgid = manager.active_pgid.swap(0, Ordering::SeqCst);
     if pgid > 0 {
         #[cfg(unix)]
-        unsafe {
-            libc::kill(-pgid, libc::SIGKILL);
-        }
+        signal_process_group(pgid, libc::SIGKILL)?;
     }
 
     tauri::async_runtime::spawn_blocking(move || {
@@ -697,9 +743,9 @@ pub async fn python_reset(webview: Webview, state: State<'_, PythonState>) -> Re
 }
 
 #[tauri::command]
-pub async fn python_runtime_status(
-    app: AppHandle,
-    webview: Webview,
+pub async fn python_runtime_status<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    webview: Webview<R>,
 ) -> Result<ManagedPythonStatus, String> {
     ensure_main_webview(&webview)?;
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
@@ -709,9 +755,9 @@ pub async fn python_runtime_status(
 }
 
 #[tauri::command]
-pub async fn python_runtime_reset(
-    app: AppHandle,
-    webview: Webview,
+pub async fn python_runtime_reset<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    webview: Webview<R>,
     state: State<'_, PythonState>,
 ) -> Result<(), String> {
     ensure_main_webview(&webview)?;
@@ -721,9 +767,7 @@ pub async fn python_runtime_reset(
     let pgid = manager.active_pgid.swap(0, Ordering::SeqCst);
     if pgid > 0 {
         #[cfg(unix)]
-        unsafe {
-            libc::kill(-pgid, libc::SIGKILL);
-        }
+        signal_process_group(pgid, libc::SIGKILL)?;
     }
 
     tauri::async_runtime::spawn_blocking(move || {
@@ -765,7 +809,7 @@ mod tests {
     #[test]
     fn session_uploads_enforces_read_only_and_idempotency() {
         let dir =
-            std::env::temp_dir().join(format!("deepseek-uploads-unit-{}", std::process::id()));
+            std::env::temp_dir().join(format!("simple-syrup-uploads-unit-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let canonical_dir = {
             let mut uploads = SessionUploads::create(Some("s1".into()), dir.clone()).unwrap();
@@ -810,7 +854,7 @@ mod tests {
     #[test]
     fn read_staged_files_rejects_escape_outside_workspace() {
         let base =
-            std::env::temp_dir().join(format!("deepseek-staged-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("simple-syrup-staged-test-{}", std::process::id()));
         let ws = base.join("ws");
         let outside = base.join("outside.txt");
         let _ = std::fs::remove_dir_all(&base);
@@ -864,12 +908,25 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn signal_process_group_treats_esrch_as_ok_and_errors_on_invalid_signal() {
+        assert!(signal_process_group(0, libc::SIGINT).is_ok());
+        // Non-existent high process group ID yields ESRCH, treated as benign already-exited.
+        assert!(signal_process_group(99_999_999, libc::SIGINT).is_ok());
+        // Invalid signal number yields EINVAL, surfaced loudly as Err.
+        assert!(signal_process_group(std::process::id() as i32, 9999).is_err());
+    }
+
     #[test]
     #[ignore = "downloads managed python-build-standalone and scientific wheels"]
     fn managed_runtime_end_to_end_matplotlib_and_sandbox() {
-        let app_data =
-            std::env::temp_dir().join(format!("deepseek-py-e2e-appdata-{}", std::process::id()));
-        let ws = std::env::temp_dir().join(format!("deepseek-py-e2e-ws-{}", std::process::id()));
+        let app_data = std::env::temp_dir().join(format!(
+            "simple-syrup-py-e2e-appdata-{}",
+            std::process::id()
+        ));
+        let ws =
+            std::env::temp_dir().join(format!("simple-syrup-py-e2e-ws-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&app_data);
         let _ = std::fs::remove_dir_all(&ws);
         std::fs::create_dir_all(&app_data).unwrap();

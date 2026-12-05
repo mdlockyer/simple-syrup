@@ -127,15 +127,20 @@
       height: 10px;
     }
 
-    .tab:hover &,
+    @media (hover: hover) {
+      .tab:hover & {
+        opacity: 1;
+      }
+
+      &:hover {
+        background-color: var(--ui-interactive-active);
+        color: var(--ui-text-primary);
+      }
+    }
+
     .tabActive &,
     &:focus-visible {
       opacity: 1;
-    }
-
-    &:hover {
-      background-color: var(--ui-interactive-active);
-      color: var(--ui-text-primary);
     }
 
     &:focus-visible {

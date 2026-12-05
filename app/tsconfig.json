@@ -11,9 +11,6 @@
       "path": "./tsconfig.core.json"
     },
     {
-      "path": "./workbench"
-    },
-    {
       "path": "../spine"
     },
     {
@@ -50,7 +47,13 @@
       "path": "../slices/history-backup"
     },
     {
+      "path": "../slices/mcp"
+    },
+    {
       "path": "../slices/preferences"
+    },
+    {
+      "path": "../slices/providers"
     },
     {
       "path": "../slices/python"

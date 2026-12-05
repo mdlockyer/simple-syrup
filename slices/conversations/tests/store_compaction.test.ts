@@ -7,8 +7,8 @@ import {
   type MessageStreamEvent,
   type ModelProvider,
   type ModelSpec,
-} from '@deepseek-chat/lib-agent'
-import { createToolRegistry, type ToolCapability } from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-agent'
+import { createToolRegistry, type ToolCapability } from '@simple-syrup/lib-tools'
 import { createTestSlice } from './harness.js'
 
 // Hidden page so streaming writes synchronously per event in headless Node tests.
@@ -369,7 +369,7 @@ describe('conversations store: compaction triggers (manual, turnStart, betweenRo
       tools: createToolRegistry([bigTool]),
       autoTitle: false,
     })
-    slice.setThinking(true)
+    slice.setReasoningEffort(2)
     await slice.commands.init()
 
     slice.commands.setDraft(null, 'Inspect the huge log')

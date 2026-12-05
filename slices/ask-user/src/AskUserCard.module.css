@@ -66,9 +66,11 @@
       background-color var(--ui-duration-normal) var(--ui-ease-standard),
       color var(--ui-duration-normal) var(--ui-ease-standard);
 
-    &:hover {
-      color: var(--ui-text-primary);
-      background: var(--ui-interactive-hover);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--ui-text-primary);
+        background: var(--ui-interactive-hover);
+      }
     }
 
     &[aria-selected='true'] {
@@ -108,9 +110,11 @@
       background-color var(--ui-duration-normal) var(--ui-ease-standard),
       color var(--ui-duration-normal) var(--ui-ease-standard);
 
-    &:hover {
-      background: var(--ui-interactive-hover);
-      color: var(--ui-text-primary);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+        color: var(--ui-text-primary);
+      }
     }
 
     &:focus-visible {
@@ -150,8 +154,10 @@
     cursor: pointer;
     transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
 
-    &:hover {
-      background: var(--ui-interactive-hover);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+      }
     }
 
     &:focus-visible {
@@ -163,8 +169,10 @@
   .optionSelected {
     background: var(--ui-accent-subtle);
 
-    &:hover {
-      background: var(--ui-accent-subtle-hover);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-accent-subtle-hover);
+      }
     }
   }
 
@@ -254,8 +262,10 @@
     border-radius: var(--ui-radius-sm);
     transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
 
-    &:hover {
-      background: var(--ui-interactive-hover);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--ui-interactive-hover);
+      }
     }
 
     &:focus-within {

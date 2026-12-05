@@ -3,40 +3,49 @@ import type {
   CompactionLedgerSection,
   DeliveredFileRef,
   ToolCapability,
-} from '@deepseek-chat/lib-tools'
-import { IconCodeOutline14 } from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-tools'
+import { IconCodeOutline14 } from '@simple-syrup/lib-ui'
 import type {
   SessionDeleted,
   SessionFileDescriptor,
   SessionFilesChanged,
   SessionHistoryReplaced,
-} from '@deepseek-chat/spine/facts/session'
-import type { BlobStore, KeyValueStore } from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/facts/session'
+import {
+  noopNoticePort,
+  type BlobStore,
+  type KeyValueStore,
+  type NoticePort,
+} from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import { createElement, type ReactElement } from 'react'
 import {
   DEFAULT_PYTHON_PARAMS,
   createKernel,
-  spawnPyodideWorker,
   type NativePythonHost,
-  type NativeRuntimeStatus,
   type PythonParams,
   type PythonRunResult,
   type PythonUpload,
   type RunOptions,
-  type WorkerLike,
 } from './kernel.js'
 import { pythonMessages } from './messages.js'
 import { pythonPresenter, serializePythonForArchive } from './presenter.js'
-import { createRuntimeSetting } from './RuntimeSetting.js'
+import { createRuntimeSetting, type ManagedRuntime } from './RuntimeSetting.js'
 import {
+  PYTHON_INSTRUCTIONS,
+  PYTHON_TOOL,
   PYTHON_TOOL_NAME,
-  buildPythonInstructions,
-  buildPythonTool,
   type PythonToolDefinition,
 } from './tool.js'
 
-export type { NativePythonHost, NativeRunResponse, PythonPhase } from './kernel.js'
+export { createRuntimeSetting }
+export type { ManagedRuntime }
+export type {
+  NativePythonHost,
+  NativeRunResponse,
+  NativeRuntimeStatus,
+  PythonPhase,
+} from './kernel.js'
 
 const PYTHON_TOGGLE_KEY = 'chat-demo:python'
 
@@ -95,16 +104,14 @@ const buildSessionUploads = (
 
 export type PythonSliceDeps = {
   readonly log: EventLog
-  /** Desktop sandbox host; `null` selects the in-browser Pyodide engine. */
-  readonly native: NativePythonHost | null
-  /** Web engine: base URL Pyodide loads from. */
-  readonly pyodideIndexURL: string
+  /** Desktop sandbox host owned by the Rust process. */
+  readonly native: NativePythonHost
   /** Key-value store persisting the `chat-demo:python` composer toggle. */
   readonly store: KeyValueStore
   /** Optional blob store for mounting session uploads and persisting generated files. */
   readonly blobs?: BlobStore
-  /** Web engine: starts the Pyodide worker. Defaults to the bundled worker. */
-  readonly spawnWorker?: () => WorkerLike
+  /** Optional notice port for surfacing native kernel reset/interrupt errors. */
+  readonly notify?: NoticePort
   readonly now?: () => number
   readonly newId?: () => string
   readonly params?: Partial<PythonParams>
@@ -117,20 +124,17 @@ export type PythonSlice = {
   readonly capability: ToolCapability
   /** Runs code in the shared kernel. Always resolves; see SPEC.md. */
   run(code: string, options: RunOptions): Promise<PythonRunResult>
-  /** Desktop only: the managed Python install. `null` on web. */
-  readonly runtime: {
-    status(): Promise<NativeRuntimeStatus>
-    /** Reinstalls the runtime, then silently resets the kernel. */
-    reset(): Promise<void>
-  } | null
-  /** Settings row for the desktop runtime; renders nothing on web. */
-  RuntimeSetting(): ReactElement | null
+  /** Managed desktop Python installation. */
+  readonly runtime: ManagedRuntime
+  /** Settings row for the managed desktop Python runtime. */
+  RuntimeSetting(): ReactElement
   dispose(): void
 }
 
 export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
   const { log, native, store } = deps
   const blobs = deps.blobs
+  const notify = deps.notify ?? noopNoticePort
   const newId = deps.newId ?? (() => crypto.randomUUID())
 
   let enabled = store.get(PYTHON_TOGGLE_KEY) === 'true'
@@ -150,10 +154,17 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
 
   const kernel = createKernel({
     native,
-    pyodideIndexURL: deps.pyodideIndexURL,
-    spawnWorker: deps.spawnWorker ?? spawnPyodideWorker,
     now: deps.now ?? (() => Date.now()),
     params: { ...DEFAULT_PYTHON_PARAMS, ...deps.params },
+    onHostError: (kind, message) => {
+      notify.show({
+        text: pythonMessages.lazy(
+          kind === 'reset' ? 'pythonResetFailed' : 'pythonInterruptFailed',
+          { message }
+        ),
+        tone: 'error',
+      })
+    },
   })
 
   const unsubscribers = [
@@ -166,27 +177,24 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
     ),
     log.subscribe<SessionDeleted>('SessionDeleted', ({ fact }) => {
       filesBySession.delete(fact.sessionId)
-      kernel.clearSession(fact.sessionId)
+      void kernel.clearSession(fact.sessionId).catch(() => {})
     }),
     log.subscribe<SessionHistoryReplaced>('SessionHistoryReplaced', () => {
       filesBySession.clear()
-      kernel.reset(false)
+      void kernel.reset(false).catch(() => {})
     }),
   ]
 
-  const runtime = native
-    ? {
-        status: () => native.runtimeStatus(),
-        reset: async () => {
-          await native.resetRuntime()
-          kernel.reset(false)
-        },
-      }
-    : null
+  const runtime: ManagedRuntime = {
+    status: () => native.runtimeStatus(),
+    reset: async () => {
+      await native.resetRuntime()
+      await kernel.reset(false)
+    },
+  }
 
-  const engine = native ? 'native' : 'web'
-  const tool = buildPythonTool(engine)
-  const instructions = buildPythonInstructions(engine)
+  const tool = PYTHON_TOOL
+  const instructions = PYTHON_INSTRUCTIONS
 
   const capability: ToolCapability = {
     id: 'python',
@@ -247,7 +255,7 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
             await blobs.put(stored.map(({ id, blob }) => ({ id, blob })))
           } catch {
             saved = false
-            text += '\n[Saving the files in the browser failed, so the user cannot download them.]'
+            text += '\n[Saving the generated files failed, so the user cannot download them.]'
           }
         }
         if (saved) {

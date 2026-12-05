@@ -63,65 +63,6 @@
     padding: var(--ui-space-1-5);
   }
 
-  .row {
-    display: flex;
-    align-items: center;
-    gap: var(--ui-space-2-5);
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 38px;
-    padding: var(--ui-space-1-5) var(--ui-space-2-5);
-    border: none;
-    border-radius: var(--ui-radius-sm);
-    background: transparent;
-    color: var(--ui-text-primary);
-    font: var(--ui-type-caption-strong);
-    text-align: left;
-    cursor: pointer;
-    user-select: none;
-    outline: none;
-    transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
-
-    @media (hover: hover) {
-      &:hover:not(:disabled) {
-        background-color: var(--ui-interactive-hover);
-      }
-    }
-
-    &:active:not(:disabled) {
-      background-color: var(--ui-interactive-active);
-    }
-
-    &:focus-visible {
-      background-color: var(--ui-interactive-hover);
-      outline: 2px solid var(--ui-focus-ring);
-      outline-offset: -2px;
-    }
-
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-  }
-
-  .rowIcon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 18px;
-    height: 18px;
-    color: var(--ui-text-secondary);
-  }
-
-  .rowLabel {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .shortcut {
     flex-shrink: 0;
     font-family: inherit;

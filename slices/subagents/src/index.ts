@@ -1,10 +1,11 @@
-import type {
-  ActivityStepEntry,
-  AgentProfileSpec,
-  CompactionLedgerSection,
-  ToolCapability,
-} from '@deepseek-chat/lib-tools'
-import type { SessionDeleted, SessionHistoryReplaced } from '@deepseek-chat/spine/facts/session'
+import {
+  TOOL_SEARCH_TOOL_NAME,
+  type ActivityStepEntry,
+  type AgentProfileSpec,
+  type CompactionLedgerSection,
+  type ToolCapability,
+} from '@simple-syrup/lib-tools'
+import type { SessionDeleted, SessionHistoryReplaced } from '@simple-syrup/spine/facts/session'
 import { createSubagentsPresenter, serializeSubagentForArchive } from './presenter.js'
 import {
   createReplySubagentRuntime,
@@ -105,8 +106,14 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
   const newId = deps.newId ?? (() => crypto.randomUUID())
   const activeRuntimes = new Map<string, { sessionId: string; runtime: ReplySubagentRuntime }>()
 
-  let enabled = deps.store ? deps.store.get(SUBAGENTS_STORAGE_KEY) !== 'false' : true
+  const readEnabled = () => (deps.store ? deps.store.get(SUBAGENTS_STORAGE_KEY) !== 'false' : true)
+  let enabled = readEnabled()
   const prefListeners = new Set<() => void>()
+  const notifyPref = () => {
+    for (const listener of [...prefListeners]) {
+      listener()
+    }
+  }
   const isEnabled = () => enabled
   const setEnabled = (next: boolean) => {
     if (enabled === next) {
@@ -114,10 +121,19 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
     }
     enabled = next
     deps.store?.set(SUBAGENTS_STORAGE_KEY, String(next))
-    for (const listener of [...prefListeners]) {
-      listener()
-    }
+    notifyPref()
   }
+  const unsubscribeStore =
+    deps.store?.subscribe?.((key) => {
+      if (key !== SUBAGENTS_STORAGE_KEY) {
+        return
+      }
+      const next = readEnabled()
+      if (next !== enabled) {
+        enabled = next
+        notifyPref()
+      }
+    }) ?? (() => {})
   const subscribe = (listener: () => void) => {
     prefListeners.add(listener)
     return () => {
@@ -222,9 +238,18 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
       if (!enabled && !hasLegacySpawn) {
         return []
       }
+      const hasDeferredReadTools = declaredToolsSoFar.some(
+        (tool) =>
+          tool.defer_loading === true &&
+          deps.toolHost.effectOf(tool.name) === 'read' &&
+          deps.toolHost.agentProfile(tool.name) === null &&
+          deps.toolHost.describe(tool.name, 'agent') !== null
+      )
       const availableReadTools = declaredToolsSoFar
         .filter(
           (tool) =>
+            !tool.defer_loading &&
+            tool.name !== TOOL_SEARCH_TOOL_NAME &&
             deps.toolHost.effectOf(tool.name) === 'read' &&
             deps.toolHost.agentProfile(tool.name) === null &&
             deps.toolHost.describe(tool.name, 'agent') !== null
@@ -232,7 +257,9 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
         .map((tool) => tool.name)
       const profiles = declaredProfilesSoFar ?? []
       return [
-        ...(enabled ? [createSubagentTool(profiles, availableReadTools)] : []),
+        ...(enabled
+          ? [createSubagentTool(profiles, availableReadTools, hasDeferredReadTools)]
+          : []),
         createWaitTool(params),
         createLeadPostTool(params),
         createStopSubagentTool(),
@@ -329,6 +356,7 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
     subscribe,
     dispose: () => {
       stopAllSessions()
+      unsubscribeStore()
       prefListeners.clear()
       for (const unsubscribe of unsubscribers) {
         unsubscribe()

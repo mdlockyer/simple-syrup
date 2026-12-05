@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -37,6 +39,9 @@ jobs:
 
       - name: Check formatting
         run: pnpm format:check
+
+      - name: Check CSA AGENTS.md sync
+        run: pnpm check:agents
 
       - name: Check CSA DAG & boundaries
         run: pnpm check:dag
@@ -56,10 +61,10 @@ jobs:
       - name: Run tests
         run: pnpm test
 
-      - name: Build web bundle
+      - name: Build frontend bundle
         run: pnpm build
 
-  rust:
+  rust-linux:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -69,6 +74,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
@@ -99,3 +106,54 @@ jobs:
 
       - name: Run Rust tests
         run: cargo test --manifest-path src-tauri/Cargo.toml --lib --bins
+
+  rust-macos:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.6.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          shared-key: macos-rust-ci
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Check Rust formatting and macOS plists
+        run: |
+          cargo fmt --manifest-path src-tauri/Cargo.toml --check
+          plutil -lint src-tauri/Info.plist src-tauri/Entitlements.plist
+
+      - name: Run macOS Rust clippy
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+      - name: Run macOS Rust unit and IPC tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib --bins
+
+      - name: Run macOS WKWebView desktop E2E smoke test
+        run: pnpm test:desktop:smoke

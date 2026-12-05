@@ -1,4 +1,4 @@
-import type { ChatModel, CreateMessageRequest, ProviderId } from '@deepseek-chat/lib-agent'
+import type { ChatModel, CreateMessageRequest, ProviderId } from '@simple-syrup/lib-agent'
 import { toRequestMessages, type InlineAttachmentData } from './reply.js'
 import type { AssistantMessage, Message, UserMessage } from './types.js'
 
@@ -82,6 +82,7 @@ export type AutoTitleRequestParams = {
   readonly question: UserMessage
   readonly reply: AssistantMessage
   readonly declaredClientNames: ReadonlySet<string>
+  readonly deferredTools?: boolean
   readonly currentTitle: string
   readonly providerId?: ProviderId
   readonly inlineBlobs?: ReadonlyMap<string, InlineAttachmentData>
@@ -100,6 +101,7 @@ export const buildAutoTitleRequest = ({
   question,
   reply,
   declaredClientNames,
+  deferredTools,
   currentTitle,
   providerId,
   inlineBlobs,
@@ -113,6 +115,8 @@ export const buildAutoTitleRequest = ({
   }
   const messages = toRequestMessages([...history, question, reply], syntheticQuestion, {
     clientTools: declaredClientNames,
+    declaredToolNames: declaredClientNames,
+    deferredTools,
     providerId,
     inlineBlobs,
   })

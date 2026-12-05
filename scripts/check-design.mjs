@@ -7,7 +7,7 @@
  *       syntax-highlighting theme (libs/markdown/src/highlight.css).
  * - D2: Zero private primitive (--_p-*) or legacy (--dsw-*, --ds-*) token references outside
  *       tokens.css.
- * - D3: Single-source dark mode — zero [data-theme], data-ds-dark-theme, body.dark/light, or
+ * - D3: Single-source dark mode — zero [data-theme], body.dark/light, or
  *       prefers-color-scheme selectors outside tokens.css and app/theme.ts.
  * - D4: Every var(--ui-*) token reference is defined in spine/design/tokens.css.
  * - D5: Zero raw numeric z-index >= 10 in CSS (use var(--ui-z-*)).
@@ -210,7 +210,9 @@ const TEXT_CONTRAST_PAIRS = [
   ['--ui-text-primary', '--ui-surface-overlay'],
   ['--ui-text-primary', '--ui-surface-sunken'],
   ['--ui-text-primary', '--ui-surface-raised-2'],
-  ['--ui-text-primary', '--ui-marker-subtle'],
+  ['--ui-marker-on-subtle', '--ui-marker-subtle'],
+  ['--ui-marker-on-subtle-secondary', '--ui-marker-subtle'],
+  ['--ui-marker-on-subtle-link', '--ui-marker-subtle'],
   ['--ui-text-secondary', '--ui-surface-canvas'],
   ['--ui-text-secondary', '--ui-surface-overlay'],
   ['--ui-text-secondary', '--ui-surface-sunken'],
@@ -236,19 +238,32 @@ const TEXT_CONTRAST_PAIRS = [
   ['--ui-danger-on-solid', '--ui-danger-solid-hover'],
   ['--ui-success-text', '--ui-success-subtle'],
   ['--ui-warning-text', '--ui-warning-subtle'],
+  ['--ui-highlight-match-text', '--ui-highlight-match'],
+  ['--ui-highlight-current-text', '--ui-highlight-current'],
   ['--ui-text-on-inverse', '--ui-surface-inverse'],
   ['--ui-text-on-inverse-link', '--ui-surface-inverse'],
 ]
 
 const UI_CONTRAST_PAIRS = [
+  ['--ui-border-control', '--ui-surface-canvas'],
+  ['--ui-border-control', '--ui-surface-overlay'],
+  ['--ui-border-control', '--ui-surface-sunken'],
   ['--ui-focus-ring', '--ui-surface-canvas'],
   ['--ui-focus-ring', '--ui-surface-overlay'],
   ['--ui-focus-ring', '--ui-surface-sunken'],
+  ['--ui-focus-ring-danger', '--ui-surface-canvas'],
+  ['--ui-focus-ring-danger', '--ui-surface-overlay'],
+  ['--ui-focus-ring-danger', '--ui-surface-sunken'],
   ['--ui-accent-border', '--ui-surface-canvas'],
   ['--ui-danger-border', '--ui-surface-canvas'],
   ['--ui-handle-fill', '--ui-surface-sunken'],
   ['--ui-surface-switch-off', '--ui-surface-canvas'],
   ['--ui-marker-solid', '--ui-surface-canvas'],
+  ['--ui-brand-mark', '--ui-surface-canvas'],
+  ['--ui-brand-mark', '--ui-surface-sunken'],
+  ['--ui-brand-mark', '--ui-surface-overlay'],
+  // The activity-row drop on an open (pale blue) row.
+  ['--ui-brand-mark', '--ui-accent-subtle'],
 ]
 
 // D7: Explicit cascade layer order and color-scheme declarations for light-dark() resolution
@@ -350,8 +365,7 @@ const codeFiles = consumerRoots.flatMap((dir) => listFiles(dir, /\.[cm]?[jt]sx?$
 const RAW_COLOR_RE =
   /#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgba?|hsla?|oklch|oklab)\s*\(/g
 const FORBIDDEN_TOKEN_RE = /var\(\s*(--(?:_p|dsw|ds)-[\w-]+)/g
-const DARK_MODE_LEAK_RE =
-  /\[data-theme\b|data-ds-dark-theme|\bbody\.(?:dark|light)\b|prefers-color-scheme/g
+const DARK_MODE_LEAK_RE = /\[data-theme\b|\bbody\.(?:dark|light)\b|prefers-color-scheme/g
 const UI_VAR_REF_RE = /var\(\s*(--ui-[a-z0-9-]+)/g
 const Z_INDEX_NUM_RE = /\bz-index\s*:\s*(\d+)\b/g
 const RAW_TYPE_RE =
@@ -500,8 +514,8 @@ const domainBlindFiles = [
 
 for (const file of domainBlindFiles) {
   const raw = fs.readFileSync(file, 'utf8')
-  // Ignore workspace scope strings like "@deepseek-chat/spine/..."
-  const scrubbed = raw.replace(/@deepseek-chat\//g, '@workspace-pkg/')
+  // Ignore workspace scope strings like "@simple-syrup/spine/..."
+  const scrubbed = raw.replace(/@simple-syrup\//g, '@workspace-pkg/')
   for (const match of scrubbed.matchAll(DOMAIN_TERM_RE)) {
     fail(
       'D6',

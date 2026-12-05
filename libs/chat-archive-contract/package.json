@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-chat/lib-chat-archive-contract",
+  "name": "@simple-syrup/lib-chat-archive-contract",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,8 +7,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@deepseek-chat/lib-agent": "workspace:*",
-    "@deepseek-chat/lib-tools": "workspace:*",
-    "@deepseek-chat/spine": "workspace:*"
+    "@simple-syrup/lib-agent": "workspace:*",
+    "@simple-syrup/lib-tools": "workspace:*",
+    "@simple-syrup/spine": "workspace:*"
   }
 }

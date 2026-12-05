@@ -1,4 +1,4 @@
-import { useLocale } from '@deepseek-chat/spine/i18n'
+import { useLocale } from '@simple-syrup/spine/i18n'
 import { useMemo, useState } from 'react'
 import type { AssistantMessage } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'

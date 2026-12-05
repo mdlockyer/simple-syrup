@@ -16,7 +16,7 @@ const CODE_FENCE_TRIGGER = /^(?:```|~~~)([a-zA-Z0-9_+-]+)?$/
 
 /**
  * Shared Tiptap extensions for the chat composer and inline message editor.
- * Keeps formatting aligned with `@deepseek-chat/lib-markdown` (no underline or strikethrough,
+ * Keeps formatting aligned with `@simple-syrup/lib-markdown` (no underline or strikethrough,
  * since lib-markdown renders `~` literally and does not style `<u>`).
  */
 export const createComposerBaseExtensions = (): AnyExtension[] => [

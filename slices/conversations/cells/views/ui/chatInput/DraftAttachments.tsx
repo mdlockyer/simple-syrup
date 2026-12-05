@@ -5,7 +5,7 @@ import {
   Tooltip,
   useContextMenu,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { memo, type MouseEvent } from 'react'
 import {

@@ -10,10 +10,13 @@
       "identifier": "http:default",
       "allow": [
         {
-          "url": "https://api.deepseek.com/*"
+          "url": "https://*"
         },
         {
-          "url": "https://api.firecrawl.dev/*"
+          "url": "http://localhost:*"
+        },
+        {
+          "url": "http://127.0.0.1:*"
         }
       ],
       "deny": []

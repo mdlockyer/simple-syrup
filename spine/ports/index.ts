@@ -5,6 +5,7 @@ export type { KeyValueStore, SecretSlot } from './storage.js'
 export {
   noopNoticePort,
   noopOverlayPort,
+  type NoticeAction,
   type NoticeContent,
   type NoticePort,
   type NoticeTone,

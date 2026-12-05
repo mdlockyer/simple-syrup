@@ -16,7 +16,7 @@ export const CodePreview = ({
   const highlightedHtml = useWorkspace().views.useHighlight(text, language)
   return (
     <div className={styles.scrollPane}>
-      <div className={`${styles.codeWrap} ds-code-highlight`}>
+      <div className={`${styles.codeWrap} syrup-code-highlight`}>
         {highlightedHtml !== null ? (
           <pre
             className={`${styles.codePre} language-${language}`}

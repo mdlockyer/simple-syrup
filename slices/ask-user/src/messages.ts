@@ -1,10 +1,10 @@
-import { defineMessages } from '@deepseek-chat/spine/i18n'
+import { defineMessages } from '@simple-syrup/spine/i18n'
 
 export const askUserMessages = defineMessages({
   'zh-CN': {
     askWaiting: '等待你的回答',
     askAnswered: '已回答',
-    askSkipped: '已跳过，由 DeepSeek 决定',
+    askSkipped: '已跳过，由 Simple Syrup 决定',
     askSkippedShort: '已跳过',
     askCardTitle: '补充确认',
     askSkip: '跳过',

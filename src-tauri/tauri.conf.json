@@ -1,18 +1,18 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "DeepSeek",
+  "productName": "Simple Syrup",
   "version": "../package.json",
-  "identifier": "com.mlockyer.deepseekchat",
+  "identifier": "com.mlockyer.simplesyrup",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:8090",
-    "beforeDevCommand": "pnpm dev:desktop",
-    "beforeBuildCommand": "pnpm build:desktop"
+    "beforeDevCommand": "pnpm dev",
+    "beforeBuildCommand": "pnpm build"
   },
   "app": {
     "windows": [
       {
-        "title": "DeepSeek",
+        "title": "Simple Syrup",
         "width": 1200,
         "height": 820,
         "minWidth": 420,
@@ -28,8 +28,8 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost data: blob: https://api.firecrawl.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
-      "devCsp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' ws://localhost:8090 ws://127.0.0.1:8090 ipc: http://ipc.localhost data: blob: https://api.firecrawl.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob:; frame-src 'self' syrup-mcp-app: http://syrup-mcp-app.localhost; connect-src 'self' ipc: http://ipc.localhost data: blob: https://api.firecrawl.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "devCsp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob:; frame-src 'self' syrup-mcp-app: http://syrup-mcp-app.localhost; connect-src 'self' ws://localhost:8090 ws://127.0.0.1:8090 ipc: http://ipc.localhost data: blob: https://api.firecrawl.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     }
   },
   "bundle": {

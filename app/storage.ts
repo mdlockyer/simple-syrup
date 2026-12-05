@@ -1,4 +1,4 @@
-import type { KeyValueStore } from '@deepseek-chat/spine/ports'
+import type { KeyValueStore } from '@simple-syrup/spine/ports'
 
 /**
  * localStorage as the spine KeyValueStore. When storage is unavailable (private mode, quota),

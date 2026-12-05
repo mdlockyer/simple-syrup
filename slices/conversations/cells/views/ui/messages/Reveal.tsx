@@ -13,9 +13,9 @@ import styles from './Reveal.module.css'
  */
 type RevealPhase = 'closed' | 'entering' | 'opening' | 'open' | 'closing'
 
-/** Travel time grows with distance: 200 ms for short content, +25 ms per 100 px, 400 ms at most. */
-const MIN_MS = 200
-const MAX_MS = 400
+/** Travel time grows with distance: 180 ms for short content, +25 ms per 100 px, 280 ms at most. */
+const MIN_MS = 180
+const MAX_MS = 280
 const MS_PER_PX = 0.25
 /** `--ui-duration-panel`, the token the CSS multiplies by `--reveal-scale`. */
 const PANEL_MS = 280
@@ -24,10 +24,10 @@ const scaleFor = (height: number) =>
   Math.min(MAX_MS, Math.max(MIN_MS, MIN_MS + height * MS_PER_PX)) / PANEL_MS
 
 /**
- * Flow reveals unfold 25% slower, on an easing that starts gently, so the edge visibly travels
- * down the content and items arrive one after another rather than all at once.
+ * Flow reveals stay within the 280 ms cap while still staggering each item's entrance to the
+ * moment the unfolding edge reaches it.
  */
-const FLOW_STRETCH = 1.25
+const FLOW_STRETCH = 1
 
 /** An item starts entering once the unfolding edge has uncovered this much of it. */
 const FLOW_UNCOVERED_PX = 12

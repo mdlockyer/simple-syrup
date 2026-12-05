@@ -1,4 +1,4 @@
-import { fitViewportToStage, StageFrame, ViewportMenu } from '@deepseek-chat/lib-stage'
+import { fitViewportToStage, StageFrame, ViewportMenu } from '@simple-syrup/lib-stage'
 import {
   Banner,
   EmptyState,
@@ -21,8 +21,8 @@ import {
   useContextMenu,
   useUiNotice,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
-import type { PanelSlot } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-ui'
+import type { PanelSlot } from '@simple-syrup/spine/ports'
 import clsx from 'clsx'
 import {
   useCallback,
@@ -60,7 +60,6 @@ const displayTabTitle = (url: string, title: string, fallback: string) => {
 
 export type BrowserPanelDeps = {
   readonly panel: PanelSlot
-  readonly desktop: boolean
   readonly openExternal: (url: string) => Promise<void>
 }
 
@@ -221,10 +220,6 @@ export const createBrowserPanel = (controller: BrowserController, deps: BrowserP
       currentFit?.boxHeight,
       resolvedZoom,
     ])
-
-    if (!deps.desktop) {
-      return null
-    }
 
     const showSnapshotFallback =
       Boolean(activeTab?.snapshotUrl) && (panelAnimating || overlayLocked || panelResizing)

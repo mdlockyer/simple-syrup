@@ -56,9 +56,16 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       )}
       {...props}
     >
-      {loading ? <span className={styles.spinner} aria-hidden="true" /> : icon}
-      {children}
-      {trailingIcon}
+      <span className={clsx(styles.content, loading && styles.contentHidden)}>
+        {icon}
+        {children}
+        {trailingIcon}
+      </span>
+      {loading ? (
+        <span className={styles.loadingOverlay} aria-hidden="true">
+          <span className={styles.spinner} />
+        </span>
+      ) : null}
     </button>
   )
 })

@@ -1,4 +1,4 @@
-import type { Locale } from '@deepseek-chat/spine/i18n'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import type { PcmPlaybackSink, VoiceAudio } from './audio.js'
 import { voiceMessages } from './messages.js'
 import { SpeechApiError, TTS_SAMPLE_RATE, type SpeechApi, type TtsVoice } from './speechApi.js'

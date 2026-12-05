@@ -21,7 +21,7 @@ use sha2::{Digest, Sha256};
 pub const MANAGED_PYTHON_VERSION: &str = "3.13.18+20261110";
 pub const BASE_PACKAGES: &[&str] = &["numpy", "pandas", "matplotlib", "pillow", "scipy"];
 
-const READY_MARKER_NAME: &str = ".deepseek-ready";
+const READY_MARKER_NAME: &str = ".simple-syrup-ready";
 const DOWNLOAD_TIMEOUT_SECS: u64 = 180;
 
 #[derive(Debug, Clone, Copy)]
@@ -353,8 +353,10 @@ mod tests {
 
     #[test]
     fn marker_validation_detects_incomplete_venv() {
-        let base =
-            std::env::temp_dir().join(format!("deepseek-py-runtime-test-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!(
+            "simple-syrup-py-runtime-test-{}",
+            std::process::id()
+        ));
         let _ = fs::remove_dir_all(&base);
         assert!(!is_managed_venv_ready(&base));
 

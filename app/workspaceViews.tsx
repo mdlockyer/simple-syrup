@@ -1,6 +1,6 @@
-import { Markdown, MermaidDiagram, useHighlightedHtml } from '@deepseek-chat/lib-markdown'
-import { FileGlyph, fileGlyphKindFromExt } from '@deepseek-chat/lib-ui'
-import type { WorkspaceViews } from '@deepseek-chat/slice-workspace-files'
+import { Markdown, MermaidDiagram, useHighlightedHtml } from '@simple-syrup/lib-markdown'
+import { FileGlyph, fileGlyphKindFromExt } from '@simple-syrup/lib-ui'
+import type { WorkspaceViews } from '@simple-syrup/slice-workspace-files'
 
 /** 超长文本不高亮 */
 const MAX_HIGHLIGHT_CHARS = 300_000

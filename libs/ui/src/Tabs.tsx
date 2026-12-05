@@ -5,10 +5,10 @@ import {
   useContext,
   useId,
   useMemo,
-  useRef,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
+import { hoverGlideItem, useHoverGlide } from './HoverGlide.js'
 import styles from './Tabs.module.css'
 
 type TabsContextValue = {
@@ -68,11 +68,12 @@ export type TabListProps = {
 
 export const TabList = ({ ariaLabel, variant = 'pill', className, children }: TabListProps) => {
   const { orientation } = useTabsContext()
-  const listRef = useRef<HTMLDivElement>(null)
+  const glideEnabled = variant === 'pill'
+  const glide = useHoverGlide<HTMLDivElement>({ disabled: !glideEnabled })
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
-      const root = listRef.current
+      const root = glide.containerRef.current
       if (!root) {
         return
       }
@@ -104,16 +105,17 @@ export const TabList = ({ ariaLabel, variant = 'pill', className, children }: Ta
         target.click()
       }
     },
-    [orientation]
+    [glide.containerRef, orientation]
   )
 
   return (
     <div
-      ref={listRef}
+      {...glide.containerProps}
       role="tablist"
       aria-label={ariaLabel}
       aria-orientation={orientation}
       className={clsx(
+        glideEnabled && glide.surfaceClassName,
         styles.list,
         orientation === 'vertical' ? styles.vertical : styles.horizontal,
         variant === 'underline' && styles.underline,
@@ -121,6 +123,7 @@ export const TabList = ({ ariaLabel, variant = 'pill', className, children }: Ta
       )}
       onKeyDown={onKeyDown}
     >
+      {glideEnabled ? <div {...glide.indicatorProps} /> : null}
       {children}
     </div>
   )
@@ -148,6 +151,7 @@ export const Tab = ({ value, icon, badge, disabled = false, className, children 
       tabIndex={selected ? 0 : -1}
       disabled={disabled}
       className={clsx(styles.tab, selected && styles.tabSelected, className)}
+      {...hoverGlideItem(selected)}
       onClick={() => {
         if (!disabled) {
           ctx.onChange(value)

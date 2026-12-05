@@ -1,4 +1,4 @@
-import type { BlobEntry, BlobStore } from '@deepseek-chat/spine/ports'
+import type { BlobEntry, BlobStore } from '@simple-syrup/spine/ports'
 
 const DB_VERSION = 1
 const BLOBS_STORE = 'blobs'
@@ -18,10 +18,10 @@ const transactionDone = (tx: IDBTransaction) =>
 
 /**
  * Factory-scoped IndexedDB implementation of the Spine `BlobStore` port.
- * Uses a clean `deepseek-blobs` database with zero module-level handles.
+ * Uses a clean `simple-syrup-blobs` database with zero module-level handles.
  */
 export const createIndexedDbBlobStore = (
-  dbName = 'deepseek-blobs'
+  dbName = 'simple-syrup-blobs'
 ): BlobStore & { close(): void } => {
   let dbPromise: Promise<IDBDatabase> | null = null
 

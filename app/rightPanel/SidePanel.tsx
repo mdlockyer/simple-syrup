@@ -1,5 +1,5 @@
-import { usePresence } from '@deepseek-chat/lib-ui'
-import { PANEL_DURATION_MS } from '@deepseek-chat/spine/design'
+import { usePresence } from '@simple-syrup/lib-ui'
+import { PANEL_DURATION_MS } from '@simple-syrup/spine/design'
 import clsx from 'clsx'
 import {
   useEffect,
@@ -47,6 +47,7 @@ export const SidePanel = ({
   const { rightPanel, layout } = useAppRuntime()
   const storedWidth = rightPanel.useStore((state) => state.width)
   const panelAnimating = rightPanel.useStore((state) => state.panelAnimating)
+  const panelResizing = rightPanel.useStore((state) => state.panelResizing)
   const resolvedWidth = width ?? storedWidth
   const commitWidth = onWidthChange ?? rightPanel.setWidth
   const { mounted: contentMounted, exiting } = usePresence(open, PANEL_DURATION_MS)
@@ -208,6 +209,9 @@ export const SidePanel = ({
     }
 
     const onMove = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== event.pointerId) {
+        return
+      }
       if (moveEvent.buttons === 0) {
         onEnd()
         return
@@ -244,6 +248,22 @@ export const SidePanel = ({
     window.addEventListener('blur', onEnd)
   }
 
+  const commitWidthInstant = (nextWidth: number) => {
+    cancelReleaseFrames()
+    rightPanel.setResizing(true)
+    commitWidth(nextWidth)
+    const f1 = requestAnimationFrame(() => {
+      const f2 = requestAnimationFrame(() => {
+        releaseFramesRef.current = []
+        if (dragCleanupRef.current === null && rightPanel.useStore.getState().panelResizing) {
+          rightPanel.setResizing(false)
+        }
+      })
+      releaseFramesRef.current = [f2]
+    })
+    releaseFramesRef.current = [f1]
+  }
+
   const handleResizerKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!open || exiting) {
       return
@@ -252,19 +272,19 @@ export const SidePanel = ({
     const windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1280
     if (event.key === 'ArrowLeft') {
       event.preventDefault()
-      commitWidth(clampSidePanelResizeWidth(panelWidth + step, windowWidth, minWidth))
+      commitWidthInstant(clampSidePanelResizeWidth(panelWidth + step, windowWidth, minWidth))
     } else if (event.key === 'ArrowRight') {
       event.preventDefault()
-      commitWidth(clampSidePanelResizeWidth(panelWidth - step, windowWidth, minWidth))
+      commitWidthInstant(clampSidePanelResizeWidth(panelWidth - step, windowWidth, minWidth))
     } else if (event.key === 'Home') {
       event.preventDefault()
-      commitWidth(clampSidePanelResizeWidth(minWidth, windowWidth, minWidth))
+      commitWidthInstant(clampSidePanelResizeWidth(minWidth, windowWidth, minWidth))
     } else if (event.key === 'End') {
       event.preventDefault()
-      commitWidth(clampSidePanelResizeWidth(windowWidth, windowWidth, minWidth))
+      commitWidthInstant(clampSidePanelResizeWidth(windowWidth, windowWidth, minWidth))
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      commitWidth(defaultWidth)
+      commitWidthInstant(defaultWidth)
     }
   }
 
@@ -293,7 +313,7 @@ export const SidePanel = ({
         styles.panel,
         !open && styles.panelClosed,
         opening && styles.panelOpening,
-        resizingWidth !== null && styles.panelResizing
+        (panelResizing || resizingWidth !== null) && styles.panelResizing
       )}
       style={
         {

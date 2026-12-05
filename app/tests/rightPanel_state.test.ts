@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { memoryStore } from '@deepseek-chat/test-support'
-import { EventLog } from '@deepseek-chat/spine/runtime'
+import { memoryStore } from '@simple-syrup/test-support'
+import { EventLog } from '@simple-syrup/spine/runtime'
 import {
   DEFAULT_ACTIVITY_PANEL_WIDTH,
   DEFAULT_SIDE_PANEL_WIDTH,

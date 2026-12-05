@@ -3,7 +3,7 @@
      row below lands exactly where it was before the reveal mounted. Closing fades the
      content out faster than the height collapses, so lines are never visibly clipped. */
   .reveal {
-    /* Opening easing; flow reveals switch to a gentler start (below). */
+    /* Opening easing shared with flow reveals so disclosures stay responsive. */
     --reveal-ease: var(--ui-ease-panel);
 
     display: grid;
@@ -61,10 +61,6 @@
 @layer slice {
   /* Flow reveals: the container stays opaque while opening; each item fades and settles
      downward into place when the unfolding edge reaches it (Reveal sets the delay). */
-  .reveal[data-flow] {
-    --reveal-ease: var(--ui-ease-standard);
-  }
-
   .reveal[data-flow][data-phase='entering'],
   .reveal[data-flow][data-phase='opening'] {
     opacity: 1;

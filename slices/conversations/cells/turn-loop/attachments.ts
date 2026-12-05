@@ -1,4 +1,4 @@
-import { isRetryableApiError, type ModelProvider } from '@deepseek-chat/lib-agent'
+import { isRetryableApiError, type ModelProvider } from '@simple-syrup/lib-agent'
 import { create } from 'zustand'
 import {
   describeUploadError,

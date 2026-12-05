@@ -1,4 +1,4 @@
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
 
 /** Firecrawl v2 client. Behaviour is specified in ../SPEC.md. */
 
@@ -163,20 +163,6 @@ type SearchApiResponse = {
         web?: RawSearchItem[]
         news?: RawSearchItem[]
       }
-}
-
-type ScrapeApiResponse = {
-  success?: unknown
-  error?: unknown
-  data?: {
-    markdown?: unknown
-    metadata?: {
-      title?: unknown
-      sourceURL?: unknown
-      statusCode?: unknown
-      error?: unknown
-    }
-  }
 }
 
 export const isHttpUrl = (value: string): boolean => {
@@ -497,75 +483,5 @@ export const createFirecrawlClient = (
     return { text, sources }
   }
 
-  const scrape = async (
-    url: string,
-    options: { apiKey: string | null; signal: AbortSignal; audience?: WebAudience }
-  ): Promise<ScrapeOutcome> => {
-    const audience = options.audience ?? 'reply'
-    const trimmedUrl = url.trim()
-    if (!isHttpUrl(trimmedUrl)) {
-      throw new Error(`Invalid URL: ${url}. Only http:// and https:// URLs are supported.`)
-    }
-    const hasKey = Boolean(options.apiKey?.trim())
-    let response: Response
-    try {
-      response = await request(
-        fetch,
-        `${FIRECRAWL_BASE_URL}/scrape`,
-        {
-          method: 'POST',
-          headers: headers(options.apiKey),
-          body: JSON.stringify({ url: trimmedUrl, formats: ['markdown'], onlyMainContent: true }),
-          signal: options.signal,
-        },
-        params.scrapeTimeoutMs
-      )
-    } catch (error) {
-      if (options.signal.aborted) {
-        throw error
-      }
-      if (
-        error instanceof FirecrawlRequestError &&
-        error.failure.kind === 'http' &&
-        error.failure.status === 429
-      ) {
-        hooks?.onRateLimited?.()
-      }
-      throw new Error(describeFirecrawlFailure(error, hasKey, audience), { cause: error })
-    }
-
-    const payload = (await response.json()) as ScrapeApiResponse
-    if (payload.success === false) {
-      throw new Error(
-        typeof payload.error === 'string' && payload.error.trim()
-          ? payload.error
-          : 'Firecrawl scrape failed.'
-      )
-    }
-
-    const data = payload.data
-    const metadata = data?.metadata
-    const finalUrl =
-      typeof metadata?.sourceURL === 'string' && isHttpUrl(metadata.sourceURL)
-        ? metadata.sourceURL
-        : trimmedUrl
-    const title =
-      typeof metadata?.title === 'string' && metadata.title.trim() ? metadata.title.trim() : null
-    const markdown = typeof data?.markdown === 'string' ? data.markdown.trim() : ''
-    const statusCode = typeof metadata?.statusCode === 'number' ? metadata.statusCode : 200
-    if (!markdown && statusCode >= 400) {
-      const detail =
-        typeof metadata?.error === 'string' && metadata.error.trim() ? ` (${metadata.error})` : ''
-      throw new Error(`Page returned HTTP ${statusCode}${detail}.`)
-    }
-
-    return formatScrapeOutcome({
-      url: finalUrl,
-      title,
-      markdown,
-      maxToolTextChars: params.maxToolTextChars,
-    })
-  }
-
-  return { verifyKey, search, scrape }
+  return { verifyKey, search }
 }

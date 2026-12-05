@@ -5,7 +5,7 @@ import {
   withSummaryParam,
   type ToolCapability,
   type ToolRunContext,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 
 const runCtx = (): ToolRunContext => ({
   sessionId: 's1',

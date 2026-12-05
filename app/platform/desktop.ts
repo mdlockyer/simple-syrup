@@ -1,10 +1,6 @@
 /**
- * 桌面版（Tauri）专用能力。网页版不会加载这里的 Tauri 依赖：所有调用都先判断 isDesktopApp，
- * 并通过动态 import 引入 @tauri-apps/api。
+ * Tauri desktop host adapters.
  */
-
-/** 运行在 Tauri 桌面应用的 webview 里 */
-export const isDesktopApp = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
 const invoke = async <T>(...args: Parameters<typeof import('@tauri-apps/api/core').invoke>) =>
   (await import('@tauri-apps/api/core')).invoke<T>(...args)
@@ -31,6 +27,51 @@ export const loadFirecrawlApiKey = (): Promise<string | null> =>
 /** 写入桌面端私有存储中的 Firecrawl API Key；null 表示删除 */
 export const saveFirecrawlApiKey = (key: string | null): Promise<void> =>
   invoke<null>('set_firecrawl_api_key', { key }).then(() => undefined)
+
+/** Reads a BYOK provider API key from private desktop storage; `null` when unset. */
+export const loadProviderApiKey = (providerId: string): Promise<string | null> =>
+  invoke<string | null>('get_provider_api_key', { providerId })
+
+/** Writes a BYOK provider API key to private desktop storage; `null` removes it. */
+export const saveProviderApiKey = (providerId: string, key: string | null): Promise<void> =>
+  invoke<null>('set_provider_api_key', { providerId, key }).then(() => undefined)
+
+/** Lists provider IDs that currently have a saved BYOK API key on desktop. */
+export const listProviderApiKeyIds = (): Promise<string[]> =>
+  invoke<string[]>('list_provider_api_key_ids')
+
+/**
+ * Signs in to OpenRouter in the default browser (PKCE with a localhost callback) and resolves with
+ * the new key. Aborting stops the wait. Rejects with `'cancelled'`, `'denied'`, `'timed-out'`, or a
+ * sentence describing the failure.
+ */
+export const openRouterSignIn = (signal: AbortSignal): Promise<string> => {
+  if (signal.aborted) {
+    return Promise.reject(new Error('cancelled'))
+  }
+  const onAbort = () => {
+    void invoke<null>('provider_setup_openrouter_cancel').catch(() => undefined)
+  }
+  signal.addEventListener('abort', onAbort, { once: true })
+  return invoke<string>('provider_setup_openrouter_sign_in').then(
+    (key) => {
+      signal.removeEventListener('abort', onAbort)
+      return key
+    },
+    (error: unknown) => {
+      signal.removeEventListener('abort', onAbort)
+      throw new Error(typeof error === 'string' ? error : String(error))
+    }
+  )
+}
+
+/** Names of well-known provider key variables (e.g. `ANTHROPIC_API_KEY`) set in the user's shell. */
+export const listEnvProviderKeyNames = (): Promise<string[]> =>
+  invoke<string[]>('provider_setup_env_key_names')
+
+/** The value of one allowlisted provider key variable, or `null` when it is not set. */
+export const readEnvProviderKey = (name: string): Promise<string | null> =>
+  invoke<string | null>('provider_setup_env_key', { name })
 
 export type DesktopScrapeResponse = {
   url: string
@@ -91,10 +132,6 @@ export const saveFileWithDialog = async (name: string, blob: Blob): Promise<bool
 
 /** 在系统默认浏览器或外部应用中打开 URL */
 export const openExternalUrl = async (url: string): Promise<void> => {
-  if (!isDesktopApp) {
-    window.open(url, '_blank', 'noopener,noreferrer')
-    return
-  }
   const { openUrl } = await import('@tauri-apps/plugin-opener')
   await openUrl(url)
 }
@@ -104,27 +141,79 @@ export const desktopEditAction = (
   action: 'cut' | 'copy' | 'paste' | 'selectAll'
 ): Promise<boolean> => invoke<boolean>('edit_action', { action })
 
-/** 订阅桌面端菜单栏触发的打开设置事件，返回取消订阅函数 */
-export const onOpenSettings = (handler: () => void): (() => void) => {
-  if (!isDesktopApp) {
-    return () => {}
-  }
+export type DesktopRgba = readonly [number, number, number, number]
+
+/** 同步桌面端原生窗口主题外观与底色，避免深浅色切换及快速缩放时露出反差色边 */
+export const setDesktopWindowAppearance = (
+  theme: 'light' | 'dark' | 'system',
+  backgroundColor: DesktopRgba | null
+): Promise<void> =>
+  invoke<null>('set_window_appearance', {
+    theme,
+    backgroundColor: backgroundColor ? [...backgroundColor] : null,
+  }).then(() => undefined)
+
+export type DesktopMenuAction =
+  | 'new-chat'
+  | 'search-chats'
+  | 'export-markdown'
+  | 'find-in-chat'
+  | 'find-next'
+  | 'find-previous'
+  | 'toggle-sidebar'
+  | 'toggle-activity'
+  | 'toggle-files'
+  | 'toggle-browser'
+  | 'stop-reply'
+  | 'copy-last-response'
+
+/** 订阅桌面端原生菜单栏触发的应用级动作，返回取消订阅函数 */
+export const onMenuAction = (handler: (action: DesktopMenuAction) => void): (() => void) =>
+  listenEvent<DesktopMenuAction>('app://menu-action', handler)
+
+/** 打开或聚焦桌面端原生设置窗口，可选切换到指定分组 */
+export const openDesktopSettingsWindow = (section?: string): Promise<void> =>
+  invoke<null>('open_settings_window', { section: section ?? null }).then(() => undefined)
+
+/** 设置窗口首帧渲染完成后显示并聚焦原生窗口 */
+export const showDesktopSettingsWindow = (): Promise<void> =>
+  invoke<null>('show_settings_window').then(() => undefined)
+
+/** 将主窗口取消最小化并置前聚焦（例如从设置窗口打开已归档对话时） */
+export const focusDesktopMainWindow = (): Promise<void> =>
+  invoke<null>('focus_main_window').then(() => undefined)
+
+/** 在主窗口与设置窗口之间定向转发一条同步消息 */
+export const sendDesktopSettingsBridgeMessage = (payload: unknown): Promise<void> =>
+  invoke<null>('settings_bridge_send', { payload }).then(() => undefined)
+
+/** 订阅来自对端窗口的设置同步消息；`ready` 在底层事件监听就绪后 resolve */
+export const subscribeDesktopSettingsBridge = <T = unknown>(
+  handler: (payload: T) => void
+): { readonly ready: Promise<void>; readonly dispose: () => void } => {
   let cancelled = false
   let unlisten: (() => void) | undefined
-  void import('@tauri-apps/api/event').then(({ listen }) => {
-    void listen('open-settings', handler).then((dispose) => {
+  const ready = import('@tauri-apps/api/event')
+    .then(({ listen }) => listen<T>('settings://bridge', (event) => handler(event.payload)))
+    .then((dispose) => {
       if (cancelled) {
         dispose()
       } else {
         unlisten = dispose
       }
     })
-  })
-  return () => {
-    cancelled = true
-    unlisten?.()
+  return {
+    ready,
+    dispose: () => {
+      cancelled = true
+      unlisten?.()
+    },
   }
 }
+
+/** 订阅主窗口发出的设置窗口分组切换通知 */
+export const onDesktopSettingsNavigate = (handler: (section: string) => void): (() => void) =>
+  listenEvent<string>('settings://navigate', handler)
 
 /**
  * 桌面 webview 不会为 target="_blank" 打开新窗口：回复里的链接、来源和充值链接都会失效。
@@ -298,9 +387,6 @@ export const previewOpenDevtools = (): Promise<void> =>
   invoke<null>('preview_open_devtools').then(() => undefined)
 
 const listenEvent = <T>(eventName: string, handler: (payload: T) => void): (() => void) => {
-  if (!isDesktopApp) {
-    return () => {}
-  }
   let cancelled = false
   let unlisten: (() => void) | undefined
   void import('@tauri-apps/api/event').then(({ listen }) => {
@@ -436,4 +522,371 @@ export const desktopPreviewHost = {
   takeSnapshot: previewTakeSnapshot,
   openDevtools: previewOpenDevtools,
   onContextMenu: onPreviewContextMenu,
+}
+
+// ---------- 桌面端原生 MCP 客户端 IPC（2026-07-28 + 2025-* 双代兼容） ----------
+
+export type DesktopMcpProtocolEra = '2026-07-28' | '2025-11-25' | '2025-06-18' | '2025-03-26'
+
+export type DesktopMcpServerConfig =
+  | {
+      readonly transport: 'stdio'
+      readonly command: string
+      readonly args: readonly string[]
+      readonly env: Readonly<Record<string, string>>
+      readonly cwd?: string | null
+    }
+  | {
+      readonly transport: 'http'
+      readonly url: string
+      readonly headers: Readonly<Record<string, string>>
+    }
+
+export type DesktopMcpAuthChallenge = {
+  readonly resourceMetadataUrl?: string | null
+  readonly scope?: string | null
+  readonly error?: string | null
+  readonly errorDescription?: string | null
+}
+
+export type DesktopMcpServerCapabilities = {
+  readonly tools: boolean
+  readonly resources: boolean
+  readonly prompts: boolean
+  readonly completions: boolean
+  readonly tasks: boolean
+  readonly uiApps: boolean
+}
+
+export type DesktopMcpServerInfo = {
+  readonly name: string
+  readonly version?: string | null
+  readonly title?: string | null
+  readonly websiteUrl?: string | null
+}
+
+export type DesktopMcpConnectResult =
+  | {
+      readonly status: 'ready'
+      readonly era: DesktopMcpProtocolEra
+      readonly serverInfo: DesktopMcpServerInfo
+      readonly capabilities: DesktopMcpServerCapabilities
+      readonly instructions?: string | null
+      readonly ttlMs?: number | null
+    }
+  | {
+      readonly status: 'authRequired'
+      readonly challenge: DesktopMcpAuthChallenge
+    }
+
+export type DesktopMcpPrimitivesSnapshot = {
+  readonly tools: readonly Record<string, unknown>[]
+  readonly resources: readonly Record<string, unknown>[]
+  readonly resourceTemplates: readonly Record<string, unknown>[]
+  readonly prompts: readonly Record<string, unknown>[]
+  readonly ttlMs?: number | null
+  readonly cacheScope?: string | null
+}
+
+export type DesktopMcpCallOutcome =
+  | {
+      readonly kind: 'complete'
+      readonly content: readonly Record<string, unknown>[]
+      readonly structuredContent?: unknown
+      readonly isError: boolean
+      readonly meta?: Record<string, unknown> | null
+    }
+  | {
+      readonly kind: 'inputRequired'
+      readonly inputRequests: Record<string, unknown>
+      readonly requestState?: unknown
+    }
+  | {
+      readonly kind: 'taskCreated'
+      readonly taskId: string
+      readonly status: string
+      readonly statusMessage?: string | null
+      readonly pollIntervalMs?: number | null
+    }
+  | {
+      readonly kind: 'authRequired'
+      readonly challenge: DesktopMcpAuthChallenge
+    }
+
+export type DesktopMcpTaskOutcome =
+  | {
+      readonly kind: 'working'
+      readonly taskId: string
+      readonly status: string
+      readonly statusMessage?: string | null
+      readonly pollIntervalMs?: number | null
+    }
+  | {
+      readonly kind: 'inputRequired'
+      readonly taskId: string
+      readonly inputRequests: Record<string, unknown>
+      readonly statusMessage?: string | null
+    }
+  | {
+      readonly kind: 'completed'
+      readonly taskId: string
+      readonly result: DesktopMcpCallOutcome
+    }
+  | {
+      readonly kind: 'failed'
+      readonly taskId: string
+      readonly message: string
+    }
+  | {
+      readonly kind: 'cancelled'
+      readonly taskId: string
+    }
+
+export type DesktopMcpReadResourceResult = {
+  readonly contents: readonly Record<string, unknown>[]
+}
+
+export type DesktopMcpGetPromptResult = {
+  readonly description?: string | null
+  readonly messages: readonly Record<string, unknown>[]
+}
+
+export type DesktopMcpCompletionResult = {
+  readonly values: readonly string[]
+  readonly total?: number | null
+  readonly hasMore: boolean
+}
+
+export type DesktopMcpSecretPatch = {
+  readonly setEnv?: Readonly<Record<string, string>>
+  readonly removeEnv?: readonly string[]
+  readonly setHeaders?: Readonly<Record<string, string>>
+  readonly removeHeaders?: readonly string[]
+  readonly clearOauth?: boolean
+}
+
+export type DesktopMcpSecretSummary = {
+  readonly envKeys: readonly string[]
+  readonly headerKeys: readonly string[]
+  readonly hasOauthToken: boolean
+  readonly oauthExpiresAt?: number | null
+  readonly oauthScopes: readonly string[]
+}
+
+export type DesktopMcpOAuthStartResult = {
+  readonly summary: DesktopMcpSecretSummary
+  readonly issuer?: string | null
+}
+
+export type DesktopMcpDiagnostics = {
+  readonly era?: DesktopMcpProtocolEra | null
+  readonly stderr: string
+  readonly secrets: DesktopMcpSecretSummary
+}
+
+export type DesktopMcpProgressPayload = {
+  readonly serverId: string
+  readonly requestId?: string | null
+  readonly progressToken?: unknown
+  readonly progress?: number | null
+  readonly total?: number | null
+  readonly message?: string | null
+}
+
+export type DesktopMcpListChangedPayload = {
+  readonly serverId: string
+  readonly kind: 'tools' | 'resources' | 'prompts'
+}
+
+export type DesktopMcpLegacyElicitationPayload = {
+  readonly serverId: string
+  readonly rpcId: unknown
+  readonly mode: 'form' | 'url'
+  readonly message: string
+  readonly requestedSchema?: Record<string, unknown> | null
+  readonly url?: string | null
+  readonly elicitationId?: string | null
+}
+
+export const mcpConnect = (
+  serverId: string,
+  config: DesktopMcpServerConfig
+): Promise<DesktopMcpConnectResult> =>
+  invoke<DesktopMcpConnectResult>('mcp_connect', { serverId, config })
+
+export const mcpDisconnect = (serverId: string): Promise<void> =>
+  invoke<null>('mcp_disconnect', { serverId }).then(() => undefined)
+
+export const mcpListPrimitives = (
+  serverId: string,
+  config: DesktopMcpServerConfig,
+  options: {
+    readonly includeTools: boolean
+    readonly includeResources: boolean
+    readonly includePrompts: boolean
+  }
+): Promise<DesktopMcpPrimitivesSnapshot> =>
+  invoke<DesktopMcpPrimitivesSnapshot>('mcp_list_primitives', {
+    serverId,
+    config,
+    includeTools: options.includeTools,
+    includeResources: options.includeResources,
+    includePrompts: options.includePrompts,
+  })
+
+export const mcpCallTool = (params: {
+  readonly serverId: string
+  readonly config: DesktopMcpServerConfig
+  readonly requestId: string
+  readonly name: string
+  readonly arguments: Record<string, unknown>
+  readonly inputResponses?: Record<string, unknown> | null
+  readonly requestState?: unknown
+}): Promise<DesktopMcpCallOutcome> =>
+  invoke<DesktopMcpCallOutcome>('mcp_call_tool', {
+    serverId: params.serverId,
+    config: params.config,
+    requestId: params.requestId,
+    name: params.name,
+    arguments: params.arguments,
+    inputResponses: params.inputResponses ?? null,
+    requestState: params.requestState ?? null,
+  })
+
+export const mcpCancelRequest = (serverId: string, requestId: string): Promise<void> =>
+  invoke<null>('mcp_cancel_request', { serverId, requestId }).then(() => undefined)
+
+export const mcpReadResource = (
+  serverId: string,
+  config: DesktopMcpServerConfig,
+  uri: string
+): Promise<DesktopMcpReadResourceResult> =>
+  invoke<DesktopMcpReadResourceResult>('mcp_read_resource', { serverId, config, uri })
+
+export const mcpGetPrompt = (
+  serverId: string,
+  config: DesktopMcpServerConfig,
+  name: string,
+  args: Readonly<Record<string, string>>
+): Promise<DesktopMcpGetPromptResult> =>
+  invoke<DesktopMcpGetPromptResult>('mcp_get_prompt', {
+    serverId,
+    config,
+    name,
+    arguments: args,
+  })
+
+export const mcpComplete = (
+  serverId: string,
+  config: DesktopMcpServerConfig,
+  reference: Record<string, unknown>,
+  argumentName: string,
+  argumentValue: string
+): Promise<DesktopMcpCompletionResult> =>
+  invoke<DesktopMcpCompletionResult>('mcp_complete', {
+    serverId,
+    config,
+    reference,
+    argumentName,
+    argumentValue,
+  })
+
+export const mcpTaskAction = (params: {
+  readonly serverId: string
+  readonly config: DesktopMcpServerConfig
+  readonly action: 'get' | 'update' | 'cancel'
+  readonly taskId: string
+  readonly inputResponses?: Record<string, unknown> | null
+}): Promise<DesktopMcpTaskOutcome> =>
+  invoke<DesktopMcpTaskOutcome>('mcp_task_action', {
+    serverId: params.serverId,
+    config: params.config,
+    action: params.action,
+    taskId: params.taskId,
+    inputResponses: params.inputResponses ?? null,
+  })
+
+export const mcpRespondLegacyElicitation = (
+  serverId: string,
+  rpcId: unknown,
+  response: Record<string, unknown>
+): Promise<void> =>
+  invoke<null>('mcp_respond_legacy_elicitation', { serverId, rpcId, response }).then(
+    () => undefined
+  )
+
+export const mcpSetSecrets = (
+  serverId: string,
+  patch: DesktopMcpSecretPatch
+): Promise<DesktopMcpSecretSummary> =>
+  invoke<DesktopMcpSecretSummary>('mcp_set_secrets', {
+    serverId,
+    patch: {
+      setEnv: patch.setEnv ?? {},
+      removeEnv: patch.removeEnv ?? [],
+      setHeaders: patch.setHeaders ?? {},
+      removeHeaders: patch.removeHeaders ?? [],
+      clearOauth: patch.clearOauth ?? false,
+    },
+  })
+
+export const mcpClearSecrets = (serverId: string): Promise<void> =>
+  invoke<null>('mcp_clear_secrets', { serverId }).then(() => undefined)
+
+export const mcpOAuthStart = (params: {
+  readonly serverId: string
+  readonly serverUrl: string
+  readonly resourceMetadataUrl?: string | null
+  readonly clientId?: string | null
+  readonly scopes?: string | null
+  readonly cimdUrl?: string | null
+}): Promise<DesktopMcpOAuthStartResult> =>
+  invoke<DesktopMcpOAuthStartResult>('mcp_oauth_start', {
+    serverId: params.serverId,
+    serverUrl: params.serverUrl,
+    resourceMetadataUrl: params.resourceMetadataUrl ?? null,
+    clientId: params.clientId ?? null,
+    scopes: params.scopes ?? null,
+    cimdUrl: params.cimdUrl ?? null,
+  })
+
+export const mcpOAuthCancel = (serverId: string): Promise<void> =>
+  invoke<null>('mcp_oauth_cancel', { serverId }).then(() => undefined)
+
+export const mcpGetDiagnostics = (serverId: string): Promise<DesktopMcpDiagnostics> =>
+  invoke<DesktopMcpDiagnostics>('mcp_get_diagnostics', { serverId })
+
+export const mcpStageAppHtml = (html: string, csp: string): Promise<string> =>
+  invoke<string>('mcp_stage_app_html', { html, csp })
+
+export const onMcpProgress = (handler: (payload: DesktopMcpProgressPayload) => void) =>
+  listenEvent<DesktopMcpProgressPayload>('mcp://progress', handler)
+
+export const onMcpListChanged = (handler: (payload: DesktopMcpListChangedPayload) => void) =>
+  listenEvent<DesktopMcpListChangedPayload>('mcp://list-changed', handler)
+
+export const onMcpLegacyElicitation = (
+  handler: (payload: DesktopMcpLegacyElicitationPayload) => void
+) => listenEvent<DesktopMcpLegacyElicitationPayload>('mcp://legacy-elicitation', handler)
+
+export const desktopMcpHost = {
+  connect: mcpConnect,
+  disconnect: mcpDisconnect,
+  listPrimitives: mcpListPrimitives,
+  callTool: mcpCallTool,
+  cancelRequest: mcpCancelRequest,
+  readResource: mcpReadResource,
+  getPrompt: mcpGetPrompt,
+  complete: mcpComplete,
+  taskAction: mcpTaskAction,
+  respondLegacyElicitation: mcpRespondLegacyElicitation,
+  setSecrets: mcpSetSecrets,
+  clearSecrets: mcpClearSecrets,
+  startOAuth: mcpOAuthStart,
+  cancelOAuth: mcpOAuthCancel,
+  getDiagnostics: mcpGetDiagnostics,
+  stageAppHtml: mcpStageAppHtml,
+  onProgress: onMcpProgress,
+  onListChanged: onMcpListChanged,
+  onLegacyElicitation: onMcpLegacyElicitation,
 }

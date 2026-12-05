@@ -2,9 +2,9 @@ import type {
   ActivityStepEntry,
   CompactionLedgerSection,
   ToolCapability,
-} from '@deepseek-chat/lib-tools'
-import { IconGlobeLanguageOutline14 } from '@deepseek-chat/lib-ui'
-import type { HttpFetch, KeyValueStore, SecretSlot } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-tools'
+import { IconGlobeLanguageOutline14 } from '@simple-syrup/lib-ui'
+import type { HttpFetch, KeyValueStore, SecretSlot } from '@simple-syrup/spine/ports'
 import { createElement, useSyncExternalStore, type ComponentType } from 'react'
 import {
   DEFAULT_FIRECRAWL_PARAMS,
@@ -22,12 +22,7 @@ import {
 } from './firecrawl.js'
 import { createKeyStore, type FirecrawlKeyState } from './key.js'
 import { KeySettings, createUseKeyEditor, type KeyEditor } from './KeySettings.js'
-import {
-  SCRAPE_CREDITS,
-  createConcurrencyGate,
-  createFirecrawlLimiter,
-  searchCredits,
-} from './limiter.js'
+import { createConcurrencyGate, createFirecrawlLimiter, searchCredits } from './limiter.js'
 import { webResearchMessages } from './messages.js'
 import { serializeWebResearchForArchive, webResearchPresenter } from './presenter.js'
 
@@ -84,12 +79,12 @@ export type LocalScraper = (
 
 export type WebResearchDeps = {
   readonly fetch: HttpFetch
-  /** Web storage for the user's optional Firecrawl key. */
+  /** Key-value store persisting the `chat-demo:search` composer toggle. */
   readonly store: KeyValueStore
-  /** Desktop private storage; `null` keeps the key in web storage. */
-  readonly secret: SecretSlot | null
-  /** Optional local desktop scraper for `web_scrape`; `null` or omitted uses Firecrawl. */
-  readonly localScrape?: LocalScraper | null
+  /** Private desktop secret slot for the optional Firecrawl key. */
+  readonly secret: SecretSlot
+  /** Local desktop scraper for `web_scrape`. */
+  readonly localScrape: LocalScraper
   readonly params?: Partial<FirecrawlParams>
   /** Optional clock for rate-limit windows; defaults to `Date.now`. */
   readonly clock?: () => number
@@ -142,11 +137,10 @@ const buildSearchTool = (params: FirecrawlParams): WebToolDefinition => ({
   },
 })
 
-const buildScrapeTool = (hasLocalScrape: boolean): WebToolDefinition => ({
+const buildScrapeTool = (): WebToolDefinition => ({
   name: WEB_SCRAPE_TOOL_NAME,
-  description: hasLocalScrape
-    ? 'Fetch and extract clean Markdown content from a specific public http:// or https:// webpage or text-based PDF URL locally on this machine.'
-    : 'Fetch and extract clean markdown content from a specific http:// or https:// webpage URL using Firecrawl.',
+  description:
+    'Fetch and extract clean Markdown content from a specific public http:// or https:// webpage or text-based PDF URL locally on this machine.',
   input_schema: {
     type: 'object',
     required: ['url'],
@@ -158,31 +152,19 @@ const buildScrapeTool = (hasLocalScrape: boolean): WebToolDefinition => ({
 
 const SEARCH_TOGGLE_KEY = 'chat-demo:search'
 
-const buildReplyWebInstructions = (hasLocalScrape: boolean): string =>
-  [
-    'Web Search (`web_search`, `web_scrape`):',
-    hasLocalScrape
-      ? 'You have fast headless web tools for everyday live lookups: `web_search` searches the live web via Firecrawl, while `web_scrape` fetches and converts public webpages and text-based PDFs into clean Markdown locally on this machine (using no Firecrawl credits, with an isolated offscreen render fallback for JavaScript-heavy pages; private, localhost, and link-local/metadata network addresses are blocked by design for SSRF safety). Reach for `web_search` and `web_scrape` when you need current facts, documentation, papers, or clean Markdown from a URL.'
-      : 'You have fast headless web tools powered by Firecrawl for everyday live lookups. Reach for `web_search` and `web_scrape` when you need current facts, documentation, or clean Markdown from a URL.',
-    'When citing `web_search` results in your chat reply, place inline markers like `[ref:1]`, `[ref:2]` matching the 1-based result numbers returned by `web_search`, directly before punctuation with no leading space (for example: `Revenue grew 40%[ref:1].`). The app renders them as clickable source links and populates the Sources panel.',
-  ].join('\n')
+const REPLY_WEB_INSTRUCTIONS: string = [
+  'Web Search (`web_search`, `web_scrape`):',
+  'You have fast headless web tools for everyday live lookups: `web_search` searches the live web via Firecrawl, while `web_scrape` fetches and converts public webpages and text-based PDFs into clean Markdown locally on this machine (using no Firecrawl credits, with an isolated offscreen render fallback for JavaScript-heavy pages; private, localhost, and link-local/metadata network addresses are blocked by design for SSRF safety). Reach for `web_search` and `web_scrape` when you need current facts, documentation, papers, or clean Markdown from a URL.',
+  'When citing `web_search` results in your chat reply, place inline markers like `[ref:1]`, `[ref:2]` matching the 1-based result numbers returned by `web_search`, directly before punctuation with no leading space (for example: `Revenue grew 40%[ref:1].`). The app renders them as clickable source links and populates the Sources panel.',
+].join('\n')
 
-const buildAgentWebInstructions = (params: FirecrawlParams, hasLocalScrape = false): string => {
-  if (hasLocalScrape) {
-    return [
-      '**Web Search (`web_search`, `web_scrape`).** `web_search` goes through Firecrawl, a hosted search service, using the person’s Firecrawl key or its keyless free tier. `web_scrape` fetches and converts public webpages locally on this machine without touching Firecrawl.',
-      `\`web_search\` returns up to \`limit\` results (1–10, default ${params.defaultSearchLimit}), each with a title, URL, site name and snippet. Web results come before news, only http(s) links appear, and duplicates are removed. A snippet is the search engine's summary, not the page's text.`,
-      `\`web_scrape\` fetches one public http(s) page or text-based PDF locally (trying Markdown content negotiation and direct HTML/PDF extraction first, then falling back to an isolated offscreen render for JavaScript-heavy pages) and returns its main content as Markdown with navigation, footers, and ads stripped. Private, localhost, and link-local/metadata network addresses are blocked by design for SSRF safety, and scanned image-only PDFs or other binary downloads are not extracted locally. It cuts off after ${params.maxToolTextChars.toLocaleString('en-US')} characters and says so. If what you need is past the cut, look for a more specific page rather than scraping the same URL again.`,
-      `\`web_search\` spends the person’s Firecrawl credits (2 credits per 10 results; a free account gets 1,000 credits a month) and shares one Firecrawl rate limiter across all subagents: if you hit the rate limit or a transient HTTP 429, the app waits and retries for you automatically. \`web_scrape\` runs locally for free (0 Firecrawl credits) and shares a per-reply scrape cache so pages already read in this reply return from cache immediately. Both tools still count against your tool-call budget. A call only comes back as an error when it couldn't recover (a blocked page, an unsupported content type, a ${Math.round(params.scrapeTimeoutMs / 1000)}-second timeout, or an exhausted search quota), and the error says which. Don't retry a URL that failed and don't use \`post\` to stall; move on to another source or finish with what you have.`,
-    ].join('\n\n')
-  }
-  return [
-    '**Web Search (`web_search`, `web_scrape`).** Both tools go through Firecrawl, a hosted search-and-scrape service, using the person’s Firecrawl key or its keyless free tier.',
+const buildAgentWebInstructions = (params: FirecrawlParams): string =>
+  [
+    '**Web Search (`web_search`, `web_scrape`).** `web_search` goes through Firecrawl, a hosted search service, using the person’s Firecrawl key or its keyless free tier. `web_scrape` fetches and converts public webpages locally on this machine without touching Firecrawl.',
     `\`web_search\` returns up to \`limit\` results (1–10, default ${params.defaultSearchLimit}), each with a title, URL, site name and snippet. Web results come before news, only http(s) links appear, and duplicates are removed. A snippet is the search engine's summary, not the page's text.`,
-    `\`web_scrape\` fetches one http(s) page and returns its main content as Markdown, with navigation, footers and ads stripped. It cuts off after ${params.maxToolTextChars.toLocaleString('en-US')} characters and says so. If what you need is past the cut, look for a more specific page rather than scraping the same URL again.`,
-    `Both cost the person money or free quota: a search uses 2 credits per 10 results, a scrape uses 1, and a free account gets 1,000 credits a month. That's why you have a budget. Every caller shares one rate limiter, concurrency cap, and per-reply scrape cache: if you hit the rate limit or a transient HTTP 429, the app waits and retries for you automatically, and pages already scraped in this reply return from cache without spending extra credits. A call only comes back as an error when it couldn't recover (a page that blocks scraping, a ${Math.round(params.scrapeTimeoutMs / 1000)}-second timeout, or an exhausted quota), and the error says which. Don't retry a URL that failed and don't use \`post\` to stall; move on to another source or finish with what you have.`,
+    `\`web_scrape\` fetches one public http(s) page or text-based PDF locally (trying Markdown content negotiation and direct HTML/PDF extraction first, then falling back to an isolated offscreen render for JavaScript-heavy pages) and returns its main content as Markdown with navigation, footers, and ads stripped. Private, localhost, and link-local/metadata network addresses are blocked by design for SSRF safety, and scanned image-only PDFs or other binary downloads are not extracted locally. It cuts off after ${params.maxToolTextChars.toLocaleString('en-US')} characters and says so. If what you need is past the cut, look for a more specific page rather than scraping the same URL again.`,
+    `\`web_search\` spends the person’s Firecrawl credits (2 credits per 10 results; a free account gets 1,000 credits a month) and shares one Firecrawl rate limiter across all subagents: if you hit the rate limit or a transient HTTP 429, the app waits and retries for you automatically. \`web_scrape\` runs locally for free (0 Firecrawl credits) and shares a per-reply scrape cache so pages already read in this reply return from cache immediately. Both tools still count against your tool-call budget. A call only comes back as an error when it couldn't recover (a blocked page, an unsupported content type, a ${Math.round(params.scrapeTimeoutMs / 1000)}-second timeout, or an exhausted search quota), and the error says which. Don't retry a URL that failed and don't use \`post\` to stall; move on to another source or finish with what you have.`,
   ].join('\n\n')
-}
 
 const containsHttpUrl = (text: string) => /https?:\/\/\S+/i.test(text)
 
@@ -224,8 +206,7 @@ const raceAbort = <T>(promise: Promise<T>, signal: AbortSignal): Promise<T> => {
 
 export const createWebResearchSlice = (deps: WebResearchDeps): WebResearchSlice => {
   const params: FirecrawlParams = { ...DEFAULT_FIRECRAWL_PARAMS, ...deps.params }
-  const localScrape = deps.localScrape ?? null
-  const hasLocalScrape = localScrape !== null
+  const { localScrape } = deps
   const limiter = createFirecrawlLimiter(
     {
       rateWindowMs: params.rateWindowMs,
@@ -242,10 +223,10 @@ export const createWebResearchSlice = (deps: WebResearchDeps): WebResearchSlice 
   const client = createFirecrawlClient(deps.fetch, params, {
     onRateLimited: () => limiter.noteRateLimited(),
   })
-  const keys = createKeyStore({ store: deps.store, secret: deps.secret })
+  const keys = createKeyStore({ secret: deps.secret })
   const replyScrapes = new Map<string, ReplyScrapeCache>()
   const searchTool = buildSearchTool(params)
-  const scrapeTool = buildScrapeTool(hasLocalScrape)
+  const scrapeTool = buildScrapeTool()
   const toolNames = {
     search: WEB_SEARCH_TOOL_NAME,
     scrape: WEB_SCRAPE_TOOL_NAME,
@@ -411,35 +392,22 @@ export const createWebResearchSlice = (deps: WebResearchDeps): WebResearchSlice 
     }
 
     const executeScrape = async (signal: AbortSignal): Promise<ScrapeOutcome> => {
-      if (localScrape) {
-        const lease = await localScrapeGate.acquire(signal)
-        try {
-          const result = await localScrape(trimmed, {
-            signal,
-            timeoutMs: params.scrapeTimeoutMs,
-          })
-          const finalUrl = isHttpUrl(result.url) ? result.url : trimmed
-          return formatScrapeOutcome({
-            url: finalUrl,
-            title: result.title,
-            markdown: result.markdown,
-            maxToolTextChars: params.maxToolTextChars,
-          })
-        } finally {
-          lease.release()
-        }
+      const lease = await localScrapeGate.acquire(signal)
+      try {
+        const result = await localScrape(trimmed, {
+          signal,
+          timeoutMs: params.scrapeTimeoutMs,
+        })
+        const finalUrl = isHttpUrl(result.url) ? result.url : trimmed
+        return formatScrapeOutcome({
+          url: finalUrl,
+          title: result.title,
+          markdown: result.markdown,
+          maxToolTextChars: params.maxToolTextChars,
+        })
+      } finally {
+        lease.release()
       }
-      const outcome = await runWithRateLimitAndRetry({
-        hasKey,
-        credits: SCRAPE_CREDITS,
-        replyKey: options.replyKey,
-        signal,
-        execute: (reqSignal) => client.scrape(trimmed, { apiKey, signal: reqSignal, audience }),
-      })
-      if (!outcome.ok) {
-        throw outcome.kind === 'budget' ? new Error(outcome.message) : outcome.error
-      }
-      return outcome.value
     }
 
     if (cache) {
@@ -500,13 +468,13 @@ export const createWebResearchSlice = (deps: WebResearchDeps): WebResearchSlice 
 
   const instructionsFor = (audience: WebAudience): string => {
     if (audience === 'agent') {
-      return buildAgentWebInstructions(params, hasLocalScrape)
+      return buildAgentWebInstructions(params)
     }
-    return buildReplyWebInstructions(hasLocalScrape)
+    return REPLY_WEB_INSTRUCTIONS
   }
 
   const BoundKeySettings: ComponentType<{ editor: KeyEditor }> = ({ editor }) =>
-    createElement(KeySettings, { editor, localScrape: hasLocalScrape })
+    createElement(KeySettings, { editor })
 
   let searchEnabled = deps.store.get(SEARCH_TOGGLE_KEY) === 'true'
   const toggleListeners = new Set<() => void>()
@@ -705,7 +673,7 @@ export const createWebResearchSlice = (deps: WebResearchDeps): WebResearchSlice 
 
   return {
     toolNames,
-    instructions: buildReplyWebInstructions(hasLocalScrape),
+    instructions: REPLY_WEB_INSTRUCTIONS,
     instructionsFor,
     capability,
     declareTools,
@@ -730,6 +698,24 @@ export const createWebResearchSlice = (deps: WebResearchDeps): WebResearchSlice 
     dispose: () => {
       replyScrapes.clear()
       toggleListeners.clear()
+      keys.dispose()
     },
+  }
+}
+
+/** Standalone Firecrawl key settings controller for the native Settings window. */
+export const createFirecrawlKeySettings = (deps: {
+  readonly fetch: HttpFetch
+  readonly secret: SecretSlot
+  readonly params?: Partial<FirecrawlParams>
+}) => {
+  const params: FirecrawlParams = { ...DEFAULT_FIRECRAWL_PARAMS, ...deps.params }
+  const client = createFirecrawlClient(deps.fetch, params)
+  const keys = createKeyStore({ secret: deps.secret })
+  return {
+    hydrate: keys.hydrate,
+    useKeyEditor: createUseKeyEditor(keys, client.verifyKey),
+    KeySettings,
+    dispose: keys.dispose,
   }
 }

@@ -1,12 +1,14 @@
-import type { ClientTool, MessageParam, ModelProvider } from '@deepseek-chat/lib-agent'
+import type { ClientTool, MessageParam, ModelProvider } from '@simple-syrup/lib-agent'
 import {
+  TOOL_SEARCH_TOOL,
+  TOOL_SEARCH_TOOL_NAME,
   withSummaryParam,
   type AgentProfileSpec,
   type CitedSourceMeta,
   type ToolCallRecord,
   type ToolRunContext,
   type ToolRunResult,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import { createMessageBoard, formatBoardDigest } from './board.js'
 import { assignChildCitations } from './citations.js'
 import { runAgent, type AgentOutcome, type RunAgentInput } from './runAgent.js'
@@ -323,17 +325,23 @@ export const createReplySubagentRuntime = (options: {
 
   const resolveChildTools = (
     requested: 'all' | 'none' | readonly string[],
-    ctx: ToolRunContext
-  ): { readonly allowedToolNames: Set<string>; readonly childTools: ClientTool[] } => {
+    ctx: ToolRunContext,
+    childDeferredSupported: boolean
+  ): {
+    readonly allowedToolNames: Set<string>
+    readonly childTools: ClientTool[]
+    readonly hasDeferred: boolean
+  } => {
     const allowedToolNames = new Set<string>()
     const childTools: ClientTool[] = []
     if (requested === 'none') {
-      return { allowedToolNames, childTools }
+      return { allowedToolNames, childTools, hasDeferred: false }
     }
+    const isExplicitList = Array.isArray(requested)
     const candidates: readonly string[] =
       requested === 'all' ? [...(ctx.declaredToolNames ?? [])] : requested
     for (const name of candidates) {
-      if (allowedToolNames.has(name)) {
+      if (name === TOOL_SEARCH_TOOL_NAME || allowedToolNames.has(name)) {
         continue
       }
       if (ctx.declaredToolNames && !ctx.declaredToolNames.has(name)) {
@@ -345,10 +353,23 @@ export const createReplySubagentRuntime = (options: {
       const described = tools.describe(name, 'agent')
       if (described) {
         allowedToolNames.add(name)
-        childTools.push(described)
+        if ((isExplicitList || !childDeferredSupported) && described.defer_loading) {
+          childTools.push({
+            name: described.name,
+            description: described.description,
+            input_schema: described.input_schema,
+          })
+        } else {
+          childTools.push(described)
+        }
       }
     }
-    return { allowedToolNames, childTools }
+    const hasDeferred = childDeferredSupported && childTools.some((t) => t.defer_loading === true)
+    if (hasDeferred) {
+      allowedToolNames.add(TOOL_SEARCH_TOOL_NAME)
+      childTools.push(withSummaryParam(TOOL_SEARCH_TOOL))
+    }
+    return { allowedToolNames, childTools, hasDeferred }
   }
 
   const spawn = (call: ToolCallRecord, ctx: ToolRunContext): ToolRunResult => {
@@ -388,8 +409,16 @@ export const createReplySubagentRuntime = (options: {
     const effectiveFinishMode: 'tool' | 'text' =
       profile.finishMode ?? (profile.finish ? 'tool' : 'text')
     const finishTool = effectiveFinishMode === 'tool' ? profile.finish : undefined
+    const childModel = profile.model ?? options.provider.defaultModel
+    const childDeferredSupported = Boolean(
+      options.provider.modelSpec(childModel).capabilities.deferredTools
+    )
     const requestedTools = builtTask.tools ?? profile.tools
-    const { allowedToolNames, childTools } = resolveChildTools(requestedTools, ctx)
+    const {
+      allowedToolNames,
+      childTools,
+      hasDeferred: childHasDeferred,
+    } = resolveChildTools(requestedTools, ctx, childDeferredSupported)
     if (Array.isArray(requestedTools) && requestedTools.length > 0 && allowedToolNames.size === 0) {
       return {
         content: `Cannot start subagent: none of the requested tools (${requestedTools.join(', ')}) are available to read-only subagents in this turn. Omit "tools" to use active read-only tools or pass [] for pure reasoning.`,
@@ -425,13 +454,19 @@ export const createReplySubagentRuntime = (options: {
       .filter((section) => section.trim().length > 0)
       .join('\n\n')
 
+    const childDeferredManifest = childHasDeferred
+      ? (tools.formatDeferredManifest?.(childTools) ?? null)
+      : null
+    const taskWithManifest = childDeferredManifest
+      ? `${childDeferredManifest}\n\n${builtTask.message}`
+      : builtTask.message
     const forkPrefix = (ctx.forkMessages?.() ?? []) as readonly MessageParam[]
     const cleanUserContent = ctx.environmentContext
-      ? `${ctx.environmentContext}\n\n${builtTask.message}`
-      : builtTask.message
+      ? `${ctx.environmentContext}\n\n${taskWithManifest}`
+      : taskWithManifest
     const initialMessages: MessageParam[] =
       effectiveContext === 'fork'
-        ? appendTaskToFork(forkPrefix, builtTask.message)
+        ? appendTaskToFork(forkPrefix, taskWithManifest)
         : [{ role: 'user' as const, content: cleanUserContent }]
 
     const runId = `agent-${runs.size + 1}-${newId().slice(0, 6)}`
@@ -460,6 +495,7 @@ export const createReplySubagentRuntime = (options: {
     runs.set(runId, entry)
     sync(true)
 
+    const childLoadedToolNames = new Set<string>()
     const runChildCalls = async (
       childCalls: ChildToolUseBlock[],
       signal: AbortSignal
@@ -509,13 +545,25 @@ export const createReplySubagentRuntime = (options: {
           onProgress: () => undefined,
           readReplyState: () => undefined,
           writeReplyState: () => undefined,
+          declaredToolNames: allowedToolNames,
+          declaredTools: childTools,
+          alreadyLoadedToolNames: childLoadedToolNames,
+          enabledCapabilities: ctx.enabledCapabilities,
         })
+        if (toolOutcome.loadedTools) {
+          for (const loadedName of toolOutcome.loadedTools) {
+            childLoadedToolNames.add(loadedName)
+          }
+        }
         results[index] = {
           type: 'tool_result',
           tool_use_id: childCall.id,
           content: toolOutcome.content,
           status: toolOutcome.status,
           ...(toolOutcome.sources ? { sources: toolOutcome.sources } : {}),
+          ...(toolOutcome.loadedTools && toolOutcome.loadedTools.length > 0
+            ? { loadedTools: toolOutcome.loadedTools }
+            : {}),
           ...(toolOutcome.payload !== undefined ? { payload: toolOutcome.payload } : {}),
         }
       }
@@ -638,7 +686,7 @@ export const createReplySubagentRuntime = (options: {
           provider: options.provider,
           signal: childController.signal,
           request: {
-            model: profile.model ?? options.provider.defaultModel,
+            model: childModel,
             system,
             thinking: effectiveThinking,
             tools: childTools,
@@ -646,6 +694,9 @@ export const createReplySubagentRuntime = (options: {
           },
           finishMode: effectiveFinishMode,
           ...(finishTool ? { finishTool: finishTool.name } : {}),
+          deferredTools: childHasDeferred,
+          declaredToolNames: allowedToolNames,
+          ...(childHasDeferred ? { freeToolNames: new Set([TOOL_SEARCH_TOOL_NAME]) } : {}),
           limits: effectiveLimits,
           ...(options.retry ? { retry: options.retry } : {}),
           runCalls: runChildCalls,

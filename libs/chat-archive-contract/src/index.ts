@@ -5,9 +5,9 @@ import type {
   ProviderId,
   StopDetails,
   StopReason,
-} from '@deepseek-chat/lib-agent'
-import type { CitedSourceMeta, DeliveredFileRef } from '@deepseek-chat/lib-tools'
-import type { BlobEntry } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-agent'
+import type { CitedSourceMeta, DeliveredFileRef, FrontStageNote } from '@simple-syrup/lib-tools'
+import type { BlobEntry } from '@simple-syrup/spine/ports'
 
 /**
  * Persisted user file attachment metadata. `id` is the local key in Spine `BlobStore`; `serverId`
@@ -68,10 +68,18 @@ export type ArchiveToolResultPart = {
   capability?: string
   content: string
   status: 'running' | 'ok' | 'error' | 'aborted'
+  startedAt?: number
+  durationMs?: number
+  images?: string[]
+  previewImages?: string[]
+  imageFileIds?: (string | null)[]
+  frontStageNote?: FrontStageNote
   files?: DeliveredFileRef[]
   sources?: CitedSourceMeta[]
   /** Legacy persisted field read during export of pre-client-tool sessions. */
   searchResults?: CitedSourceMeta[]
+  /** Deferred tool names activated by this tool result (replayed as `tool_reference` blocks). */
+  loadedTools?: string[]
   payload?: unknown
 }
 
@@ -106,6 +114,13 @@ export type ArchiveAssistantMessage = ArchiveBranchLinks & {
   /** Deprecated legacy prefill marker retained optionally for stored sessions. */
   prefix?: boolean
   status: ArchiveReplyStatus
+  capabilityState?: Record<string, unknown>
+  /** Dynamic `<environment_context>` snapshot active on this turn. */
+  environmentContext?: string
+  /** Change-only `<available_deferred_tools>` manifest active on this turn (empty string when none). */
+  deferredToolsContext?: string
+  /** Legacy persisted CSV reminder from older sessions; normalized via `resolveEnvironmentContext`. */
+  latestReminder?: string
   blocks: ArchiveReplyBlock[]
   stopReason?: StopReason
   stopDetails?: StopDetails
@@ -115,17 +130,45 @@ export type ArchiveAssistantMessage = ArchiveBranchLinks & {
 
 export type ArchiveMessage = ArchiveUserMessage | ArchiveAssistantMessage
 
+export type ArchiveCompactionTrigger = 'turnStart' | 'betweenRounds' | 'manual' | 'fit' | 'overflow'
+
+export type ArchiveCompactionCheckpoint = {
+  readonly id: string
+  /** Last visible-branch message covered by this checkpoint. */
+  readonly anchorMessageId: string
+  /** Set only for mid-turn compactions: covers `reply.blocks[0..afterBlockIndex]` inclusive. */
+  readonly afterBlockIndex?: number
+  readonly trigger: ArchiveCompactionTrigger
+  readonly createdAt: number
+  /** Frozen wire text sent to the model (immutable across turns and reloads for KV-cache reuse). */
+  readonly renderedWireText: string
+  /** Model-written summary markdown shown when the user expands the transcript divider. */
+  readonly summary: string
+  readonly keptMessagesCount: number
+  readonly droppedMessagesCount: number
+  readonly droppedReasoning: boolean
+  readonly tokensBefore: number
+  readonly tokensAfter: number
+}
+
 export type ArchiveSession = {
   id: string
   title: string
   titleLocked?: boolean
+  pinned?: boolean
+  archived?: boolean
+  archivedAt?: number
   createdAt: number
   updatedAt: number
   messages: ArchiveMessage[]
   rootMessageId?: string | null
+  checkpoints?: ArchiveCompactionCheckpoint[]
 }
 
-export type ArchiveSessionSummary = Pick<ArchiveSession, 'id' | 'title' | 'createdAt' | 'updatedAt'>
+export type ArchiveSessionSummary = Pick<
+  ArchiveSession,
+  'id' | 'title' | 'pinned' | 'archived' | 'archivedAt' | 'createdAt' | 'updatedAt'
+>
 
 /** Narrow bidirectional history port connecting `slices/conversations` and `slices/history-backup`. */
 export type ChatArchiveSessionsPort = {

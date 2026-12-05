@@ -9,8 +9,8 @@ import {
   type EditActionHandler,
   type EditableMenuState,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
-import type { NoticePort } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-ui'
+import type { NoticePort } from '@simple-syrup/spine/ports'
 
 export type ContextLinkInfo = {
   readonly href: string

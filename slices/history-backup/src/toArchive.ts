@@ -1,4 +1,4 @@
-import type { ToolCallRecord, ToolResultRecord } from '@deepseek-chat/lib-tools'
+import type { ToolCallRecord, ToolResultRecord } from '@simple-syrup/lib-tools'
 import { fail } from './errors.js'
 import type {
   ChatMessage,
@@ -359,7 +359,8 @@ export const toSessionFile = (
   return {
     id: session.id,
     title: session.title || null,
-    pinned: false,
+    pinned: Boolean(session.pinned && !session.archived),
+    ...(session.archived ? { archived: true } : {}),
     current_message_id: current ? id(current) : 0,
     inserted_at: iso(session.createdAt),
     updated_at: iso(session.updatedAt),
@@ -370,7 +371,8 @@ export const toSessionFile = (
 export const toIndexEntry = (file: SessionFile): SessionIndexEntry => ({
   id: file.id,
   title: file.title,
-  pinned: false,
+  pinned: file.pinned,
+  ...(file.archived ? { archived: true } : {}),
   message_count: file.messages.length,
   inserted_at: file.inserted_at,
   updated_at: file.updated_at,

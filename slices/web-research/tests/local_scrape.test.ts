@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { memoryStore } from '@deepseek-chat/test-support'
+import { memorySecretSlot, memoryStore } from '@simple-syrup/test-support'
 import {
   createWebResearchSlice,
   type LocalScrapeResult,
   type LocalScraper,
-} from '@deepseek-chat/slice-web-research'
+} from '@simple-syrup/slice-web-research'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -30,7 +30,7 @@ describe('web-research: localScrape port', () => {
         return json({ success: true, data: { web: [{ url: 'https://a.example', title: 'A' }] } })
       },
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
       localScrape,
       params: {
         // Exhaust Firecrawl credits after a single search (2 credits).
@@ -92,7 +92,7 @@ describe('web-research: localScrape port', () => {
     const web = createWebResearchSlice({
       fetch: async () => json({}),
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
       localScrape,
       params: { maxToolTextChars: 40 },
     })
@@ -150,7 +150,7 @@ describe('web-research: localScrape port', () => {
     const web = createWebResearchSlice({
       fetch: async () => json({}),
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
       localScrape,
     })
 
@@ -205,7 +205,7 @@ describe('web-research: localScrape port', () => {
     const soleWeb = createWebResearchSlice({
       fetch: async () => json({}),
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
       localScrape: (_url, { signal }) =>
         new Promise((_resolve, reject) => {
           signal.addEventListener(
@@ -267,7 +267,7 @@ describe('web-research: localScrape port', () => {
     const web = createWebResearchSlice({
       fetch: async () => json({}),
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
       localScrape,
       params: { maxLocalScrapeConcurrency: 2 },
     })
@@ -292,7 +292,7 @@ describe('web-research: localScrape port', () => {
     assert.equal(maxInFlight, 2)
   })
 
-  it('surfaces localScrape failures cleanly and distinguishes local vs Firecrawl tool metadata', async () => {
+  it('surfaces localScrape failures cleanly and emits local-scrape tool metadata without em dashes', async () => {
     const localScrape: LocalScraper = async () => {
       throw new Error(
         'Blocked request to private, loopback, link-local, or reserved network address.'
@@ -302,13 +302,8 @@ describe('web-research: localScrape port', () => {
     const localWeb = createWebResearchSlice({
       fetch: async () => json({}),
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
       localScrape,
-    })
-    const remoteWeb = createWebResearchSlice({
-      fetch: async () => json({}),
-      store: memoryStore(),
-      secret: null,
     })
 
     const err = await localWeb.run(
@@ -323,13 +318,9 @@ describe('web-research: localScrape port', () => {
     const scrapeTool = localTools.find((t) => t.name === 'web_scrape')
     assert.ok(scrapeTool && !/Firecrawl/i.test(scrapeTool.description))
 
-    // Instructions stay distinct between local and remote modes and remain em-dash-free.
     const localAgentPrompt = localWeb.instructionsFor('agent')
-    const remoteAgentPrompt = remoteWeb.instructionsFor('agent')
     const localReplyPrompt = localWeb.instructionsFor('reply')
-    assert.notEqual(localAgentPrompt, remoteAgentPrompt)
     assert.ok(!localAgentPrompt.includes('—'), 'local agent prompt must not contain em dashes')
-    assert.ok(!remoteAgentPrompt.includes('—'), 'remote agent prompt must not contain em dashes')
     assert.ok(!localReplyPrompt.includes('—'), 'local reply prompt must not contain em dashes')
   })
 
@@ -349,7 +340,7 @@ describe('web-research: localScrape port', () => {
     const web = createWebResearchSlice({
       fetch: async () => json({}),
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
       localScrape,
     })
 

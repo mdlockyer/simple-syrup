@@ -4,15 +4,20 @@
     flex-direction: column;
     align-items: flex-end;
     padding-bottom: var(--ui-space-4);
-    animation: message-in var(--ui-duration-normal) var(--ui-ease-panel) both;
 
     &.isFirst {
       padding-top: var(--ui-space-8);
     }
 
-    &:hover .actions {
-      opacity: 1;
+    @media (hover: hover) {
+      &:hover .actions {
+        opacity: 1;
+      }
     }
+  }
+
+  .entering {
+    animation: message-in var(--ui-duration-normal) var(--ui-ease-panel) both;
   }
 
   @keyframes message-in {
@@ -43,8 +48,8 @@
     border-radius: var(--ui-radius-xl);
     font-size: var(--ui-font-size-lg);
     line-height: var(--ui-leading-md);
-    color: var(--ui-text-primary);
-    /* Tinted with the minimap's marker colour, so the coral marks on the map are these bubbles. */
+    color: var(--ui-marker-on-subtle);
+    /* Tinted with the minimap's marker colour so the blue marks on the map are these bubbles. */
     background-color: var(--ui-marker-subtle);
     word-break: break-word;
   }
@@ -52,10 +57,28 @@
   .markdown {
     font-size: var(--ui-font-size-lg);
     line-height: var(--ui-leading-md);
-    color: var(--ui-text-primary);
+    color: var(--ui-marker-on-subtle);
 
-    :global(.ds-markdown-paragraph) {
+    :global(.syrup-markdown-paragraph) {
       margin: var(--ui-space-2) 0;
+    }
+
+    a:not(:global(.syrup-a)) {
+      color: var(--ui-marker-on-subtle-link);
+
+      @media (hover: hover) {
+        &:hover {
+          text-decoration-color: var(--ui-marker-on-subtle-link);
+        }
+      }
+
+      &:focus {
+        text-decoration-color: var(--ui-marker-on-subtle-link);
+      }
+
+      &:focus-visible {
+        outline-color: var(--ui-marker-on-subtle-link);
+      }
     }
 
     h1,
@@ -92,19 +115,24 @@
       margin-top: var(--ui-space-1);
     }
 
-    li > :global(.ds-markdown-paragraph) {
+    li::marker,
+    :global(.syrup-markdown-task-checkbox) {
+      color: var(--ui-marker-on-subtle-secondary);
+    }
+
+    li > :global(.syrup-markdown-paragraph) {
       margin: var(--ui-space-1) 0;
     }
 
     blockquote {
       margin: var(--ui-space-2) 0;
       padding-left: var(--ui-space-3);
-      border-left: 2px solid var(--ui-border-strong);
-      color: var(--ui-text-secondary);
+      border-left: 2px solid var(--ui-marker-on-subtle-rule);
+      color: var(--ui-marker-on-subtle-secondary);
     }
 
-    code {
-      background-color: var(--ui-interactive-hover);
+    :not(pre) > code {
+      background-color: var(--ui-marker-on-subtle-code);
     }
 
     :global(.md-code-block) {
@@ -113,13 +141,19 @@
       border: 1px solid var(--ui-border-subtle);
     }
 
+    th,
+    td {
+      border-bottom-color: var(--ui-marker-on-subtle-rule);
+    }
+
     hr {
       margin: var(--ui-space-3) 0;
+      background-color: var(--ui-marker-on-subtle-rule);
     }
   }
 
   /* Arriving at this turn from the minimap, a shortcut or the Activity panel: a soft ring in the
-     bubble's own coral swells and fades so the eye finds where the jump landed. */
+     bubble's own blue swells and fades so the eye finds where the jump landed. */
   .bubble[data-landing] {
     animation: turn-landing calc(var(--ui-duration-slow) * 3) var(--ui-ease-fade);
   }

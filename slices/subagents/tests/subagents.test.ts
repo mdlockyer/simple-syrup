@@ -7,16 +7,16 @@ import {
   type CreateMessageRequest,
   type MessageStreamEvent,
   type ModelProvider,
-} from '@deepseek-chat/lib-agent'
+} from '@simple-syrup/lib-agent'
 import {
   createToolRegistry,
   type AgentProfileSpec,
   type ToolCapability,
   type ToolRunContext,
-} from '@deepseek-chat/lib-tools'
-import type { SessionDeleted, SessionHistoryReplaced } from '@deepseek-chat/spine/facts/session'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import { createSubagentsSlice } from '@deepseek-chat/slice-subagents'
+} from '@simple-syrup/lib-tools'
+import type { SessionDeleted, SessionHistoryReplaced } from '@simple-syrup/spine/facts/session'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import { createSubagentsSlice } from '@simple-syrup/slice-subagents'
 
 const sse = (events: unknown[]) =>
   new Response(
@@ -1069,5 +1069,96 @@ describe('slice-subagents: randomized caps, read-only guard, board isolation, & 
       }
       subagents.dispose()
     }
+  })
+
+  it('rejects max_tokens-truncated child tool_use and finish_task calls instead of executing with empty input', async () => {
+    const executedTools: string[] = []
+    const profile = makeProfile({ limits: { maxRounds: 4, maxToolCalls: 4 } })
+    const cap = makeProviderCap(profile, async (call) => {
+      executedTools.push(call.name)
+      return { status: 'ok', content: 'ran' }
+    })
+
+    let round = 0
+    const { provider, requests } = makeProvider(async () => {
+      round += 1
+      if (round === 1) {
+        return [
+          { type: 'message_start', message: { id: 'm1', model: 'm' } },
+          {
+            type: 'content_block_start',
+            index: 0,
+            content_block: { type: 'tool_use', id: 'bad-tool', name: 'read_item', input: {} },
+          },
+          {
+            type: 'content_block_delta',
+            index: 0,
+            delta: { type: 'input_json_delta', partial_json: '{"id":"trunc' },
+          },
+          { type: 'content_block_stop', index: 0 },
+          { type: 'message_delta', delta: { stop_reason: 'max_tokens', stop_sequence: null } },
+          { type: 'message_stop' },
+        ]
+      }
+      if (round === 2) {
+        return [
+          { type: 'message_start', message: { id: 'm2', model: 'm' } },
+          {
+            type: 'content_block_start',
+            index: 0,
+            content_block: { type: 'tool_use', id: 'bad-fin', name: 'finish_task', input: {} },
+          },
+          {
+            type: 'content_block_delta',
+            index: 0,
+            delta: { type: 'input_json_delta', partial_json: '{"answer":"cut off' },
+          },
+          { type: 'content_block_stop', index: 0 },
+          { type: 'message_delta', delta: { stop_reason: 'max_tokens', stop_sequence: null } },
+          { type: 'message_stop' },
+        ]
+      }
+      return toolCallEvents([
+        {
+          id: 'good-fin',
+          name: 'finish_task',
+          input: { answer: 'Recovered child findings.', sources: [] },
+        },
+      ])
+    })
+
+    const subagents = createSubagentsSlice({
+      log: new EventLog(),
+      provider,
+      toolHost: createToolRegistry([cap]),
+    })
+    const registry = createToolRegistry([cap, subagents.capability])
+    const { waitTool } = discoverTools(registry)
+    let state: unknown
+    const ctx: ToolRunContext = {
+      sessionId: 's-trunc',
+      replyId: 'r-trunc',
+      signal: new AbortController().signal,
+      caller: { kind: 'reply' },
+      citedUrls: new Map(),
+      isActive: () => true,
+      onProgress: () => undefined,
+      readReplyState: () => state as never,
+      writeReplyState: (next) => {
+        state = next
+      },
+    }
+
+    await registry.run({ id: 'sp', name: 'spawn_researcher', input: { topic: 'Trunc' } }, ctx)
+    const waited = await registry.run({ id: 'w', name: waitTool, input: { until: 'all' } }, ctx)
+    assert.equal(waited.status, 'ok')
+    assert.deepEqual(executedTools, [])
+    assert.match(waited.content, /Recovered child findings/)
+    assert.equal(requests.length, 3)
+    const r2ToolResult = JSON.stringify(requests[1]?.messages.at(-1))
+    const r3ToolResult = JSON.stringify(requests[2]?.messages.at(-1))
+    assert.match(r2ToolResult, /truncated at the output token limit/i)
+    assert.match(r3ToolResult, /truncated at the output token limit/i)
+    subagents.dispose()
   })
 })

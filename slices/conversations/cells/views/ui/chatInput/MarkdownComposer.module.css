@@ -84,7 +84,16 @@
   }
 
   .editor li {
-    margin: var(--ui-space-0-5) 0;
+    margin: 0;
+  }
+
+  .editor li + li {
+    margin-top: var(--ui-space-0-5);
+  }
+
+  .editor li > ul,
+  .editor li > ol {
+    margin: var(--ui-space-0-5) 0 0;
   }
 
   .editor li > p {
@@ -103,15 +112,20 @@
   }
 
   .editor blockquote > p {
-    margin: var(--ui-space-1) 0;
+    margin: 0;
+  }
+
+  .editor blockquote > p + p {
+    margin-top: var(--ui-space-1);
   }
 
   .editor code {
     padding: 0 var(--ui-space-1-5);
     border-radius: var(--ui-radius-xs);
     background-color: var(--ui-surface-raised-1);
-    font: var(--ui-type-code-inline);
+    font-family: var(--ui-font-mono);
     font-size: 0.875em;
+    line-height: 1;
   }
 
   .editor pre {

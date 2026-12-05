@@ -14,16 +14,20 @@
     cursor: default;
     transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
 
-    &:hover .remove {
-      opacity: 1;
+    @media (hover: hover) {
+      &:hover .remove {
+        opacity: 1;
+      }
     }
   }
 
   .clickable {
     cursor: pointer;
 
-    &:hover {
-      background-color: var(--ui-interactive-hover);
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--ui-interactive-hover);
+      }
     }
 
     &:focus-visible {
@@ -36,8 +40,10 @@
     border-color: var(--ui-accent-border);
     background-color: var(--ui-accent-subtle);
 
-    &.clickable:hover {
-      background-color: var(--ui-accent-subtle-hover);
+    @media (hover: hover) {
+      &.clickable:hover {
+        background-color: var(--ui-accent-subtle-hover);
+      }
     }
   }
 
@@ -64,9 +70,11 @@
       height: 14px;
     }
 
-    &:hover {
-      background-color: var(--ui-interactive-active);
-      color: var(--ui-text-primary);
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--ui-interactive-active);
+        color: var(--ui-text-primary);
+      }
     }
 
     &:focus-visible {

@@ -1,23 +1,17 @@
 @layer slice {
+  /* 桌面版把标题栏做成透明的覆盖层：内容从窗口顶部开始，交通灯浮在侧边栏上方。
+     --titlebar-inset：交通灯占的高度，用于窄屏顶栏；
+     --collapsed-sider-left / --absent-brand-left：左侧让开交通灯后的起始位置 */
   .frame {
-    --titlebar-inset: 0px;
-    --collapsed-sider-left: 14px;
-    --absent-brand-left: 20px;
+    --titlebar-inset: 36px;
+    --collapsed-sider-left: 96px;
+    --absent-brand-left: 96px;
     position: absolute;
     inset: 0;
     display: flex;
     overflow: hidden;
     overscroll-behavior: none;
     background-color: var(--ui-surface-canvas);
-  }
-
-  /* 桌面版把标题栏做成透明的覆盖层：内容从窗口顶部开始，交通灯浮在侧边栏上方。
-     --titlebar-inset：交通灯占的高度，用于窄屏顶栏；
-     --collapsed-sider-left / --absent-brand-left：左侧让开交通灯后的起始位置 */
-  .frame.desktop {
-    --titlebar-inset: 36px;
-    --collapsed-sider-left: 96px;
-    --absent-brand-left: 96px;
   }
 
   .main {
@@ -70,14 +64,5 @@
     display: flex;
     gap: var(--ui-space-2);
     margin-top: var(--ui-space-1);
-  }
-
-  @media not all and (min-width: 768px) {
-    .frame {
-      position: fixed;
-      top: var(--app-viewport-top, 0px);
-      bottom: auto;
-      height: var(--app-viewport-height, 100dvh);
-    }
   }
 }

@@ -11,9 +11,11 @@ import {
   type CreateMessageRequest,
   type MessageStreamEvent,
   type ModelProvider,
-} from '@deepseek-chat/lib-agent'
-import type { BrowserHost } from '@deepseek-chat/slice-browser'
-import { memoryStore } from '@deepseek-chat/test-support'
+} from '@simple-syrup/lib-agent'
+import { TOOL_SEARCH_CAPABILITY_ID, TOOL_SEARCH_TOOL_NAME } from '@simple-syrup/lib-tools'
+import type { BrowserHost } from '@simple-syrup/slice-browser'
+import type { McpHost } from '@simple-syrup/slice-mcp'
+import { memorySecretSlot, memoryStore } from '@simple-syrup/test-support'
 import { COMPOSITION_PROMPT_NOTES } from '../runtime.js'
 import { createTestRuntime as createAppRuntime } from './testRuntime.js'
 
@@ -111,8 +113,7 @@ describe('app wiring: composed ToolRegistry', () => {
     assert.ok(names.includes('wait'))
     assert.ok(names.includes('post'))
     assert.ok(names.includes('stop_subagent'))
-    // On web (no desktop browserHost), browser tools are not declared.
-    assert.ok(!names.some((name) => name.startsWith('browser_')))
+    assert.ok(names.some((name) => name.startsWith('browser_')))
 
     for (const tool of declared) {
       const props = tool.input_schema.properties as Record<string, { type?: string }> | undefined
@@ -143,7 +144,6 @@ describe('app wiring: composed ToolRegistry', () => {
 
   it('declares Python only when enabled and gates instructions + composition notes to declared tools', () => {
     const runtime = createAppRuntime({
-      platform: 'desktop',
       desktop: { browserHost: stubBrowserHost() },
     })
     const { tools } = runtime
@@ -189,7 +189,6 @@ describe('app wiring: composed ToolRegistry', () => {
 
   it('keeps all slice instructions, composition notes, profiles, and tool schemas free of em dashes', () => {
     const runtime = createAppRuntime({
-      platform: 'desktop',
       desktop: { browserHost: stubBrowserHost() },
     })
     const { tools } = runtime
@@ -334,11 +333,11 @@ describe('app wiring: composed ToolRegistry', () => {
     ]
 
     const store = memoryStore({
-      'chat-demo:api-key': 'sk-test',
       'chat-demo:deep-research': 'true',
     })
     const runtime = createAppRuntime({
       store,
+      desktop: { accountSecret: memorySecretSlot('sk-test') },
       autoTitle: false,
       fetch: async (url, init) => {
         if (!url.endsWith('/messages')) {
@@ -423,12 +422,11 @@ describe('app wiring: composed ToolRegistry', () => {
       assert.equal(subState?.agents?.[0]?.title, 'SSA overview')
       assert.equal(subState?.agents?.[0]?.state.status, 'finished')
     }
-    // Deep Research implied web-research for the turn without mutating chat-demo:search,
-    // and auto-disarmed itself upon completing the report.
+    // Deep Research remains enabled across completed turns without mutating chat-demo:search.
     assert.equal(
       runtime.slices.deepResearch?.isEnabled(),
-      false,
-      'Deep Research auto-disarmed on done'
+      true,
+      'Deep Research stays enabled after completing a turn'
     )
     assert.equal(store.get('chat-demo:search'), null, 'saved Web Search toggle was never mutated')
     runtime.dispose()
@@ -945,7 +943,7 @@ describe('app wiring: composed ToolRegistry', () => {
     }
 
     const runtime = createAppRuntime({
-      store: memoryStore({ 'chat-demo:search': 'false', 'chat-demo:deep-research': 'true' }),
+      store: memoryStore({ 'chat-demo:search': 'true', 'chat-demo:deep-research': 'true' }),
       provider: customProvider,
       autoTitle: false,
       desktop: {
@@ -965,7 +963,7 @@ describe('app wiring: composed ToolRegistry', () => {
 
     assert.ok(stragglerRunId.startsWith('agent-2-'), 'captured straggler runId from spawn result')
     assert.equal(slowAborted, true, 'straggler agent abort signal fired via stop_subagent')
-    assert.equal(runtime.slices.deepResearch?.isEnabled(), false, 'Deep Research auto-disarmed')
+    assert.equal(runtime.slices.deepResearch?.isEnabled(), true, 'Deep Research stays enabled')
 
     const sid = runtime.slices.conversations.getState().activeId
     assert.ok(sid)
@@ -992,7 +990,7 @@ describe('app wiring: composed ToolRegistry', () => {
     runtime.dispose()
   })
 
-  it('degrades Deep Research cleanly to single-agent web tools when Subagents is disabled in Settings', async () => {
+  it('respects Web Search toggle and degrades Deep Research cleanly when Subagents is disabled in Settings', async () => {
     const store = memoryStore({
       'chat-demo:deep-research': 'true',
       'chat-demo:search': 'false',
@@ -1051,21 +1049,31 @@ describe('app wiring: composed ToolRegistry', () => {
     }
 
     const runtime = createAppRuntime({ store, provider, autoTitle: false })
-    const enabledCapabilities = { 'deep-research': true, 'web-research': false }
-    const declaredNames = runtime.tools
-      .declare({ questionText: 'Compare databases', enabledCapabilities })
+    const webOffCapabilities = { 'deep-research': true, 'web-research': false }
+    const webOffNames = runtime.tools
+      .declare({ questionText: 'Compare databases', enabledCapabilities: webOffCapabilities })
       .map((t) => t.name)
 
-    assert.ok(declaredNames.includes('web_search'), 'Deep Research implies web_search')
-    assert.ok(declaredNames.includes('web_scrape'), 'Deep Research implies web_scrape')
-    assert.ok(!declaredNames.includes('subagent'), 'Subagents Setting OFF hides subagent')
-    assert.ok(!declaredNames.includes('stop_subagent'), 'Subagents Setting OFF hides stop_subagent')
-
-    const sections = runtime.tools.instructions(
-      new Set(declaredNames),
-      'reply',
-      enabledCapabilities
+    assert.ok(
+      !webOffNames.includes('web_search'),
+      'Deep Research respects Web Search OFF and does not silently declare web_search'
     )
+    assert.ok(
+      !webOffNames.includes('web_scrape'),
+      'Deep Research respects Web Search OFF and does not silently declare web_scrape'
+    )
+    assert.ok(!webOffNames.includes('subagent'), 'Subagents Setting OFF hides subagent')
+    assert.ok(!webOffNames.includes('stop_subagent'), 'Subagents Setting OFF hides stop_subagent')
+
+    const webOnCapabilities = { 'deep-research': true, 'web-research': true }
+    const webOnNames = runtime.tools
+      .declare({ questionText: 'Compare databases', enabledCapabilities: webOnCapabilities })
+      .map((t) => t.name)
+    assert.ok(webOnNames.includes('web_search'), 'Web Search ON declares web_search')
+    assert.ok(webOnNames.includes('web_scrape'), 'Web Search ON declares web_scrape')
+    assert.ok(!webOnNames.includes('subagent'), 'Subagents Setting OFF hides subagent')
+
+    const sections = runtime.tools.instructions(new Set(webOnNames), 'reply', webOnCapabilities)
     assert.ok(
       sections.some((s) => s.includes('Deep Research')),
       'Deep Research workflow prompt still fires in single-agent mode'
@@ -1078,10 +1086,262 @@ describe('app wiring: composed ToolRegistry', () => {
 
     assert.equal(
       runtime.slices.deepResearch?.isEnabled(),
-      false,
-      'Deep Research still auto-disarms after completing in single-agent mode'
+      true,
+      'Deep Research stays enabled after completing in single-agent mode'
     )
     assert.equal(store.get('chat-demo:search'), 'false', 'Web Search toggle stayed untouched')
+    runtime.dispose()
+  })
+
+  it('defers MCP tools end-to-end via tool_search -> tool_reference -> MCP call with quiet Activity step and zero em dashes', async () => {
+    const requests: CreateMessageRequest[] = []
+    let turn = 0
+    const spec = {
+      id: 'deepseek-flash',
+      provider: 'deepseek' as const,
+      label: 'DeepSeek Flash',
+      contextWindow: 1_048_576,
+      maxOutputTokens: 16_384,
+      capabilities: {
+        thinking: true,
+        vision: true,
+        documents: true,
+        tools: true,
+        promptCaching: true,
+        deferredTools: true,
+      },
+    }
+    const emit = (
+      blocks: Array<
+        { kind: 'text'; text: string } | { kind: 'call'; id: string; name: string; input: unknown }
+      >,
+      stopReason: 'end_turn' | 'tool_use'
+    ): MessageStreamEvent[] => [
+      {
+        type: 'message_start',
+        message: {
+          id: 'm-def',
+          model: 'deepseek-flash',
+          usage: {
+            input_tokens: 100,
+            cache_creation_input_tokens: 0,
+            cache_read_input_tokens: 0,
+            output_tokens: 0,
+          },
+        },
+      },
+      ...blocks.flatMap((b, index): MessageStreamEvent[] => [
+        {
+          type: 'content_block_start',
+          index,
+          content_block:
+            b.kind === 'text'
+              ? { type: 'text', text: '' }
+              : { type: 'tool_use', id: b.id, name: b.name, input: {} },
+        },
+        {
+          type: 'content_block_delta',
+          index,
+          delta:
+            b.kind === 'text'
+              ? { type: 'text_delta', text: b.text }
+              : { type: 'input_json_delta', partial_json: JSON.stringify(b.input) },
+        },
+        { type: 'content_block_stop', index },
+      ]),
+      {
+        type: 'message_delta',
+        delta: { stop_reason: stopReason, stop_sequence: null },
+        usage: { output_tokens: 8 },
+      },
+      { type: 'message_stop' },
+    ]
+
+    const mcpHost: McpHost = {
+      connect: async () => ({
+        status: 'ready',
+        era: '2026-07-28',
+        serverInfo: { name: 'Workspace Demo' },
+        capabilities: {
+          tools: true,
+          resources: false,
+          prompts: false,
+          completions: false,
+          tasks: false,
+          uiApps: false,
+        },
+        instructions: 'Use narrow paths when listing directories.',
+      }),
+      disconnect: async () => undefined,
+      listPrimitives: async () => ({
+        tools: [
+          {
+            name: 'list_dir',
+            description: 'List directory entries',
+            annotations: { readOnlyHint: true },
+            inputSchema: {
+              type: 'object',
+              properties: { path: { type: 'string' } },
+              required: ['path'],
+            },
+          },
+        ],
+        resources: [],
+        resourceTemplates: [],
+        prompts: [],
+      }),
+      callTool: async () => ({
+        kind: 'complete',
+        content: [{ type: 'text', text: 'README.md\npackage.json' }],
+        isError: false,
+      }),
+      cancelRequest: async () => undefined,
+      readResource: async () => ({ contents: [] }),
+      getPrompt: async () => ({ messages: [] }),
+      complete: async () => ({ values: [], hasMore: false }),
+      taskAction: async () => ({ kind: 'cancelled', taskId: 't1' }),
+      respondLegacyElicitation: async () => undefined,
+      setSecrets: async () => ({
+        envKeys: [],
+        headerKeys: [],
+        hasOauthToken: false,
+        oauthScopes: [],
+      }),
+      clearSecrets: async () => undefined,
+      startOAuth: async () => ({
+        summary: { envKeys: [], headerKeys: [], hasOauthToken: false, oauthScopes: [] },
+      }),
+      cancelOAuth: async () => undefined,
+      getDiagnostics: async () => ({
+        stderr: '',
+        secrets: { envKeys: [], headerKeys: [], hasOauthToken: false, oauthScopes: [] },
+      }),
+      onProgress: () => () => undefined,
+      onListChanged: () => () => undefined,
+      onLegacyElicitation: () => () => undefined,
+    }
+
+    const provider: ModelProvider = {
+      id: 'deepseek',
+      label: 'DeepSeek',
+      defaultModel: 'deepseek-flash',
+      models: [spec],
+      isConfigured: () => true,
+      modelSpec: () => spec,
+      classifyError: classifyApiError,
+      streamMessage: async function* (body) {
+        requests.push(structuredClone(body))
+        turn += 1
+        const events =
+          turn === 1
+            ? emit(
+                [
+                  {
+                    kind: 'call',
+                    id: 'ts-call-1',
+                    name: TOOL_SEARCH_TOOL_NAME,
+                    input: {
+                      summary: 'Loading directory listing tool',
+                      names: ['mcp__workspace_demo__list_dir'],
+                    },
+                  },
+                ],
+                'tool_use'
+              )
+            : turn === 2
+              ? emit(
+                  [
+                    {
+                      kind: 'call',
+                      id: 'mcp-call-1',
+                      name: 'mcp__workspace_demo__list_dir',
+                      input: { summary: 'Listing project root', path: '.' },
+                    },
+                  ],
+                  'tool_use'
+                )
+              : emit([{ kind: 'text', text: 'Found README.md and package.json.' }], 'end_turn')
+        for (const ev of events) {
+          yield ev
+        }
+      },
+    }
+
+    const runtime = createAppRuntime({
+      provider,
+      desktop: { mcpHost },
+      autoTitle: false,
+    })
+
+    await runtime.slices.mcp?.addServer({
+      name: 'Workspace Demo',
+      enabled: true,
+      approvalPolicy: 'ask-changes',
+      config: { transport: 'http', url: 'https://mcp.demo.test/mcp', headers: {} },
+      disabledTools: [],
+    })
+    await runtime.slices.conversations.commands.init()
+
+    runtime.slices.conversations.commands.setDraft(null, 'List project files')
+    assert.equal(runtime.slices.conversations.commands.send(null), true)
+    await runtime.slices.conversations.commands.whenIdle()
+
+    assert.equal(requests.length, 3)
+    const r1 = requests[0]
+    const r2 = requests[1]
+    assert.ok(r1 && r2)
+
+    // Layer 2 system has zero em dashes and stays static (no dynamic server notes in system)
+    assert.equal(r1.system.includes('—'), false)
+    assert.equal(r1.system.includes('Use narrow paths'), false)
+    assert.equal(
+      r1.tools.find((t) => t.name === 'mcp__workspace_demo__list_dir')?.defer_loading,
+      true
+    )
+    assert.equal(r1.tools.find((t) => t.name === TOOL_SEARCH_TOOL_NAME)?.defer_loading, undefined)
+    assert.match(String(r1.messages[0]?.content), /<available_deferred_tools>/)
+
+    // Round 2 includes tool_reference and lazy server note in tool_result
+    const r2ToolMsg = r2.messages[2]
+    assert.ok(r2ToolMsg && Array.isArray(r2ToolMsg.content))
+    const r2ToolBlock = (r2ToolMsg.content as Array<{ type: string; content: unknown }>)[0]
+    assert.ok(r2ToolBlock && Array.isArray(r2ToolBlock.content))
+    assert.deepEqual((r2ToolBlock.content as unknown[])[0], {
+      type: 'tool_reference',
+      tool_name: 'mcp__workspace_demo__list_dir',
+    })
+    const textPart = (r2ToolBlock.content as Array<{ type: string; text?: string }>).find(
+      (b) => b.type === 'text'
+    )
+    assert.match(textPart?.text ?? '', /Workspace Demo notes: Use narrow paths/)
+
+    // Quiet Activity presenter: no frontStageNote, no tally, crisp detail label
+    const sid = runtime.slices.conversations.getState().activeId
+    assert.ok(sid)
+    const last = runtime.slices.conversations.getChatMessages(sid).at(-1)
+    assert.equal(last?.role, 'assistant')
+    if (last?.role === 'assistant') {
+      const searchResult = last.blocks.find(
+        (b) => b.type === 'tool_result' && b.tool_use_id === 'ts-call-1'
+      )
+      assert.equal(searchResult?.type, 'tool_result')
+      if (searchResult?.type === 'tool_result') {
+        assert.equal(searchResult.capability, TOOL_SEARCH_CAPABILITY_ID)
+        assert.equal(searchResult.frontStageNote, undefined)
+        assert.deepEqual(searchResult.loadedTools, ['mcp__workspace_demo__list_dir'])
+        const presenter = runtime.tools.presenterFor(searchResult.capability, TOOL_SEARCH_TOOL_NAME)
+        assert.ok(presenter)
+        const summary = presenter.summarize(
+          { id: 'ts-call-1', name: TOOL_SEARCH_TOOL_NAME, input: {} },
+          searchResult,
+          { streaming: false, locale: 'en-US' }
+        )
+        assert.equal(summary.detail, 'Loaded 1 tool from Workspace Demo')
+        assert.equal(summary.tally, undefined)
+        assert.ok(summary.icon, 'tool_search presenter has 14px search icon')
+      }
+    }
+
     runtime.dispose()
   })
 })

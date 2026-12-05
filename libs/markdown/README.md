@@ -1,4 +1,4 @@
-# `@deepseek-chat/lib-markdown`
+# `@simple-syrup/lib-markdown`
 
 Domain-free Markdown rendering for chat replies and documents. The parser (micromark / mdast),
 highlighter (Prism), math (KaTeX) and diagrams (Mermaid) are third-party; this library turns the

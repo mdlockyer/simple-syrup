@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { BrowserControlTakenOver } from '@deepseek-chat/spine/facts/browser'
+import type { BrowserControlTakenOver } from '@simple-syrup/spine/facts/browser'
 import type {
   ActiveSessionChanged,
   ReplyLifecycleChanged,
   SessionFilesChanged,
   ToolFileDelivered,
-} from '@deepseek-chat/spine/facts/session'
+} from '@simple-syrup/spine/facts/session'
 import { createStoreEnv, say } from './store_harness.js'
 
 describe('conversations store: TurnLifecycleHooks and Spine facts', () => {
@@ -140,6 +140,17 @@ describe('conversations store: TurnLifecycleHooks and Spine facts', () => {
       sessions: [hydratedStored],
       blobs: [],
     }))
+    // Persisted session must already be settled right after replaceSessions, before first open.
+    const persistedAfterImport = await env.sessions.loadSession('hydrated-session')
+    const persistedReply = persistedAfterImport?.messages.at(-1)
+    assert.equal(persistedReply?.role, 'assistant')
+    if (persistedReply?.role === 'assistant') {
+      assert.equal(persistedReply.status, 'stopped')
+      assert.deepEqual(persistedReply.capabilityState?.['test-tools'], {
+        pending: false,
+        hydrated: true,
+      })
+    }
     env.slice.commands.selectSession('hydrated-session')
     for (let i = 0; i < 50 && env.slice.getChatMessages('hydrated-session').length === 0; i += 1) {
       await Promise.resolve()

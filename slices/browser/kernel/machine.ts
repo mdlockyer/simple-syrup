@@ -1,5 +1,5 @@
-import type { ViewportSpec } from '@deepseek-chat/lib-stage'
-import type { PanelLayout } from '@deepseek-chat/spine/ports'
+import type { ViewportSpec } from '@simple-syrup/lib-stage'
+import type { PanelLayout } from '@simple-syrup/spine/ports'
 import type { BrowserBounds, BrowserTabStatePayload } from './host.js'
 import {
   EMPTY_SESSION_BROWSER_TABS,
@@ -75,12 +75,10 @@ export const isControllingSession = (
 export const isBrowserWebviewVisible = (
   state: Pick<BrowserKernelState, 'activeSessionId' | 'sessions'>,
   layout: Pick<PanelLayout, 'animating' | 'resizing' | 'overlayLocked'>,
-  desktop: boolean,
   isNativeCreated: (tabId: string) => boolean,
   isActiveRightPanel: boolean
 ): boolean => {
   if (
-    !desktop ||
     !state.activeSessionId ||
     !isActiveRightPanel ||
     layout.animating ||

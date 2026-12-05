@@ -12,9 +12,9 @@ import type {
   ArchiveToolResultPart,
   ArchiveUserMessage,
   ChatArchiveSessionsPort,
-} from '@deepseek-chat/lib-chat-archive-contract'
-import type { ArchiveFragment, ToolCallRecord, ToolResultRecord } from '@deepseek-chat/lib-tools'
-import type { BlobStore, NoticePort } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-chat-archive-contract'
+import type { ArchiveFragment, ToolCallRecord, ToolResultRecord } from '@simple-syrup/lib-tools'
+import type { BlobStore, NoticePort } from '@simple-syrup/spine/ports'
 
 export type BackupFileAttachment = ArchiveFileAttachment
 export type BackupUserMessage = ArchiveUserMessage
@@ -35,9 +35,20 @@ export type ToolBlockSerializer = (
   result: ToolResultRecord | undefined
 ) => readonly ArchiveFragment[] | null
 
+export type BackupCustomInstructions = {
+  readonly text: string
+  readonly enabled: boolean
+}
+
+export type HistoryPreferencesPort = {
+  readonly snapshotForExport: () => BackupCustomInstructions | null
+  readonly restoreFromImport: (value: BackupCustomInstructions) => void
+}
+
 export type HistoryBackupDeps = {
   readonly blobs: BlobStore
   readonly sessions: HistorySessionsPort
+  readonly preferences?: HistoryPreferencesPort
   readonly serializeToolBlock?: ToolBlockSerializer
   readonly notify?: NoticePort
   readonly saveFile?: (name: string, blob: Blob) => Promise<void>

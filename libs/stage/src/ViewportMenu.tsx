@@ -6,8 +6,8 @@ import {
   IconViewportOutline14,
   Popover,
   Tooltip,
-} from '@deepseek-chat/lib-ui'
-import type { StageHost } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-ui'
+import type { StageHost } from '@simple-syrup/spine/ports'
 import clsx from 'clsx'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { stageMessages } from './messages.js'
@@ -60,7 +60,7 @@ export type ViewportMenuProps = {
   onSelect: (next: ViewportSpec | null) => void
 }
 
-/** Toolbar viewport preset and custom dimension selector built on `@deepseek-chat/lib-ui`. */
+/** Toolbar viewport preset and custom dimension selector built on `@simple-syrup/lib-ui`. */
 export const ViewportMenu = ({
   host,
   viewport,

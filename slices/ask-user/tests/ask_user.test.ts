@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { ToolRunContext } from '@deepseek-chat/lib-tools'
-import type { SessionDeleted, SessionHistoryReplaced } from '@deepseek-chat/spine/facts/session'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import { createAskUserSlice, type AskActionMeta } from '@deepseek-chat/slice-ask-user'
+import type { ToolRunContext } from '@simple-syrup/lib-tools'
+import type { SessionDeleted, SessionHistoryReplaced } from '@simple-syrup/spine/facts/session'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import { createAskUserSlice, type AskActionMeta } from '@simple-syrup/slice-ask-user'
 
 const makeCtx = (sessionId: string, signal = new AbortController().signal): ToolRunContext => ({
   sessionId,

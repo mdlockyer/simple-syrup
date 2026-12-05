@@ -1,9 +1,9 @@
-import { IconChevronRightOutline14, IconKeyOutline16, useIsMobile } from '@deepseek-chat/lib-ui'
+import { IconChevronRightOutline14, IconKeyOutline16, useIsMobile } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { useTranslate, type WelcomeGreetingKey } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'
 import type { SiderMode } from '../../views.js'
-import { DeepSeekMark } from '../brand/DeepSeekMark.js'
+import { SimpleSyrupMark } from '../brand/SimpleSyrupMark.js'
 import { MobileHeader } from './MobileHeader.js'
 import { SettingsHeaderButton } from './SettingsHeaderButton.js'
 import styles from './Welcome.module.css'
@@ -45,7 +45,7 @@ export const WelcomeAbove = ({
             data-stage-enter="brand"
           >
             <span className={styles.brandMark}>
-              <DeepSeekMark height={17} />
+              <SimpleSyrupMark height={17} />
             </span>
             <span className={styles.brandName}>{t('appName')}</span>
           </div>

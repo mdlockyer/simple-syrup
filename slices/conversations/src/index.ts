@@ -5,6 +5,7 @@
  * Domain-blind to every sibling capability slice: all tool execution, toggles, work-strip
  * summaries, and lifecycle hooks flow through the open `ToolRegistry` contract.
  */
+import { noopNoticePort } from '@simple-syrup/spine/ports'
 import type { ReactNode } from 'react'
 import type {
   ActivitySelection,
@@ -18,23 +19,46 @@ import {
   Sider,
   SiderToolbar,
   bindView,
+  createArchivedChatsViews,
   createChatHooks,
   describeReply,
+  type ArchivedChatsSettingsController,
+  type ArchivedChatsSettingsPort,
+  type ArchivedChatsSettingsState,
 } from '../cells/views/index.js'
-import { isHistoryReady, replyingSessionIds } from '../kernel/index.js'
+import { isHistoryReady, isHistoryReplacing, replyingSessionIds } from '../kernel/index.js'
 import { createConversationsRuntime, type ConversationsDeps } from './runtime.js'
 
 export type { ConversationsDeps, ConversationsParams } from './runtime.js'
 export type { ActivitySelection, ActivityTarget, TurnSnapshot }
+export { createArchivedChatsViews }
+export type {
+  ArchivedChatsSettingsController,
+  ArchivedChatsSettingsPort,
+  ArchivedChatsSettingsState,
+}
 export { createIndexedDbSessionStore, type SessionStore } from '../cells/storage/index.js'
 export type { ReadingCause, RevealRequest } from '../kernel/index.js'
 export type { StreamTrace } from '../cells/turn-loop/index.js'
-export type { ChatFile, SettingsSection, SiderMode } from '../cells/views/index.js'
+export type {
+  ArchiveSessionOptions,
+  ChatFile,
+  ComposerActionSlot,
+  ComposerDraftBridge,
+  ComposerModelChooserSlot,
+  ComposerSwitchSlot,
+  SettingsSection,
+  SiderMode,
+  SlashCommandItem,
+  SlashCommandSource,
+} from '../cells/views/index.js'
 export type {
   AssistantMessage,
   CompactionCheckpoint,
   Message,
   Session,
+  SessionSearchEntry,
+  SessionSearchHit,
   SessionSummary,
   UserMessage,
 } from '../kernel/index.js'
@@ -56,6 +80,21 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
   const ActivityPanel: (props?: { topActions?: ReactNode }) => ReactNode =
     runtime.activity?.ActivityPanel ?? (() => null)
 
+  const archivedChatsViews = createArchivedChatsViews({
+    useState: runtime.useArchivedChatsState,
+    openSession: runtime.selectSession,
+    archiveSession: (id, archivedAt) =>
+      runtime.archiveSession(id, true, {
+        ...(archivedAt !== undefined ? { archivedAt } : {}),
+        silent: true,
+      }),
+    unarchiveSession: (id) => runtime.archiveSession(id, false, { silent: true }),
+    deleteSession: runtime.removeSession,
+    archiveAllActive: runtime.archiveAllActiveSessions,
+    unarchiveAllArchived: runtime.unarchiveAllArchivedSessions,
+    notify: deps.notify ?? noopNoticePort,
+  })
+
   return {
     /** Stops the chat's reply in progress, if any. */
     stopReply: runtime.stopReply,
@@ -70,6 +109,20 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
       newChat: runtime.newChat,
       selectSession: runtime.selectSession,
       renameSession: runtime.renameSession,
+      pinSession: runtime.pinSession,
+      archiveSession: runtime.archiveSession,
+      archiveAllActive: runtime.archiveAllActiveSessions,
+      unarchiveAllArchived: runtime.unarchiveAllArchivedSessions,
+      exportSessionMarkdown: runtime.exportSessionMarkdown,
+      openSearch: runtime.openChatSearch,
+      closeSearch: runtime.closeChatSearch,
+      loadSearchIndex: runtime.loadSearchIndex,
+      search: runtime.searchChats,
+      selectSearchHit: runtime.selectSearchHit,
+      openFind: runtime.openChatFind,
+      closeFind: runtime.closeChatFind,
+      findNext: runtime.findNextInChat,
+      findPrevious: runtime.findPreviousInChat,
       /** Resolves `true` once the chat is deleted from storage. */
       removeSession: runtime.removeSession,
       setDraft: runtime.drafts.setDraftText,
@@ -108,9 +161,9 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
     /** Notifies listeners whenever session readiness, list, active selection, or streaming state changes. */
     subscribe: (listener: () => void) => runtime.useChatStore.subscribe(() => listener()),
 
-    /** Instance-scoped DeepThink toggle (`chat-demo:thinking`). */
-    getThinking: () => runtime.useThinkingStore.getState().thinking,
-    setThinking: runtime.setThinking,
+    /** Instance-scoped numeric reasoning effort preset (`chat-demo:reasoning-effort`). */
+    getReasoningEffort: () => runtime.useReasoningEffortStore.getState().effort,
+    setReasoningEffort: runtime.setReasoningEffort,
 
     /** A loaded chat's visible branch; the React hook re-renders on change. */
     getChatMessages: runtime.getChatMessages,
@@ -139,6 +192,19 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
     snapshotForExport: runtime.snapshotForExport,
     replaceSessions: runtime.replaceSessions,
     useHistoryState: runtime.useHistoryState,
+    getHistoryState: () => {
+      const state = runtime.useChatStore.getState()
+      return {
+        replacing: isHistoryReplacing(state),
+        empty: state.sessions.length === 0,
+      }
+    },
+    getArchivedChatsState: runtime.getArchivedChatsState,
+    useArchivedChatsState: runtime.useArchivedChatsState,
+    useArchivedChatsSettings: archivedChatsViews.useArchivedChatsSettings,
+    ArchivedChatsSettings: archivedChatsViews.ArchivedChatsSettings,
+    ArchivedChatsView: archivedChatsViews.ArchivedChatsView,
+    ArchivedChatsModals: archivedChatsViews.ArchivedChatsModals,
     describeReplyNotice: (message: Parameters<typeof describeReply>[0]): string | null =>
       describeReply(message, runtime.getLocale())?.text ?? null,
 

@@ -6,8 +6,8 @@ import {
   type MessageParam,
   type ModelProvider,
   type ProviderId,
-} from '@deepseek-chat/lib-agent'
-import type { ToolRegistry } from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-agent'
+import type { ToolRegistry } from '@simple-syrup/lib-tools'
 import {
   getContextRounds,
   toHistoryPrefixMessages,
@@ -58,6 +58,8 @@ export type RunCompactionParams = {
   readonly inlineBlobs?: ReadonlyMap<string, InlineAttachmentData>
   readonly inlineToolImages: boolean
   readonly environmentContext?: string
+  readonly deferredToolsContext?: string
+  readonly deferredTools?: boolean
   readonly includeInProgressThinking: boolean
   readonly tokensBefore: number
   readonly policy: CompactionPolicy
@@ -408,6 +410,8 @@ export const runCompaction = async (params: RunCompactionParams): Promise<Compac
     inlineBlobs,
     inlineToolImages,
     environmentContext,
+    deferredToolsContext,
+    deferredTools,
     includeInProgressThinking,
     tokensBefore,
     policy,
@@ -451,9 +455,12 @@ export const runCompaction = async (params: RunCompactionParams): Promise<Compac
       ? toRequestMessages([...history], activeQuestion, {
           checkpoint: priorCheckpoint,
           environmentContext,
+          deferredToolsContext,
+          deferredTools,
           inProgress: inProgressReply,
           includeInProgressThinking,
           clientTools: declaredClientNames,
+          declaredToolNames: declaredClientNames,
           providerId,
           inlineBlobs,
           inlineToolImages,
@@ -473,6 +480,8 @@ export const runCompaction = async (params: RunCompactionParams): Promise<Compac
     cachePrefixMessages = toHistoryPrefixMessages(spanMessages, {
       checkpoint: priorCheckpoint,
       clientTools: declaredClientNames,
+      declaredToolNames: declaredClientNames,
+      deferredTools,
       providerId,
       inlineBlobs,
     })

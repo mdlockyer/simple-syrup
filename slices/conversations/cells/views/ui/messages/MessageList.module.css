@@ -22,11 +22,13 @@
     flex-direction: column;
     min-height: 0;
     overflow-y: auto;
+    overflow-anchor: none;
     overscroll-behavior: contain;
     scrollbar-gutter: stable both-edges;
     scrollbar-color: var(--ui-scrollbar-thumb) transparent;
     /* The minimap's column (set by the chat stage): the message column centres beside it. */
     padding-right: var(--transcript-rail, 0px);
+    scroll-padding-bottom: var(--composer-bleed, 0px);
   }
 
   @media not all and (min-width: 768px) {
@@ -49,6 +51,6 @@
     width: calc(var(--message-list-max-width) - 2 * var(--message-list-padding-horizontal));
     max-width: calc(100% - var(--ui-space-10));
     margin: 0 auto;
-    padding-bottom: var(--ui-space-6);
+    padding-bottom: calc(var(--ui-space-6) + var(--composer-bleed, 0px));
   }
 }

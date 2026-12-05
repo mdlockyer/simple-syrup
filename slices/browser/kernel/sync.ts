@@ -1,4 +1,4 @@
-import type { PanelLayout } from '@deepseek-chat/spine/ports'
+import type { PanelLayout } from '@simple-syrup/spine/ports'
 import type { BrowserBounds } from './host.js'
 import { getActiveSessionTabs, isBrowserWebviewVisible } from './machine.js'
 import { DEFAULT_BROWSER_BOUNDS, type BrowserKernelState } from './types.js'
@@ -37,7 +37,6 @@ export type NativeSyncCommand =
 export type PlanNativeSyncInput = {
   readonly state: BrowserKernelState
   readonly layout: Pick<PanelLayout, 'animating' | 'resizing' | 'overlayLocked'>
-  readonly desktop: boolean
   readonly isActiveRightPanel: boolean
   readonly isNativeCreated: (tabId: string) => boolean
   readonly cache: NativeSyncCache
@@ -45,19 +44,10 @@ export type PlanNativeSyncInput = {
 }
 
 export const planNativeSync = (input: PlanNativeSyncInput): NativeSyncCommand => {
-  const { state, layout, desktop, isActiveRightPanel, isNativeCreated, cache, forceBounds } = input
-  if (!desktop) {
-    return { kind: 'noop' }
-  }
+  const { state, layout, isActiveRightPanel, isNativeCreated, cache, forceBounds } = input
   const session = getActiveSessionTabs(state)
   const active = session.tabs.find((t) => t.id === session.activeTabId)
-  const visible = isBrowserWebviewVisible(
-    state,
-    layout,
-    desktop,
-    isNativeCreated,
-    isActiveRightPanel
-  )
+  const visible = isBrowserWebviewVisible(state, layout, isNativeCreated, isActiveRightPanel)
   if (!active || !isNativeCreated(active.id)) {
     if (cache.visible !== false || cache.tabId !== null) {
       return { kind: 'hide' }

@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.prod.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": ".tsbuild/pkg",
+    "tsBuildInfoFile": ".tsbuild/pkg.tsbuildinfo"
+  },
+  "include": ["kernel", "src", "cells"],
+  "references": [
+    {
+      "path": "../../libs/tools"
+    },
+    {
+      "path": "../../libs/ui"
+    },
+    {
+      "path": "../../spine"
+    }
+  ]
+}

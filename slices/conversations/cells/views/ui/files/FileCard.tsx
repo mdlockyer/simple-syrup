@@ -8,7 +8,7 @@ import {
   IconRefreshOutline16,
   Spinner,
   fileGlyphKindFromExt,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import styles from './FileCard.module.css'
 
 /**

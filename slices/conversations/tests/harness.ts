@@ -1,12 +1,9 @@
-import { createDeepSeekProvider } from '@deepseek-chat/lib-agent'
-import { createToolRegistry } from '@deepseek-chat/lib-tools'
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import { memoryBlobStore, memoryStore } from '@deepseek-chat/test-support'
-import {
-  createConversationsSlice,
-  type ConversationsDeps,
-} from '@deepseek-chat/slice-conversations'
+import { createDeepSeekProvider } from '@simple-syrup/lib-agent'
+import { createToolRegistry } from '@simple-syrup/lib-tools'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import { memoryBlobStore, memoryStore } from '@simple-syrup/test-support'
+import { createConversationsSlice, type ConversationsDeps } from '@simple-syrup/slice-conversations'
 import { memorySessionStore } from './memorySessionStore.js'
 
 export type TestSliceOverrides = Partial<ConversationsDeps> & {
@@ -35,7 +32,6 @@ export const createTestSlice = (overrides: TestSliceOverrides = {}) => {
     blobs: memoryBlobStore(),
     sessions: memorySessionStore(),
     tools: createToolRegistry([]),
-    platform: 'web',
     getLocationLabel: () => '',
     ui: {
       voice: null,

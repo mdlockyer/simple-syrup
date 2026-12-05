@@ -5,17 +5,17 @@
 //     --version 0.3.1 \
 //     --build 4 \
 //     --min-system-version 12.0 \
-//     --url https://github.com/mdlockyer/deepseek-chat/releases/download/v0.3.1/DeepSeek_0.3.1_universal.zip \
+//     --url https://github.com/mdlockyer/simple-syrup/releases/download/v0.3.1/SimpleSyrup_0.3.1_universal.zip \
 //     --signature "<base64-ed25519-signature>" \
 //     --length 27000000 \
-//     --full-notes-url https://github.com/mdlockyer/deepseek-chat/releases/tag/v0.3.1 \
+//     --full-notes-url https://github.com/mdlockyer/simple-syrup/releases/tag/v0.3.1 \
 //     --output appcast.xml
 
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const REPO_URL = 'https://github.com/mdlockyer/deepseek-chat'
+const REPO_URL = 'https://github.com/mdlockyer/simple-syrup'
 const ED25519_SIGNATURE_BYTES = 64
 
 export const escapeXml = (value) =>
@@ -93,7 +93,7 @@ export const buildAppcastXml = (options) => {
   const fullNotesUrl = options.fullNotesUrl
     ? assertHttpsUrl(options.fullNotesUrl, 'fullNotesUrl')
     : null
-  const channelTitle = options.channelTitle?.trim() || 'DeepSeek'
+  const channelTitle = options.channelTitle?.trim() || 'Simple Syrup'
   const channelLink = assertHttpsUrl(options.channelLink ?? REPO_URL, 'channelLink')
   const pubDate = options.pubDate?.trim() || new Date().toUTCString()
 
@@ -103,7 +103,7 @@ export const buildAppcastXml = (options) => {
     '  <channel>',
     `    <title>${escapeXml(channelTitle)}</title>`,
     `    <link>${escapeXml(channelLink)}</link>`,
-    '    <description>Most recent releases of DeepSeek for macOS.</description>',
+    '    <description>Most recent releases of Simple Syrup for macOS.</description>',
     '    <language>en</language>',
     '    <item>',
     `      <title>Version ${escapeXml(version)}</title>`,

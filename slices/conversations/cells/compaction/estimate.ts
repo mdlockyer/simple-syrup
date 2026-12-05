@@ -1,4 +1,4 @@
-import type { ClientTool, MessageParam, MessageUsage, ModelSpec } from '@deepseek-chat/lib-agent'
+import type { ClientTool, MessageParam, MessageUsage, ModelSpec } from '@simple-syrup/lib-agent'
 import {
   computeCompactionPolicy,
   findActiveCheckpoint,
@@ -68,7 +68,11 @@ export const usageTotalTokens = (usage: MessageUsage | undefined): number => {
   )
 }
 
-const estimateContentBlockTokens = (block: unknown): number => {
+const estimateContentBlockTokens = (
+  block: unknown,
+  deferredByName?: ReadonlyMap<string, ClientTool>,
+  countedDeferred?: Set<string>
+): number => {
   if (!block || typeof block !== 'object') {
     return 0
   }
@@ -83,13 +87,31 @@ const estimateContentBlockTokens = (block: unknown): number => {
       const inputJson = JSON.stringify(typed.input ?? {})
       return estimateTextTokens(name) + estimateTextTokens(inputJson) + 16
     }
+    case 'tool_reference': {
+      const name = typeof typed.tool_name === 'string' ? typed.tool_name : ''
+      let tokens = 8
+      if (name && deferredByName && countedDeferred && !countedDeferred.has(name)) {
+        const schema = deferredByName.get(name)
+        if (schema) {
+          countedDeferred.add(name)
+          tokens += estimateTextTokens(JSON.stringify(schema)) + 8
+        }
+      }
+      return tokens
+    }
     case 'tool_result': {
       const content = typed.content
       if (typeof content === 'string') {
         return estimateTextTokens(content) + 12
       }
       if (Array.isArray(content)) {
-        return 12 + content.reduce((sum, item) => sum + estimateContentBlockTokens(item), 0)
+        return (
+          12 +
+          content.reduce(
+            (sum, item) => sum + estimateContentBlockTokens(item, deferredByName, countedDeferred),
+            0
+          )
+        )
       }
       return 12
     }
@@ -108,23 +130,39 @@ const estimateContentBlockTokens = (block: unknown): number => {
   }
 }
 
-/** Local token estimate for a fully serialized Messages API payload (`system`, `tools`, `messages`). */
+/**
+ * Local token estimate for a fully serialized Messages API payload (`system`, `tools`, `messages`).
+ * Tools marked `defer_loading: true` are excluded from the upfront tool overhead and counted once
+ * when referenced by a `tool_reference` block in `messages`.
+ */
 export const estimateMessagesTokens = (
   messages: readonly MessageParam[],
   system?: string,
   tools?: readonly ClientTool[]
 ): number => {
   let total = system ? estimateTextTokens(system) + 8 : 0
+  const deferredByName = new Map<string, ClientTool>()
   if (tools && tools.length > 0) {
-    total += estimateTextTokens(JSON.stringify(tools)) + 16
+    const eagerTools: ClientTool[] = []
+    for (const tool of tools) {
+      if (tool.defer_loading) {
+        deferredByName.set(tool.name, tool)
+      } else {
+        eagerTools.push(tool)
+      }
+    }
+    if (eagerTools.length > 0) {
+      total += estimateTextTokens(JSON.stringify(eagerTools)) + 16
+    }
   }
+  const countedDeferred = new Set<string>()
   for (const message of messages) {
     total += 4
     if (typeof message.content === 'string') {
       total += estimateTextTokens(message.content)
     } else if (Array.isArray(message.content)) {
       for (const block of message.content) {
-        total += estimateContentBlockTokens(block)
+        total += estimateContentBlockTokens(block, deferredByName, countedDeferred)
       }
     }
   }

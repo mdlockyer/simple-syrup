@@ -1,5 +1,7 @@
 import type {
   ArchiveAssistantMessage,
+  ArchiveCompactionCheckpoint,
+  ArchiveCompactionTrigger,
   ArchiveFileAttachment,
   ArchiveReplyStatus,
   ArchiveSession,
@@ -8,8 +10,8 @@ import type {
   ArchiveToolCallPart,
   ArchiveToolResultPart,
   ArchiveUserMessage,
-} from '@deepseek-chat/lib-chat-archive-contract'
-import type { FrontStageNote, ToolProgress } from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-chat-archive-contract'
+import type { ToolProgress } from '@simple-syrup/lib-tools'
 
 export type FileAttachment = ArchiveFileAttachment
 
@@ -23,12 +25,6 @@ export type ToolCallPart = ArchiveToolCallPart
 
 export type ToolResultPart = ArchiveToolResultPart & {
   progress?: ToolProgress
-  startedAt?: number
-  durationMs?: number
-  images?: string[]
-  previewImages?: string[]
-  imageFileIds?: (string | null)[]
-  frontStageNote?: FrontStageNote
 }
 
 export type ReplyBlock = ThinkingPart | TextPart | ToolCallPart | ToolResultPart
@@ -36,47 +32,44 @@ export type ReplyBlock = ThinkingPart | TextPart | ToolCallPart | ToolResultPart
 export type ReplyStatus = ArchiveReplyStatus
 
 export type AssistantMessage = Omit<ArchiveAssistantMessage, 'blocks'> & {
-  capabilityState?: Record<string, unknown>
-  /** Dynamic `<environment_context>` snapshot active on this turn. */
-  environmentContext?: string
-  /** Legacy persisted CSV reminder from older sessions; normalized via `resolveEnvironmentContext`. */
-  latestReminder?: string
   blocks: ReplyBlock[]
 }
 
 export type Message = UserMessage | AssistantMessage
 
-export type CompactionTrigger = 'turnStart' | 'betweenRounds' | 'manual' | 'fit' | 'overflow'
+export type CompactionTrigger = ArchiveCompactionTrigger
 
-export type CompactionCheckpoint = {
-  readonly id: string
-  /** Last visible-branch message covered by this checkpoint. */
-  readonly anchorMessageId: string
-  /** Set only for mid-turn compactions: covers `reply.blocks[0..afterBlockIndex]` inclusive. */
-  readonly afterBlockIndex?: number
-  readonly trigger: CompactionTrigger
-  readonly createdAt: number
-  /** Frozen wire text sent to the model (immutable across turns and reloads for KV-cache reuse). */
-  readonly renderedWireText: string
-  /** Model-written summary markdown shown when the user expands the transcript divider. */
-  readonly summary: string
-  readonly keptMessagesCount: number
-  readonly droppedMessagesCount: number
-  readonly droppedReasoning: boolean
-  readonly tokensBefore: number
-  readonly tokensAfter: number
-}
+export type CompactionCheckpoint = ArchiveCompactionCheckpoint
 
 export type Session = Omit<ArchiveSession, 'messages'> & {
   messages: Message[]
-  checkpoints?: CompactionCheckpoint[]
 }
 
-export type SessionSummary = Pick<Session, 'id' | 'title' | 'createdAt' | 'updatedAt'>
+export type SessionSummary = Pick<
+  Session,
+  'id' | 'title' | 'pinned' | 'archived' | 'archivedAt' | 'createdAt' | 'updatedAt'
+>
+
+export const isSessionArchived = (
+  session: Pick<SessionSummary, 'archived'> | null | undefined
+): boolean => Boolean(session?.archived)
 
 export const toSessionSummary = (session: SessionSummary): SessionSummary => ({
   id: session.id,
   title: session.title,
+  ...(session.pinned && !session.archived ? { pinned: true } : {}),
+  ...(session.archived ? { archived: true } : {}),
+  ...(session.archived && session.archivedAt !== undefined
+    ? { archivedAt: session.archivedAt }
+    : {}),
   createdAt: session.createdAt,
   updatedAt: session.updatedAt,
 })
+
+export const sortArchivedSessions = (sessions: readonly SessionSummary[]): SessionSummary[] =>
+  sessions
+    .filter((session) => Boolean(session.archived))
+    .sort(
+      (a, b) =>
+        (b.archivedAt ?? b.updatedAt) - (a.archivedAt ?? a.updatedAt) || b.updatedAt - a.updatedAt
+    )

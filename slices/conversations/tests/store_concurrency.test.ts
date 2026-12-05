@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { ToolEffect } from '@deepseek-chat/lib-tools'
+import type { ToolEffect } from '@simple-syrup/lib-tools'
 import { createStoreEnv, seeded, type ApiReply, type ApiRequest } from './store_harness.js'
 
 const MAX_PARALLEL = 3

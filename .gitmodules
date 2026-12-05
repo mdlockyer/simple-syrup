@@ -1,0 +1,3 @@
+[submodule "docs/clean-slate-architecture"]
+	path = docs/clean-slate-architecture
+	url = https://github.com/1of2-ai/clean-slate-architecture.git

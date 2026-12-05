@@ -1,4 +1,4 @@
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
 import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
 import type { ApiErrorBody, MessageStreamEvent } from './types.js'
@@ -28,6 +28,15 @@ export class ApiError extends Error {
 }
 
 const extractErrorMessage = (value: unknown): string | null => {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const nested = extractErrorMessage(item)
+      if (nested) {
+        return nested
+      }
+    }
+    return null
+  }
   if (typeof value !== 'object' || value === null || !('error' in value)) {
     return null
   }

@@ -46,6 +46,81 @@
     margin: var(--ui-space-2) 0 var(--ui-space-2-5);
   }
 
+  .instructionsRow {
+    gap: var(--ui-space-2-5);
+  }
+
+  .instructionsHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--ui-space-4);
+    min-width: 0;
+  }
+
+  .instructionsTitleGroup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1);
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .instructionsLabel {
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-primary);
+  }
+
+  .instructionsHint {
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    line-height: var(--ui-leading-sm);
+    color: var(--ui-text-muted);
+  }
+
+  .instructionsPaused {
+    opacity: 0.72;
+  }
+
+  .instructionsFooter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+  }
+
+  .instructionsMeta {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-3);
+    min-height: var(--ui-leading-xs);
+  }
+
+  .instructionsStatus {
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    color: var(--ui-success-text);
+  }
+
+  .instructionsCount {
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-muted);
+
+    &[data-limit] {
+      color: var(--ui-danger-text);
+    }
+  }
+
+  .instructionsActions {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    margin-left: auto;
+  }
+
   @media not all and (min-width: 768px) {
     .locationCell {
       gap: var(--ui-space-3);

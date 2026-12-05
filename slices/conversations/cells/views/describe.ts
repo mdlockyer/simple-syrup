@@ -1,6 +1,6 @@
-import { ApiError as LibApiError, classifyApiError } from '@deepseek-chat/lib-agent'
-import type { ArchiveAssistantMessage } from '@deepseek-chat/lib-chat-archive-contract'
-import type { Locale } from '@deepseek-chat/spine/i18n'
+import { ApiError as LibApiError, classifyApiError } from '@simple-syrup/lib-agent'
+import type { ArchiveAssistantMessage } from '@simple-syrup/lib-chat-archive-contract'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import { isTranslationKey, translate } from '../../kernel/index.js'
 
 export type Notice = {

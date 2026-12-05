@@ -1,4 +1,4 @@
-import { defineMessages } from '@deepseek-chat/spine/i18n'
+import { defineMessages } from '@simple-syrup/spine/i18n'
 
 export const workspaceMessages = defineMessages({
   'zh-CN': {
@@ -24,7 +24,7 @@ export const workspaceMessages = defineMessages({
     activityFileCountOne: '1 个文件',
     activityFileCountMany: '{count} 个文件',
     activityFileOpenPreview: '在预览中打开',
-    previewEmptyDescription: 'DeepSeek 生成或对话中上传的文件可在右侧预览、查看代码与保存。',
+    previewEmptyDescription: 'Simple Syrup 生成或对话中上传的文件可在右侧预览、查看代码与保存。',
     previewEmptyTitle: '文件预览',
     previewFileMissing: '该文件原件在本地已不可用',
     previewModeCode: '代码',
@@ -32,7 +32,6 @@ export const workspaceMessages = defineMessages({
     previewModePreview: '预览',
     previewOpenDevtools: '预览检查器',
     previewPanelTitle: '文件预览',
-    previewPdfFallbackHint: 'PDF 预览',
     previewReload: '刷新',
     previewSaveFile: '保存文件',
     previewTableFilterPlaceholder: '筛选行...',
@@ -68,7 +67,7 @@ export const workspaceMessages = defineMessages({
     activityFileCountMany: '{count} files',
     activityFileOpenPreview: 'Open preview',
     previewEmptyDescription:
-      'Files created by DeepSeek or uploaded in this chat can be viewed and saved here.',
+      'Files created by Simple Syrup or uploaded in this chat can be viewed and saved here.',
     previewEmptyTitle: 'File preview',
     previewFileMissing: 'This file is no longer available locally.',
     previewModeCode: 'Code',
@@ -76,7 +75,6 @@ export const workspaceMessages = defineMessages({
     previewModePreview: 'Preview',
     previewOpenDevtools: 'Inspect preview',
     previewPanelTitle: 'Files',
-    previewPdfFallbackHint: 'PDF preview',
     previewReload: 'Reload',
     previewSaveFile: 'Save file',
     previewTableFilterPlaceholder: 'Filter rows...',

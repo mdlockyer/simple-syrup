@@ -1,0 +1,170 @@
+@layer slice {
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+    height: var(--ui-control-md);
+    padding: 0 var(--ui-space-3);
+    border: none;
+    border-radius: var(--ui-radius-pill);
+    background-color: transparent;
+    color: var(--ui-text-secondary);
+    font: var(--ui-type-label-strong);
+    cursor: pointer;
+    outline: none;
+    transition:
+      background-color var(--ui-duration-normal) var(--ui-ease-standard),
+      color var(--ui-duration-normal) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background-color: var(--ui-interactive-hover);
+        color: var(--ui-text-primary);
+      }
+    }
+
+    &:active:not(:disabled) {
+      background-color: var(--ui-interactive-active);
+    }
+
+    /* Coral like the focus rings in the menu it opens. */
+    &:focus-visible {
+      outline: 2px solid var(--ui-brand-mark);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      color: var(--ui-text-disabled);
+      cursor: not-allowed;
+    }
+
+    @media (pointer: coarse) {
+      height: var(--ui-control-xl);
+    }
+  }
+
+  .pillOpen {
+    background-color: var(--ui-interactive-active);
+    color: var(--ui-text-primary);
+  }
+
+  /* The pill is the model's name and nothing else; long BYOK names truncate. */
+  .model {
+    min-width: 0;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @container (max-width: 440px) {
+    .model {
+      max-width: 120px;
+    }
+  }
+
+  /* MorphMenu draws the background; this sizes the menu. 296px fits a 13px model name with its
+     provider line and tool labels; the 20px corners sit between the pill's full round and the
+     default 16px. */
+  .menu {
+    --morph-menu-radius: calc(var(--ui-radius-lg) + var(--ui-space-1));
+    /* On states (switch track, checked tool icon, slider fill) and focus rings use the brand
+       coral, not blue. The coral clears 3:1 on the menu in both themes. */
+    --ui-focus-ring: var(--ui-brand-mark);
+    --switch-on: var(--ui-brand-mark);
+    --switch-on-icon: var(--ui-brand-mark);
+    --detent-slider-fill: var(--ui-brand-mark);
+
+    width: 296px;
+    padding: var(--ui-space-1-5);
+  }
+
+  .sectionLabel {
+    padding: var(--ui-space-2) var(--ui-space-2-5) var(--ui-space-1);
+    font: var(--ui-type-caption-strong);
+    color: var(--ui-text-muted);
+  }
+
+  .separator {
+    height: 1px;
+    margin: var(--ui-space-1-5) var(--ui-space-2-5);
+    background-color: var(--ui-border-subtle);
+  }
+
+  /* The model when it cannot be changed: the row's text without the button. */
+  .modelStatic {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--ui-control-xl);
+    padding: var(--ui-space-1-5) var(--ui-space-2-5);
+  }
+
+  .modelName,
+  .modelDetail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .modelName {
+    font: var(--ui-type-caption-strong);
+    color: var(--ui-text-primary);
+  }
+
+  .modelDetail {
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+  }
+
+  .reasoning {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1);
+    padding: var(--ui-space-1-5) var(--ui-space-2-5) var(--ui-space-2);
+  }
+
+  /* Label and value share one line, so the track below can run the menu's full width. */
+  .reasoningHead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+  }
+
+  .reasoningTitle {
+    font: var(--ui-type-caption-strong);
+    color: var(--ui-text-muted);
+  }
+
+  .reasoningValue {
+    font: var(--ui-type-label-strong);
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-primary);
+  }
+
+  .reasoningOff .reasoningValue {
+    color: var(--ui-text-muted);
+  }
+
+  .reasoningHint {
+    margin: 0;
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+  }
+
+  .pageHeader {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-1);
+    padding: 0 var(--ui-space-1) var(--ui-space-1);
+  }
+
+  .pageTitle {
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-primary);
+  }
+}

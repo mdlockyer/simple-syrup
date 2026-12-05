@@ -1,10 +1,27 @@
-import type { BlobEntry } from '@deepseek-chat/spine/ports'
+import type { BlobEntry } from '@simple-syrup/spine/ports'
 import { BackupError, fail } from './errors.js'
-import type { SessionIndexEntry } from './format.js'
-import { INDEX_PATH, MANIFEST_PATH, USER_PATH, parseSessionPath, sessionFilesDir } from './paths.js'
+import {
+  EXPORT_FORMAT_VERSION,
+  LEGACY_EXPORT_FORMAT_VERSION,
+  type SessionIndexEntry,
+  type SnapshotBlobEntry,
+  type SnapshotIndex,
+  type SupportedExportFormatVersion,
+} from './format.js'
+import {
+  INDEX_PATH,
+  MANIFEST_PATH,
+  SNAPSHOT_BLOBS_DIR,
+  SNAPSHOT_INDEX_PATH,
+  USER_PATH,
+  parseSessionPath,
+  parseSnapshotSessionPath,
+  sessionFilesDir,
+} from './paths.js'
 import { checkManifest, readSessionFile, readSessionIndex } from './schema.js'
+import { readSnapshotIndex, readSnapshotSession } from './snapshotSchema.js'
 import { toLocalSession } from './toLocal.js'
-import type { BackupSession } from './types.js'
+import type { BackupCustomInstructions, BackupSession } from './types.js'
 import {
   ArchiveError,
   isZipFile,
@@ -55,7 +72,7 @@ const readJson = async (entry: ArchiveEntry): Promise<unknown> => {
   }
 }
 
-export const checkArchiveFormat = async (file: File): Promise<void> => {
+export const checkArchiveFormat = async (file: File): Promise<SupportedExportFormatVersion> => {
   if (!(await isZipFile(file))) {
     fail('backupUnrecognized')
   }
@@ -64,31 +81,43 @@ export const checkArchiveFormat = async (file: File): Promise<void> => {
       if (entry.path !== MANIFEST_PATH) {
         fail('backupUnrecognized')
       }
-      checkManifest(await readJson(entry))
-      return
+      return checkManifest(await readJson(entry))
     }
   } catch (error) {
     throw error instanceof ArchiveError ? new BackupError('backupIncomplete') : error
   }
-  fail('backupUnrecognized')
+  return fail('backupUnrecognized')
 }
 
 export const importArchive = async (
   file: File
-): Promise<{ readonly sessions: BackupSession[]; readonly blobs: BlobEntry[] }> => {
+): Promise<{
+  readonly sessions: BackupSession[]
+  readonly blobs: BlobEntry[]
+  readonly customInstructions?: BackupCustomInstructions
+}> => {
   if (!(await isZipFile(file))) {
     fail('backupUnrecognized')
   }
+  let version: SupportedExportFormatVersion | null = null
+
+  // Shared state
   const imported = new Set<string>()
   const sessions: BackupSession[] = []
   const blobs: BlobEntry[] = []
-  const images = new Map<string, string>()
   const storedTypes = new Map<string, string>()
-  let manifest = false
+
+  // v3 state
+  const images = new Map<string, string>()
   let index: SessionIndexEntry[] | undefined
   let currentSessionId: string | undefined
 
-  const saveImage = async (entry: ArchiveEntry, id: string) => {
+  // v4 state
+  let snapshotIndex: SnapshotIndex | undefined
+  const expectedBlobsByPath = new Map<string, SnapshotBlobEntry>()
+  const loadedBlobIds = new Set<string>()
+
+  const saveV3Image = async (entry: ArchiveEntry, id: string) => {
     if (storedTypes.has(id)) {
       await skipEntry(entry)
       return
@@ -99,66 +128,167 @@ export const importArchive = async (
     storedTypes.set(id, type)
   }
 
+  const saveV4Blob = async (entry: ArchiveEntry, meta: SnapshotBlobEntry) => {
+    if (loadedBlobIds.has(meta.id)) {
+      await skipEntry(entry)
+      return
+    }
+    const data = await readEntry(entry)
+    const sniffed = meta.isImage
+      ? imageType(new Uint8Array(await data.slice(0, 16).arrayBuffer()))
+      : ''
+    const type = sniffed || meta.mimeType
+    blobs.push({ id: meta.id, blob: new Blob([data], { type }) })
+    storedTypes.set(meta.id, type)
+    loadedBlobIds.add(meta.id)
+  }
+
   try {
     for await (const entry of readArchive(file)) {
       const { path } = entry
-      const sessionId = parseSessionPath(path)
-      if (!manifest) {
+      if (version === null) {
         if (path !== MANIFEST_PATH) {
           fail('backupUnrecognized')
         }
-        checkManifest(await readJson(entry))
-        manifest = true
-      } else if (path === USER_PATH && !index && imported.size === 0) {
-        await skipEntry(entry)
-      } else if (sessionId !== null && !index) {
-        const local = toLocalSession(readSessionFile(await readJson(entry)))
-        if (local.session.id !== sessionId || imported.has(sessionId)) {
+        version = checkManifest(await readJson(entry))
+        continue
+      }
+
+      if (version === LEGACY_EXPORT_FORMAT_VERSION) {
+        const sessionId = parseSessionPath(path)
+        if (path === USER_PATH && !index && imported.size === 0) {
+          await skipEntry(entry)
+        } else if (sessionId !== null && !index) {
+          const local = toLocalSession(readSessionFile(await readJson(entry)))
+          if (local.session.id !== sessionId || imported.has(sessionId)) {
+            fail('backupIncomplete')
+          }
+          imported.add(sessionId)
+          currentSessionId = sessionId
+          for (const [imgPath, id] of local.images) {
+            images.set(imgPath, id)
+          }
+          sessions.push(local.session)
+        } else if (path === INDEX_PATH && !index) {
+          index = readSessionIndex(await readJson(entry))
+        } else if (
+          index
+            ? imported.has(/^chat_sessions\/([^/]+)_files\//.exec(path)?.[1] ?? '')
+            : currentSessionId && path.startsWith(sessionFilesDir(currentSessionId))
+        ) {
+          const id = images.get(path)
+          await (id === undefined ? skipEntry(entry) : saveV3Image(entry, id))
+        } else {
           fail('backupIncomplete')
         }
-        imported.add(sessionId)
-        currentSessionId = sessionId
-        for (const [imgPath, id] of local.images) {
-          images.set(imgPath, id)
+        continue
+      }
+
+      if (version === EXPORT_FORMAT_VERSION) {
+        const v3SessionId = parseSessionPath(path)
+        const snapSessionId = parseSnapshotSessionPath(path)
+        if (path === USER_PATH && !snapshotIndex) {
+          await skipEntry(entry)
+        } else if (v3SessionId !== null && !snapshotIndex) {
+          await skipEntry(entry)
+        } else if (path === INDEX_PATH && !snapshotIndex) {
+          await skipEntry(entry)
+        } else if (snapSessionId !== null && !snapshotIndex) {
+          const session = readSnapshotSession(await readJson(entry))
+          if (session.id !== snapSessionId || imported.has(snapSessionId)) {
+            fail('backupIncomplete')
+          }
+          imported.add(snapSessionId)
+          sessions.push(session)
+        } else if (path === SNAPSHOT_INDEX_PATH && !snapshotIndex) {
+          snapshotIndex = readSnapshotIndex(await readJson(entry))
+          for (const blobEntry of snapshotIndex.blobs) {
+            expectedBlobsByPath.set(blobEntry.path, blobEntry)
+          }
+        } else if (
+          snapshotIndex &&
+          (path.startsWith(SNAPSHOT_BLOBS_DIR) ||
+            imported.has(/^chat_sessions\/([^/]+)_files\//.exec(path)?.[1] ?? ''))
+        ) {
+          const meta = expectedBlobsByPath.get(path)
+          await (meta === undefined ? skipEntry(entry) : saveV4Blob(entry, meta))
+        } else {
+          fail('backupIncomplete')
         }
-        sessions.push(local.session)
-      } else if (path === INDEX_PATH && !index) {
-        index = readSessionIndex(await readJson(entry))
-      } else if (
-        index
-          ? imported.has(/^chat_sessions\/([^/]+)_files\//.exec(path)?.[1] ?? '')
-          : currentSessionId && path.startsWith(sessionFilesDir(currentSessionId))
-      ) {
-        const id = images.get(path)
-        await (id === undefined ? skipEntry(entry) : saveImage(entry, id))
-      } else {
-        fail('backupIncomplete')
       }
     }
   } catch (error) {
     throw error instanceof ArchiveError ? new BackupError('backupIncomplete') : error
   }
-  if (!manifest) {
+
+  if (version === null) {
     fail('backupUnrecognized')
   }
-  const listed = new Set(index?.map((entry) => entry.id))
+
+  if (version === LEGACY_EXPORT_FORMAT_VERSION) {
+    const listed = new Set(index?.map((entry) => entry.id))
+    if (
+      !index ||
+      listed.size !== index.length ||
+      listed.size !== imported.size ||
+      [...imported].some((id) => !listed.has(id))
+    ) {
+      fail('backupIncomplete')
+    }
+    for (const session of sessions) {
+      for (const message of session.messages) {
+        if (message.role !== 'user') {
+          continue
+        }
+        for (const attachment of message.files) {
+          attachment.mimeType = storedTypes.get(attachment.id) ?? ''
+        }
+      }
+    }
+    return { sessions, blobs }
+  }
+
+  if (!snapshotIndex) {
+    return fail('backupIncomplete')
+  }
+  const listed = new Set(snapshotIndex.sessions)
   if (
-    !index ||
-    listed.size !== index.length ||
+    listed.size !== snapshotIndex.sessions.length ||
     listed.size !== imported.size ||
     [...imported].some((id) => !listed.has(id))
   ) {
     fail('backupIncomplete')
   }
+  if (loadedBlobIds.size !== snapshotIndex.blobs.length) {
+    fail('backupIncomplete')
+  }
   for (const session of sessions) {
     for (const message of session.messages) {
-      if (message.role !== 'user') {
-        continue
-      }
-      for (const attachment of message.files) {
-        attachment.mimeType = storedTypes.get(attachment.id) ?? ''
+      if (message.role === 'user') {
+        for (const attachment of message.files) {
+          const restoredType = storedTypes.get(attachment.id)
+          if (restoredType) {
+            attachment.mimeType = restoredType
+          }
+        }
+      } else {
+        for (const block of message.blocks) {
+          if (block.type !== 'tool_result' || !block.files) {
+            continue
+          }
+          block.files = block.files.map((file) => {
+            const restoredType = storedTypes.get(file.id)
+            return restoredType ? { ...file, mimeType: restoredType } : file
+          })
+        }
       }
     }
   }
-  return { sessions, blobs }
+  return {
+    sessions,
+    blobs,
+    ...(snapshotIndex.customInstructions !== undefined
+      ? { customInstructions: snapshotIndex.customInstructions }
+      : {}),
+  }
 }

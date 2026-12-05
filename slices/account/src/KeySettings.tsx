@@ -8,7 +8,7 @@ import {
   SettingInlineConfirm,
   SettingRow,
   useIsMobile,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import { useState, useSyncExternalStore } from 'react'
 import type { Account, KeyCheck } from './account.js'
 import { accountMessages } from './messages.js'
@@ -155,7 +155,7 @@ export const createUseKeyEditor = (account: Account) => () => {
 
 export type KeyEditor = ReturnType<ReturnType<typeof createUseKeyEditor>>
 
-export const createKeySettings = (account: Account) => {
+export const createKeySettings = () => {
   const KeySettings = ({ editor }: { editor: KeyEditor }) => {
     const tr = accountMessages.useTranslate()
     const isMobile = useIsMobile()
@@ -284,11 +284,7 @@ export const createKeySettings = (account: Account) => {
         {!showInput ? (
           <SettingRow
             label={tr('apiKeyRemoveLabel')}
-            description={tr(
-              account.storage === 'device'
-                ? 'apiKeyRemoveDescriptionDesktop'
-                : 'apiKeyRemoveDescriptionWeb'
-            )}
+            description={tr('apiKeyRemoveDescription')}
             action={
               <SettingInlineConfirm
                 confirming={phase.kind === 'confirmingRemove' || clearing}

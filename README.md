@@ -1,24 +1,24 @@
-# deepseek-chat
+# Simple Syrup
 
-A desktop and web client for the DeepSeek API, forked from [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo). It packages the chat UI with [Tauri 2](https://v2.tauri.app/) and gives the model an in-browser Python REPL.
+A coding agent built like a chat app. Packaged as a desktop app with [Tauri 2](https://v2.tauri.app/), featuring a sandboxed Python runner, workspace file previews, built-in browser, web research, subagents, and MCP support.
 
 English | [简体中文](README.zh-CN.md)
 
-You'll need your own API key from [platform.deepseek.com](https://platform.deepseek.com/api_keys). Chats and attachments stay local in IndexedDB, and requests go straight to `api.deepseek.com`.
+Runs on DeepSeek by default (with your own API key from [platform.deepseek.com](https://platform.deepseek.com/api_keys)), or connect Anthropic, OpenAI, OpenRouter, Google Gemini, or local endpoints with your own key in Settings. Chats and attachments stay local in IndexedDB.
 
 ## Download
 
-Signed and notarized universal macOS (`DeepSeek.app` for Apple Silicon and Intel) `.dmg` installers are published on [GitHub Releases](https://github.com/mdlockyer/deepseek-chat/releases).
+Signed and notarized universal macOS (`Simple Syrup.app` for Apple Silicon and Intel) `.dmg` installers are published on [GitHub Releases](https://github.com/mdlockyer/simple-syrup/releases).
 
 Windows and Linux builds are not pre-packaged in CI yet and require building from source.
 
 ## Running locally
 
-Requires Node.js 22.12+ and pnpm. For the desktop app, you also need Rust 1.90+.
+Requires Node.js 22.12+, pnpm, and Rust 1.90+.
 
 ```sh
-git clone https://github.com/mdlockyer/deepseek-chat.git
-cd deepseek-chat
+git clone https://github.com/mdlockyer/simple-syrup.git
+cd simple-syrup
 pnpm install
 ```
 
@@ -26,12 +26,6 @@ Run the desktop app in dev mode:
 
 ```sh
 pnpm desktop:dev
-```
-
-Or run just the browser version at `http://localhost:8090`:
-
-```sh
-pnpm dev
 ```
 
 To build a desktop release bundle under `src-tauri/target/release/bundle/`:
@@ -42,11 +36,11 @@ pnpm desktop:build
 
 ## Notes
 
-When the **Run code** toggle is enabled, the model gets a persistent Python 3 runner: on desktop, an OS-sandboxed native CPython 3.13 environment (`sandbox-exec` on macOS, Landlock + seccomp on Linux) with `numpy`, `pandas`, `matplotlib`, `Pillow`, and `scipy`; on the web build, Pyodide in a Web Worker. Matplotlib plots show inline and go back to the model, and files written with `present_file()` open in the File Preview panel and download through a native save dialog.
+When the **Run code** toggle is enabled, the model gets a persistent Python 3 runner inside an OS-sandboxed native CPython 3.13 environment (`sandbox-exec` on macOS, Landlock + seccomp on Linux) with `numpy`, `pandas`, `matplotlib`, `Pillow`, and `scipy`. Matplotlib plots show inline and go back to the model, and files written with `present_file()` open in the File Preview panel and download through a native save dialog.
 
-On desktop, API requests go through `tauri-plugin-http` instead of the webview's `fetch` to avoid CORS limits, links open in your default browser, `Cmd+,` opens Settings on macOS, and your API key is saved in `~/Library/Application Support/com.mlockyer.deepseekchat/api-key` (`0600`) rather than `localStorage`.
+API requests go through `tauri-plugin-http` instead of the webview's `fetch` to avoid CORS limits, links open in the built-in browser or your default browser, `Cmd+,` opens the native Settings window on macOS, and your API keys are saved in `~/Library/Application Support/com.mlockyer.simplesyrup/` (`0600`) rather than `localStorage`.
 
-Web search (`web_search`) is powered by [Firecrawl](https://www.firecrawl.dev/), working out of the box via its keyless free daily tier with an optional Firecrawl API key in Settings for higher limits (stored alongside your DeepSeek key in `~/Library/Application Support/com.mlockyer.deepseekchat/` on desktop). Page reading (`web_scrape`) runs locally in the desktop app via native Rust HTTP (`Accept: text/markdown`, charset-aware Readability/Markdown extraction, and local text-based PDF extraction, with an isolated offscreen WebView fallback for JavaScript-rendered pages and strict SSRF private-IP blocking) without spending Firecrawl credits, and falls back to Firecrawl on the web build.
+Web search (`web_search`) is powered by [Firecrawl](https://www.firecrawl.dev/), working out of the box via its keyless free daily tier with an optional Firecrawl API key in Settings for higher limits. Page reading (`web_scrape`) runs locally via native Rust HTTP (`Accept: text/markdown`, charset-aware Readability/Markdown extraction, and local text-based PDF extraction, with an isolated offscreen WebView fallback for JavaScript-rendered pages and strict SSRF private-IP blocking) without spending Firecrawl credits.
 
 The rest of the upstream chat UI is intact: branching conversations, attachments, voice input, read-aloud, KaTeX, Mermaid diagrams, light/dark themes, English/Chinese localization, and ZIP history export/import.
 
@@ -57,7 +51,7 @@ pnpm test          # run unit tests
 pnpm type          # TypeScript check
 pnpm lint          # oxlint
 pnpm format        # format with oxfmt
-pnpm build         # static site output in dist/
+pnpm build         # build frontend bundle into dist/
 ```
 
 To point the client at another API server, pass `apiOrigin` to `createConfig()` in [rspack.config.ts](rspack.config.ts).

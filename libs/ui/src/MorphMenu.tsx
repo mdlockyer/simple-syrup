@@ -1,5 +1,13 @@
 import clsx from 'clsx'
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
+import {
+  Component,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type MutableRefObject,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import {
   MORPH_CLOSE,
   MORPH_CLOSE_MS,
@@ -7,10 +15,20 @@ import {
   MORPH_ICON_CLOSE_EASE,
   MORPH_ICON_SPRING,
   MORPH_OPEN,
+  MORPH_PAGE,
+  MORPH_PAGE_BLUR_PX,
+  MORPH_PAGE_IN_FADE_MS,
+  MORPH_PAGE_OUT_FADE_MS,
+  MORPH_PAGE_OUT_SLIDE_MS,
+  MORPH_PAGE_ROW_STAGGER_MS,
+  MORPH_PAGE_SHIFT,
+  MORPH_PAGE_SPRING,
   MORPH_POP,
   contentClip,
   menuShape,
+  rebaseShape,
   sampleMorph,
+  sampleSpring,
   triggerShape,
   type MorphAlign,
   type MorphMotion,
@@ -31,7 +49,50 @@ export type MorphMenuProps = Omit<
   /** The element holding the menu's rows; arrow-key helpers can read it. */
   contentRef?: RefObject<HTMLDivElement>
   contentClassName?: string
+  /**
+   * The page the menu shows, for menus that drill into a second page and back. Changing `key`
+   * while open re-forms the background around the new page and slides the pages past each
+   * other (see MORPH_PAGE); a larger `depth` than the previous page's arrives from the right.
+   * Render a page's rows as direct children so they slide in one after another.
+   */
+  page?: MorphMenuPage
   children: ReactNode
+}
+
+export type MorphMenuPage = { readonly key: string; readonly depth: number }
+
+/** Animations and stand-ins on screen for one menu, shared by its open/close and page runs. */
+type MorphRun = {
+  animations: Animation[]
+  /** Copies placed outside React's tree: flying icons and the outgoing page. */
+  stray: HTMLElement[]
+}
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Ends a run: cancels its animations (or only those holding an end state) and drops copies. */
+const stopRun = (run: MorphRun, only?: (animation: Animation) => boolean) => {
+  for (const animation of run.animations) {
+    if (!only || only(animation)) {
+      animation.cancel()
+    }
+  }
+  for (const element of run.stray) {
+    element.remove()
+  }
+  run.stray = []
+}
+
+/** The background's current insets and corner radius, read from its computed style. */
+const readShape = (shell: HTMLElement): MorphShape => {
+  const style = getComputedStyle(shell)
+  return {
+    top: Number.parseFloat(style.top),
+    right: Number.parseFloat(style.right),
+    bottom: Number.parseFloat(style.bottom),
+    left: Number.parseFloat(style.left),
+    radius: Number.parseFloat(style.borderRadius),
+  }
 }
 
 /**
@@ -62,12 +123,16 @@ export const MorphMenu = ({
   align = 'start',
   contentRef,
   contentClassName,
+  page,
+  measureKey,
   className,
   children,
   ...popover
 }: MorphMenuProps) => {
   const ownContentRef = useRef<HTMLDivElement>(null)
   const content = contentRef ?? ownContentRef
+  const shellRef = useRef<HTMLDivElement>(null)
+  const runRef = useRef<MorphRun>({ animations: [], stray: [] })
 
   return (
     <Popover
@@ -76,6 +141,8 @@ export const MorphMenu = ({
       align={align}
       // Negative offset: the menu's edge lands on the trigger's far edge, so it opens over it.
       offset={-(popover.anchorRef.current?.offsetHeight ?? 0)}
+      // A new page re-measures in a layout effect, so the menu is re-placed before it paints.
+      measureKey={page ? `${String(measureKey)}|${page.key}` : measureKey}
       exitDurationMs={MORPH_CLOSE_MS}
       className={clsx(styles.surface, className)}
     >
@@ -89,6 +156,17 @@ export const MorphMenu = ({
         align={align}
         triggerRef={popover.anchorRef}
         contentRef={content}
+        shellRef={shellRef}
+        runRef={runRef}
+      />
+      <PageMorph
+        open={popover.open}
+        page={page}
+        side={side}
+        align={align}
+        contentRef={content}
+        shellRef={shellRef}
+        runRef={runRef}
       />
     </Popover>
   )
@@ -222,17 +300,17 @@ const MorphBackground = ({
   align,
   triggerRef,
   contentRef,
+  shellRef,
+  runRef,
 }: {
   open: boolean
   side: MorphSide
   align: MorphAlign
   triggerRef: RefObject<HTMLElement | null>
   contentRef: RefObject<HTMLElement | null>
+  shellRef: RefObject<HTMLDivElement>
+  runRef: MutableRefObject<MorphRun>
 }) => {
-  const shellRef = useRef<HTMLDivElement>(null)
-  const runningRef = useRef<Animation[]>([])
-  const flyersRef = useRef<HTMLElement[]>([])
-
   useLayoutEffect(() => {
     const shell = shellRef.current
     const content = contentRef.current
@@ -241,30 +319,18 @@ const MorphBackground = ({
     if (!shell || !content || !trigger || !surface || typeof shell.animate !== 'function') {
       return
     }
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const midFlight = runningRef.current.some((animation) => animation.playState === 'running')
-    const shellStyle = getComputedStyle(shell)
+    const reduce = prefersReducedMotion()
+    const run = runRef.current
+    const midFlight = run.animations.some((animation) => animation.playState === 'running')
     const current = midFlight
       ? {
-          shape: {
-            top: Number.parseFloat(shellStyle.top),
-            right: Number.parseFloat(shellStyle.right),
-            bottom: Number.parseFloat(shellStyle.bottom),
-            left: Number.parseFloat(shellStyle.left),
-            radius: Number.parseFloat(shellStyle.borderRadius),
-          },
-          opacity: shellStyle.opacity,
+          shape: readShape(shell),
+          opacity: getComputedStyle(shell).opacity,
           contentOpacity: getComputedStyle(content).opacity,
           triggerOpacity: getComputedStyle(trigger.firstElementChild ?? trigger).opacity,
         }
       : null
-    for (const animation of runningRef.current) {
-      animation.cancel()
-    }
-    for (const flyer of flyersRef.current) {
-      flyer.remove()
-    }
-    flyersRef.current = []
+    stopRun(run)
 
     const full = menuShape(Number.parseFloat(getComputedStyle(shell).borderRadius))
     const start = triggerShape(
@@ -321,7 +387,7 @@ const MorphBackground = ({
             direction: open ? 'open' : 'close',
           })
         : { animations: [], flyers: [] }
-    flyersRef.current = flights.flyers
+    run.stray = flights.flyers
 
     if (open) {
       const animations = [
@@ -375,11 +441,11 @@ const MorphBackground = ({
           })
         )
       }
-      runningRef.current = animations
+      run.animations = animations
       return
     }
 
-    runningRef.current = [
+    run.animations = [
       ...flights.animations,
       ...morph(current?.shape ?? full, start, MORPH_CLOSE),
       shell.animate(
@@ -405,22 +471,251 @@ const MorphBackground = ({
         )
       ),
     ]
-  }, [open, side, align, contentRef, triggerRef])
+  }, [open, side, align, contentRef, triggerRef, shellRef, runRef])
 
   // The trigger's contents are held hidden while the menu is open; never leave them hidden.
   useEffect(
-    () => () => {
-      for (const animation of runningRef.current) {
-        if (animation.effect?.getTiming().fill === 'forwards') {
-          animation.cancel()
-        }
-      }
-      for (const flyer of flyersRef.current) {
-        flyer.remove()
-      }
-    },
-    []
+    () => () =>
+      stopRun(runRef.current, (animation) => animation.effect?.getTiming().fill === 'forwards'),
+    [runRef]
   )
 
   return <div ref={shellRef} className={styles.background} aria-hidden="true" />
+}
+
+type PageMorphProps = {
+  open: boolean
+  page: MorphMenuPage | undefined
+  side: MorphSide
+  align: MorphAlign
+  contentRef: RefObject<HTMLElement | null>
+  shellRef: RefObject<HTMLDivElement>
+  runRef: MutableRefObject<MorphRun>
+}
+
+/** The outgoing page as it looked just before React replaced it. */
+type PageSnapshot = {
+  /** The menu's border-box size on the old page. */
+  size: { width: number; height: number }
+  /** The background's shape mid-run, or `null` when it was at rest (the full old menu). */
+  shape: MorphShape | null
+  /** The old content's box in the menu's padding box. */
+  box: { top: number; left: number; width: number; height: number }
+  /** A static copy of the old content, to fade out over the new page. */
+  copy: HTMLElement
+  /** `1` when the new page is deeper (arrives from the right), `-1` when shallower. */
+  direction: 1 | -1
+}
+
+/**
+ * Copies the hover and pressed fills of `original`'s elements onto the matching elements of its
+ * `copy`, which no pointer is over: without this the row that was just clicked loses its
+ * highlight the instant the page changes, a one-frame flash before the copy fades.
+ */
+const freezePointerStates = (original: HTMLElement, copy: HTMLElement) => {
+  const sources = original.querySelectorAll<HTMLElement>(':hover, :active')
+  if (sources.length === 0) {
+    return
+  }
+  const all = Array.from(original.querySelectorAll('*'))
+  const copies = copy.querySelectorAll<HTMLElement>('*')
+  for (const source of sources) {
+    const target = copies[all.indexOf(source)]
+    if (target) {
+      const style = getComputedStyle(source)
+      target.style.backgroundColor = style.backgroundColor
+      target.style.color = style.color
+    }
+  }
+}
+
+/**
+ * Runs MorphMenu's page change. React replaces the old page's DOM before any effect runs, so the
+ * old page is copied in `getSnapshotBeforeUpdate`, which React calls after rendering the new
+ * page and before writing it to the DOM. Renders nothing.
+ */
+class PageMorph extends Component<PageMorphProps, Record<string, never>, PageSnapshot | null> {
+  override getSnapshotBeforeUpdate(previous: PageMorphProps): PageSnapshot | null {
+    const { open, page, contentRef, shellRef, runRef } = this.props
+    const content = contentRef.current
+    const shell = shellRef.current
+    const surface = shell?.parentElement
+    if (!open || !previous.open || !page || !previous.page || page.key === previous.page.key) {
+      return null
+    }
+    if (!content || !shell || !surface || typeof shell.animate !== 'function') {
+      return null
+    }
+    const midFlight = runRef.current.animations.some(
+      (animation) => animation.playState === 'running'
+    )
+    const copy = content.cloneNode(true)
+    if (!(copy instanceof HTMLElement)) {
+      return null
+    }
+    freezePointerStates(content, copy)
+    return {
+      size: { width: surface.offsetWidth, height: surface.offsetHeight },
+      shape: midFlight ? readShape(shell) : null,
+      box: {
+        top: content.offsetTop,
+        left: content.offsetLeft,
+        width: content.offsetWidth,
+        height: content.offsetHeight,
+      },
+      copy,
+      direction: page.depth >= previous.page.depth ? 1 : -1,
+    }
+  }
+
+  override componentDidUpdate(
+    _previous: PageMorphProps,
+    _state: Record<string, never>,
+    snapshot: PageSnapshot | null
+  ) {
+    const content = this.props.contentRef.current
+    const shell = this.props.shellRef.current
+    const surface = shell?.parentElement
+    if (snapshot && content && shell && surface) {
+      runPageMorph({ ...this.props, snapshot, content, shell, surface })
+    }
+  }
+
+  override render() {
+    return null
+  }
+}
+
+const runPageMorph = ({
+  side,
+  align,
+  runRef,
+  snapshot,
+  content,
+  shell,
+  surface,
+}: PageMorphProps & {
+  snapshot: PageSnapshot
+  content: HTMLElement
+  shell: HTMLElement
+  surface: HTMLElement
+}) => {
+  const run = runRef.current
+  stopRun(run)
+  const rows = Array.from(content.children)
+  if (prefersReducedMotion()) {
+    run.animations = [
+      content.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 90,
+        easing: MORPH_FADE_EASE,
+        fill: 'backwards',
+      }),
+    ]
+    return
+  }
+
+  // Shell animations were just cancelled, so this is the stylesheet's corner radius.
+  const radius = Number.parseFloat(getComputedStyle(shell).borderRadius)
+  const size = { width: surface.offsetWidth, height: surface.offsetHeight }
+  const rebase = (shape: MorphShape) => rebaseShape(shape, snapshot.size, size, side, align)
+  const from = rebase(snapshot.shape ?? menuShape(radius))
+  const { total, shapes } = sampleMorph(from, menuShape(radius), MORPH_PAGE)
+  const paddingBox = { width: surface.clientWidth, height: surface.clientHeight }
+  const contentBox = {
+    top: content.offsetTop,
+    left: content.offsetLeft,
+    width: content.offsetWidth,
+    height: content.offsetHeight,
+  }
+  // The old content's box, moved with the menu's far edges so it stays put on screen.
+  const shifted = rebase({
+    top: snapshot.box.top,
+    left: snapshot.box.left,
+    bottom: 0,
+    right: 0,
+    radius: 0,
+  })
+  const ghostBox = { ...snapshot.box, top: shifted.top, left: shifted.left }
+
+  // The outgoing page: a static copy, clipped to the re-forming background like the content.
+  const ghost = document.createElement('div')
+  ghost.className = styles.ghost
+  ghost.setAttribute('aria-hidden', 'true')
+  ghost.inert = true
+  for (const element of snapshot.copy.querySelectorAll('[id]')) {
+    element.removeAttribute('id')
+  }
+  snapshot.copy.removeAttribute('id')
+  Object.assign(ghost.style, {
+    top: `${ghostBox.top}px`,
+    left: `${ghostBox.left}px`,
+    width: `${ghostBox.width}px`,
+    height: `${ghostBox.height}px`,
+  })
+  ghost.append(snapshot.copy)
+  surface.append(ghost)
+  run.stray = [ghost]
+
+  const away = snapshot.direction
+  const slide = sampleSpring(MORPH_PAGE_SPRING)
+  const ghostClip = ghost.animate(
+    shapes.map((shape) => ({ clipPath: contentClip(shape, ghostBox, paddingBox) })),
+    { duration: total, fill: 'both' }
+  )
+  const animations: Animation[] = [
+    shell.animate(
+      shapes.map((shape) => ({
+        top: `${shape.top}px`,
+        right: `${shape.right}px`,
+        bottom: `${shape.bottom}px`,
+        left: `${shape.left}px`,
+        borderRadius: `${shape.radius}px`,
+      })),
+      { duration: total, fill: 'both' }
+    ),
+    content.animate(
+      shapes.map((shape) => ({ clipPath: contentClip(shape, contentBox, paddingBox) })),
+      { duration: total, fill: 'both' }
+    ),
+    ghostClip,
+    snapshot.copy.animate(
+      [
+        { opacity: 1, filter: 'blur(0px)' },
+        { opacity: 0, filter: `blur(${MORPH_PAGE_BLUR_PX}px)` },
+      ],
+      { duration: MORPH_PAGE_OUT_FADE_MS, easing: MORPH_FADE_EASE, fill: 'forwards' }
+    ),
+    // The incoming page sharpens as it arrives; on the content, so the rows' clip is unaffected.
+    content.animate([{ filter: `blur(${MORPH_PAGE_BLUR_PX}px)` }, { filter: 'blur(0px)' }], {
+      duration: MORPH_PAGE_IN_FADE_MS,
+      easing: MORPH_FADE_EASE,
+      fill: 'backwards',
+    }),
+    snapshot.copy.animate(
+      [{ translate: '0 0' }, { translate: `${-away * MORPH_PAGE_SHIFT}px 0` }],
+      { duration: MORPH_PAGE_OUT_SLIDE_MS, easing: MORPH_FADE_EASE, fill: 'forwards' }
+    ),
+  ]
+  rows.forEach((row, index) => {
+    const delay = index * MORPH_PAGE_ROW_STAGGER_MS
+    animations.push(
+      row.animate(
+        slide.map((amount) => ({ translate: `${away * MORPH_PAGE_SHIFT * (1 - amount)}px 0` })),
+        { duration: MORPH_PAGE.xMs, delay, fill: 'backwards' }
+      ),
+      row.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: MORPH_PAGE_IN_FADE_MS,
+        delay,
+        easing: MORPH_FADE_EASE,
+        fill: 'backwards',
+      })
+    )
+  })
+  const removeGhost = () => {
+    ghost.remove()
+    run.stray = run.stray.filter((element) => element !== ghost)
+  }
+  // Settles either way: a finished clip, or one cancelled because another run took over.
+  ghostClip.finished.then(removeGhost, removeGhost)
+  run.animations = animations
 }

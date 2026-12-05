@@ -1,16 +1,24 @@
 @layer slice {
   .message {
     position: relative;
-    animation: message-in var(--ui-duration-normal) var(--ui-ease-panel) both;
 
-    &:hover .actions,
+    @media (hover: hover) {
+      &:hover .actions {
+        opacity: 1;
+      }
+    }
+
     &:focus-within .actions {
       opacity: 1;
     }
 
-    :global(.ds-assistant-message-main-content) {
+    :global(.syrup-assistant-message-main-content) {
       padding-bottom: var(--ui-space-1-5);
     }
+  }
+
+  .entering {
+    animation: message-in var(--ui-duration-normal) var(--ui-ease-panel) both;
   }
 
   /*
@@ -18,7 +26,7 @@
    * diagrams keep the full column width.
    */
   .message
-    :global(.ds-markdown.ds-assistant-message-main-content)
+    :global(.syrup-markdown.syrup-assistant-message-main-content)
     > :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
     max-width: 70ch;
   }
@@ -53,8 +61,10 @@
     text-decoration: none;
     cursor: pointer;
 
-    &:hover {
-      text-decoration: underline;
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+      }
     }
   }
 
@@ -105,8 +115,10 @@
       background-color var(--ui-duration-normal) var(--ui-ease-standard),
       border-color var(--ui-duration-normal) var(--ui-ease-standard);
 
-    &:hover {
-      background-color: var(--ui-interactive-hover);
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--ui-interactive-hover);
+      }
     }
 
     &:focus-visible {
@@ -141,8 +153,7 @@
     }
   }
 
-  /* 生成中长时间没有新内容（如服务端整块输出工具调用）：与步骤行一致的扫光文字 */
-  /* 与原等待点同高，换上鲸鱼后回复区不跳动 */
+  /* Mid-answer stall indicator: neutral grey since this row is not a button. */
   .waiting {
     display: flex;
     align-items: center;
@@ -154,8 +165,8 @@
     align-items: center;
     gap: var(--ui-space-1-5);
     height: 34px;
-    --whale-color: var(--ui-accent-text);
-    color: var(--ui-accent-text);
+    --drop-color: var(--ui-brand-mark);
+    color: var(--ui-text-secondary);
     font: var(--ui-type-label);
   }
 

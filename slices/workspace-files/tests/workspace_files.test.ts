@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { ToolRunContext } from '@deepseek-chat/lib-tools'
-import type { PanelLayout, PanelSlot } from '@deepseek-chat/spine/ports'
+import type { ToolRunContext } from '@simple-syrup/lib-tools'
+import type { PanelLayout, PanelSlot } from '@simple-syrup/spine/ports'
 import type {
   SessionDeleted,
   SessionFileDescriptor,
   SessionFilesChanged,
   SessionHistoryReplaced,
   ToolFileDelivered,
-} from '@deepseek-chat/spine/facts/session'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import { memoryBlobStore } from '@deepseek-chat/test-support'
-import { createWorkspaceFilesSlice } from '@deepseek-chat/slice-workspace-files'
+} from '@simple-syrup/spine/facts/session'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import { memoryBlobStore } from '@simple-syrup/test-support'
+import { createWorkspaceFilesSlice, type PreviewHost } from '@simple-syrup/slice-workspace-files'
 
 // ---------- fakes ----------
 
@@ -67,6 +67,15 @@ const makeCtx = (sessionId: string, replyId: string): ToolRunContext => ({
   writeReplyState: () => undefined,
 })
 
+const fakePreviewHost: PreviewHost = {
+  setContent: async () => undefined,
+  setBounds: async () => undefined,
+  setVisible: async () => undefined,
+  reload: async () => undefined,
+  takeSnapshot: async () => ({ dataUrl: '', width: 0, height: 0 }),
+  openDevtools: async () => undefined,
+}
+
 const setup = (activeSessionId: string | null = 's1') => {
   const panel = fakePanel(activeSessionId)
   const log = new EventLog()
@@ -75,7 +84,7 @@ const setup = (activeSessionId: string | null = 's1') => {
   const files = createWorkspaceFilesSlice({
     log,
     panel: panel.slot,
-    host: null,
+    host: fakePreviewHost,
     blobs,
     saveFile: async () => {},
     copyText: async () => true,
@@ -386,6 +395,20 @@ describe('workspace-files: present_file, edit_file, and read_file at capability 
       assert.equal(err.status, 'error')
       assert.equal(err.files, undefined)
     }
+
+    // Malformed / truncated inputJson reports a JSON parse error instead of blaming a missing path.
+    const truncated = await files.capability.run(
+      {
+        id: 'err-json',
+        name: 'present_file',
+        input: {},
+        inputJson: '{"path":"brand.html","content":"<html>cut',
+      },
+      makeCtx('s1', 'r2')
+    )
+    assert.equal(truncated.status, 'error')
+    assert.equal(truncated.files, undefined)
+    assert.match(truncated.content, /incomplete or invalid JSON/i)
     files.dispose()
   })
 
@@ -401,7 +424,7 @@ describe('workspace-files: present_file, edit_file, and read_file at capability 
     const files = createWorkspaceFilesSlice({
       log,
       panel: panel.slot,
-      host: null,
+      host: fakePreviewHost,
       blobs: failingBlobs,
       saveFile: async () => {},
       copyText: async () => true,

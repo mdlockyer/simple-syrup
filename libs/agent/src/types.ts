@@ -30,10 +30,17 @@ export type FileBlockParam = {
 
 export type ToolUseBlockParam = ToolUseBlock
 
+export type ToolReferenceBlockParam = {
+  type: 'tool_reference'
+  tool_name: string
+}
+
+export type ToolResultContentBlockParam = TextBlockParam | ToolReferenceBlockParam
+
 export type ToolResultBlockParam = {
   type: 'tool_result'
   tool_use_id: string
-  content: string
+  content: string | ToolResultContentBlockParam[]
 }
 
 export type AssistantBlockParam = TextBlockParam | ThinkingBlock | ToolUseBlockParam
@@ -49,6 +56,7 @@ export type ClientTool = {
   name: string
   description: string
   input_schema: Record<string, unknown>
+  defer_loading?: boolean
 }
 
 export type ToolChoice = { type: 'auto' } | { type: 'any' } | { type: 'tool'; name: string }
@@ -58,7 +66,7 @@ export type CreateMessageRequest = {
   system: string
   messages: MessageParam[]
   max_tokens?: number
-  thinking?: { type: 'enabled' | 'disabled'; budget_tokens?: number }
+  thinking?: { type: 'enabled' | 'disabled'; budget_tokens?: number; effort?: string }
   tools: ClientTool[]
   tool_choice?: ToolChoice
 }

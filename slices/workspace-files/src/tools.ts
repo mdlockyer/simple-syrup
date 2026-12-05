@@ -237,6 +237,8 @@ export const runPreviewTool = async (
     replyId: string
     loadFile: (id: string) => Promise<Blob | undefined>
     newId: () => string
+    /** Present only when upstream JSON parsing failed (e.g. truncated tool_use arguments). */
+    inputJson?: string
   }
 ): Promise<PreviewToolRunResult> => {
   const startedAt = Date.now()
@@ -263,6 +265,12 @@ export const runPreviewTool = async (
           : 'present_file'
 
   try {
+    if (typeof context.inputJson === 'string' && context.inputJson.trim().length > 0) {
+      throw new Error(
+        `${fallbackTool} received incomplete or invalid JSON arguments and could not be parsed. Retry with valid JSON or a smaller update.`
+      )
+    }
+
     if (toolName === LIST_FILES_TOOL_NAME) {
       const artifacts = collectWorkspaceArtifacts(context.records)
       const uploadsSeen = new Set<string>()

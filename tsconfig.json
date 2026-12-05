@@ -80,10 +80,22 @@
       "path": "./slices/history-backup/tsconfig.test.json"
     },
     {
+      "path": "./slices/mcp"
+    },
+    {
+      "path": "./slices/mcp/tsconfig.test.json"
+    },
+    {
       "path": "./slices/preferences"
     },
     {
       "path": "./slices/preferences/tsconfig.test.json"
+    },
+    {
+      "path": "./slices/providers"
+    },
+    {
+      "path": "./slices/providers/tsconfig.test.json"
     },
     {
       "path": "./slices/python"
@@ -120,9 +132,6 @@
     },
     {
       "path": "./app/tsconfig.core.json"
-    },
-    {
-      "path": "./app/workbench"
     },
     {
       "path": "./app"

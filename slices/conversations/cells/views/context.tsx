@@ -1,16 +1,24 @@
-import type { ModelProvider } from '@deepseek-chat/lib-agent'
-import type { ToolRegistry } from '@deepseek-chat/lib-tools'
-import type { BlobStore } from '@deepseek-chat/spine/ports'
+import type { ModelProvider } from '@simple-syrup/lib-agent'
+import type { ToolRegistry } from '@simple-syrup/lib-tools'
+import type { BlobStore } from '@simple-syrup/spine/ports'
 import { createContext, createElement, useContext, type ComponentType } from 'react'
 import type {
   ConversationsKernelState,
   DraftsPort,
   LinkedMessage,
   ReadingPositions,
+  SessionSearchEntry,
   UploadsPort,
   WelcomeGreetingKey,
 } from '../../kernel/index.js'
 import type { ConversationsViewDeps } from './views.js'
+
+export type ChatFindState = {
+  readonly open: boolean
+  readonly focusNonce: number
+  readonly stepNonce: number
+  readonly stepDirection: 1 | -1
+}
 
 export type ActivityTargetRef = {
   readonly sessionId: string
@@ -19,12 +27,23 @@ export type ActivityTargetRef = {
   readonly callId?: string
 }
 
+export type ArchiveSessionOptions = {
+  readonly archivedAt?: number
+  readonly restorePinned?: boolean
+  readonly reselectOnUnarchive?: boolean
+  readonly silent?: boolean
+}
+
 /** Narrow runtime surface consumed by the conversations view cell (zero coupling to `src/runtime.ts`). */
 export type ConversationsViewRuntime = {
   readonly deps: { readonly ui: ConversationsViewDeps }
   readonly tools: ToolRegistry
   readonly blobs: BlobStore
-  readonly provider: Pick<ModelProvider, 'defaultModel' | 'modelSpec'>
+  /** The model that answers next; `label` names its provider. */
+  readonly provider: Pick<ModelProvider, 'defaultModel' | 'modelSpec' | 'label'>
+  /** The stored reasoning effort preset (`0..`), clamped per model only for display. */
+  readonly useReasoningEffort: <T>(selector: (state: { effort: number }) => T) => T
+  readonly setReasoningEffort: (effort: number) => void
   readonly uploads: UploadsPort
   readonly drafts: DraftsPort
   readonly useChatState: <T>(selector: (state: ConversationsKernelState) => T) => T
@@ -32,11 +51,19 @@ export type ConversationsViewRuntime = {
   readonly subscribeChatState: (
     listener: (state: ConversationsKernelState, previous: ConversationsKernelState) => void
   ) => () => void
-  readonly useThinking: <T>(selector: (state: { thinking: boolean }) => T) => T
-  readonly setThinking: (thinking: boolean) => void
   readonly useMobileSider: <T>(selector: (state: { open: boolean }) => T) => T
   readonly openMobileSider: () => void
   readonly closeMobileSider: () => void
+  readonly useChatSearch: <T>(selector: (state: { open: boolean }) => T) => T
+  readonly openChatSearch: () => void
+  readonly closeChatSearch: () => void
+  readonly loadSearchIndex: () => Promise<ReadonlyMap<string, SessionSearchEntry>>
+  readonly selectSearchHit: (sessionId: string, matchedTurnId?: string) => void
+  readonly useChatFind: <T>(selector: (state: ChatFindState) => T) => T
+  readonly openChatFind: () => void
+  readonly closeChatFind: () => void
+  readonly findNextInChat: () => void
+  readonly findPreviousInChat: () => void
   readonly showNotice: (notice: LinkedMessage) => void
   readonly ensureApiKey: () => boolean
   readonly bindChatPersistence: () => () => void
@@ -45,6 +72,13 @@ export type ConversationsViewRuntime = {
   readonly newChat: () => void
   readonly selectSession: (id: string) => void
   readonly renameSession: (id: string, title: string) => void
+  readonly pinSession: (id: string, pinned: boolean) => void
+  readonly archiveSession: (
+    id: string,
+    archived: boolean,
+    options?: ArchiveSessionOptions
+  ) => Promise<boolean>
+  readonly exportSessionMarkdown: (id: string) => Promise<boolean>
   readonly removeSession: (id: string) => Promise<boolean>
   readonly sendMessage: (sessionId: string | null) => boolean
   readonly regenerateReply: (sessionId: string, messageId?: string) => void

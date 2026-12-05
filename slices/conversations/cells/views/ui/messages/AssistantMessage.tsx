@@ -11,8 +11,8 @@ import {
   getSelectionWithin,
   useContextMenu,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
-import { useLocale } from '@deepseek-chat/spine/i18n'
+} from '@simple-syrup/lib-ui'
+import { useLocale } from '@simple-syrup/spine/i18n'
 import clsx from 'clsx'
 import { memo, useEffect, useState } from 'react'
 import {
@@ -34,7 +34,7 @@ import { CopyButton } from './CopyButton.js'
 import { DeliveredFileCard, ReplyArea } from './ReplyArea.js'
 import { useHeldAnswer } from './useHeldAnswer.js'
 import { useReplyView } from './useReplyView.js'
-import { WhaleLoader } from './WhaleLoader.js'
+import { DropLoader } from './DropLoader.js'
 
 const TOP_UP_URL = 'https://platform.deepseek.com/top_up'
 const STALL_DELAY_MS = 1500
@@ -58,6 +58,8 @@ export const AssistantMessage = memo(function AssistantMessage({
   streaming,
   compacting = false,
   busy,
+  archived = false,
+  animateEnter = false,
   versions,
   onSelectVersion,
 }: {
@@ -67,14 +69,23 @@ export const AssistantMessage = memo(function AssistantMessage({
   streaming: boolean
   compacting?: boolean
   busy: boolean
+  archived?: boolean
+  animateEnter?: boolean
   versions: MessageVersions
   onSelectVersion: SelectMessageVersion
 }) {
   const locale = useLocale()
   const t = useTranslate()
   const contextMenu = useContextMenu()
-  const { deps, activity, requestTurnInspection, regenerateReply, continueReply, showNotice } =
-    useConversations()
+  const {
+    deps,
+    tools,
+    activity,
+    requestTurnInspection,
+    regenerateReply,
+    continueReply,
+    showNotice,
+  } = useConversations()
   const ReadAloudButton = deps.ui.voice?.ReadAloudButton ?? null
   const view = useReplyView(message, streaming)
   const useActiveInspection = activity?.useActiveTarget ?? useNoInspection
@@ -128,7 +139,8 @@ export const AssistantMessage = memo(function AssistantMessage({
 
   return (
     <div
-      className={styles.message}
+      className={clsx(styles.message, animateEnter && styles.entering)}
+      data-stage-message="rest"
       onContextMenu={(event) => {
         if (
           event.defaultPrevented ||
@@ -160,7 +172,7 @@ export const AssistantMessage = memo(function AssistantMessage({
               ]
             : []),
           { type: 'separator', key: 'assistant-actions-sep' },
-          ...(!streaming && !refused
+          ...(!streaming && !refused && !archived
             ? [
                 {
                   key: 'regenerate',
@@ -171,7 +183,7 @@ export const AssistantMessage = memo(function AssistantMessage({
                 },
               ]
             : []),
-          ...(!streaming && isLast && canContinueReply(message)
+          ...(!streaming && !archived && isLast && canContinueReply(message)
             ? [
                 {
                   key: 'continue',
@@ -220,7 +232,7 @@ export const AssistantMessage = memo(function AssistantMessage({
       )}
       {answer ? (
         <Markdown
-          className="ds-assistant-message-main-content"
+          className="syrup-assistant-message-main-content"
           content={answer.markdown}
           loading={streaming}
           cacheKey={message.id}
@@ -269,15 +281,39 @@ export const AssistantMessage = memo(function AssistantMessage({
           ))}
         </div>
       ) : null}
+      {!refused
+        ? view.steps.flatMap((step) => {
+            if (step.type !== 'tool' || !step.result) {
+              return []
+            }
+            const Embed = tools.presenterFor(
+              step.result.capability,
+              step.call.name
+            )?.renderMessageEmbed
+            if (!Embed) {
+              return []
+            }
+            return [
+              <Embed
+                key={`embed-${step.call.id}`}
+                sessionId={sessionId}
+                messageId={message.id}
+                call={step.call}
+                result={step.result}
+                streaming={streaming}
+              />,
+            ]
+          })
+        : null}
       {midAnswerStalled ? (
         <div className={styles.working} role="status" aria-live="polite">
-          <WhaleLoader width={16} />
+          <DropLoader state="working" />
           <span className={styles.workingText}>{t('replyWorking')}</span>
         </div>
       ) : null}
       {notice?.presentation === 'response' ? (
         <Markdown
-          className="ds-assistant-message-main-content"
+          className="syrup-assistant-message-main-content"
           content={notice.text}
           loading={false}
           cacheKey={`${message.id}-template`}
@@ -337,15 +373,17 @@ export const AssistantMessage = memo(function AssistantMessage({
             {responseText && !refused && ReadAloudButton ? (
               <ReadAloudButton messageId={message.id} text={responseText} />
             ) : null}
-            <IconButton
-              icon={<IconRefreshOutline16 />}
-              tooltip={t('regenerate')}
-              tooltipPlacement="bottom"
-              disabled={busy || refused}
-              onClick={() => regenerateReply(sessionId, message.id)}
-            />
+            {archived ? null : (
+              <IconButton
+                icon={<IconRefreshOutline16 />}
+                tooltip={t('regenerate')}
+                tooltipPlacement="bottom"
+                disabled={busy || refused}
+                onClick={() => regenerateReply(sessionId, message.id)}
+              />
+            )}
           </div>
-          {isLast && canContinueReply(message) ? (
+          {!archived && isLast && canContinueReply(message) ? (
             <Button
               variant="outlined"
               size="s"

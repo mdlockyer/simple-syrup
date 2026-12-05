@@ -1,5 +1,7 @@
 import {
+  DEFAULT_REASONING_EFFORT,
   isRetryableApiError,
+  resolveReasoningLevel,
   type ChatModel,
   type ClientTool,
   type CreateMessageRequest,
@@ -7,17 +9,18 @@ import {
   type ModelProvider,
   type ModelSpec,
   type ProviderId,
-} from '@deepseek-chat/lib-agent'
-import type { ToolRegistry, ToolRunResult } from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-agent'
+import type { ToolRegistry, ToolRunResult } from '@simple-syrup/lib-tools'
 import type {
   ReplyLifecycleChanged,
   SessionFileDescriptor,
   ToolFileDelivered,
-} from '@deepseek-chat/spine/facts/session'
-import type { Locale } from '@deepseek-chat/spine/i18n'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/facts/session'
+import type { Locale } from '@simple-syrup/spine/i18n'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import {
   applyEvent,
+  buildReplySystemPrompt,
   collectCitedUrls,
   computeCompactionPolicy,
   createEnvironmentContext,
@@ -49,12 +52,12 @@ import { createStreamTracer, type StreamTrace } from './streamTrace.js'
 
 /** Static core harness orientation shared by every turn (kept static so KV-cache prefix stays hot). */
 export const SYSTEM_PROMPT = [
-  'You are an AI assistant running inside a local split-pane chat app (desktop on macOS, or web in a browser).',
+  'You are an AI coding assistant running inside Simple Syrup, a local split-pane desktop chat app.',
   'Here is how the app around you works so you can operate it naturally:\n' +
     '- Left pane (the chat): Your conversation with the user. While you work, the transcript shows a compact live status line above your reply (never a long vertical wall of tool logs); once your answer arrives, thinking and tool work fold into a single quiet summary row above your reply that users can expand inline for a compact step trace, while produced files, generated charts, and a unified Sources button stay visible with your answer. A minimap on the right edge of the chat shows the whole conversation in miniature, so users can see its shape and jump back to earlier turns.\n' +
     '- Right pane (the workspace panel): A single shared side panel with peer toggles in the chat header (File Preview, Built-in Browser, and the Activity & Sources inspector, which scrolls through the steps of every turn in step with the chat, so users can inspect code, screenshots, reasoning, and cited sources side by side without disrupting the chat).\n' +
     "- Tool `summary` field: Every client tool accepts a `summary` parameter first. Always emit a plain, active 1-sentence summary (6–18 words, in the user's language) explaining what the call is doing and why, using ordinary words rather than compressed shorthand. The app displays it directly as the live status line while you work and inside the Activity inspector afterwards, so the user can follow your progress at a glance.\n" +
-    '- Time and environment: The current local date, weekday, platform (`Desktop app` or `Web browser`), user location (if set), and UI language are provided in an `<environment_context>` block on user messages whenever they first appear or change, rather than here, so your prompt prefix stays cacheable across turns.',
+    '- Time and environment: The current local date, weekday, platform (`Desktop app`), user location (if set), and UI language are provided in an `<environment_context>` block on user messages whenever they first appear or change, rather than here, so your prompt prefix stays cacheable across turns.',
   'How to communicate:\n' +
     "Write like a clear, thoughtful person talking to someone who only has your reply on screen. They didn't see your collapsed thinking, your tool logs, or the raw pages you read. Match the user's language, depth, and tone: conversational when chatting, direct when answering a concrete question, and structured only when headings, lists, or tables genuinely make a multi-part answer easier to scan. Don't turn a short reply into a mini-report with a closing summary.\n\n" +
     'A few habits tend to creep into long or tool-heavy turns; watch for them:\n' +
@@ -112,6 +115,8 @@ export type TurnCompactionPort = {
     readonly inlineBlobs?: ReadonlyMap<string, InlineAttachmentData>
     readonly inlineToolImages: boolean
     readonly environmentContext?: string
+    readonly deferredToolsContext?: string
+    readonly deferredTools?: boolean
     readonly includeInProgressThinking: boolean
     readonly tokensBefore: number
     readonly policy: CompactionPolicy
@@ -133,9 +138,10 @@ export type TurnSessionGateway = {
   readonly provider: ModelProvider
   readonly uploads: Pick<UploadsPort, 'getTasks' | 'uploadAttachment' | 'cancelUpload'>
   readonly compaction: TurnCompactionPort
-  readonly platform: 'desktop' | 'web'
   readonly params: ReplyRunnerParams
   readonly getLocationLabel: (locale: Locale) => string
+  readonly getCustomInstructions?: () => string
+  readonly getReasoningEffort?: () => number
   readonly onStreamTrace?: (trace: StreamTrace) => void
   readonly newId: () => string
   readonly session: {
@@ -180,6 +186,16 @@ const blobToBase64 = async (blob: Blob): Promise<string> => {
 const hasMatchingServerId = (file: FileAttachment, providerId: ProviderId): boolean =>
   Boolean(file.serverId && (file.serverProvider ?? 'deepseek') === providerId)
 
+const MAX_CONSECUTIVE_TRUNCATED_TOOL_ROUNDS = 2
+
+const hasMalformedToolInput = (call: ToolCallPart): boolean =>
+  typeof call.inputJson === 'string' && call.inputJson.trim().length > 0
+
+const malformedToolCallError = (name: string, truncatedByMaxTokens: boolean): string =>
+  truncatedByMaxTokens
+    ? `Tool call "${name}" was truncated at the output token limit before its JSON arguments finished, so it was not executed. Retry with a smaller payload or split the work into smaller incremental tool calls.`
+    : `Tool call "${name}" had malformed or incomplete JSON arguments and could not be parsed, so it was not executed. Retry with valid JSON arguments.`
+
 const pendingToolCalls = (reply: AssistantMessage): ToolCallPart[] => {
   const done = new Set(
     reply.blocks.flatMap((block) => (block.type === 'tool_result' ? [block.tool_use_id] : []))
@@ -204,6 +220,50 @@ const collectServerFileIds = (request: ReplyRequest, providerId: ProviderId): Se
   }
   return ids
 }
+
+const collectLoadedToolsInWindow = (
+  history: readonly Message[],
+  checkpoint: CompactionCheckpoint | null,
+  inProgress: AssistantMessage
+): Set<string> => {
+  const loaded = new Set<string>()
+  const addBlocks = (blocks: readonly AssistantMessage['blocks'][number][]) => {
+    for (const block of blocks) {
+      if (block.type === 'tool_result' && block.loadedTools) {
+        for (const name of block.loadedTools) {
+          loaded.add(name)
+        }
+      }
+    }
+  }
+  if (
+    checkpoint &&
+    checkpoint.anchorMessageId === inProgress.id &&
+    checkpoint.afterBlockIndex !== undefined
+  ) {
+    addBlocks(inProgress.blocks.slice(checkpoint.afterBlockIndex + 1))
+    return loaded
+  }
+  let slice = history
+  if (checkpoint) {
+    const idx = history.findIndex((m) => m.id === checkpoint.anchorMessageId)
+    if (idx >= 0) {
+      const anchor = history[idx]
+      if (checkpoint.afterBlockIndex !== undefined && anchor.role === 'assistant') {
+        addBlocks(anchor.blocks.slice(checkpoint.afterBlockIndex + 1))
+      }
+      slice = history.slice(idx + 1)
+    }
+  }
+  for (const [, reply] of getContextRounds([...slice])) {
+    addBlocks(reply.blocks)
+  }
+  addBlocks(inProgress.blocks)
+  return loaded
+}
+
+const historyHadDeferredTools = (history: readonly Message[]): boolean =>
+  getContextRounds([...history]).some(([, reply]) => Boolean(reply.deferredToolsContext?.trim()))
 
 export const createReplyRunner = (host: TurnSessionGateway) => {
   const { session: sessionPort, compaction } = host
@@ -455,6 +515,8 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
       question: UserMessage
       continueReply?: AssistantMessage
       declaredClientNames: ReadonlySet<string>
+      deferredTools: boolean
+      deferredToolsContext?: string
       inlineBlobs?: ReadonlyMap<string, InlineAttachmentData>
     } | null = null
     let frame = 0
@@ -568,7 +630,11 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
       }
     }
 
-    const runToolCalls = async (calls: ToolCallPart[]) => {
+    const runToolCalls = async (
+      calls: ToolCallPart[],
+      batchStopReason: AssistantMessage['stopReason']
+    ) => {
+      const wasTruncated = batchStopReason === 'max_tokens'
       const maxParallel = Math.max(1, host.params.maxParallelReadCalls)
       // Snapshot the end of the last completed tool round BEFORE executing this batch so forked
       // subagents see only balanced prior rounds and never unmatched `tool_use` blocks.
@@ -604,6 +670,26 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
       ) => {
         const startedAt = Date.now()
         const capabilityId = host.tools.capabilityIdOf(call.name) ?? undefined
+        if (hasMalformedToolInput(call)) {
+          reply = {
+            ...reply,
+            blocks: [
+              ...reply.blocks,
+              {
+                type: 'tool_result',
+                tool_use_id: call.id,
+                ...(capabilityId ? { capability: capabilityId } : {}),
+                content: malformedToolCallError(call.name, wasTruncated),
+                status: 'error',
+                durationMs: 0,
+                startedAt,
+              },
+            ],
+          }
+          flush()
+          sessionPort.persist(sessionId)
+          return
+        }
         const initialProgress = host.tools.initialProgressOf(call.name)
         reply = {
           ...reply,
@@ -624,6 +710,31 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
 
         const effectiveCapId = capabilityId ?? call.name
         const currentEnv = resolveEnvironmentContext(reply)
+        const activeModel = lastTurnContext?.model ?? initial.model ?? host.provider.defaultModel
+        const activeDeferredSupported =
+          lastTurnContext?.deferredTools ??
+          Boolean(host.provider.modelSpec(activeModel).capabilities.deferredTools)
+        const activeDeclaredTools =
+          lastTurnContext?.tools ??
+          host.tools.declare({
+            questionText: request.question.content,
+            enabledCapabilities: effectiveEnabled,
+            deferredSupported: activeDeferredSupported,
+          })
+        const activeDeclaredNames =
+          lastTurnContext?.declaredClientNames ??
+          new Set(activeDeclaredTools.map((tool) => tool.name))
+        const activeHistory = lastTurnContext?.history ?? request.history
+        const activeCheckpointForRun = findActiveCheckpoint(
+          activeHistory,
+          sessionPort.get(sessionId)?.checkpoints,
+          reply.blocks.length > 0 ? reply.id : undefined
+        )
+        const alreadyLoadedToolNames = collectLoadedToolsInWindow(
+          activeHistory,
+          activeCheckpointForRun,
+          reply
+        )
         const outcome: ToolRunResult & { readonly capabilityId?: string } = await host.tools.run(
           call,
           {
@@ -638,12 +749,12 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
             readReplyState: <T = unknown>() => readCapState(effectiveCapId) as T | undefined,
             writeReplyState: (next, opts) => writeCapState(effectiveCapId, next, opts),
             ...(currentEnv ? { environmentContext: currentEnv } : {}),
-            ...(lastTurnContext?.declaredClientNames
-              ? { declaredToolNames: lastTurnContext.declaredClientNames }
-              : {}),
+            declaredToolNames: activeDeclaredNames,
+            declaredTools: activeDeclaredTools,
+            alreadyLoadedToolNames,
             enabledCapabilities: effectiveEnabled,
             forkMessages: () => {
-              const history = lastTurnContext?.history ?? request.history
+              const history = activeHistory
               const activeCheckpoint = findActiveCheckpoint(
                 history,
                 sessionPort.get(sessionId)?.checkpoints,
@@ -654,9 +765,13 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
                 continueReply:
                   replyBeforeBatch.blocks.length > 0 ? undefined : lastTurnContext?.continueReply,
                 environmentContext: currentEnv,
+                deferredToolsContext:
+                  lastTurnContext?.deferredToolsContext ?? reply.deferredToolsContext,
+                deferredTools: activeDeferredSupported,
                 inProgress: replyBeforeBatch.blocks.length > 0 ? replyBeforeBatch : undefined,
                 includeInProgressThinking: false,
-                clientTools: lastTurnContext?.declaredClientNames ?? true,
+                clientTools: activeDeclaredNames,
+                declaredToolNames: activeDeclaredNames,
                 providerId: host.provider.id,
                 inlineBlobs: lastTurnContext?.inlineBlobs,
                 inlineToolImages: !host.provider.attachments,
@@ -680,6 +795,9 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
           ...(outcome.files ? { files: outcome.files } : {}),
           ...(outcome.sources ? { sources: outcome.sources } : {}),
           ...(outcome.frontStageNote ? { frontStageNote: outcome.frontStageNote } : {}),
+          ...(outcome.loadedTools && outcome.loadedTools.length > 0
+            ? { loadedTools: [...outcome.loadedTools] }
+            : {}),
           ...(outcome.payload !== undefined ? { payload: outcome.payload } : {}),
         })
         sessionPort.persist(sessionId)
@@ -797,6 +915,8 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
       readonly declaredClientNames: ReadonlySet<string>
       readonly inlineBlobs?: ReadonlyMap<string, InlineAttachmentData>
       readonly environmentContext?: string
+      readonly deferredToolsContext?: string
+      readonly deferredTools?: boolean
       readonly includeInProgressThinking: boolean
       readonly tokensBefore: number
     }) => {
@@ -819,6 +939,8 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
           inlineBlobs: args.inlineBlobs,
           inlineToolImages: !host.provider.attachments,
           environmentContext: args.environmentContext,
+          deferredToolsContext: args.deferredToolsContext,
+          deferredTools: args.deferredTools,
           includeInProgressThinking: args.includeInProgressThinking,
           tokensBefore: args.tokensBefore,
           policy,
@@ -837,6 +959,8 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
     let networkRetries = 0
     let lineCompactionFailed = false
     let overflowRetried = false
+    let consecutiveTruncatedToolRounds = 0
+    const turnCustomInstructions = host.getCustomInstructions?.() ?? ''
     try {
       for (let attempt = 0; ; attempt += 1) {
         let preparing = true
@@ -859,13 +983,26 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
               })
               break
             }
+            const batchStopReason = reply.stopReason
+            const hadMaxTokensTruncation =
+              batchStopReason === 'max_tokens' && calls.some(hasMalformedToolInput)
             toolRound += 1
-            await runToolCalls(calls)
+            await runToolCalls(calls, batchStopReason)
             if (controller.signal.aborted) {
               reply = settleReply(reply, 'stopped', Date.now())
               break
             }
             sessionPort.persist(sessionId)
+            consecutiveTruncatedToolRounds = hadMaxTokensTruncation
+              ? consecutiveTruncatedToolRounds + 1
+              : 0
+            if (consecutiveTruncatedToolRounds >= MAX_CONSECUTIVE_TRUNCATED_TOOL_ROUNDS) {
+              reply = settleReply(reply, 'error', Date.now(), {
+                kind: 'protocol',
+                message: 'Stopped after repeated truncated tool calls at the output token limit.',
+              })
+              break
+            }
           }
           reply = { ...reply, stopReason: undefined, stopDetails: undefined }
           const prepared = await prepareFiles(sessionId, request, controller.signal)
@@ -877,31 +1014,49 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
               createEnvironmentContext({
                 locale: currentLocale,
                 locationLabel: host.getLocationLabel(currentLocale),
-                platform: host.platform,
               }))
           const model = initial.model ?? host.provider.defaultModel
+          const modelSpec = host.provider.modelSpec(model)
+          const deferredSupported = Boolean(modelSpec.capabilities.deferredTools)
+          const enabledCapabilities = initial.enabledCapabilities ?? {}
+          const declaredTools = host.tools.declare({
+            questionText: prepared.question.content,
+            enabledCapabilities,
+            deferredSupported,
+          })
+          const declaredClientNames = new Set(declaredTools.map((tool) => tool.name))
+
+          let deferredToolsContext: string | undefined
+          if (deferredSupported) {
+            if (toolRound > 0 && reply.deferredToolsContext !== undefined) {
+              deferredToolsContext = reply.deferredToolsContext
+            } else if (prepared.continueReply?.deferredToolsContext !== undefined) {
+              deferredToolsContext = prepared.continueReply.deferredToolsContext
+            } else {
+              const manifest = host.tools.formatDeferredManifest(declaredTools) ?? ''
+              if (manifest || historyHadDeferredTools(prepared.history)) {
+                deferredToolsContext = manifest
+              }
+            }
+          }
+
           reply = {
             ...reply,
             model,
             provider: reply.provider ?? host.provider.id,
             ...(environmentContext ? { environmentContext } : {}),
+            ...(deferredToolsContext !== undefined ? { deferredToolsContext } : {}),
           }
           sessionPort.updateReply(sessionId, reply)
           sessionPort.persist(sessionId)
           if (toolRound > 0) {
             await uploadToolImages()
           }
-          const enabledCapabilities = initial.enabledCapabilities ?? {}
-          const declaredTools = host.tools.declare({
-            questionText: prepared.question.content,
-            enabledCapabilities,
-          })
-          const declaredClientNames = new Set(declaredTools.map((tool) => tool.name))
-          const systemParts = [
+          const system = buildReplySystemPrompt(
             SYSTEM_PROMPT,
-            ...host.tools.instructions(declaredClientNames, 'reply', enabledCapabilities),
-          ]
-          const system = systemParts.join('\n\n')
+            host.tools.instructions(declaredClientNames, 'reply', enabledCapabilities),
+            turnCustomInstructions
+          )
           const includeInProgressThinking =
             Boolean(initial.thinking) &&
             (reply.provider ?? host.provider.id) === host.provider.id &&
@@ -911,9 +1066,12 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
               checkpoint: checkpoint ?? undefined,
               continueReply: toolRound > 0 ? undefined : prepared.continueReply,
               environmentContext,
+              deferredToolsContext,
+              deferredTools: deferredSupported,
               inProgress: toolRound > 0 ? reply : undefined,
               includeInProgressThinking,
               clientTools: declaredClientNames,
+              declaredToolNames: declaredClientNames,
               providerId: host.provider.id,
               inlineBlobs: prepared.inlineBlobs,
               inlineToolImages: !host.provider.attachments,
@@ -927,7 +1085,6 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
           )
           let messages = buildMessages(activeCheckpoint)
 
-          const modelSpec = host.provider.modelSpec(model)
           const policy = computeCompactionPolicy(modelSpec)
           const systemOverheadTokens = compaction.estimateMessagesTokens([], system, declaredTools)
           const wireEstimate = compaction.estimateMessagesTokens(messages, system, declaredTools)
@@ -963,6 +1120,8 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
               declaredClientNames,
               inlineBlobs: prepared.inlineBlobs,
               environmentContext,
+              deferredToolsContext,
+              deferredTools: deferredSupported,
               includeInProgressThinking,
               tokensBefore: estimatedTokens,
             })
@@ -998,14 +1157,28 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
             question: prepared.question,
             continueReply: toolRound === 0 ? prepared.continueReply : undefined,
             declaredClientNames,
+            deferredTools: deferredSupported,
+            ...(deferredToolsContext !== undefined ? { deferredToolsContext } : {}),
             inlineBlobs: prepared.inlineBlobs,
           }
+          const resolvedEffort = resolveReasoningLevel(
+            modelSpec,
+            host.getReasoningEffort?.() ?? DEFAULT_REASONING_EFFORT
+          )
+          const thinkingPayload: CreateMessageRequest['thinking'] =
+            !initial.thinking || !resolvedEffort || resolvedEffort.level.kind === 'off'
+              ? { type: 'disabled' }
+              : resolvedEffort.level.kind === 'effort'
+                ? { type: 'enabled', effort: resolvedEffort.level.value }
+                : resolvedEffort.level.kind === 'budget'
+                  ? { type: 'enabled', budget_tokens: resolvedEffort.level.tokens }
+                  : { type: 'enabled' }
           const events = host.provider.streamMessage(
             {
               model,
               system,
               messages,
-              thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
+              thinking: thinkingPayload,
               tools: declaredTools,
             },
             controller.signal
@@ -1139,8 +1312,11 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
                   toRequestMessages(lastTurnContext.history, lastTurnContext.question, {
                     checkpoint: priorCheckpoint ?? undefined,
                     environmentContext: resolveEnvironmentContext(reply),
+                    deferredToolsContext: lastTurnContext.deferredToolsContext,
+                    deferredTools: lastTurnContext.deferredTools,
                     inProgress: toolRound > 0 ? reply : undefined,
                     clientTools: lastTurnContext.declaredClientNames,
+                    declaredToolNames: lastTurnContext.declaredClientNames,
                     providerId: host.provider.id,
                     inlineBlobs: lastTurnContext.inlineBlobs,
                     inlineToolImages: !host.provider.attachments,
@@ -1161,6 +1337,8 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
                 declaredClientNames: lastTurnContext.declaredClientNames,
                 inlineBlobs: lastTurnContext.inlineBlobs,
                 environmentContext: resolveEnvironmentContext(reply),
+                deferredToolsContext: lastTurnContext.deferredToolsContext,
+                deferredTools: lastTurnContext.deferredTools,
                 includeInProgressThinking:
                   Boolean(initial.thinking) &&
                   (reply.provider ?? host.provider.id) === host.provider.id &&

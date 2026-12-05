@@ -1,4 +1,4 @@
-import type { Locale } from '@deepseek-chat/spine/i18n'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import type { ComponentType, MouseEvent, ReactNode } from 'react'
 
 /** Model-visible client tool definition (structurally compatible with Anthropic/DeepSeek ClientTool). */
@@ -6,6 +6,22 @@ export type ToolDefinition = {
   readonly name: string
   readonly description: string
   readonly input_schema: Record<string, unknown>
+  /** When true, the provider omits this tool's schema from the initial prompt until loaded via `tool_reference`. */
+  readonly defer_loading?: boolean
+}
+
+/** Optional grouping and discovery metadata for a deferred tool (kept off the wire tool object). */
+export type DeferredToolMeta = {
+  /** Stable group identifier (e.g. server ID or capability ID). */
+  readonly groupId: string
+  /** Human-readable group name shown in `<available_deferred_tools>` and Activity. */
+  readonly groupLabel: string
+  /** Short local tool name without namespace prefix (used for ranking and Activity display). */
+  readonly shortName?: string
+  /** Extra domain-free discovery keywords. */
+  readonly keywords?: readonly string[]
+  /** Optional group instructions delivered lazily the first time a tool from this group is loaded. */
+  readonly groupNote?: string
 }
 
 /** Side-effect class governing how the host schedules concurrent vs. serial tool calls. */
@@ -81,6 +97,8 @@ export type ToolResultRecord = {
   readonly files?: readonly DeliveredFileRef[]
   readonly sources?: readonly CitedSourceMeta[]
   readonly frontStageNote?: FrontStageNote
+  /** Deferred tool names activated by this tool result (replayed as `tool_reference` blocks). */
+  readonly loadedTools?: readonly string[]
   readonly payload?: unknown
 }
 
@@ -107,6 +125,10 @@ export type ToolRunContext = {
   readonly forkMessages?: () => readonly unknown[]
   /** Tool names declared for the current turn (used for child capability attenuation). */
   readonly declaredToolNames?: ReadonlySet<string>
+  /** Full tool definitions declared for the current turn (used by `tool_search` discovery). */
+  readonly declaredTools?: readonly ToolDefinition[]
+  /** Deferred tool names already loaded earlier in this active context window (avoids repeating group notes). */
+  readonly alreadyLoadedToolNames?: ReadonlySet<string>
   /** Effective capability toggle map for the current turn (after impliedCapabilities expansion). */
   readonly enabledCapabilities?: Readonly<Record<string, boolean>>
 }
@@ -121,6 +143,8 @@ export type ToolRunResult = {
   readonly files?: DeliveredFileRef[]
   readonly sources?: CitedSourceMeta[]
   readonly frontStageNote?: FrontStageNote
+  /** Deferred tool names activated by this call (emitted as `tool_reference` blocks on the wire). */
+  readonly loadedTools?: readonly string[]
   readonly payload?: unknown
   /**
    * Optional pure formatter invoked in call order once reply-wide citation indexes have been
@@ -137,6 +161,8 @@ export type ComposerToggleDescriptor = {
   readonly isEnabled: () => boolean
   readonly setEnabled: (enabled: boolean) => void
   readonly subscribe: (listener: () => void) => () => void
+  /** Optional visibility predicate; omitted toggles are always visible. */
+  readonly visible?: () => boolean
 }
 
 /** Source returned by a subagent profile upon completion. */
@@ -307,6 +333,15 @@ export type ActivityStepRenderProps = {
   }) => ReactNode
 }
 
+/** Props passed to an inline message embed contributed by a capability's `ToolStepPresenter`. */
+export type MessageEmbedProps = {
+  readonly sessionId: string
+  readonly messageId: string
+  readonly call: ToolCallRecord
+  readonly result: ToolResultRecord
+  readonly streaming: boolean
+}
+
 /** Presentation contract implemented by a capability slice to render its own steps. */
 export type ToolStepPresenter = {
   summarize(
@@ -328,6 +363,11 @@ export type ToolStepPresenter = {
    * (used only when `renderStepDetail` is omitted).
    */
   readonly renderActivity?: ComponentType<ActivityStepRenderProps>
+  /**
+   * Optional inline embed rendered beneath the reply prose (alongside delivered files) when a
+   * tool call produces an interactive view or rich card. Return `null` for ordinary steps.
+   */
+  readonly renderMessageEmbed?: ComponentType<MessageEmbedProps>
 }
 
 /** Portable v3 archive fragment emitted by a capability's `serializeForArchive`. */
@@ -408,6 +448,8 @@ export type ToolCapability = {
     enabledCapabilities?: Readonly<Record<string, boolean>>
   ): string | null
   describe?(name: string, audience: ToolCaller['kind']): ToolDefinition | null
+  /** Optional discovery and grouping metadata for a deferred tool owned by this capability. */
+  deferredMeta?(name: string): DeferredToolMeta | null
   handles(name: string): boolean
   effectOf(name: string): ToolEffect
   agentProfile?(name: string): AgentProfileSpec | null
@@ -431,6 +473,11 @@ export type CompositionPromptNote = {
   readonly text: string
 }
 
+export type CreateToolRegistryOptions = {
+  /** Optional 14px outline icon rendered on Activity rows for `tool_search` steps. */
+  readonly toolSearchIcon?: ReactNode
+}
+
 /** Aggregated capability registry injected into conversations, subagents, activity-inspector, and history-backup. */
 export type ToolRegistry = {
   readonly capabilities: readonly ToolCapability[]
@@ -444,6 +491,8 @@ export type ToolRegistry = {
   declare(turn: {
     readonly questionText: string
     readonly enabledCapabilities: Readonly<Record<string, boolean>>
+    /** True when the active model supports native `defer_loading` + `tool_reference` blocks. */
+    readonly deferredSupported?: boolean
   }): ToolDefinition[]
   declareProfiles(turn: {
     readonly questionText: string
@@ -455,6 +504,10 @@ export type ToolRegistry = {
     enabledCapabilities?: Readonly<Record<string, boolean>>
   ): string[]
   describe(name: string, audience: ToolCaller['kind']): ToolDefinition | null
+  /** Resolves optional discovery/grouping metadata for a deferred tool. */
+  deferredMetaOf(name: string): DeferredToolMeta | null
+  /** Builds a deterministic `<available_deferred_tools>` manifest for deferred tools in `declaredTools`, or `null` if none are deferred. */
+  formatDeferredManifest(declaredTools: readonly ToolDefinition[]): string | null
   capabilityIdOf(name: string): string | null
   initialProgressOf(name: string): ToolProgress | undefined
   effectOf(name: string): ToolEffect

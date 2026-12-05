@@ -709,6 +709,27 @@ export const IconOpenExternalOutline14 = () => (
   </svg>
 )
 
+export const IconSearchOutline14 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={14}
+    height={14}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M11.748 6.7028C11.748 3.90104 9.47653 1.62976 6.6748 1.62956C3.87291 1.62956 1.60156 3.90091 1.60156 6.7028C1.60176 9.50453 3.87304 11.776 6.6748 11.776C9.47641 11.7759 11.7479 9.50441 11.748 6.7028ZM13.0479 6.7028C13.0477 10.2224 10.1944 13.0757 6.6748 13.0759C3.15507 13.0759 0.300977 10.2225 0.300781 6.7028C0.300781 3.18294 3.15494 0.328781 6.6748 0.328781C10.1945 0.328977 13.0479 3.18307 13.0479 6.7028Z"
+      fill="currentColor"
+    />
+    <path
+      d="M15.6991 14.7513L14.7792 15.6712L11.3974 12.2894L12.3173 11.3694L15.6991 14.7513Z"
+      fill="currentColor"
+    />
+  </svg>
+)
+
 export const IconSearchOutline16 = () => (
   <svg
     aria-hidden="true"
@@ -1216,6 +1237,182 @@ export const IconDeepResearchOutline14 = () => (
       d="M9.35 4.65L7.95 7.95L4.65 9.35L6.05 6.05L9.35 4.65Z"
       stroke="currentColor"
       strokeWidth={1.15}
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+export const IconPinOutline16 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M9.6 2.5L13.5 6.4L12.1 7.8L10.9 7.3L8.3 9.9L8.7 11.4L7.4 12.7L4.7 10L2.3 13.7L6 11.3L3.3 8.6L4.6 7.3L6.1 7.7L8.7 5.1L8.2 3.9L9.6 2.5Z"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+/** Connector plug glyph (14px) for external tool integrations in composer and activity rows. */
+export const IconPlugOutline14 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M5.25 1.75V4.25M8.75 1.75V4.25M3.5 4.25H10.5V6.5C10.5 8.433 8.933 10 7 10C5.067 10 3.5 8.433 3.5 6.5V4.25ZM7 10V12.25"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+/** Connector plug glyph (16px) for Settings navigation and headers. */
+export const IconPlugOutline16 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M6 2V4.75M10 2V4.75M4 4.75H12V7.25C12 9.459 10.209 11.25 8 11.25C5.791 11.25 4 9.459 4 7.25V4.75ZM8 11.25V14"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+/** Windowed interactive view glyph (14px) for embedded apps and side-panel views. */
+export const IconAppWindowOutline14 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <rect
+      x={1.75}
+      y={2.25}
+      width={10.5}
+      height={9.5}
+      rx={2}
+      stroke="currentColor"
+      strokeWidth={1.25}
+    />
+    <path d="M1.75 5.25H12.25" stroke="currentColor" strokeWidth={1.15} />
+  </svg>
+)
+
+/** Windowed interactive view glyph (16px) for headers and panels. */
+export const IconAppWindowOutline16 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <rect x={2} y={2.5} width={12} height={11} rx={2.25} stroke="currentColor" strokeWidth={1.3} />
+    <path d="M2 6H14" stroke="currentColor" strokeWidth={1.2} />
+  </svg>
+)
+
+/** Archive box glyph (16px) for moving items into cold storage. */
+export const IconArchiveOutline16 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <rect
+      x={1.75}
+      y={2.25}
+      width={12.5}
+      height={3}
+      rx={1}
+      stroke="currentColor"
+      strokeWidth={1.3}
+    />
+    <path
+      d="M2.75 5.25V12.25C2.75 13.078 3.422 13.75 4.25 13.75H11.75C12.578 13.75 13.25 13.078 13.25 12.25V5.25"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M6.25 8.5H9.75"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+/** Restore-from-archive box glyph (16px) with upward arrow cue. */
+export const IconUnarchiveOutline16 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <rect
+      x={1.75}
+      y={2.25}
+      width={12.5}
+      height={3}
+      rx={1}
+      stroke="currentColor"
+      strokeWidth={1.3}
+    />
+    <path
+      d="M2.75 5.25V12.25C2.75 13.078 3.422 13.75 4.25 13.75H11.75C12.578 13.75 13.25 13.078 13.25 12.25V5.25"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M8 11.25V7.5M8 7.5L6.25 9.25M8 7.5L9.75 9.25"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
       strokeLinejoin="round"
     />
   </svg>

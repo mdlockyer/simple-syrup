@@ -1,4 +1,4 @@
-import type { CitedSourceMeta } from '@deepseek-chat/lib-tools'
+import type { CitedSourceMeta } from '@simple-syrup/lib-tools'
 import { fail } from './errors.js'
 import type { ChatMessage, FileEntry, Fragment, SessionFile } from './format.js'
 import { sessionFilesDir } from './paths.js'
@@ -211,6 +211,8 @@ export const toLocalSession = (file: SessionFile): LocalSession => {
   const session: BackupSession = {
     id: file.id,
     title: file.title ?? '',
+    ...(file.pinned && !file.archived ? { pinned: true } : {}),
+    ...(file.archived ? { archived: true } : {}),
     createdAt: time(file.inserted_at),
     updatedAt: time(file.updated_at),
     ...buildTree(file),

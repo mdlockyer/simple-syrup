@@ -12,6 +12,7 @@
     height: 100%;
     background-color: var(--ui-surface-sunken);
     overflow: hidden;
+    user-select: none;
     /* 开合：仅宽度沿面板曲线滑动，避免内边距/边框动画触发内容横移；
        visibility 在收起结束时才隐藏（期间保持可聚焦），展开时立即恢复 */
     transition:
@@ -34,7 +35,7 @@
     pointer-events: none;
   }
 
-  /* 内部容器保持展开时的完整宽度（默认 261px = 12 左内边距 + 236 内容 + 13 右内边距含 1px 边线）：
+  /* 内部容器保持展开时的完整宽度（默认 261px = 12 左内边距 + 234 内容 + 15 右内边距含 14px 滚动条通道与 1px 边线）：
      开合过程中只做裁切而不发生任何水平位移。内容不淡入淡出：移动的面板边缘把它露出或盖住 */
   .siderInner {
     display: flex;
@@ -42,7 +43,7 @@
     box-sizing: border-box;
     width: var(--sider-width, 261px);
     height: 100%;
-    padding: 0 calc(var(--ui-space-3) + 1px) 0 var(--ui-space-3);
+    padding: 0 calc(var(--ui-space-3-5) + 1px) 0 var(--ui-space-3);
   }
 
   /* Closing runs a little faster than opening; visibility flips only once the edge has landed. */
@@ -71,50 +72,93 @@
     flex-shrink: 0;
   }
 
-  .newChat {
+  .primaryActions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-0-5);
+    flex-shrink: 0;
+    --hover-glide-bg: var(--ui-surface-raised-1);
+  }
+
+  .actionRow {
     position: relative;
     display: flex;
     align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+    gap: var(--ui-space-2-5);
     box-sizing: border-box;
     width: 100%;
-    height: var(--ui-control-lg);
-    padding: 0 var(--ui-space-4);
-    border-radius: var(--ui-radius-pill);
-    border: 1px solid transparent;
-    background: var(--ui-surface-overlay);
+    height: var(--ui-control-md);
+    padding: 0 var(--ui-space-2-5);
+    border: 0;
+    border-radius: var(--ui-radius-md);
+    background: transparent;
     color: var(--ui-text-primary);
     font: var(--ui-type-label-strong);
+    text-align: left;
     cursor: pointer;
     user-select: none;
-    box-shadow: var(--ui-elevation-1);
+    outline: none;
     transition:
-      box-shadow var(--ui-duration-slow) ease,
-      transform var(--ui-duration-normal) var(--ui-ease-standard);
+      background-color var(--ui-duration-normal) var(--ui-ease-standard),
+      color var(--ui-duration-normal) var(--ui-ease-standard);
 
     &:active {
-      transform: scale(0.98);
-    }
-
-    &:hover {
-      box-shadow: var(--ui-elevation-2);
+      background-color: var(--ui-interactive-active);
     }
 
     &:focus-visible {
       outline: 2px solid var(--ui-focus-ring);
-      outline-offset: 2px;
+      outline-offset: -2px;
+    }
+
+    @media (hover: hover) {
+      &:hover .actionIcon {
+        color: var(--ui-text-primary);
+      }
+    }
+
+    &:focus-visible .actionIcon {
+      color: var(--ui-text-primary);
     }
   }
 
-  .newChatIcon {
+  .actionIcon {
     display: flex;
-    margin-right: var(--ui-space-2);
-    transform: translateY(-0.5px);
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    color: var(--ui-text-secondary);
+    transition: color var(--ui-duration-fast) var(--ui-ease-standard);
 
     > svg {
-      width: 15px;
-      height: 15px;
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  .actionLabel {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .actionShortcut {
+    flex-shrink: 0;
+    font-family: inherit;
+    font-size: var(--ui-font-size-xs);
+    line-height: var(--ui-leading-xs);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-muted);
+  }
+
+  @media (hover: none) {
+    .actionShortcut {
+      display: none;
     }
   }
 
@@ -122,13 +166,17 @@
     position: relative;
     flex: 1;
     min-height: 0;
-    margin-top: 14px;
+    margin-top: var(--ui-space-4);
   }
 
+  /* Pull the scroller edge flush against the 1px divider and keep 14px padding inside, so
+     overlay and classic scrollbars ride in their own lane clear of session rows and aligned
+     with the top controls. */
   .list {
+    box-sizing: border-box;
     height: 100%;
-    margin: 0 calc(var(--ui-space-0-5) * -1);
-    padding: 0 var(--ui-space-0-5);
+    margin: 0 calc(var(--ui-space-3-5) * -1) 0 calc(var(--ui-space-0-5) * -1);
+    padding: 0 var(--ui-space-3-5) 0 var(--ui-space-0-5);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-color: var(--ui-scrollbar-thumb) transparent;
@@ -218,8 +266,8 @@
    */
   .toolbar {
     --toolbar-expanded-x: calc(
-      var(--sider-width, 261px) - 51px
-    ); /* right padding 13 + button 34 + pill padding 4 */
+      var(--sider-width, 261px) - 53px
+    ); /* right padding 15 + button 34 + pill padding 4 */
     position: absolute;
     top: 0;
     left: 0;
@@ -231,7 +279,7 @@
     padding: 0 var(--ui-space-1);
     transform: translateX(var(--collapsed-sider-left, 96px));
     transition: transform var(--ui-duration-panel-close) var(--ui-ease-panel);
-    animation: toolbar-in var(--ui-duration-normal) var(--ui-ease-standard) both;
+    animation: toolbar-in var(--ui-duration-normal) var(--ui-ease-fade) both;
   }
 
   .toolbarExpanded {
@@ -259,11 +307,13 @@
     pointer-events: none;
     transition:
       opacity var(--ui-duration-panel-close) var(--ui-ease-panel),
-      box-shadow var(--ui-duration-slow) ease;
+      box-shadow var(--ui-duration-slow) var(--ui-ease-panel);
   }
 
-  .toolbar:not(.toolbarExpanded):hover::before {
-    box-shadow: var(--ui-elevation-2);
+  @media (hover: hover) {
+    .toolbar:not(.toolbarExpanded):hover::before {
+      box-shadow: var(--ui-elevation-2);
+    }
   }
 
   .toolbarExpanded::before {
@@ -278,7 +328,7 @@
 
   .toolbarExiting {
     pointer-events: none;
-    animation: toolbar-out var(--ui-duration-fast) var(--ui-ease-standard) both;
+    animation: toolbar-out var(--ui-duration-fast) var(--ui-ease-fade) both;
   }
 
   /* "+" shows only while collapsed; it fades on the same clock as the slide. */
@@ -294,7 +344,7 @@
     opacity: 0;
     visibility: hidden;
     transition:
-      opacity var(--ui-duration-fast) var(--ui-ease-standard),
+      opacity var(--ui-duration-fast) var(--ui-ease-fade),
       visibility 0s linear var(--ui-duration-fast);
   }
 
@@ -338,7 +388,7 @@
     background-color: var(--ui-surface-scrim);
     opacity: 1;
     transition:
-      opacity var(--ui-duration-normal) var(--ui-ease-standard),
+      opacity var(--ui-duration-normal) var(--ui-ease-fade),
       visibility 0s;
   }
 
@@ -347,7 +397,7 @@
     visibility: hidden;
     pointer-events: none;
     transition:
-      opacity var(--ui-duration-panel) var(--ui-ease-standard),
+      opacity var(--ui-duration-panel) var(--ui-ease-fade),
       visibility 0s linear var(--ui-duration-panel);
   }
 
@@ -357,6 +407,13 @@
 
     .siderInner {
       width: 100%;
+    }
+
+    .actionRow {
+      height: var(--ui-control-xl);
+      padding: 0 var(--ui-space-3);
+      border-radius: var(--ui-radius-lg);
+      font-size: var(--ui-font-size-lg);
     }
 
     .listWrap {

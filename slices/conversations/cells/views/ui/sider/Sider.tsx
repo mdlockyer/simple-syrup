@@ -4,10 +4,12 @@ import {
   HoverGlide,
   IconButton,
   IconPanelLeftOutline16,
+  IconSearchOutline16,
+  hoverGlideItem,
   useOverlayLock,
   usePresence,
-} from '@deepseek-chat/lib-ui'
-import { PANEL_DURATION_MS } from '@deepseek-chat/spine/design'
+} from '@simple-syrup/lib-ui'
+import { PANEL_DURATION_MS } from '@simple-syrup/spine/design'
 import clsx from 'clsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -22,10 +24,14 @@ import { SessionItem } from './SessionItem.js'
 import { useListFlip } from './useListFlip.js'
 import styles from './Sider.module.css'
 
+const isMacPlatform =
+  typeof navigator !== 'undefined' &&
+  /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)
+
 /**
- * The sidebar: new chat and the session list grouped by date. On desktop the open/close toggle
- * lives in `SiderToolbar`, which stays put while this panel slides underneath it; in the mobile
- * drawer the panel carries its own close button.
+ * The sidebar: new chat, search, and the session list grouped by date. On desktop the open/close
+ * toggle lives in `SiderToolbar`, which stays put while this panel slides underneath it; in the
+ * mobile drawer the panel carries its own close button.
  */
 export const Sider = ({
   mobile = false,
@@ -38,11 +44,13 @@ export const Sider = ({
 }) => {
   const t = useTranslate()
   const tc = useConversationsTranslate()
-  const { useChatState, newChat, removeSession, closeMobileSider, showNotice } = useConversations()
+  const { useChatState, newChat, openChatSearch, removeSession, closeMobileSider, showNotice } =
+    useConversations()
   const sessions = useChatState((state) => state.sessions)
   const activeId = useChatState((state) => state.activeId)
   const [now, setNow] = useState(Date.now)
-  const groups = useMemo(() => groupSessions(sessions, now, tc), [sessions, now, tc])
+  const activeSessions = useMemo(() => sessions.filter((session) => !session.archived), [sessions])
+  const groups = useMemo(() => groupSessions(activeSessions, now, tc), [activeSessions, now, tc])
   const [deleting, setDeleting] = useState<SessionSummary | null>(null)
   const lastDeletingRef = useRef(deleting)
   if (deleting) {
@@ -135,19 +143,48 @@ export const Sider = ({
             />
           ) : null}
         </div>
-        <button
-          type="button"
-          className={styles.newChat}
-          onClick={() => {
-            newChat()
-            closeMobileSider()
-          }}
-        >
-          <span className={styles.newChatIcon}>
-            <NewChatIcon />
-          </span>
-          {t('newChat')}
-        </button>
+        <HoverGlide className={styles.primaryActions} disabled={collapsed}>
+          <button
+            type="button"
+            className={styles.actionRow}
+            aria-keyshortcuts={isMacPlatform ? 'Meta+N' : 'Control+N'}
+            {...hoverGlideItem()}
+            onClick={() => {
+              newChat()
+              closeMobileSider()
+            }}
+          >
+            <span className={styles.actionIcon}>
+              <NewChatIcon />
+            </span>
+            <span className={styles.actionLabel}>{t('newChat')}</span>
+            {!mobile ? (
+              <kbd className={styles.actionShortcut} aria-hidden="true">
+                {isMacPlatform ? '⌘N' : 'Ctrl+N'}
+              </kbd>
+            ) : null}
+          </button>
+          <button
+            type="button"
+            className={styles.actionRow}
+            aria-keyshortcuts={isMacPlatform ? 'Meta+K' : 'Control+K'}
+            {...hoverGlideItem()}
+            onClick={() => {
+              closeMobileSider()
+              openChatSearch()
+            }}
+          >
+            <span className={styles.actionIcon}>
+              <IconSearchOutline16 />
+            </span>
+            <span className={styles.actionLabel}>{t('searchChats')}</span>
+            {!mobile ? (
+              <kbd className={styles.actionShortcut} aria-hidden="true">
+                {isMacPlatform ? '⌘K' : 'Ctrl+K'}
+              </kbd>
+            ) : null}
+          </button>
+        </HoverGlide>
         <div className={styles.listWrap}>
           <HoverGlide ref={listRef} className={styles.list} disabled={collapsed}>
             <ul className={styles.groups}>

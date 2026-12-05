@@ -1,5 +1,5 @@
-import type { FrontStageNote, LiveTrack } from '@deepseek-chat/lib-tools'
-import type { Locale } from '@deepseek-chat/spine/i18n'
+import type { FrontStageNote, LiveTrack } from '@simple-syrup/lib-tools'
+import type { Locale } from '@simple-syrup/spine/i18n'
 import type { ReactNode } from 'react'
 import { translate, type AssistantMessage } from '../../kernel/index.js'
 import {

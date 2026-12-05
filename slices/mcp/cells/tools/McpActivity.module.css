@@ -1,0 +1,75 @@
+@layer slice {
+  .detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-2-5);
+  }
+
+  .metaRow {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    flex-wrap: wrap;
+  }
+
+  .serverChip {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--ui-space-0-5) var(--ui-space-2);
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-surface-raised-1);
+    color: var(--ui-text-secondary);
+    font: var(--ui-type-micro);
+  }
+
+  .toolCode {
+    font: var(--ui-type-code-inline);
+    font-size: var(--ui-font-size-xs);
+    color: var(--ui-text-secondary);
+  }
+
+  .block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1);
+  }
+
+  .sectionLabel {
+    font: var(--ui-type-micro);
+    color: var(--ui-text-muted);
+  }
+
+  .code {
+    margin: 0;
+    padding: var(--ui-space-2-5);
+    overflow-x: auto;
+    max-height: 260px;
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface-sunken);
+    color: var(--ui-text-primary);
+    font: var(--ui-type-code-block);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .errorPre {
+    margin: 0;
+    font: var(--ui-type-code-block);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .figureButton {
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .figure {
+    display: block;
+    max-width: 100%;
+    border-radius: var(--ui-radius-md);
+  }
+}

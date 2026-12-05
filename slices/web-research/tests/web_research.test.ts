@@ -1,22 +1,25 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { SecretSlot } from '@deepseek-chat/spine/ports'
-import { memoryStore } from '@deepseek-chat/test-support'
+import type { SecretSlot } from '@simple-syrup/spine/ports'
+import { memorySecretSlot, memoryStore } from '@simple-syrup/test-support'
 import {
   createWebResearchSlice,
+  type LocalScraper,
   type WebResearchDeps,
   type WebToolResult,
-} from '@deepseek-chat/slice-web-research'
-
-const KEY = 'chat-demo:firecrawl-api-key'
-
-/** Web storage holding the given Firecrawl key. */
-const keyed = (key: string) => ({ store: memoryStore({ [KEY]: key }) })
+} from '@simple-syrup/slice-web-research'
 
 type Call = { url: string; init: RequestInit }
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+const defaultLocalScrape: LocalScraper = async (url) => ({
+  url,
+  title: 'Page Title',
+  markdown: '# Page',
+  source: 'http',
+})
 
 /** Records requests and answers each with `respond`. */
 const fakeFetch = (respond: (call: Call) => Response | Promise<Response>) => {
@@ -43,7 +46,8 @@ const setup = (
   const web = createWebResearchSlice({
     fetch: fake.fetch,
     store: memoryStore(),
-    secret: null,
+    secret: memorySecretSlot(),
+    localScrape: defaultLocalScrape,
     ...overrides,
   })
   return { web, calls: fake.calls }
@@ -125,10 +129,10 @@ describe('web-research: search', () => {
   })
 
   it('sends the trimmed key as a Bearer token, read on every call', async () => {
-    const { web, calls } = setup(
-      () => json({ success: true, data: { web: [] } }),
-      keyed('  fc-one  ')
-    )
+    const { web, calls } = setup(() => json({ success: true, data: { web: [] } }), {
+      secret: memorySecretSlot('  fc-one  '),
+    })
+    await web.hydrate()
 
     await web.run('web_search', { query: 'a' }, { signal: signal() })
     await web.setApiKey('fc-two')
@@ -230,7 +234,12 @@ describe('web-research: failures', () => {
   it('distinguishes keyless 429 limit from keyed 429 limit', async () => {
     const respond = () => json({ success: false, error: 'Rate limit exceeded' }, 429)
     const keyless = setup(respond).web
-    const withKey = setup(respond, { ...keyed('fc-test-123'), params: { backoff429Ms: 0 } }).web
+    const withKey = setup(respond, {
+      secret: memorySecretSlot('fc-test-123'),
+      params: { backoff429Ms: 0 },
+    }).web
+    await keyless.hydrate()
+    await withKey.hydrate()
 
     const a = await keyless.run('web_search', { query: 'hello' }, { signal: signal() })
     const b = await withKey.run('web_search', { query: 'hello' }, { signal: signal() })
@@ -242,9 +251,12 @@ describe('web-research: failures', () => {
   })
 
   it('says the key is invalid on 401', async () => {
-    const { web } = setup(() => json({ error: 'Unauthorized' }, 401), keyed('fc-bad'))
+    const { web } = setup(() => json({ error: 'Unauthorized' }, 401), {
+      secret: memorySecretSlot('fc-bad'),
+    })
+    await web.hydrate()
 
-    const result = await web.run('web_scrape', { url: 'https://a.example/' }, { signal: signal() })
+    const result = await web.run('web_search', { query: 'hello' }, { signal: signal() })
 
     assert.equal(result.status, 'error')
     assert.match(result.content, /Firecrawl API key is invalid \(HTTP 401\)/)
@@ -262,7 +274,8 @@ describe('web-research: failures', () => {
     const web = createWebResearchSlice({
       fetch: hangingFetch,
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
+      localScrape: defaultLocalScrape,
       params: { searchTimeoutMs: 5 },
     })
 
@@ -275,7 +288,12 @@ describe('web-research: failures', () => {
   })
 
   it('reports a caller abort as aborted, not as an error', async () => {
-    const web = createWebResearchSlice({ fetch: hangingFetch, store: memoryStore(), secret: null })
+    const web = createWebResearchSlice({
+      fetch: hangingFetch,
+      store: memoryStore(),
+      secret: memorySecretSlot(),
+      localScrape: defaultLocalScrape,
+    })
     const controller = new AbortController()
 
     const pending = web.run('web_search', { query: 'q' }, { signal: controller.signal })
@@ -293,26 +311,24 @@ describe('web-research: failures', () => {
 
 describe('web-research: scrape', () => {
   it('validates URLs and truncates oversized markdown on scrape', async () => {
-    const { web, calls } = setup(
-      () =>
-        json({
-          success: true,
-          data: {
-            markdown: 'x'.repeat(2_000),
-            metadata: {
-              title: 'Long Page',
-              sourceURL: 'https://example.com/long',
-              statusCode: 200,
-            },
-          },
-        }),
-      { params: { maxToolTextChars: 1_200 } }
-    )
+    let scrapeCalls = 0
+    const { web } = setup(() => json({}), {
+      localScrape: async () => {
+        scrapeCalls += 1
+        return {
+          url: 'https://example.com/long',
+          title: 'Long Page',
+          markdown: 'x'.repeat(2_000),
+          source: 'http',
+        }
+      },
+      params: { maxToolTextChars: 1_200 },
+    })
 
     const invalid = await web.run('web_scrape', { url: 'file:///etc/passwd' }, { signal: signal() })
     assert.equal(invalid.status, 'error')
     assert.match(invalid.content, /Invalid URL/)
-    assert.equal(calls.length, 0, 'no request for a non-http URL')
+    assert.equal(scrapeCalls, 0, 'no request for a non-http URL')
 
     const scraped = await web.run(
       'web_scrape',
@@ -323,16 +339,15 @@ describe('web-research: scrape', () => {
     assert.match(scraped.content, /Truncated after 1,200 characters\]$/)
   })
 
-  it('returns an explicit placeholder when a 200 scrape has empty markdown', async () => {
-    const { web } = setup(() =>
-      json({
-        success: true,
-        data: {
-          markdown: '   ',
-          metadata: { title: 'Blank', sourceURL: 'https://a.example/empty', statusCode: 200 },
-        },
-      })
-    )
+  it('returns an explicit placeholder when a scrape has empty markdown', async () => {
+    const { web } = setup(() => json({}), {
+      localScrape: async () => ({
+        url: 'https://a.example/empty',
+        title: 'Blank',
+        markdown: '   ',
+        source: 'http',
+      }),
+    })
 
     const result = await web.run(
       'web_scrape',
@@ -344,11 +359,18 @@ describe('web-research: scrape', () => {
   })
 
   it('cuts text at exactly maxToolTextChars', async () => {
-    const page = (markdown: string) => () =>
-      json({ success: true, data: { markdown, metadata: { sourceURL: 'https://a.example/' } } })
+    const makeScraper =
+      (markdown: string): LocalScraper =>
+      async () => ({ url: 'https://a.example/', title: null, markdown, source: 'http' })
     // Text is "URL: https://a.example/\n\n" (25 chars) + markdown; limit 30 leaves 5 for markdown.
-    const fits = setup(page('12345'), { params: { maxToolTextChars: 30 } }).web
-    const over = setup(page('123456'), { params: { maxToolTextChars: 30 } }).web
+    const fits = setup(() => json({}), {
+      localScrape: makeScraper('12345'),
+      params: { maxToolTextChars: 30 },
+    }).web
+    const over = setup(() => json({}), {
+      localScrape: makeScraper('123456'),
+      params: { maxToolTextChars: 30 },
+    }).web
 
     const a = await fits.run('web_scrape', { url: 'https://a.example/' }, { signal: signal() })
     const b = await over.run('web_scrape', { url: 'https://a.example/' }, { signal: signal() })
@@ -357,27 +379,20 @@ describe('web-research: scrape', () => {
     assert.equal(b.content, 'URL: https://a.example/\n\n12345\n\n[Truncated after 30 characters]')
   })
 
-  it('treats an empty page with an error status as an error', async () => {
-    const { web } = setup(() =>
-      json({
-        success: true,
-        data: { markdown: '', metadata: { statusCode: 404, error: 'Not Found' } },
-      })
-    )
-
-    const result = await web.run('web_scrape', { url: 'https://a.example/x' }, { signal: signal() })
-
-    assert.deepEqual(result, { status: 'error', content: 'Page returned HTTP 404 (Not Found).' })
-  })
-
-  it('rejects a missing url without a request', async () => {
-    const { web, calls } = setup(() => json({}))
+  it('rejects a missing url without calling localScrape', async () => {
+    let scrapeCalls = 0
+    const { web } = setup(() => json({}), {
+      localScrape: async (url) => {
+        scrapeCalls += 1
+        return { url, title: null, markdown: '', source: 'http' }
+      },
+    })
 
     const result = await web.run('web_scrape', { href: 'https://a.example' }, { signal: signal() })
 
     assert.equal(result.status, 'error')
     assert.match(result.content, /^Invalid input: expected \{"url": string\}/)
-    assert.equal(calls.length, 0)
+    assert.equal(scrapeCalls, 0)
   })
 })
 
@@ -399,7 +414,8 @@ describe('web-research: key verification', () => {
         throw new TypeError('Failed to fetch')
       },
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
+      localScrape: defaultLocalScrape,
     })
 
     assert.deepEqual(await invalid.verifyKey('k'), { kind: 'invalid' })
@@ -412,12 +428,15 @@ describe('web-research: key verification', () => {
 const fakeSecret = (initial: string | null = null) => {
   let value = initial
   let failSave = false
+  let failLoad = false
   let gate: Promise<void> = Promise.resolve()
   const slot: SecretSlot = {
     load: async () => {
-      // Snapshot at call time, as a native read would; the gate only delays the answer.
       const read = value
       await gate
+      if (failLoad) {
+        throw new Error('keychain busy')
+      }
       return read
     },
     save: async (next) => {
@@ -433,6 +452,9 @@ const fakeSecret = (initial: string | null = null) => {
     failSaves: () => {
       failSave = true
     },
+    failLoads: () => {
+      failLoad = true
+    },
     holdLoad: () => {
       let release: () => void = () => undefined
       gate = new Promise<void>((resolve) => {
@@ -443,33 +465,17 @@ const fakeSecret = (initial: string | null = null) => {
   }
 }
 
-const slice = (store = memoryStore(), secret: SecretSlot | null = null) =>
-  createWebResearchSlice({ fetch: async () => json({}), store, secret })
-
-describe('web-research: key storage on the web', () => {
-  it('is ready at once with the stored key, trimmed; blank means keyless', () => {
-    assert.deepEqual(slice(memoryStore({ [KEY]: ' fc-web ' })).getKeyState(), {
-      status: 'ready',
-      apiKey: 'fc-web',
-    })
-    assert.equal(slice(memoryStore({ [KEY]: '  ' })).getApiKey(), null)
+const slice = (secret: SecretSlot) =>
+  createWebResearchSlice({
+    fetch: async () => json({}),
+    store: memoryStore(),
+    secret,
+    localScrape: defaultLocalScrape,
   })
 
-  it('saves and removes the key under the original storage key', async () => {
-    const store = memoryStore()
-    const web = slice(store)
-
-    await web.setApiKey(' fc-new ')
-    assert.equal(store.get(KEY), 'fc-new')
-    await web.setApiKey(null)
-    assert.equal(store.get(KEY), null)
-    assert.equal(web.getApiKey(), null)
-  })
-})
-
-describe('web-research: key storage on desktop', () => {
-  it('has no key until hydrated, then the slot key', async () => {
-    const web = slice(memoryStore(), fakeSecret('fc-desk').slot)
+describe('web-research: private desktop key storage', () => {
+  it('has no key until hydrated, then the trimmed slot key', async () => {
+    const web = slice(fakeSecret('  fc-desk  ').slot)
 
     assert.deepEqual(web.getKeyState(), { status: 'loading' })
     assert.equal(web.getApiKey(), null)
@@ -477,51 +483,24 @@ describe('web-research: key storage on desktop', () => {
     assert.equal(web.getApiKey(), 'fc-desk')
   })
 
-  it('migrates a legacy web key into the empty slot and removes the web copy', async () => {
-    const store = memoryStore({ [KEY]: 'fc-legacy' })
-    const secret = fakeSecret(null)
-    const web = slice(store, secret.slot)
-
-    await web.hydrate()
-
-    assert.equal(secret.value(), 'fc-legacy')
-    assert.equal(store.get(KEY), null)
-    assert.equal(web.getApiKey(), 'fc-legacy')
-  })
-
-  it('keeps the slot key over a legacy one', async () => {
-    const store = memoryStore({ [KEY]: 'fc-legacy' })
-    const secret = fakeSecret('fc-slot')
-    const web = slice(store, secret.slot)
-
-    await web.hydrate()
-
-    assert.equal(web.getApiKey(), 'fc-slot')
-    assert.equal(secret.value(), 'fc-slot')
-    assert.equal(store.get(KEY), null)
-  })
-
-  it('becomes keyless-ready when migration fails, leaving the legacy key for next launch', async () => {
-    const store = memoryStore({ [KEY]: 'fc-legacy' })
-    const secret = fakeSecret(null)
-    secret.failSaves()
-    const web = slice(store, secret.slot)
+  it('becomes keyless-ready when reading the slot fails', async () => {
+    const secret = fakeSecret('fc-stored')
+    secret.failLoads()
+    const web = slice(secret.slot)
 
     await web.hydrate()
 
     assert.deepEqual(web.getKeyState(), { status: 'ready', apiKey: null })
-    assert.equal(store.get(KEY), 'fc-legacy')
+    assert.equal(secret.value(), 'fc-stored')
   })
 
-  it('saves to the slot only, and rejects keeping the old key when the slot fails', async () => {
-    const store = memoryStore()
+  it('saves to the slot and rejects keeping the old key when the slot fails', async () => {
     const secret = fakeSecret(null)
-    const web = slice(store, secret.slot)
+    const web = slice(secret.slot)
     await web.hydrate()
 
-    await web.setApiKey('fc-2')
+    await web.setApiKey(' fc-2 ')
     assert.equal(secret.value(), 'fc-2')
-    assert.equal(store.get(KEY), null)
 
     secret.failSaves()
     await assert.rejects(() => web.setApiKey('fc-3'), /keychain locked/)
@@ -531,7 +510,7 @@ describe('web-research: key storage on desktop', () => {
   it('lets a key saved during hydration win over the one being read', async () => {
     const secret = fakeSecret('fc-read')
     const release = secret.holdLoad()
-    const web = slice(memoryStore(), secret.slot)
+    const web = slice(secret.slot)
 
     const hydrating = web.hydrate()
     await web.setApiKey('fc-typed')
@@ -550,61 +529,6 @@ describe('web-research: key storage on desktop', () => {
     await web.run('web_search', { query: 'q' }, { signal: signal() })
 
     assert.equal(authHeader(calls[0]), 'Bearer fc-desk')
-  })
-})
-
-describe('web-research: desktop migration never overwrites a newer or unreadable key', () => {
-  /** A slot whose reads wait for `release()`; `failLoad` makes the read fail. */
-  const slotWith = (initial: string | null, options: { failLoad?: boolean } = {}) => {
-    let value = initial
-    let release: () => void = () => undefined
-    const gate = new Promise<void>((resolve) => (release = resolve))
-    const slot: SecretSlot = {
-      load: async () => {
-        const read = value
-        await gate
-        if (options.failLoad) {
-          throw new Error('keychain busy')
-        }
-        return read
-      },
-      save: async (next) => {
-        value = next
-      },
-    }
-    return { slot, release, value: () => value }
-  }
-
-  it('keeps a key saved while a legacy key was being migrated, in the state and the slot', async () => {
-    const secret = slotWith(null)
-    const store = memoryStore({ [KEY]: 'fc-legacy' })
-    const web = slice(store, secret.slot)
-    const hydrating = web.hydrate()
-    await web.setApiKey('fc-typed')
-    secret.release()
-    await hydrating
-    assert.equal(web.getApiKey(), 'fc-typed')
-    assert.equal(secret.value(), 'fc-typed', 'the next launch reads the typed key')
-    // The legacy copy waits for the next launch, which reads the saved key and removes it.
-    assert.equal(store.get(KEY), 'fc-legacy')
-    const nextLaunch = slice(store, {
-      load: async () => secret.value(),
-      save: async () => undefined,
-    })
-    await nextLaunch.hydrate()
-    assert.equal(nextLaunch.getApiKey(), 'fc-typed')
-    assert.equal(store.get(KEY), null, 'no key stays in web storage after that')
-  })
-
-  it('does not migrate over a slot it could not read, and keeps the legacy copy', async () => {
-    const secret = slotWith('fc-stored', { failLoad: true })
-    const store = memoryStore({ [KEY]: 'fc-legacy' })
-    const web = slice(store, secret.slot)
-    secret.release()
-    await web.hydrate()
-    assert.deepEqual(web.getKeyState(), { status: 'ready', apiKey: null })
-    assert.equal(secret.value(), 'fc-stored', 'the stored key is untouched')
-    assert.equal(store.get(KEY), 'fc-legacy', 'the legacy copy stays for the next launch')
   })
 })
 

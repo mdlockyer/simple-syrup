@@ -25,7 +25,7 @@ const Html = memo(function Html({ value }: { value: string }) {
   if (/^<br\s*\/?>$/i.test(value)) {
     return <br />
   }
-  return <span className="ds-markdown-html">{value}</span>
+  return <span className="syrup-markdown-html">{value}</span>
 })
 
 const List = memo(function List({ node, loading }: { node: ListNode; loading: boolean }) {
@@ -37,10 +37,10 @@ const List = memo(function List({ node, loading }: { node: ListNode; loading: bo
         const checked = child.checked
         const isTaskItem = typeof checked === 'boolean'
         return (
-          <li key={index} className={isTaskItem ? 'ds-markdown-task-list-item' : undefined}>
+          <li key={index} className={isTaskItem ? 'syrup-markdown-task-list-item' : undefined}>
             {isTaskItem ? (
               // □ U+25A1 / ☑ U+2611
-              <span className="ds-markdown-task-checkbox">{checked ? '☑  ' : '□  '}</span>
+              <span className="syrup-markdown-task-checkbox">{checked ? '☑  ' : '□  '}</span>
             ) : null}
             <MarkdownBlockContentOrDefinitionContent nodes={child.children} loading={loading} />
           </li>
@@ -201,7 +201,7 @@ const MarkdownBlockContentOrDefinitionContent = memo(
               )
         case 'paragraph':
           return (
-            <p key={index} className="ds-markdown-paragraph">
+            <p key={index} className="syrup-markdown-paragraph">
               <MarkdownPhrasingContent nodes={node.children} />
             </p>
           )
@@ -248,7 +248,7 @@ export const MarkdownAstRenderer = memo(function MarkdownAstRenderer({
 
   return useMemo(
     () => (
-      <div className={clsx('ds-markdown', loading && 'ds-markdown-streaming', className)}>
+      <div className={clsx('syrup-markdown', loading && 'syrup-markdown-streaming', className)}>
         {/* 解析器在根节点下产出块级内容。 */}
         <MarkdownBlockContentOrDefinitionContent
           nodes={ast.children as Array<BlockContent | DefinitionContent>}

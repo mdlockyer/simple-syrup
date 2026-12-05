@@ -1,4 +1,4 @@
-import type { DeliveredFileRef, LiveTrack } from '@deepseek-chat/lib-tools'
+import type { DeliveredFileRef, LiveTrack } from '@simple-syrup/lib-tools'
 import {
   Button,
   HoverGlide,
@@ -11,8 +11,8 @@ import {
   hoverGlideItem,
   useContextMenu,
   type MenuOption,
-} from '@deepseek-chat/lib-ui'
-import { useLocale } from '@deepseek-chat/spine/i18n'
+} from '@simple-syrup/lib-ui'
+import { useLocale } from '@simple-syrup/spine/i18n'
 import clsx from 'clsx'
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -34,18 +34,19 @@ import {
 } from '../../workStrip.js'
 import { FileCard } from '../files/FileCard.js'
 import { ChatMarkdown as Markdown } from './ChatMarkdown.js'
+import { createDisclosureScroll } from './disclosureScroll.js'
 import { readDurationMs, readMotionToken } from './motion.js'
 import styles from './ReplyArea.module.css'
 import { Reveal } from './Reveal.js'
 import { useScrollFollow } from './scrollContext.js'
 import { SwapLabel } from './SwapLabel.js'
 import './thinking.markdown.css'
-import { WhaleLoader } from './WhaleLoader.js'
+import { DropLoader } from './DropLoader.js'
 
 /** Trace rows, thinking paragraphs and the footer enter one by one as the trace unfolds. */
 const TRACE_FLOW = [
   `.${styles.traceItem}`,
-  `.${styles.inlineThinking} .ds-markdown > *`,
+  `.${styles.inlineThinking} .syrup-markdown > *`,
   `.${styles.traceFooter}`,
 ].join(', ')
 
@@ -120,9 +121,17 @@ export const ReplyArea = memo(function ReplyArea({
   }>({ tracks: [], overflow: 0 })
   const [cachedDetail, setCachedDetail] = useState<string | null>(null)
   const [cachedBodyKind, setCachedBodyKind] = useState<Exclude<LiveBodyKind, 'none'>>('detail')
+  const disclosureRef = useRef<HTMLDivElement | null>(null)
   const liveBodyRef = useRef<HTMLDivElement | null>(null)
   const prevBodyRef = useRef<{ kind: LiveBodyKind; height: number }>({ kind: 'none', height: 0 })
   const follow = useScrollFollow()
+  const followRef = useRef(follow)
+  useLayoutEffect(() => {
+    followRef.current = follow
+  }, [follow])
+  const [disclosureScroll] = useState(() => createDisclosureScroll(() => followRef.current))
+
+  useEffect(() => () => disclosureScroll.dispose(), [disclosureScroll])
 
   const tick = useTicker(streaming, 1000)
   const strip = buildTurnWorkStrip(
@@ -202,30 +211,37 @@ export const ReplyArea = memo(function ReplyArea({
         { duration, easing }
       )
       morph.onfinish = () => {
-        if (liveBodyKind === 'trace') {
-          follow.sync()
-        }
+        disclosureScroll.settle()
       }
+    } else if (prev.kind !== 'none' && liveBodyKind !== 'none' && prev.kind !== liveBodyKind) {
+      disclosureScroll.settle()
     }
     prevBodyRef.current = { kind: liveBodyKind, height: nextHeight }
     return () => {
       morph?.cancel()
     }
-  }, [liveBodyKind, follow])
+  }, [liveBodyKind, disclosureScroll])
 
   if (strip.mode === 'hidden' && notes.length === 0) {
     return null
   }
 
   const toggleExpanded = () => {
+    if (liveBodyRef.current) {
+      prevBodyRef.current = {
+        kind: prevBodyRef.current.kind,
+        height: liveBodyRef.current.getBoundingClientRect().height,
+      }
+    }
     if (!expanded) {
-      // Opening is for reading in place: growth below must not pull the list to the bottom.
-      follow.stop()
+      disclosureScroll.beginExpand(disclosureRef.current)
+    } else {
+      disclosureScroll.beginCollapse(disclosureRef.current)
     }
     setExpanded(!expanded)
   }
-  // Once the trace has finished moving, follow new output again only if the reader is at the bottom.
-  const syncFollow = () => follow.sync()
+  // Once the trace has finished moving, finalize scroll tracking and re-sync auto-follow.
+  const syncFollow = () => disclosureScroll.settle()
   const inspectActivity = (callId?: string) =>
     requestTurnInspection(sessionId, message.id, 'activity', callId)
 
@@ -250,12 +266,12 @@ export const ReplyArea = memo(function ReplyArea({
       {strip.mode === 'waiting' ? (
         <div className={styles.waiting} role="status" aria-live="polite">
           <span className={styles.iconSlot}>
-            <WhaleLoader width={16} />
+            <DropLoader state="working" />
           </span>
           <span className={styles.headline}>{strip.label}</span>
         </div>
       ) : strip.mode === 'live' ? (
-        <div className={styles.liveWrap}>
+        <div ref={disclosureRef} className={styles.liveWrap}>
           <button
             type="button"
             className={clsx(styles.stripButton, expanded && styles.stripButtonActive)}
@@ -264,7 +280,7 @@ export const ReplyArea = memo(function ReplyArea({
             onClick={toggleExpanded}
           >
             <span className={styles.iconSlot}>
-              <WhaleLoader width={strip.waitingForUser ? 15 : 16} still={strip.waitingForUser} />
+              <DropLoader state={strip.waitingForUser ? 'your-turn' : 'working'} />
             </span>
             <SwapLabel swapKey={`live:${strip.headlineKey}`} className={styles.headline}>
               {strip.headline}
@@ -378,7 +394,7 @@ export const ReplyArea = memo(function ReplyArea({
           </Reveal>
         </div>
       ) : strip.mode === 'settled' ? (
-        <div className={styles.liveWrap}>
+        <div ref={disclosureRef} className={styles.liveWrap}>
           <button
             type="button"
             className={clsx(
@@ -391,7 +407,7 @@ export const ReplyArea = memo(function ReplyArea({
             onClick={toggleExpanded}
           >
             <span className={clsx(styles.iconSlot, strip.stopped && styles.stoppedIcon)}>
-              <WhaleLoader width={15} still />
+              <DropLoader state="settled" />
             </span>
             <SwapLabel swapKey="settled" className={styles.settledLabel}>
               {strip.label}
@@ -492,7 +508,7 @@ const InlineTraceInlay = ({
   return (
     <HoverGlide className={styles.inlineTrace}>
       {thinkingOnly && trace.thinkingMarkdown ? (
-        <div className={clsx(styles.inlineThinking, 'ds-think-content')}>
+        <div className={clsx(styles.inlineThinking, 'syrup-think-content')}>
           <Markdown
             content={trace.thinkingMarkdown}
             loading={streaming}
@@ -560,7 +576,7 @@ const InlineTraceInlay = ({
           })}
         </ul>
       ) : trace.thinkingMarkdown ? (
-        <div className={clsx(styles.inlineThinking, 'ds-think-content')}>
+        <div className={clsx(styles.inlineThinking, 'syrup-think-content')}>
           <Markdown
             content={trace.thinkingMarkdown}
             loading={streaming}

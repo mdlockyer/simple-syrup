@@ -7,7 +7,7 @@
  * 2. Every registered Rust command matches an `invoke('...')` call in `app/platform/desktop.ts` 1-to-1,
  *    and no other TS module imports `@tauri-apps/api/core` or `@tauri-apps/api/event`.
  * 3. Every Rust `.emit(...)` / `.emit_to(...)` event name matches a listener in `app/platform/desktop.ts` 1-to-1.
- * 4. Shared security/UX policy constants across Rust, native Python, Web Pyodide, and TypeScript stay in sync.
+ * 4. Shared security/UX policy constants across Rust, native Python, and TypeScript stay in sync.
  *
  * Exits 1 with every violation listed.
  */
@@ -163,7 +163,7 @@ for (const file of rustFiles) {
   }
 
   for (const match of source.matchAll(
-    /#\[tauri::command(?:\([^\]]*\))?\][\s\S]*?(?:\bpub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([a-zA-Z0-9_]+)\s*\(/g
+    /#\[tauri::command(?:\([^\]]*\))?\][\s\S]*?(?:\bpub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([a-zA-Z0-9_]+)\s*(?:<[^>]+>)?\s*\(/g
   )) {
     const cmd = match[1]
     if (definedCommands.has(cmd)) {
@@ -296,7 +296,7 @@ for (const eventName of emittedEvents.keys()) {
   }
 }
 
-// 3. Shared policy constants parity across Rust, native Python, Web Pyodide, and TypeScript.
+// 3. Shared policy constants parity across Rust, native Python, and TypeScript.
 const rustMinZoom = readConstant(
   path.join(rustSrcDir, 'browser.rs'),
   /\bconst\s+MIN_VIEWPORT_ZOOM\s*:\s*f64\s*=\s*([^;]+);/,
@@ -338,20 +338,10 @@ const nativePyMaxFiles = readConstant(
   /^MAX_FILES\s*=\s*([^\n#]+)/m,
   'MAX_FILES'
 )
-const webPyMaxFiles = readConstant(
-  path.join(root, 'slices', 'python', 'src', 'worker.ts'),
-  /^__MAX_FILES\s*=\s*([^\n#]+)/m,
-  '__MAX_FILES'
-)
-if (
-  rustMaxFiles !== null &&
-  nativePyMaxFiles !== null &&
-  webPyMaxFiles !== null &&
-  !(rustMaxFiles === nativePyMaxFiles && nativePyMaxFiles === webPyMaxFiles)
-) {
+if (rustMaxFiles !== null && nativePyMaxFiles !== null && rustMaxFiles !== nativePyMaxFiles) {
   fail(
     'POLICY',
-    `Python presented-files cap mismatch: Rust (${rustMaxFiles}), native worker (${nativePyMaxFiles}), web worker (${webPyMaxFiles})`
+    `Python presented-files cap mismatch: Rust (${rustMaxFiles}), native worker (${nativePyMaxFiles})`
   )
 }
 
@@ -365,21 +355,35 @@ const nativePyMaxFileBytes = readConstant(
   /^MAX_FILE_BYTES\s*=\s*([^\n#]+)/m,
   'MAX_FILE_BYTES'
 )
-const webPyMaxFileBytes = readConstant(
-  path.join(root, 'slices', 'python', 'src', 'worker.ts'),
-  /^__MAX_FILE_BYTES\s*=\s*([^\n#]+)/m,
-  '__MAX_FILE_BYTES'
-)
 if (
   rustMaxFileBytes !== null &&
   nativePyMaxFileBytes !== null &&
-  webPyMaxFileBytes !== null &&
-  !(rustMaxFileBytes === nativePyMaxFileBytes && nativePyMaxFileBytes === webPyMaxFileBytes)
+  rustMaxFileBytes !== nativePyMaxFileBytes
 ) {
   fail(
     'POLICY',
-    `Python presented-file byte limit mismatch: Rust (${rustMaxFileBytes}), native worker (${nativePyMaxFileBytes}), web worker (${webPyMaxFileBytes})`
+    `Python presented-file byte limit mismatch: Rust (${rustMaxFileBytes}), native worker (${nativePyMaxFileBytes})`
   )
+}
+
+const mcpPolicyPairs = [
+  [
+    'MAX_MCP_TOOL_OUTPUT_BYTES',
+    /\bpub\s+const\s+MAX_MCP_TOOL_OUTPUT_BYTES\s*:\s*usize\s*=\s*([^;]+);/,
+  ],
+  ['MAX_MCP_STDERR_BYTES', /\bpub\s+const\s+MAX_MCP_STDERR_BYTES\s*:\s*usize\s*=\s*([^;]+);/],
+  ['MAX_MCP_UI_HTML_BYTES', /\bpub\s+const\s+MAX_MCP_UI_HTML_BYTES\s*:\s*usize\s*=\s*([^;]+);/],
+]
+for (const [name, rustPattern] of mcpPolicyPairs) {
+  const rustVal = readConstant(path.join(rustSrcDir, 'mcp_types.rs'), rustPattern, name)
+  const tsVal = readConstant(
+    path.join(root, 'slices', 'mcp', 'kernel', 'types.ts'),
+    new RegExp(`\\bexport\\s+const\\s+${name}\\s*=\\s*([^\\n;]+)`),
+    name
+  )
+  if (rustVal !== null && tsVal !== null && rustVal !== tsVal) {
+    fail('POLICY', `${name} mismatch: Rust (${rustVal}) !== slices/mcp (${tsVal})`)
+  }
 }
 
 if (errors.length > 0) {
@@ -392,5 +396,5 @@ if (errors.length > 0) {
 }
 
 process.stdout.write(
-  `IPC parity check passed: ${registeredCommands.size} command(s), ${emittedEvents.size} event(s), 4 shared policy invariants verified.\n`
+  `IPC parity check passed: ${registeredCommands.size} command(s), ${emittedEvents.size} event(s), 7 shared policy invariants verified.\n`
 )

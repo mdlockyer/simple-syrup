@@ -1,4 +1,13 @@
 import { withSummaryParam } from './summary.js'
+import {
+  TOOL_SEARCH_CAPABILITY_ID,
+  TOOL_SEARCH_TOOL,
+  TOOL_SEARCH_TOOL_NAME,
+  createToolSearchPresenter,
+  formatDeferredToolsManifest,
+  getToolSearchInstructions,
+  runToolSearch,
+} from './toolSearch.js'
 import type {
   ActivityStepEntry,
   AgentProfileSpec,
@@ -6,6 +15,8 @@ import type {
   CompactionLedgerSection,
   ComposerToggleDescriptor,
   CompositionPromptNote,
+  CreateToolRegistryOptions,
+  DeferredToolMeta,
   ToolCallRecord,
   ToolCapability,
   ToolCaller,
@@ -32,8 +43,10 @@ const matchesAudience = (
 export const createToolRegistry = (
   capabilities: readonly ToolCapability[],
   compositionNotes: readonly CompositionPromptNote[] = [],
-  impliedCapabilities: Readonly<Record<string, readonly string[]>> = {}
+  impliedCapabilities: Readonly<Record<string, readonly string[]>> = {},
+  options: CreateToolRegistryOptions = {}
 ): ToolRegistry => {
+  const toolSearchPresenter = createToolSearchPresenter(options.toolSearchIcon)
   const byId = new Map<string, ToolCapability>()
   for (const cap of capabilities) {
     if (byId.has(cap.id)) {
@@ -121,9 +134,11 @@ export const createToolRegistry = (
   const declare = (turn: {
     readonly questionText: string
     readonly enabledCapabilities: Readonly<Record<string, boolean>>
+    readonly deferredSupported?: boolean
   }): ToolDefinition[] => {
     const effectiveEnabled = resolveEnabledCapabilities(turn.enabledCapabilities)
     const declaredProfiles = collectProfiles(turn.questionText, effectiveEnabled)
+    const deferredSupported = Boolean(turn.deferredSupported)
     const declared: ToolDefinition[] = []
     for (const cap of capabilities) {
       const tools = cap.declareTools({
@@ -133,13 +148,28 @@ export const createToolRegistry = (
         declaredProfilesSoFar: declaredProfiles,
       })
       for (const tool of tools) {
-        declared.push(withSummaryParam(tool))
+        const withSummary = withSummaryParam(tool)
+        if (!deferredSupported && withSummary.defer_loading) {
+          declared.push({
+            name: withSummary.name,
+            description: withSummary.description,
+            input_schema: withSummary.input_schema,
+          })
+        } else {
+          declared.push(withSummary)
+        }
       }
+    }
+    if (deferredSupported && declared.some((tool) => tool.defer_loading === true)) {
+      declared.push(withSummaryParam(TOOL_SEARCH_TOOL))
     }
     return declared
   }
 
   const describe = (name: string, audience: ToolCaller['kind']): ToolDefinition | null => {
+    if (name === TOOL_SEARCH_TOOL_NAME) {
+      return withSummaryParam(TOOL_SEARCH_TOOL)
+    }
     for (const cap of capabilities) {
       const explicit = cap.describe?.(name, audience)
       if (explicit) {
@@ -151,19 +181,36 @@ export const createToolRegistry = (
     for (const cap of capabilities) {
       allEnabled[cap.id] = true
     }
-    const found = declare({ questionText: '', enabledCapabilities: allEnabled }).find(
-      (tool) => tool.name === name
-    )
+    const found = declare({
+      questionText: '',
+      enabledCapabilities: allEnabled,
+      deferredSupported: true,
+    }).find((tool) => tool.name === name)
     return found ?? null
   }
 
-  const capabilityIdOf = (name: string): string | null =>
-    ownerFor(name)?.id ?? profileOwnerFor(name)?.cap.id ?? null
+  const deferredMetaOf = (name: string): DeferredToolMeta | null => {
+    const owner = ownerFor(name)
+    return owner?.deferredMeta?.(name) ?? null
+  }
+
+  const formatDeferredManifest = (declaredTools: readonly ToolDefinition[]): string | null =>
+    formatDeferredToolsManifest(declaredTools, deferredMetaOf)
+
+  const capabilityIdOf = (name: string): string | null => {
+    if (name === TOOL_SEARCH_TOOL_NAME) {
+      return TOOL_SEARCH_CAPABILITY_ID
+    }
+    return ownerFor(name)?.id ?? profileOwnerFor(name)?.cap.id ?? null
+  }
 
   const initialProgressOf = (name: string): ToolProgress | undefined =>
     ownerFor(name)?.initialProgress?.(name)
 
   const effectOf = (name: string): ToolEffect => {
+    if (name === TOOL_SEARCH_TOOL_NAME) {
+      return 'read'
+    }
     const owner = ownerFor(name)
     if (owner) {
       return owner.effectOf(name)
@@ -183,6 +230,9 @@ export const createToolRegistry = (
       ? resolveEnabledCapabilities(enabledCapabilities)
       : undefined
     const sections: string[] = []
+    if (declaredNames.has(TOOL_SEARCH_TOOL_NAME)) {
+      sections.push(getToolSearchInstructions(audience))
+    }
     const activeIds = new Set<string>()
     for (const name of declaredNames) {
       const id = capabilityIdOf(name)
@@ -215,6 +265,26 @@ export const createToolRegistry = (
     call: ToolCallRecord,
     ctx: ToolRunContext
   ): Promise<ToolRunResult & { readonly capabilityId?: string }> => {
+    if (call.name === TOOL_SEARCH_TOOL_NAME) {
+      let catalog = ctx.declaredTools
+      if (!catalog) {
+        const enabled =
+          ctx.enabledCapabilities ??
+          Object.fromEntries(capabilities.map((cap) => [cap.id, true] as const))
+        catalog = declare({
+          questionText: '',
+          enabledCapabilities: enabled,
+          deferredSupported: true,
+        })
+      }
+      const result = runToolSearch({
+        input: call.input,
+        declaredTools: catalog,
+        getMeta: deferredMetaOf,
+        alreadyLoadedToolNames: ctx.alreadyLoadedToolNames,
+      })
+      return { ...result, capabilityId: TOOL_SEARCH_CAPABILITY_ID }
+    }
     const owner = ownerFor(call.name)
     if (!owner) {
       return {
@@ -232,6 +302,9 @@ export const createToolRegistry = (
     capabilityId: string | undefined,
     toolName: string
   ): ToolStepPresenter | null => {
+    if (capabilityId === TOOL_SEARCH_CAPABILITY_ID || toolName === TOOL_SEARCH_TOOL_NAME) {
+      return toolSearchPresenter
+    }
     if (capabilityId) {
       const byExplicit = byId.get(capabilityId)?.presenter
       if (byExplicit) {
@@ -290,6 +363,8 @@ export const createToolRegistry = (
     declareProfiles,
     instructions,
     describe,
+    deferredMetaOf,
+    formatDeferredManifest,
     capabilityIdOf,
     initialProgressOf,
     effectOf,

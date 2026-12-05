@@ -21,11 +21,26 @@ hooks to the application without coupling slices to one another or requiring a s
    `serializeForArchive`, `buildCompactionLedger`, `turnHooks`, and appends static
    `CompositionPromptNote` entries only when all required capability IDs are active in the current
    turn (whether via declared tools or active workflow instructions).
-4. **Graceful unknown handling.** Calling `run` for an unknown tool always resolves with
+4. **Domain-blind deferred tool discovery (`tool_search`).** Capabilities may mark declared
+   `ToolDefinition`s with `defer_loading: true` and supply optional `deferredMeta(name)` grouping,
+   keyword, and lazy `groupNote` metadata (kept off the wire tool object). When
+   `declare({ deferredSupported: true })` sees at least one deferred tool, the registry retains
+   `defer_loading: true` and declares eager `tool_search` (`effectOf === 'read'`); when
+   `deferredSupported` is false/omitted, it strips `defer_loading` and omits `tool_search`.
+   `formatDeferredManifest` emits a deterministic `<available_deferred_tools>` summary grouped
+   alphabetically (capping previews once total deferred tools exceed 150). `runToolSearch` matches
+   exact `names` (wire name, short name, group name, or trailing `*` prefix) and weighted keyword
+   `query` (with `+required` terms), returns `loadedTools` for `tool_reference` wire replay,
+   delivers each group's `groupNote` once per context window, and presents a quiet single-line
+   Activity step with no tally or front-stage transcript note.
+5. **Graceful unknown handling.** Calling `run` for an unknown tool always resolves with
    `status: 'error'` and never throws; `effectOf` defaults to `'session'`.
-5. **Domain-blind presentation & deep-linking.** `ToolStepSummary` may attach optional `icon`,
+6. **Domain-blind presentation & deep-linking.** `ToolStepSummary` may attach optional `icon`,
    `meta`, `visuals`, and `hasDetail` metadata so transcript and Activity views render consistent
    step rows, badges, and visual storyboards without knowing any sibling slice's tools.
    `ToolStepPresenter` prefers `renderStepDetail` (rendering only the expanded body inside shared
-   row chrome) and falls back to optional `renderActivity` for custom multi-entry presenters.
+   row chrome), falls back to optional `renderActivity` for custom multi-entry presenters, and may
+   contribute an optional `renderMessageEmbed` rendered inline beneath assistant reply prose.
+   `ComposerToggleDescriptor` supports optional `visible` so capability toggles stay hidden when
+   unconfigured while keeping every menu row uniform.
    `ActivityStepRenderProps` carries optional `focusedCallId` and `focusNonce` for deep-linking.

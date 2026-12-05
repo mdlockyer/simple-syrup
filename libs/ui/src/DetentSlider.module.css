@@ -1,0 +1,147 @@
+@layer components {
+  .root {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-3);
+    user-select: none;
+  }
+
+  /* 28px tall hit area (44px on touch) around a 6px track. */
+  .trackWrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 168px;
+    height: 28px;
+
+    @media (pointer: coarse) {
+      height: var(--ui-control-xl);
+    }
+  }
+
+  /* The track runs edge to edge, so it lines up with text above and below it; at the end stops
+     the thumb overhangs by its radius (9px). Segments and thumb share this box, so detents and
+     thumb positions agree. */
+  .rail {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* One segment per step; the 4px gap between neighbours (2px trimmed from each side) is the
+     detent. The outer ends of the track keep their full round. */
+  .segment {
+    position: absolute;
+    top: 50%;
+    height: 6px;
+    padding: 0 var(--ui-space-0-5);
+    translate: 0 -50%;
+    box-sizing: border-box;
+    background-clip: content-box;
+    border-radius: var(--ui-radius-pill);
+    background-color: var(--ui-border-default);
+    transition: background-color var(--ui-duration-fast) var(--ui-ease-standard);
+
+    &:first-child {
+      padding-left: 0;
+    }
+
+    &:nth-last-child(2) {
+      padding-right: 0;
+    }
+  }
+
+  /* A parent can recolour the filled track with --detent-slider-fill. */
+  .segmentFilled {
+    background-color: var(--detent-slider-fill, var(--ui-accent-solid));
+  }
+
+  /* Same knob as Switch: thumb colour, hairline edge and lift, so the two read as one family. */
+  .thumb {
+    position: absolute;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    border-radius: var(--ui-radius-pill);
+    background-color: var(--ui-switch-thumb);
+    box-shadow:
+      0 0 0 0.5px var(--ui-border-strong),
+      var(--ui-elevation-1);
+    transform: translate(-50%, -50%);
+    transition:
+      left var(--ui-duration-normal) var(--ui-ease-panel),
+      transform var(--ui-duration-fast) var(--ui-ease-panel),
+      box-shadow var(--ui-duration-fast) var(--ui-ease-standard);
+  }
+
+  /* Reaches under the overhanging thumb at both ends, so the whole knob is a target. */
+  .input {
+    position: absolute;
+    inset: 0 -9px;
+    width: calc(100% + 18px);
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+
+    appearance: none;
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+
+    /* The invisible native thumb matches the drawn one, so the input maps a pointer to the same
+       stop the drawn thumb would sit on (its centre travels exactly the visible track). */
+    &::-webkit-slider-thumb {
+      width: 18px;
+      height: 18px;
+      appearance: none;
+    }
+
+    &::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border: none;
+    }
+  }
+
+  .trackWrap:has(.input:focus-visible) .thumb {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .trackWrap:has(.input:active:not(:disabled)) .thumb {
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+
+  @media (hover: hover) {
+    .trackWrap:has(.input:hover:not(:disabled)) .thumb {
+      box-shadow:
+        0 0 0 0.5px var(--ui-border-strong),
+        var(--ui-elevation-2);
+    }
+  }
+
+  .readout {
+    min-width: 18px;
+    text-align: right;
+    font: var(--ui-type-label-strong);
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-primary);
+  }
+
+  .disabled {
+    opacity: 0.5;
+  }
+
+  /* Full width: the track takes the container's width; the readout stays beside it. */
+  .fill {
+    display: flex;
+    width: 100%;
+
+    .trackWrap {
+      flex: 1;
+      width: auto;
+    }
+  }
+}

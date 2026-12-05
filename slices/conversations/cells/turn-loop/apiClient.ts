@@ -4,8 +4,8 @@ import {
   UPLOAD_TIMEOUT_MS,
   type ApiErrorKind,
   type ModelProvider,
-} from '@deepseek-chat/lib-agent'
-import { DEFAULT_LOCALE } from '@deepseek-chat/spine/i18n'
+} from '@simple-syrup/lib-agent'
+import { DEFAULT_LOCALE } from '@simple-syrup/spine/i18n'
 import { translate, type TranslationMessage } from '../../kernel/index.js'
 
 export { DEFAULT_REST_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, type ApiErrorKind }
@@ -40,35 +40,64 @@ export const wrapApiError = (error: unknown): never => {
 
 /** Wraps a `ModelProvider` so low-level timeout errors surface localized `ApiError` messages. */
 export const localizeProvider = (provider: ModelProvider): ModelProvider => {
-  const attachments = provider.attachments
-  const deleteRemote = attachments?.delete
-  return {
-    ...provider,
-    ...(attachments
-      ? {
-          attachments: {
-            ...attachments,
-            upload: async (file, signal) => {
+  const localizedAttachments = new WeakMap<
+    NonNullable<ModelProvider['attachments']>,
+    NonNullable<ModelProvider['attachments']>
+  >()
+
+  const wrapAttachments = (
+    attachments: NonNullable<ModelProvider['attachments']>
+  ): NonNullable<ModelProvider['attachments']> => {
+    const cached = localizedAttachments.get(attachments)
+    if (cached) {
+      return cached
+    }
+    const deleteRemote = attachments.delete
+    const wrapped: NonNullable<ModelProvider['attachments']> = {
+      ...attachments,
+      upload: async (file, signal) => {
+        try {
+          return await attachments.upload(file, signal)
+        } catch (error) {
+          return wrapApiError(error)
+        }
+      },
+      ...(deleteRemote
+        ? {
+            delete: async (remoteId) => {
               try {
-                return await attachments.upload(file, signal)
+                await deleteRemote(remoteId)
               } catch (error) {
-                return wrapApiError(error)
+                wrapApiError(error)
               }
             },
-            ...(deleteRemote
-              ? {
-                  delete: async (remoteId) => {
-                    try {
-                      await deleteRemote(remoteId)
-                    } catch (error) {
-                      wrapApiError(error)
-                    }
-                  },
-                }
-              : {}),
-          },
-        }
-      : {}),
+          }
+        : {}),
+    }
+    localizedAttachments.set(attachments, wrapped)
+    return wrapped
+  }
+
+  return {
+    get id() {
+      return provider.id
+    },
+    get label() {
+      return provider.label
+    },
+    get defaultModel() {
+      return provider.defaultModel
+    },
+    get models() {
+      return provider.models
+    },
+    get attachments() {
+      const current = provider.attachments
+      return current ? wrapAttachments(current) : undefined
+    },
+    isConfigured: () => provider.isConfigured(),
+    modelSpec: (modelId) => provider.modelSpec(modelId),
+    classifyError: (error) => provider.classifyError(error),
     streamMessage: async function* (body, signal) {
       try {
         yield* provider.streamMessage(body, signal)

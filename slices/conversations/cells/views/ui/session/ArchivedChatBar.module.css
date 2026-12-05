@@ -1,0 +1,52 @@
+@layer slice {
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--ui-space-3);
+    box-sizing: border-box;
+    width: 100%;
+    margin-bottom: var(--ui-space-2);
+    padding: var(--ui-space-3) var(--ui-space-4);
+    border-radius: var(--ui-radius-lg);
+    border: 1px solid var(--ui-border-default);
+    background-color: var(--ui-surface-raised-1);
+  }
+
+  .copy {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2-5);
+    min-width: 0;
+    flex: 1 1 220px;
+  }
+
+  .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--ui-text-muted);
+  }
+
+  .text {
+    font: var(--ui-type-label);
+    color: var(--ui-text-secondary);
+  }
+
+  .button {
+    flex-shrink: 0;
+  }
+
+  @media not all and (min-width: 768px) {
+    .bar {
+      padding: var(--ui-space-3);
+    }
+
+    .button {
+      width: 100%;
+      min-height: var(--ui-control-xl);
+    }
+  }
+}

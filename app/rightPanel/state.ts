@@ -3,12 +3,12 @@ import type {
   ReplyLifecycleChanged,
   SessionDeleted,
   SessionHistoryReplaced,
-} from '@deepseek-chat/spine/facts/session'
-import type { KeyValueStore, PanelLayout, PanelSlot } from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/facts/session'
+import type { KeyValueStore, PanelLayout, PanelSlot } from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import { create } from 'zustand'
 
-export type RightPanelKind = 'preview' | 'browser' | 'activity'
+export type RightPanelKind = 'preview' | 'browser' | 'activity' | 'mcp-app'
 
 export type PanelRevealPolicy = 'auto' | 'user_overridden'
 
@@ -29,7 +29,6 @@ export type SidePanelState = {
 
 export const DEFAULT_SIDE_PANEL_WIDTH = 540
 export const DEFAULT_ACTIVITY_PANEL_WIDTH = 400
-export const WIDE_ACTIVITY_PANEL_WIDTH = 560
 export const MIN_SIDE_PANEL_WIDTH = 360
 export const MIN_ACTIVITY_PANEL_WIDTH = 320
 
@@ -273,7 +272,7 @@ export const createRightPanelController = (store: KeyValueStore, log: EventLog) 
     const activeKind = getActiveRightPanel(state.activeSessionId, state)
     const animate =
       !state.panelResizing &&
-      (activeKind === 'browser' || activeKind === 'preview') &&
+      (activeKind === 'browser' || activeKind === 'preview' || activeKind === 'mcp-app') &&
       clamped !== state.width
     store.set(WIDTH_KEY, String(clamped))
     set({ width: clamped, ...(animate ? { panelAnimating: true } : {}) })

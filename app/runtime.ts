@@ -4,26 +4,27 @@
  * Zero module-level slice instances, zero `lateBindings`, zero domain logic: every runtime
  * owns its own Spine `EventLog`, stores, capability registry, slices, and clean `dispose()`.
  */
-import { createDeepSeekProvider, type ModelProvider } from '@deepseek-chat/lib-agent'
+import { createDeepSeekProvider, type ModelProvider } from '@simple-syrup/lib-agent'
 import {
   createToolRegistry,
   type CompositionPromptNote,
   type ToolCapability,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import {
+  IconSearchOutline14,
   copyText,
   createContextMenuCoordinator,
   createNoticeBus,
   createOverlayCoordinator,
   type EditActionHandler,
-} from '@deepseek-chat/lib-ui'
-import { createAccountSlice, type AccountSlice } from '@deepseek-chat/slice-account'
-import { createAskUserSlice, type AskUserSlice } from '@deepseek-chat/slice-ask-user'
+} from '@simple-syrup/lib-ui'
+import { createAccountSlice, type AccountSlice } from '@simple-syrup/slice-account'
+import { createAskUserSlice, type AskUserSlice } from '@simple-syrup/slice-ask-user'
 import {
   createBrowserSlice,
   type BrowserHost,
   type BrowserSlice,
-} from '@deepseek-chat/slice-browser'
+} from '@simple-syrup/slice-browser'
 import {
   createConversationsSlice,
   type ChatFile,
@@ -31,44 +32,52 @@ import {
   type SessionStore,
   type SettingsSection,
   type StreamTrace,
-} from '@deepseek-chat/slice-conversations'
-import { createDeepResearchSlice, type DeepResearchSlice } from '@deepseek-chat/slice-deep-research'
+} from '@simple-syrup/slice-conversations'
+import { createDeepResearchSlice, type DeepResearchSlice } from '@simple-syrup/slice-deep-research'
 import {
   createHistoryBackupSlice,
   type HistoryBackupSlice,
-} from '@deepseek-chat/slice-history-backup'
-import { createPreferencesSlice, type PreferencesSlice } from '@deepseek-chat/slice-preferences'
+} from '@simple-syrup/slice-history-backup'
+import { createMcpSlice, type McpHost, type McpSlice } from '@simple-syrup/slice-mcp'
+import { createPreferencesSlice, type PreferencesSlice } from '@simple-syrup/slice-preferences'
+import {
+  createProvidersSlice,
+  type ProviderSecretStore,
+  type ProvidersSlice,
+  type SetupHost,
+} from '@simple-syrup/slice-providers'
 import {
   createPythonSlice,
   type NativePythonHost,
   type PythonSlice,
-} from '@deepseek-chat/slice-python'
-import { createSubagentsSlice, type SubagentsSlice } from '@deepseek-chat/slice-subagents'
-import { createVoiceSlice, type VoiceSlice } from '@deepseek-chat/slice-voice'
+} from '@simple-syrup/slice-python'
+import { createSubagentsSlice, type SubagentsSlice } from '@simple-syrup/slice-subagents'
+import { createVoiceSlice, type VoiceSlice } from '@simple-syrup/slice-voice'
 import {
   createWebResearchSlice,
   type LocalScraper,
   type WebResearchSlice,
-} from '@deepseek-chat/slice-web-research'
+} from '@simple-syrup/slice-web-research'
 import {
   createWorkspaceFilesSlice,
   type PreviewHost,
   type WorkspaceFilesSlice,
-} from '@deepseek-chat/slice-workspace-files'
-import { createLocaleStore, type LocaleStore } from '@deepseek-chat/spine/i18n'
-import type { BlobStore, HttpFetch, KeyValueStore, SecretSlot } from '@deepseek-chat/spine/ports'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import type { ComponentType } from 'react'
-import { create } from 'zustand'
+} from '@simple-syrup/slice-workspace-files'
+import { createLocaleStore, type LocaleStore } from '@simple-syrup/spine/i18n'
+import type { BlobStore, HttpFetch, KeyValueStore, SecretSlot } from '@simple-syrup/spine/ports'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import { createElement, type ComponentType } from 'react'
 import { createSiderLayoutController, type SiderLayoutController } from './layout.js'
+import type { DesktopMenuAction } from './platform/desktop.js'
 import { createRightPanelController, type RightPanelController } from './rightPanel/state.js'
 import { createId } from './utils/id.js'
 import { workspaceViews } from './workspaceViews.js'
 
-const PYODIDE_VERSION = '314.0.8'
+export type AppSettingsSection = SettingsSection | 'mcp'
 
 export type EnabledSlices = {
   readonly preferences?: boolean
+  readonly providers?: boolean
   readonly voice?: boolean
   readonly webResearch?: boolean
   readonly deepResearch?: boolean
@@ -76,20 +85,26 @@ export type EnabledSlices = {
   readonly workspaceFiles?: boolean
   readonly browser?: boolean
   readonly askUser?: boolean
+  readonly mcp?: boolean
   readonly subagents?: boolean
   readonly historyBackup?: boolean
 }
 
 export type DesktopHostAdapters = {
-  readonly browserHost?: BrowserHost | null
-  readonly previewHost?: PreviewHost | null
-  readonly pythonNative?: NativePythonHost | null
-  readonly localScrape?: LocalScraper | null
-  readonly accountSecret?: SecretSlot | null
-  readonly firecrawlSecret?: SecretSlot | null
-  readonly openExternal?: (url: string) => Promise<void>
+  readonly browserHost: BrowserHost
+  readonly previewHost: PreviewHost
+  readonly mcpHost: McpHost
+  readonly pythonNative: NativePythonHost
+  readonly localScrape: LocalScraper
+  readonly accountSecret: SecretSlot
+  readonly firecrawlSecret: SecretSlot
+  readonly providerSecrets: ProviderSecretStore
+  /** What first run can offer beyond pasting a key: OpenRouter sign-in, keys in the environment. */
+  readonly providerSetup?: SetupHost
+  readonly openExternal: (url: string) => Promise<void>
   readonly editAction?: EditActionHandler | null
-  readonly onOpenSettings?: (handler: () => void) => () => void
+  readonly openSettingsWindow: (section?: AppSettingsSection) => Promise<void>
+  readonly onMenuAction?: (handler: (action: DesktopMenuAction) => void) => () => void
 }
 
 export type AppRuntimeConfig = {
@@ -100,13 +115,11 @@ export type AppRuntimeConfig = {
   readonly apiOrigin?: string
   /** Optional model provider override (defaults to DeepSeek Messages API over `fetch`/`apiOrigin`). */
   readonly provider?: ModelProvider
-  readonly platform?: 'desktop' | 'web'
   readonly locale?: LocaleStore
   readonly browserLanguage?: string
-  readonly pyodideIndexURL?: string
   readonly enabledSlices?: EnabledSlices
   readonly extraCapabilities?: readonly ToolCapability[]
-  readonly desktop?: DesktopHostAdapters
+  readonly desktop: DesktopHostAdapters
   readonly saveFile?: (name: string, blob: Blob) => Promise<void>
   readonly copyText?: (text: string) => Promise<boolean>
   readonly onStreamTrace?: (trace: StreamTrace) => void
@@ -114,9 +127,7 @@ export type AppRuntimeConfig = {
   readonly syncDocumentTheme?: boolean
 }
 
-export const IMPLIED_CAPABILITIES: Readonly<Record<string, readonly string[]>> = {
-  'deep-research': ['web-research'],
-}
+export const IMPLIED_CAPABILITIES: Readonly<Record<string, readonly string[]>> = {}
 
 /**
  * Static cross-capability prompt guidance emitted only when all required capabilities are active
@@ -152,35 +163,39 @@ export const COMPOSITION_PROMPT_NOTES: readonly CompositionPromptNote[] = [
   {
     requires: ['deep-research', 'ask-user'],
     audience: 'reply',
-    text: 'Deep Research scope clarification: use `ask_user` before fanning out only when the prompt has genuine scope ambiguity (such as unclear audience, timeframe, or evaluation criteria). Skip `ask_user` when the request is already specific.',
+    text: 'Deep Research scope clarification: before fanning out on a Deep Research investigation, use `ask_user` only when the prompt has genuine scope ambiguity (such as unclear audience, timeframe, or evaluation criteria). Skip `ask_user` when the request is already specific.',
   },
   {
     requires: ['deep-research', 'subagents'],
     audience: 'reply',
-    text: 'Deep Research delegation: spawn 3 to 5 concurrent `subagent` runs with `profile: "research"` (1 to 2 for narrow topics), giving each a concise `title`, distinct `boundaries`, and an 8 to 12 call budget (`effort: "standard"` or `"thorough"`). Collect findings incrementally with `wait({ until: "any" })`, cancel a stalled straggler with `stop_subagent` once the other tracks finish, and spawn one clean-context verification `subagent` (`profile: "general"`) on high-stakes or data-heavy reports to audit key numbers and contradictions.',
+    text: 'Deep Research delegation: when running a Deep Research investigation, spawn 3 to 5 concurrent `subagent` runs with `profile: "research"` (1 to 2 for narrow topics), giving each a concise `title`, distinct `boundaries`, and an 8 to 12 call budget (`effort: "standard"` or `"thorough"`). Collect findings incrementally with `wait({ until: "any" })`, cancel a stalled straggler with `stop_subagent` once the other tracks finish, and spawn one clean-context verification `subagent` (`profile: "general"`) on high-stakes or data-heavy reports to audit key numbers and contradictions.',
   },
   {
     requires: ['deep-research', 'workspace-files'],
     audience: 'reply',
-    text: 'Deep Research report delivery: deliver the complete standalone report with `present_file` (opening with a 2-sentence top-line summary, using clickable Markdown links `[Source](url)`, and ending with a brief Unresolved section for conflicting or missing data). Keep the chat reply to a concise executive takeaway (citing top sources with `[ref:N]` so the Sources panel populates) plus a pointer to the report in File Preview.',
+    text: 'Deep Research report delivery: when completing a Deep Research investigation, deliver the complete standalone report with `present_file` (opening with a 2-sentence top-line summary, using clickable Markdown links `[Source](url)`, and ending with a brief Unresolved section for conflicting or missing data). Keep the chat reply to a concise executive takeaway (citing top sources with `[ref:N]` so the Sources panel populates) plus a pointer to the report in File Preview.',
   },
   {
     requires: ['deep-research', 'browser'],
     audience: 'reply',
-    text: 'Deep Research with the Built-in Browser: if one research sub-question requires an interactive, login-gated, or live-rendered page that headless `web_scrape` cannot read, investigate that specific thread directly with the Built-in Browser from the lead while parallel subagents cover public sources.',
+    text: 'Deep Research with the Built-in Browser: during a Deep Research investigation, if one research sub-question requires an interactive, login-gated, or live-rendered page that headless `web_scrape` cannot read, investigate that specific thread directly with the Built-in Browser from the lead while parallel subagents cover public sources.',
+  },
+  {
+    requires: ['mcp', 'workspace-files'],
+    audience: 'reply',
+    text: "Workspace Files vs External MCP Tools: `present_file`, `edit_file`, `read_file`, and `list_files` operate only on the chat app's local preview store (rendered in the File Preview side panel and saved inside this conversation). External `mcp__*` tools operate on whatever real files, repositories, or services the user's MCP servers expose. Never assume a file written through an MCP server appears in `list_files`, or that `present_file` writes to disk.",
+  },
+  {
+    requires: ['mcp', 'python'],
+    audience: 'reply',
+    text: "Python Sandbox vs External MCP Tools: the built-in `python` tool runs in an isolated per-session scratch sandbox with no host filesystem or shell access, whereas local MCP servers run directly on the user's machine or external services. Files created or inspected through `mcp__*` tools are not mounted inside Python's sandbox (and vice versa), so keep work on host files in the MCP server's tools and reserve `python` for isolated computation, plotting, or analyzing uploaded chat files.",
+  },
+  {
+    requires: ['mcp', 'subagents'],
+    audience: 'reply',
+    text: 'Subagents and External MCP Tools: child subagents only inherit MCP tools that declare `readOnlyHint: true` (and only when their server is not set to `Ask every time`), because background workers cannot open approval prompts in the composer dock. Pass exact read-only `mcp__*` tool names in `tools: [...]` when you want a subagent to call them immediately without a search round, or omit `tools` so the child can discover read-only deferred tools via `tool_search`. Run any mutating, shell, or unannotated `mcp__*` tools directly from the lead.',
   },
 ]
-
-const defaultPyodideUrl = () => {
-  if (
-    typeof __PYODIDE_LOCAL__ === 'boolean' &&
-    __PYODIDE_LOCAL__ &&
-    typeof document !== 'undefined'
-  ) {
-    return new URL('pyodide/', document.baseURI).href
-  }
-  return `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`
-}
 
 const defaultApiOrigin = () =>
   typeof __API_ORIGIN__ === 'string' ? __API_ORIGIN__ : 'https://api.deepseek.com'
@@ -188,6 +203,7 @@ const defaultApiOrigin = () =>
 export const createAppRuntime = (config: AppRuntimeConfig) => {
   const enabled: Required<EnabledSlices> = {
     preferences: config.enabledSlices?.preferences ?? true,
+    providers: config.enabledSlices?.providers ?? true,
     voice: config.enabledSlices?.voice ?? true,
     webResearch: config.enabledSlices?.webResearch ?? true,
     deepResearch: config.enabledSlices?.deepResearch ?? true,
@@ -195,24 +211,17 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     workspaceFiles: config.enabledSlices?.workspaceFiles ?? true,
     browser: config.enabledSlices?.browser ?? true,
     askUser: config.enabledSlices?.askUser ?? true,
+    mcp: config.enabledSlices?.mcp ?? true,
     subagents: config.enabledSlices?.subagents ?? true,
     historyBackup: config.enabledSlices?.historyBackup ?? true,
   }
 
-  const { store, blobs, sessions } = config
+  const { store, blobs, sessions, desktop } = config
   const httpFetch: HttpFetch = config.fetch ?? ((url, init) => globalThis.fetch(url, init))
   const apiOrigin = config.apiOrigin ?? defaultApiOrigin()
-  const platform = config.platform ?? 'web'
-  const desktop = config.desktop ?? {}
   const saveFile = config.saveFile ?? (async () => {})
   const copy = config.copyText ?? copyText
-  const openExternal =
-    desktop.openExternal ??
-    (async (url: string) => {
-      if (typeof window !== 'undefined') {
-        window.open(url, '_blank', 'noopener,noreferrer')
-      }
-    })
+  const openExternal = desktop.openExternal
 
   // ---------- Spine + app-shell controllers ----------
   const log = new EventLog()
@@ -222,17 +231,11 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const contextMenu = createContextMenuCoordinator()
   const rightPanel: RightPanelController = createRightPanelController(store, log)
 
-  const useSettingsDialog = create<{ open: boolean; section: SettingsSection }>(() => ({
-    open: false,
-    section: 'general',
-  }))
-  const openSettings = (section: SettingsSection = 'general') =>
-    useSettingsDialog.setState({ open: true, section })
-  const closeSettings = () => useSettingsDialog.setState({ open: false })
+  const openSettings = (section: AppSettingsSection = 'general') => {
+    void desktop.openSettingsWindow(section).catch(() => undefined)
+  }
   const openSettingsFromShortcut = () => {
-    if (!useSettingsDialog.getState().open) {
-      openSettings('general')
-    }
+    void desktop.openSettingsWindow().catch(() => undefined)
   }
 
   let releaseUiOverlay: (() => void) | null = null
@@ -259,19 +262,34 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     : null
 
   const account: AccountSlice = createAccountSlice({
-    store,
-    secret: desktop.accountSecret ?? null,
+    secret: desktop.accountSecret,
     fetch: httpFetch,
     apiOrigin,
   })
 
-  const provider: ModelProvider =
+  const providers: ProvidersSlice | null =
+    enabled.providers !== false
+      ? createProvidersSlice({
+          store,
+          fetch: httpFetch,
+          secrets: desktop.providerSecrets,
+          isDeepSeekConfigured: () => Boolean(account.getApiKey()?.trim()),
+          openExternal,
+          deepSeek: { verifyKey: account.verifyKey, saveKey: account.setApiKey },
+          setupHost: desktop.providerSetup,
+        })
+      : null
+
+  const primaryProvider: ModelProvider =
     config.provider ??
     createDeepSeekProvider({
       fetch: httpFetch,
       apiOrigin,
       getApiKey: () => account.getApiKey(),
     })
+
+  const provider: ModelProvider =
+    config.provider ?? (providers ? providers.createRouter(primaryProvider) : primaryProvider)
 
   const voice: VoiceSlice | null = enabled.voice
     ? createVoiceSlice({
@@ -288,8 +306,8 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     ? createWebResearchSlice({
         fetch: httpFetch,
         store,
-        secret: desktop.firecrawlSecret ?? null,
-        localScrape: desktop.localScrape ?? null,
+        secret: desktop.firecrawlSecret,
+        localScrape: desktop.localScrape,
       })
     : null
 
@@ -300,10 +318,10 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const python: PythonSlice | null = enabled.python
     ? createPythonSlice({
         log,
-        native: desktop.pythonNative ?? null,
-        pyodideIndexURL: config.pyodideIndexURL ?? defaultPyodideUrl(),
+        native: desktop.pythonNative,
         store,
         blobs,
+        notify: notices,
         newId: createId,
       })
     : null
@@ -312,7 +330,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     ? createWorkspaceFilesSlice({
         log,
         panel: rightPanel.createSlot('preview'),
-        host: desktop.previewHost ?? null,
+        host: desktop.previewHost,
         blobs,
         saveFile,
         copyText: copy,
@@ -325,7 +343,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const browser: BrowserSlice | null = enabled.browser
     ? createBrowserSlice({
         log,
-        host: desktop.browserHost ?? null,
+        host: desktop.browserHost,
         panel: rightPanel.createSlot('browser'),
         store,
         openExternal,
@@ -336,6 +354,23 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
 
   const askUser: AskUserSlice | null = enabled.askUser ? createAskUserSlice({ log }) : null
 
+  const mcp: McpSlice | null = enabled.mcp
+    ? createMcpSlice({
+        log,
+        host: desktop.mcpHost,
+        store,
+        blobs,
+        panel: rightPanel.createSlot('mcp-app'),
+        openExternal,
+        sendFollowUp: (sessionId, text) => {
+          conversations.commands.setDraft(sessionId, text)
+          return conversations.commands.send(sessionId)
+        },
+        notify: notices,
+        newId: createId,
+      })
+    : null
+
   // Non-subagent capabilities form the eager read-only host for child agents (non-recursive by construction).
   const baseCapabilities: ToolCapability[] = [
     ...(workspaceFiles ? [workspaceFiles.capability] : []),
@@ -344,12 +379,15 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     ...(deepResearch ? [deepResearch.capability] : []),
     ...(python ? [python.capability] : []),
     ...(browser ? [browser.capability] : []),
+    ...(mcp ? [mcp.capability] : []),
     ...(config.extraCapabilities ?? []),
   ]
+  const toolRegistryOptions = { toolSearchIcon: createElement(IconSearchOutline14) }
   const childToolHost = createToolRegistry(
     baseCapabilities,
     COMPOSITION_PROMPT_NOTES,
-    IMPLIED_CAPABILITIES
+    IMPLIED_CAPABILITIES,
+    toolRegistryOptions
   )
   const subagents: SubagentsSlice | null = enabled.subagents
     ? createSubagentsSlice({
@@ -364,14 +402,51 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     ? createToolRegistry(
         [...baseCapabilities, subagents.capability],
         COMPOSITION_PROMPT_NOTES,
-        IMPLIED_CAPABILITIES
+        IMPLIED_CAPABILITIES,
+        toolRegistryOptions
       )
     : childToolHost
 
   const headerActions: ComponentType<{ readonly sessionId: string }>[] = [
     ...(workspaceFiles ? [workspaceFiles.HeaderToggle] : []),
     ...(browser ? [browser.HeaderToggle] : []),
+    ...(mcp ? [mcp.HeaderToggle] : []),
   ]
+
+  const useHasComposerDock =
+    askUser || mcp
+      ? (sessionId: string) => {
+          const hasAsk = askUser ? askUser.useHasPending(sessionId) : false
+          const hasMcp = mcp ? mcp.useHasPendingDock(sessionId) : false
+          return hasAsk || hasMcp
+        }
+      : undefined
+
+  const ComposerDock:
+    | ComponentType<{ readonly sessionId: string; readonly onStopReply: () => void }>
+    | undefined =
+    askUser || mcp
+      ? ({ sessionId, onStopReply }) => {
+          const hasAsk = askUser ? askUser.useHasPending(sessionId) : false
+          if (hasAsk && askUser) {
+            return createElement(askUser.ComposerDock, { sessionId, onStopReply })
+          }
+          return mcp ? createElement(mcp.ComposerDock, { sessionId, onStopReply }) : null
+        }
+      : undefined
+
+  /** True once storage has loaded and no model can answer: no DeepSeek key, no routed provider. */
+  const useNeedsModel = (): boolean => {
+    const accountState = account.useState()
+    const providersState = providers?.useState()
+    if (config.provider) {
+      return !config.provider.isConfigured()
+    }
+    if (providersState?.enabled && provider.isConfigured()) {
+      return false
+    }
+    return accountState.status === 'ready' && !accountState.apiKey
+  }
 
   const conversations: ConversationsSlice = createConversationsSlice({
     log,
@@ -382,8 +457,8 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     sessions,
     tools: toolRegistry,
     activityPanel: rightPanel.createSlot('activity'),
-    platform,
     getLocationLabel: (locale) => preferences?.getLocationLabel(locale) ?? '',
+    getCustomInstructions: () => preferences?.getEffectiveCustomInstructions() ?? '',
     onStreamTrace: config.onStreamTrace,
     autoTitle: config.autoTitle,
     notify: notices,
@@ -398,8 +473,18 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
           }
         : null,
       headerActions,
-      composerDock: askUser?.ComposerDock,
-      useHasComposerDock: askUser?.useHasPending,
+      composerDock: ComposerDock,
+      useHasComposerDock,
+      composerModelChooser: providers
+        ? {
+            isAvailable: providers.hasModelChoice,
+            subscribe: providers.subscribe,
+            List: providers.ModelList,
+          }
+        : undefined,
+      composerActions: mcp?.composerActions,
+      composerSwitches: preferences ? [preferences.customInstructionsSwitch] : undefined,
+      slashCommands: mcp?.slashCommands,
       openFile: workspaceFiles
         ? (sessionId: string, file: ChatFile) => {
             if (file.kind === 'delivered') {
@@ -415,15 +500,9 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
               ? workspaceFiles.useIsDeliveredFileShown(sessionId, file.file)
               : workspaceFiles.useIsUploadFileShown(sessionId, file.fileId)
         : undefined,
-      useNeedsApiKey: () => {
-        if (config.provider) {
-          return !config.provider.isConfigured()
-        }
-        const state = account.useState()
-        return state.status === 'ready' && !state.apiKey
-      },
+      useNeedsApiKey: useNeedsModel,
       openSettings,
-      openInApp: browser?.available
+      openInApp: browser
         ? (url: string) => {
             void browser.openUrl(url, { initiator: 'user' })
           }
@@ -443,6 +522,18 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
           useState: conversations.useHistoryState,
           describeReplyNotice: conversations.describeReplyNotice,
         },
+        preferences: preferences
+          ? {
+              snapshotForExport: () => {
+                const text = preferences.getCustomInstructions()
+                return text ? { text, enabled: preferences.getCustomInstructionsEnabled() } : null
+              },
+              restoreFromImport: ({ text, enabled }) => {
+                preferences.setCustomInstructions(text)
+                preferences.setCustomInstructionsEnabled(enabled)
+              },
+            }
+          : undefined,
         serializeToolBlock: toolRegistry.serializeForArchive,
         notify: notices,
         saveFile,
@@ -452,7 +543,9 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const hydrate = async (): Promise<void> => {
     await Promise.all([
       account.hydrate(),
+      providers?.hydrate() ?? Promise.resolve(),
       webResearch?.hydrate() ?? Promise.resolve(),
+      mcp?.hydrate() ?? Promise.resolve(),
       conversations.commands.init(),
     ])
   }
@@ -471,6 +564,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     historyBackup?.dispose()
     conversations.dispose()
     subagents?.dispose()
+    mcp?.dispose()
     askUser?.dispose()
     browser?.dispose()
     workspaceFiles?.dispose()
@@ -478,16 +572,17 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     deepResearch?.dispose()
     webResearch?.dispose()
     voice?.dispose()
+    providers?.dispose()
     account.dispose()
     preferences?.dispose()
     rightPanel.dispose()
   }
 
   return {
-    platform,
     enabled,
     syncDocumentTheme: config.syncDocumentTheme ?? false,
-    onOpenSettingsShortcut: desktop.onOpenSettings ?? null,
+    onMenuAction: desktop.onMenuAction ?? null,
+    useNeedsModel,
     openExternal,
     editAction: desktop.editAction ?? null,
     copyText: copy,
@@ -508,10 +603,8 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       setSiderWidth: layout.setSiderWidth,
       setSiderResizing: layout.setSiderResizing,
     },
-    settingsDialog: {
-      useStore: useSettingsDialog,
+    settings: {
       open: openSettings,
-      close: closeSettings,
       openFromShortcut: openSettingsFromShortcut,
       ensureApiKey: () => {
         if (provider.isConfigured()) {
@@ -524,6 +617,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     slices: {
       preferences,
       account,
+      providers,
       voice,
       webResearch,
       deepResearch,
@@ -531,6 +625,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       workspaceFiles,
       browser,
       askUser,
+      mcp,
       subagents,
       conversations,
       historyBackup,

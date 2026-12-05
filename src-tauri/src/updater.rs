@@ -145,8 +145,10 @@ mod tests {
 
     #[test]
     fn resolves_sparkle_framework_only_when_directory_exists() {
-        let dir =
-            std::env::temp_dir().join(format!("deepseek-chat-sparkle-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "simple-syrup-chat-sparkle-test-{}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 

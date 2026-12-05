@@ -1,4 +1,4 @@
-import { defineMessages } from '@deepseek-chat/spine/i18n'
+import { defineMessages } from '@simple-syrup/spine/i18n'
 
 export const subagentsMessages = defineMessages({
   'zh-CN': {
@@ -30,7 +30,7 @@ export const subagentsMessages = defineMessages({
     boardFromLead: '主代理',
     settingLabel: '允许并行子代理',
     settingDescription:
-      '允许 DeepSeek 在需要独立审阅、并行读文件或多线索拆解时派出只读子代理（会增加 API Token 用量）。',
+      '允许 Simple Syrup 在需要独立审阅、并行读文件或多线索拆解时派出只读子代理（会增加 API Token 用量）。',
   },
   'en-US': {
     phaseTitle: 'Subagents',
@@ -61,6 +61,6 @@ export const subagentsMessages = defineMessages({
     boardFromLead: 'Lead',
     settingLabel: 'Allow parallel subagents',
     settingDescription:
-      'Let DeepSeek delegate read-only subtasks in parallel for multi-file analysis, fresh-eyes review, and multi-thread exploration (uses extra API tokens).',
+      'Let Simple Syrup delegate read-only subtasks in parallel for multi-file analysis, fresh-eyes review, and multi-thread exploration (uses extra API tokens).',
   },
 })

@@ -1,7 +1,7 @@
-import type { SiderMode } from '@deepseek-chat/slice-conversations'
-import type { SessionHistoryReplaced } from '@deepseek-chat/spine/facts/session'
-import type { KeyValueStore } from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+import type { SiderMode } from '@simple-syrup/slice-conversations'
+import type { SessionHistoryReplaced } from '@simple-syrup/spine/facts/session'
+import type { KeyValueStore } from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import { create } from 'zustand'
 
 export const DEFAULT_SIDER_WIDTH = 261
@@ -58,7 +58,10 @@ export type SiderLayoutEvent =
   | { readonly type: 'setCollapsed'; readonly collapsed: boolean }
 
 export type SessionCountSource = {
-  readonly getState: () => { readonly ready: boolean; readonly sessions: readonly unknown[] }
+  readonly getState: () => {
+    readonly ready: boolean
+    readonly sessions: readonly { readonly archived?: boolean }[]
+  }
   readonly subscribe: (listener: () => void) => () => void
 }
 
@@ -134,7 +137,11 @@ export const createSiderLayoutController = (
 
   const syncEvent = (): SiderLayoutEvent => {
     const { ready, sessions: list } = sessions.getState()
-    return { type: 'sessionsSynced', ready, sessionCount: list.length }
+    return {
+      type: 'sessionsSynced',
+      ready,
+      sessionCount: list.filter((session) => !session.archived).length,
+    }
   }
 
   const useStore = create<SiderLayoutStoreState>(() => ({

@@ -1,0 +1,116 @@
+@layer slice {
+  :global(::highlight(ui-find-match)) {
+    background-color: var(--ui-highlight-match);
+    color: var(--ui-highlight-match-text);
+  }
+
+  :global(::highlight(ui-find-current)) {
+    background-color: var(--ui-highlight-current);
+    color: var(--ui-highlight-current-text);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 2px;
+  }
+
+  .bar {
+    position: absolute;
+    top: var(--ui-space-2);
+    right: calc(var(--transcript-rail, 0px) + var(--ui-space-4));
+    z-index: var(--ui-z-chrome);
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-1-5);
+    box-sizing: border-box;
+    max-width: calc(100% - var(--transcript-rail, 0px) - var(--ui-space-8));
+    height: var(--ui-control-lg);
+    padding: 0 var(--ui-space-1-5) 0 var(--ui-space-3);
+    border-radius: var(--ui-radius-md);
+    background-color: var(--ui-surface-overlay);
+    box-shadow: var(--ui-elevation-2);
+    animation: find-bar-in var(--ui-duration-fast) var(--ui-ease-panel) both;
+  }
+
+  .searchIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--ui-text-muted);
+
+    > svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+
+  .input {
+    width: 180px;
+    min-width: 80px;
+    flex: 1 1 auto;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ui-text-primary);
+    font: var(--ui-type-label);
+    outline: none;
+
+    &::placeholder {
+      color: var(--ui-text-muted);
+    }
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+
+  .count {
+    flex-shrink: 0;
+    min-width: var(--ui-space-8);
+    padding: 0 var(--ui-space-1);
+    text-align: right;
+    font-size: var(--ui-font-size-xs);
+    line-height: var(--ui-leading-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-muted);
+    user-select: none;
+
+    &[data-empty] {
+      color: var(--ui-danger-text);
+    }
+  }
+
+  .divider {
+    flex-shrink: 0;
+    width: 1px;
+    height: 16px;
+    background-color: var(--ui-border-default);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-0-5);
+    flex-shrink: 0;
+  }
+
+  @keyframes find-bar-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @media not all and (min-width: 768px) {
+    .bar {
+      left: var(--ui-space-3);
+      right: var(--ui-space-3);
+      max-width: none;
+      height: var(--ui-control-xl);
+    }
+
+    .input {
+      width: auto;
+    }
+  }
+}

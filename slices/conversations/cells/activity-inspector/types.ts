@@ -1,6 +1,6 @@
-import type { DeliveredFileRef, ToolStepPresenter } from '@deepseek-chat/lib-tools'
-import type { PanelSlot } from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+import type { DeliveredFileRef, ToolStepPresenter } from '@simple-syrup/lib-tools'
+import type { PanelSlot } from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import type { AssistantMessage, ReadingPosition, ReplyBlock } from '../../kernel/index.js'
 
 export type ActivityTab = 'activity' | 'sources'

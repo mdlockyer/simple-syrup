@@ -1,10 +1,10 @@
-import { Chip, IconChevronDownOutline14, Menu } from '@deepseek-chat/lib-ui'
+import { Chip, IconChevronDownOutline14, Menu } from '@simple-syrup/lib-ui'
 import { formatSize } from './format.js'
 import { workspaceMessages } from './messages.js'
 import styles from './PreviewPanel.module.css'
 import type { FileVersionEntry } from './workspace.js'
 
-/** File revision selector built on `@deepseek-chat/lib-ui` `Menu` + `Chip`. */
+/** File revision selector built on `@simple-syrup/lib-ui` `Menu` + `Chip`. */
 export const VersionMenu = ({
   versions,
   selectedFileId,

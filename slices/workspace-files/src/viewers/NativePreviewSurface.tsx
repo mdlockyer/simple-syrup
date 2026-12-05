@@ -1,5 +1,5 @@
-import { fitViewportToStage, StageFrame, type ViewportSpec } from '@deepseek-chat/lib-stage'
-import { Banner } from '@deepseek-chat/lib-ui'
+import { fitViewportToStage, StageFrame, type ViewportSpec } from '@simple-syrup/lib-stage'
+import { Banner } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useWorkspace } from '../context.js'
@@ -10,14 +10,12 @@ export const NativePreviewSurface = ({
   bytes,
   mimeType,
   viewport,
-  reloadKey,
   onViewportCommit,
   banner,
 }: {
   bytes: Uint8Array
   mimeType: 'text/html' | 'application/pdf'
   viewport: ViewportSpec | null
-  reloadKey: number
   onViewportCommit?: (next: ViewportSpec) => void
   banner?: React.ReactNode
 }) => {
@@ -50,12 +48,12 @@ export const NativePreviewSurface = ({
   const resolvedZoomRef = useRef(resolvedZoom)
   resolvedZoomRef.current = resolvedZoom
 
-  // 推送文件内容到 Rust ds-preview 协议，并在首次挂载/内容变更时显示
+  // 推送文件内容到 Rust syrup-preview 协议，并在首次挂载/内容变更时显示
   useEffect(() => {
     let cancelled = false
     setError(null)
     setSnapshot(null)
-    void host?.setContent(bytes, mimeType).catch((err: unknown) => {
+    void host.setContent(bytes, mimeType).catch((err: unknown) => {
       if (!cancelled) {
         setError(err instanceof Error ? err.message : String(err))
       }
@@ -63,7 +61,7 @@ export const NativePreviewSurface = ({
     return () => {
       cancelled = true
     }
-  }, [host, bytes, mimeType, reloadKey])
+  }, [host, bytes, mimeType])
 
   // 订阅弹窗/菜单覆盖锁与拖拽悬停：隐藏前抓取快照，防止原生 Webview 遮挡浮层或留白
   useEffect(() => {
@@ -73,7 +71,7 @@ export const NativePreviewSurface = ({
         return
       }
       void host
-        ?.takeSnapshot(1280)
+        .takeSnapshot(1280)
         .then((snap) => {
           setSnapshot(snap)
         })
@@ -93,7 +91,7 @@ export const NativePreviewSurface = ({
         return
       }
       void host
-        ?.takeSnapshot(1280)
+        .takeSnapshot(1280)
         .then((snap) => {
           setSnapshot(snap)
         })
@@ -110,12 +108,12 @@ export const NativePreviewSurface = ({
 
   // 控制原生子 Webview 显示/隐藏与卸载隐藏
   useEffect(() => {
-    void host?.setVisible(!occluded).catch(() => {})
+    void host.setVisible(!occluded).catch(() => {})
   }, [host, occluded])
 
   useEffect(() => {
     return () => {
-      void host?.setVisible(false).catch(() => {})
+      void host.setVisible(false).catch(() => {})
     }
   }, [host])
 
@@ -129,7 +127,7 @@ export const NativePreviewSurface = ({
       const left = Math.ceil(rect.left)
       const top = Math.ceil(rect.top)
       void host
-        ?.setBounds(
+        .setBounds(
           {
             x: left,
             y: top,

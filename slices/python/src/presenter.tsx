@@ -1,5 +1,5 @@
-import { useLocale, type Locale } from '@deepseek-chat/spine/i18n'
-import { Banner, IconCodeOutline14 } from '@deepseek-chat/lib-ui'
+import { useLocale, type Locale } from '@simple-syrup/spine/i18n'
+import { Banner, IconCodeOutline14 } from '@simple-syrup/lib-ui'
 import type {
   ActivityStepDetailProps,
   ArchiveFragment,
@@ -7,7 +7,7 @@ import type {
   ToolResultRecord,
   ToolStepPresenter,
   ToolStepVisualArtifact,
-} from '@deepseek-chat/lib-tools'
+} from '@simple-syrup/lib-tools'
 import { pythonMessages } from './messages.js'
 import styles from './PythonActivity.module.css'
 

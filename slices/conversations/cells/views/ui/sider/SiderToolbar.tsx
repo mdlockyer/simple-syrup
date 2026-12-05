@@ -1,4 +1,4 @@
-import { IconButton, IconPanelLeftOutline16 } from '@deepseek-chat/lib-ui'
+import { IconButton, IconPanelLeftOutline16 } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslate } from '../../../../kernel/index.js'

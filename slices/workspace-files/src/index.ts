@@ -3,22 +3,22 @@ import type {
   CompactionLedgerSection,
   DeliveredFileRef,
   ToolCapability,
-} from '@deepseek-chat/lib-tools'
-import { IconBrowseOutline16, IconButton } from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-tools'
+import { IconBrowseOutline16, IconButton } from '@simple-syrup/lib-ui'
 import type {
   SessionDeleted,
   SessionFileDescriptor,
   SessionFilesChanged,
   SessionHistoryReplaced,
   ToolFileDelivered,
-} from '@deepseek-chat/spine/facts/session'
+} from '@simple-syrup/spine/facts/session'
 import {
   noopNoticePort,
   type BlobStore,
   type NoticePort,
   type PanelSlot,
-} from '@deepseek-chat/spine/ports'
-import type { EventLog } from '@deepseek-chat/spine/runtime'
+} from '@simple-syrup/spine/ports'
+import type { EventLog } from '@simple-syrup/spine/runtime'
 import { createElement, useMemo, type ComponentType } from 'react'
 import { create } from 'zustand'
 import type { PreviewHost, WorkspaceViews } from './context.js'
@@ -56,13 +56,13 @@ export type WorkspaceFilesDeps = {
   readonly log: EventLog
   /** This slice's slot in the app's right-hand panel. */
   readonly panel: PanelSlot
-  /** Desktop isolated preview webview; `null` on the web (iframe / built-in PDF viewer). */
-  readonly host: PreviewHost | null
+  /** Desktop isolated preview webview for HTML and PDF files. */
+  readonly host: PreviewHost
   /** Domain-blind blob store for reading and persisting file bytes. */
   readonly blobs?: BlobStore
   /** Legacy read-only file loader (used when `blobs` is not supplied). */
   readonly loadFile?: (fileId: string) => Promise<Blob | undefined>
-  /** Saves a file for the user (desktop: save dialog; web: download). */
+  /** Saves a file for the user via the native OS save dialog. */
   readonly saveFile: (name: string, blob: Blob) => Promise<void>
   readonly copyText: (text: string) => Promise<boolean>
   readonly views: WorkspaceViews
@@ -253,6 +253,7 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
         replyId: ctx.replyId,
         loadFile,
         newId,
+        inputJson: ctx.inputJson ?? call.inputJson,
       })
       let text = outcome.text
       let delivered: DeliveredFileRef[] | undefined

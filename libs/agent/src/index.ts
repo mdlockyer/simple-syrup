@@ -1,3 +1,4 @@
+export { createAnthropicProvider, type AnthropicProviderDeps } from './anthropicProvider.js'
 export {
   ApiError,
   DEFAULT_REST_TIMEOUT_MS,
@@ -9,6 +10,11 @@ export {
 } from './client.js'
 export { createDeepSeekProvider, type DeepSeekProviderDeps } from './deepseekProvider.js'
 export {
+  createGeminiInteractionsProvider,
+  type GeminiProviderDeps,
+} from './geminiInteractionsProvider.js'
+export { createGeminiProvider } from './geminiProvider.js'
+export {
   classifyApiError,
   classifyStatus,
   isContextOverflowMessage,
@@ -18,12 +24,26 @@ export {
 export {
   DEEPSEEK_MODELS,
   DEFAULT_DEEPSEEK_MODEL,
+  DEFAULT_REASONING_EFFORT,
   resolveModelSpec,
+  reasoningLevelsOf,
+  resolveReasoningLevel,
   type ModelCapabilities,
   type ModelId,
+  type ModelPricing,
   type ModelSpec,
   type ProviderId,
+  type ReasoningLevel,
+  type ResolvedReasoningEffort,
 } from './models.js'
+export {
+  createOpenAICompatProvider,
+  type OpenAICompatProviderDeps,
+} from './openaiCompatProvider.js'
+export {
+  createOpenAIResponsesProvider,
+  type OpenAIResponsesProviderDeps,
+} from './openaiResponsesProvider.js'
 export { readMessageEvent } from './parseEvent.js'
 export type {
   AttachmentUpload,
@@ -31,6 +51,11 @@ export type {
   ProviderAttachmentPort,
   UploadQuotaInfo,
 } from './provider.js'
+export {
+  createProviderRouter,
+  type ProviderRouterDeps,
+  type ResolvedModelRoute,
+} from './providerRouter.js'
 export {
   applyEvent,
   emptyTranscript,
@@ -62,7 +87,9 @@ export type {
   TextBlockParam,
   ThinkingBlock,
   ToolChoice,
+  ToolReferenceBlockParam,
   ToolResultBlockParam,
+  ToolResultContentBlockParam,
   ToolUseBlock,
   ToolUseBlockParam,
 } from './types.js'

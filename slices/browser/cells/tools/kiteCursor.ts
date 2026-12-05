@@ -1,5 +1,5 @@
 /**
- * The agent cursor: a small solid kite in the app's accent blue with a white edge, its tip on the
+ * The agent cursor: a small solid kite in Simple Syrup's coral with a white edge, its tip on the
  * point it acts on. It glides along a gentle arc, leaning into sideways moves and arriving a pixel
  * or two past its target before settling back; it presses (shrinks a little) as it clicks, drifts
  * and tilts very slightly while it waits, and carries a faint glow that follows its
@@ -10,7 +10,7 @@
  * and inside web pages, where the driver scripts embed this function's source. So the function
  * must stay self-contained: everything it uses comes from its parameters or from globals every
  * page has (`Math`, `performance`), never from this module's scope or imports. That is also why
- * it carries its own copy of the spring that `@deepseek-chat/lib-ui`'s `createScrollGlide` uses
+ * it carries its own copy of the spring that `@simple-syrup/lib-ui`'s `createScrollGlide` uses
  * (`stepScrollSpring`): the kit cannot be imported into a web page.
  */
 
@@ -55,12 +55,12 @@ export function createKiteCursor(doc: Document, win: Window & typeof globalThis)
   const SPRING = 170
   const SIZE = 22
   const HOT = 2
-  const BLUE = 'oklch(0.57 0.233 267)'
+  const CORAL = 'oklch(0.665 0.155 36)'
   const SVG = 'http://www.w3.org/2000/svg'
 
-  const host = doc.createElement('ds-agent-cursor')
+  const host = doc.createElement('syrup-agent-cursor')
   host.setAttribute('aria-hidden', 'true')
-  host.setAttribute('data-ds-cursor', '1')
+  host.setAttribute('data-syrup-cursor', '1')
   host.style.cssText =
     'all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none;'
   const root: ShadowRoot | HTMLElement =
@@ -87,8 +87,8 @@ export function createKiteCursor(doc: Document, win: Window & typeof globalThis)
   kite.setAttribute('stroke', '#ffffff')
   kite.setAttribute('stroke-width', '1.5')
   kite.setAttribute('stroke-linejoin', 'round')
-  kite.style.fill = '#4364f7'
-  kite.style.fill = BLUE
+  kite.style.fill = '#e26b4c'
+  kite.style.fill = CORAL
   svg.appendChild(kite)
   wrap.appendChild(svg)
   root.appendChild(wrap)
@@ -182,7 +182,7 @@ export function createKiteCursor(doc: Document, win: Window & typeof globalThis)
       glow > 0.01
         ? 'drop-shadow(0 0 ' +
           radius.toFixed(1) +
-          'px oklch(0.57 0.233 267 / ' +
+          'px oklch(0.665 0.155 36 / ' +
           glow.toFixed(3) +
           '))'
         : 'none'

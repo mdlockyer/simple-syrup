@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provides a domain-blind, depth-1 read-only parallel subagent system for `deepseek-chat`. Exposes
+Provides a domain-blind, depth-1 read-only parallel subagent system for Simple Syrup. Exposes
 one unified `subagent` spawn tool (supporting the built-in general-purpose profile plus any
 specialized `AgentProfileSpec` registered for the turn via `declareAgentProfiles`), alongside
 `wait`, `post`, and `stop_subagent`. Owns the child agent loop (`finishMode: 'text' | 'tool'`),
@@ -31,6 +31,12 @@ serialization.
    structurally impossible. Calls to any disallowed tool resolve as an error without invoking the
    dispatcher, and explicitly requesting a non-empty `tools` array whose entries are all ineligible
    or undeclared rejects `spawn` with an error rather than silently downgrading to pure reasoning.
+   Deferred read-only tools are omitted from `subagent`'s eager schema description so adding or
+   removing deferred servers does not mutate the parent's prompt prefix: an explicit `tools: [...]`
+   allow-list loads named read-only tools eagerly on the child, whereas omitting `tools` on a
+   deferred-capable model passes read-only deferred tools with `defer_loading: true`, a strictly
+   child-scoped `tool_search` (exempt from `maxToolCalls` up to 4 searches), and an attenuated
+   `<available_deferred_tools>` manifest.
 2. **Unified `subagent` tool & profiles.** The built-in `'general'` profile supports `title`,
    `task`, `boundaries`, `context: 'clean' | 'fork'`, `tools: [] | string[]` (omit for all eligible
    read tools), and `effort: 'quick' | 'standard' | 'thorough'`. Specialized profiles declared for

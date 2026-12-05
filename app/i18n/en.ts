@@ -2,16 +2,15 @@ import type { zh } from './zh.js'
 
 export const en = {
   settings: 'Settings',
-  appName: 'DeepSeek',
+  appName: 'Simple Syrup',
   settingDialogAsideGeneralOptionLabel: 'General',
   settingDialogAsideDataOptionLabel: 'Data',
   settingDialogAsideApiKeyOptionLabel: 'API key',
+  settingDialogAsideMcpOptionLabel: 'MCP',
   retry: 'Retry',
   errorBoundaryTitle: 'Something went wrong',
   errorBoundaryDescription: 'An unexpected error occurred. Try again or reload the app.',
   errorBoundaryReload: 'Reload',
-  widenPanel: 'Widen panel',
-  narrowPanel: 'Narrow panel',
   resizeSidePanel: 'Resize side panel',
   resizeSidebar: 'Resize sidebar',
   cut: 'Cut',
@@ -24,5 +23,6 @@ export const en = {
   openLink: 'Open link',
   copyLinkAddress: 'Copy link address',
   linkCopied: 'Link copied',
+  responseCopied: 'Response copied',
   copyFailed: 'Copy failed',
 } satisfies Record<keyof typeof zh, string>

@@ -1,4 +1,4 @@
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
 import {
   ApiError,
   DEFAULT_REST_TIMEOUT_MS,
@@ -19,7 +19,18 @@ import type {
   ProviderAttachmentPort,
   UploadQuotaInfo,
 } from './provider.js'
-import type { CreateMessageRequest, FileObject, MessageParam } from './types.js'
+import {
+  decodeDeepSeekReasoningSignature,
+  encodeDeepSeekReasoningSignature,
+  isForeignReasoningSignature,
+} from './reasoningEffort.js'
+import type {
+  ClientTool,
+  CreateMessageRequest,
+  FileObject,
+  MessageParam,
+  ToolResultBlockParam,
+} from './types.js'
 
 const FILES_BETA = 'files-api-2025-04-14'
 const DELETE_FILE_DOCS_URL = 'https://api-docs.deepseek.com/api/delete-file'
@@ -93,24 +104,73 @@ const usesRemoteFileRef = (messages: readonly MessageParam[]) =>
       )
   )
 
+const flattenToolResultContent = (content: ToolResultBlockParam['content']): string => {
+  if (typeof content === 'string') {
+    return content
+  }
+  return content
+    .filter((block) => block.type === 'text')
+    .map((block) => block.text)
+    .join('\n')
+}
+
 /**
  * Ensures replayed `thinking` blocks always carry a string `signature` (empty string when absent),
  * matching DeepSeek's Anthropic-compatible validator without leaking that requirement into callers.
+ * When the target model does not support deferred tool loading, also strips `tool_reference` blocks
+ * from `tool_result.content` so unsupported models never render them as raw text.
  */
-const serializeDeepSeekMessages = (messages: readonly MessageParam[]): MessageParam[] =>
+const serializeDeepSeekMessages = (
+  messages: readonly MessageParam[],
+  supportsDeferredTools: boolean
+): MessageParam[] =>
   messages.map((message) => {
-    if (message.role !== 'assistant') {
+    if (message.role === 'assistant') {
+      return {
+        role: 'assistant',
+        content: message.content.map((block) =>
+          block.type === 'thinking'
+            ? {
+                type: 'thinking',
+                thinking: block.thinking,
+                signature:
+                  decodeDeepSeekReasoningSignature(block.signature) ??
+                  (isForeignReasoningSignature(block.signature) ? '' : (block.signature ?? '')),
+              }
+            : block
+        ),
+      }
+    }
+    if (supportsDeferredTools || typeof message.content === 'string') {
       return message
     }
     return {
-      role: 'assistant',
+      role: 'user',
       content: message.content.map((block) =>
-        block.type === 'thinking'
-          ? { type: 'thinking', thinking: block.thinking, signature: block.signature ?? '' }
+        block.type === 'tool_result' && Array.isArray(block.content)
+          ? {
+              type: 'tool_result',
+              tool_use_id: block.tool_use_id,
+              content: flattenToolResultContent(block.content),
+            }
           : block
       ),
     }
   })
+
+const serializeDeepSeekTools = (
+  tools: readonly ClientTool[],
+  supportsDeferredTools: boolean
+): ClientTool[] => {
+  if (supportsDeferredTools) {
+    return [...tools]
+  }
+  return tools.map((tool) => ({
+    name: tool.name,
+    description: tool.description,
+    input_schema: tool.input_schema,
+  }))
+}
 
 export type DeepSeekProviderDeps = {
   readonly fetch: HttpFetch
@@ -196,9 +256,27 @@ export const createDeepSeekProvider = (deps: DeepSeekProviderDeps): ModelProvide
     classifyError: classifyApiError,
     attachments,
     streamMessage: async function* (body: CreateMessageRequest, signal: AbortSignal) {
+      const supportsDeferred = Boolean(modelSpec(body.model).capabilities.deferredTools)
+      const { thinking: rawThinking, ...restBody } = body
+      const useEffort = rawThinking?.type === 'enabled' && Boolean(rawThinking.effort)
+      const wireThinking = rawThinking
+        ? {
+            type: rawThinking.type,
+            ...(rawThinking.type === 'enabled' &&
+            !useEffort &&
+            rawThinking.budget_tokens !== undefined
+              ? { budget_tokens: rawThinking.budget_tokens }
+              : {}),
+          }
+        : undefined
       const wireBody = {
-        ...body,
-        messages: serializeDeepSeekMessages(body.messages),
+        ...restBody,
+        ...(wireThinking ? { thinking: wireThinking } : {}),
+        ...(useEffort && rawThinking?.effort
+          ? { output_config: { effort: rawThinking.effort } }
+          : {}),
+        tools: serializeDeepSeekTools(body.tools, supportsDeferred),
+        messages: serializeDeepSeekMessages(body.messages, supportsDeferred),
         ...(deps.safetyCheck ? { safety_check: deps.safetyCheck } : {}),
         stream: true,
       }
@@ -213,7 +291,41 @@ export const createDeepSeekProvider = (deps: DeepSeekProviderDeps): ModelProvide
         body: json,
         signal,
       })
-      yield* readMessagesEventStream(response, signal)
+      const taggedThinkingBlocks = new Set<number>()
+      for await (const event of readMessagesEventStream(response, signal)) {
+        if (event.type === 'content_block_start' && event.content_block.type === 'thinking') {
+          const rawSig = event.content_block.signature
+          if (typeof rawSig === 'string' && rawSig.length > 0) {
+            taggedThinkingBlocks.add(event.index)
+            yield {
+              ...event,
+              content_block: {
+                ...event.content_block,
+                signature: encodeDeepSeekReasoningSignature(rawSig),
+              },
+            }
+            continue
+          }
+        } else if (
+          event.type === 'content_block_delta' &&
+          event.delta.type === 'signature_delta' &&
+          event.delta.signature.length > 0 &&
+          !taggedThinkingBlocks.has(event.index)
+        ) {
+          taggedThinkingBlocks.add(event.index)
+          yield {
+            ...event,
+            delta: {
+              type: 'signature_delta',
+              signature: encodeDeepSeekReasoningSignature(event.delta.signature),
+            },
+          }
+          continue
+        } else if (event.type === 'content_block_stop') {
+          taggedThinkingBlocks.delete(event.index)
+        }
+        yield event
+      }
     },
   }
 }

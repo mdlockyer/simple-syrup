@@ -22,7 +22,7 @@ MAX_IMAGES = 6
 MAX_FILES = 10
 MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_STDOUT_CHARS = 200_000
-RESULT_VAR = "__ds_cell_result__"
+RESULT_VAR = "__syrup_cell_result__"
 
 __main_ns = {"__name__": "__main__", "__builtins__": __builtins__}
 __shown = []

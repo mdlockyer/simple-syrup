@@ -3,8 +3,16 @@ export {
   bindView,
   useConversations,
   type ActivityTargetRef,
+  type ArchiveSessionOptions,
+  type ChatFindState,
   type ConversationsViewRuntime,
 } from './context.js'
+export {
+  createArchivedChatsViews,
+  type ArchivedChatsSettingsController,
+  type ArchivedChatsSettingsPort,
+  type ArchivedChatsSettingsState,
+} from './ui/archive/ArchivedChatsSettings.js'
 export { describeReply } from './describe.js'
 export { createReadingPositions } from './reading.js'
 export { groupSessions } from './sessionGroups.js'
@@ -27,9 +35,15 @@ export {
 } from './view.js'
 export type {
   ChatFile,
+  ComposerActionSlot,
+  ComposerDraftBridge,
+  ComposerModelChooserSlot,
+  ComposerSwitchSlot,
   ConversationsViewDeps,
   SettingsSection,
   SiderMode,
+  SlashCommandItem,
+  SlashCommandSource,
   VoiceViews,
 } from './views.js'
 export {

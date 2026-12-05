@@ -23,6 +23,7 @@ export type DialogProps = {
   /** Renders as a bottom sheet on narrow mobile viewports. */
   sheetOnMobile?: boolean
   className?: string
+  headerClassName?: string
   mainClassName?: string
   onClose: () => void
 }
@@ -79,6 +80,7 @@ export const Dialog = ({
   dismissible = true,
   sheetOnMobile = false,
   className,
+  headerClassName,
   mainClassName,
   onClose,
 }: DialogProps) => {
@@ -203,7 +205,7 @@ export const Dialog = ({
     >
       {mounted ? (
         <div ref={panelRef} className={clsx(styles.panel, styles[size], className)}>
-          <div className={styles.header}>
+          <div className={clsx(styles.header, headerClassName)}>
             <h1 id={titleId} className={styles.title}>
               {title}
             </h1>

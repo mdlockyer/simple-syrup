@@ -5,17 +5,17 @@ import {
   type CreateMessageRequest,
   type MessageStreamEvent,
   type ModelProvider,
-} from '@deepseek-chat/lib-agent'
+} from '@simple-syrup/lib-agent'
 import {
   createToolRegistry,
   type AgentProfileSpec,
   type AgentToolResultEvidence,
   type ToolCapability,
   type ToolRunContext,
-} from '@deepseek-chat/lib-tools'
-import type { KeyValueStore } from '@deepseek-chat/spine/ports'
-import { EventLog } from '@deepseek-chat/spine/runtime'
-import { createSubagentsSlice } from '@deepseek-chat/slice-subagents'
+} from '@simple-syrup/lib-tools'
+import type { KeyValueStore } from '@simple-syrup/spine/ports'
+import { EventLog } from '@simple-syrup/spine/runtime'
+import { createSubagentsSlice } from '@simple-syrup/slice-subagents'
 
 const usage = {
   input_tokens: 1,

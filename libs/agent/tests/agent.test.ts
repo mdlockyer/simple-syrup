@@ -15,8 +15,8 @@ import {
   resolveModelSpec,
   type CreateMessageRequest,
   type MessageStreamEvent,
-} from '@deepseek-chat/lib-agent'
-import type { HttpFetch } from '@deepseek-chat/spine/ports'
+} from '@simple-syrup/lib-agent'
+import type { HttpFetch } from '@simple-syrup/spine/ports'
 
 const seeded = (seed: number) => {
   let a = seed >>> 0
@@ -178,7 +178,7 @@ describe('libs/agent SSE chunk invariance and pure reducer', () => {
     assert.deepEqual(reference.blocks[0], {
       type: 'thinking',
       thinking: '思考：先查数据 🚀',
-      signature: 'sig-abc',
+      signature: 'ds-sig:sig-abc',
       startedAt: 1_010,
       endedAt: 1_040,
     })
@@ -348,6 +348,8 @@ describe('libs/agent ModelSpec and DeepSeek ModelProvider', () => {
               role: 'assistant',
               content: [
                 { type: 'thinking', thinking: 'hmm' },
+                { type: 'thinking', thinking: 'ds', signature: 'ds-sig:raw-ds-token' },
+                { type: 'thinking', thinking: 'foreign', signature: 'oai-rs:enc-blob' },
                 { type: 'text', text: 'a dot' },
               ],
             },
@@ -361,13 +363,24 @@ describe('libs/agent ModelSpec and DeepSeek ModelProvider', () => {
     assert.equal(seen[0]?.headers['anthropic-beta'], undefined)
     assert.equal('safety_check' in (seen[0]?.body ?? {}), false)
     assert.equal('title' in (seen[0]?.body ?? {}), false)
-    // Thinking block without signature gets normalized to signature: '' inside the DeepSeek wire adapter.
+    // Thinking block without signature gets normalized to signature: '', ds-sig: unwraps to wire value,
+    // and foreign provider signatures are cleared to ''.
     const firstSeen = seen[0]
     assert.ok(firstSeen)
     const assistantMsg = (firstSeen.body.messages as { role: string; content: unknown[] }[])[1]
     assert.deepEqual(assistantMsg?.content[0], {
       type: 'thinking',
       thinking: 'hmm',
+      signature: '',
+    })
+    assert.deepEqual(assistantMsg?.content[1], {
+      type: 'thinking',
+      thinking: 'ds',
+      signature: 'raw-ds-token',
+    })
+    assert.deepEqual(assistantMsg?.content[2], {
+      type: 'thinking',
+      thinking: 'foreign',
       signature: '',
     })
 
@@ -483,14 +496,29 @@ describe('libs/agent error classification and timeouts', () => {
         isRetryableApiError(err)
     )
 
-    // HTTP 400 context overflow
-    const overflow = new ApiError(
-      'http',
+    // HTTP 400 context overflow (Messages + Chat Completions + Responses provider wordings)
+    for (const msg of [
       "This model's maximum context length is 128000 tokens.",
+      'Please reduce the length of the messages.',
+      'The input token count exceeds the maximum number of tokens allowed.',
+      'Request too large for model gpt-5.4 in organization org-123.',
+      'Your input exceeds the context window of this model.',
+      'Input tokens exceed the configured limit.',
+      'The input token count (1050000) exceeds the maximum number of tokens allowed (1048576).',
+    ]) {
+      const overflow = new ApiError('http', msg, 400)
+      assert.equal(classifyApiError(overflow), 'contextOverflow', msg)
+      assert.equal(isRetryableApiError(overflow), false, msg)
+    }
+
+    // Gemini returns HTTP 400 with API_KEY_INVALID for invalid API keys
+    const geminiBadKey = new ApiError(
+      'http',
+      'API key not valid. Please pass a valid API key.',
       400
     )
-    assert.equal(classifyApiError(overflow), 'contextOverflow')
-    assert.equal(isRetryableApiError(overflow), false)
+    assert.equal(classifyApiError(geminiBadKey), 'unauthorized')
+    assert.equal(isRetryableApiError(geminiBadKey), false)
 
     // Protocol error: non-SSE response
     await assert.rejects(
@@ -617,5 +645,140 @@ describe('libs/agent error classification and timeouts', () => {
       () => abortedStream,
       (err: unknown) => err instanceof DOMException && err.name === 'AbortError'
     )
+  })
+})
+
+describe('libs/agent deferred tool loading wire serialization', () => {
+  it('preserves defer_loading and tool_reference on deepseek-flash and strips them on non-supporting models', async () => {
+    const sentBodies: Array<Record<string, unknown>> = []
+    const okPayload = encodeEvents([
+      { type: 'message_start', message: { id: 'm1', model: 'deepseek-flash' } },
+      { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null } },
+      { type: 'message_stop' },
+    ])
+    const provider = makeProvider(async (_url, init) => {
+      sentBodies.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+      return new Response(okPayload, { headers: { 'Content-Type': 'text/event-stream' } })
+    })
+
+    assert.equal(provider.modelSpec('deepseek-flash').capabilities.deferredTools, true)
+    assert.equal(provider.modelSpec('deepseek-v4-pro').capabilities.deferredTools, false)
+
+    const reqBase = sampleRequest({
+      tools: [
+        {
+          name: 'tool_search',
+          description: 'Search tools',
+          input_schema: { type: 'object', properties: {} },
+        },
+        {
+          name: 'mcp__demo__bash',
+          description: 'Run bash',
+          input_schema: { type: 'object', properties: {} },
+          defer_loading: true,
+        },
+      ],
+      messages: [
+        { role: 'user', content: 'Run check' },
+        {
+          role: 'assistant',
+          content: [{ type: 'tool_use', id: 'tu_1', name: 'tool_search', input: {} }],
+        },
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'tool_result',
+              tool_use_id: 'tu_1',
+              content: [
+                { type: 'tool_reference', tool_name: 'mcp__demo__bash' },
+                { type: 'text', text: 'Loaded 1 tool.' },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+
+    await drain(
+      provider.streamMessage({ ...reqBase, model: 'deepseek-flash' }, new AbortController().signal)
+    )
+    await drain(
+      provider.streamMessage({ ...reqBase, model: 'deepseek-v4-pro' }, new AbortController().signal)
+    )
+
+    const flashBody = sentBodies[0] as {
+      tools: Array<{ name: string; defer_loading?: boolean }>
+      messages: Array<{ role: string; content: unknown }>
+    }
+    assert.equal(flashBody.tools[1]?.defer_loading, true)
+    const flashMsg = flashBody.messages[2]
+    assert.ok(flashMsg && Array.isArray(flashMsg.content))
+    const flashResult = (flashMsg.content as Array<{ type: string; content: unknown }>)[0]
+    assert.deepEqual(flashResult?.content, [
+      { type: 'tool_reference', tool_name: 'mcp__demo__bash' },
+      { type: 'text', text: 'Loaded 1 tool.' },
+    ])
+
+    const proBody = sentBodies[1] as {
+      tools: Array<{ name: string; defer_loading?: boolean }>
+      messages: Array<{ role: string; content: unknown }>
+    }
+    assert.equal(Object.hasOwn(proBody.tools[1] ?? {}, 'defer_loading'), false)
+    const proMsg = proBody.messages[2]
+    assert.ok(proMsg && Array.isArray(proMsg.content))
+    const proResult = (proMsg.content as Array<{ type: string; content: unknown }>)[0]
+    assert.equal(proResult?.content, 'Loaded 1 tool.')
+  })
+
+  it('prefers effort over budget_tokens and never sends both together on DeepSeek Messages API', async () => {
+    const sentBodies: Record<string, unknown>[] = []
+    const fetch: HttpFetch = async (_url, init) => {
+      sentBodies.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>)
+      const bytes = encodeEvents([
+        { type: 'message_start', message: { id: 'm1', model: 'deepseek-flash' } },
+        { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null } },
+        { type: 'message_stop' },
+      ])
+      return new Response(chunkedStream(bytes, []), {
+        status: 200,
+        headers: { 'Content-Type': 'text/event-stream' },
+      })
+    }
+    const provider = createDeepSeekProvider({
+      apiOrigin: 'https://api.test',
+      fetch,
+      getApiKey: () => 'sk-test',
+    })
+
+    await drain(
+      provider.streamMessage(
+        {
+          model: 'deepseek-flash',
+          system: 'Be concise.',
+          tools: [],
+          thinking: { type: 'enabled', effort: 'high', budget_tokens: 4096 },
+          messages: [{ role: 'user', content: 'Hi' }],
+        },
+        new AbortController().signal
+      )
+    )
+    assert.deepEqual(sentBodies[0]?.thinking, { type: 'enabled' })
+    assert.deepEqual(sentBodies[0]?.output_config, { effort: 'high' })
+
+    await drain(
+      provider.streamMessage(
+        {
+          model: 'deepseek-flash',
+          system: 'Be concise.',
+          tools: [],
+          thinking: { type: 'disabled', effort: 'high', budget_tokens: 4096 },
+          messages: [{ role: 'user', content: 'Hi' }],
+        },
+        new AbortController().signal
+      )
+    )
+    assert.deepEqual(sentBodies[1]?.thinking, { type: 'disabled' })
+    assert.equal(sentBodies[1]?.output_config, undefined)
   })
 })

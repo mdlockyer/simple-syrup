@@ -1,5 +1,6 @@
-import type { DeliveredFileRef } from '@deepseek-chat/lib-tools'
-import type { ComponentType } from 'react'
+import type { DeliveredFileRef } from '@simple-syrup/lib-tools'
+import type { Locale } from '@simple-syrup/spine/i18n'
+import type { ComponentType, ReactNode } from 'react'
 
 export type VoiceAnalyser = {
   readonly frequencyBinCount: number
@@ -41,6 +42,66 @@ export type SettingsSection = 'general' | 'apiKey' | 'data'
  */
 export type SiderMode = 'absent' | 'collapsed' | 'expanded'
 
+/** Domain-blind handle letting composer slots insert text or attach files into the active draft. */
+export type ComposerDraftBridge = {
+  readonly sessionId: string | null
+  readonly replaceText: (text: string) => void
+  readonly insertText: (text: string) => void
+  readonly attachFiles: (files: File[]) => void
+}
+
+/** Domain-blind menu item contributed into the composer's `+` menu by an optional slice. */
+export type ComposerActionSlot = {
+  readonly id: string
+  readonly icon: ReactNode
+  readonly label: (locale: Locale) => string
+  readonly isVisible: () => boolean
+  readonly subscribe: (listener: () => void) => () => void
+  readonly onSelect: (draft: ComposerDraftBridge) => void
+  /** Optional modal/picker owned by the contributing slice, rendered beside the composer. */
+  readonly Overlay?: ComponentType<{ readonly draft: ComposerDraftBridge }>
+}
+
+/** Domain-blind toggle switch contributed into the composer's Tools menu by an optional slice. */
+export type ComposerSwitchSlot = {
+  readonly id: string
+  readonly icon: ReactNode
+  readonly label: (locale: Locale) => string
+  readonly isVisible: () => boolean
+  readonly isChecked: () => boolean
+  readonly subscribe: (listener: () => void) => () => void
+  readonly onToggle: () => void
+}
+
+/**
+ * Domain-blind model choice contributed into the composer's run menu by an optional slice. The
+ * menu shows the active model itself (from the conversation's `ModelProvider`); the slot decides
+ * whether it can be changed and renders the list to change it on the menu's model page.
+ */
+export type ComposerModelChooserSlot = {
+  /** Whether a different model can be picked; when `false` the model shows as plain text. */
+  readonly isAvailable: () => boolean
+  /** Notifies when the active model or the set of models that can be picked changes. */
+  readonly subscribe: (listener: () => void) => () => void
+  /** The model page's list. Calls `onPicked` once the user has picked a model. */
+  readonly List: ComponentType<{ readonly onPicked: () => void }>
+}
+
+/** Domain-blind slash command entry surfaced when the user types `/` at the start of a draft. */
+export type SlashCommandItem = {
+  readonly id: string
+  readonly name: string
+  readonly description?: string
+  readonly group?: string
+}
+
+/** Domain-blind slash-command provider for the composer (omitted when no slice supplies commands). */
+export type SlashCommandSource = {
+  readonly getMatches: (query: string) => readonly SlashCommandItem[]
+  readonly subscribe: (listener: () => void) => () => void
+  readonly onSelect: (item: SlashCommandItem, draft: ComposerDraftBridge) => void
+}
+
 /** What the chat UI needs from the app shell around it. Optional ports degrade cleanly when omitted. */
 export type ConversationsViewDeps = {
   readonly voice: VoiceViews | null
@@ -51,7 +112,15 @@ export type ConversationsViewDeps = {
     readonly sessionId: string
     readonly onStopReply: () => void
   }>
+  /** Optional model choice shown on the run menu's model page (BYOK). */
+  readonly composerModelChooser?: ComposerModelChooserSlot
   readonly useHasComposerDock?: (sessionId: string) => boolean
+  /** Optional extra items rendered inside the composer's `+` menu. */
+  readonly composerActions?: readonly ComposerActionSlot[]
+  /** Optional extra switches rendered inside the composer's Tools menu. */
+  readonly composerSwitches?: readonly ComposerSwitchSlot[]
+  /** Optional slash-command provider queried when a draft starts with `/`. */
+  readonly slashCommands?: SlashCommandSource
   /** Optional preview opener for delivered/uploaded files; falls back to `saveFile` when absent. */
   readonly openFile?: (sessionId: string, file: ChatFile) => void
   readonly useIsFileShown?: (sessionId: string, file: ChatFile) => boolean

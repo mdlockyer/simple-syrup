@@ -1,4 +1,4 @@
-import type { StageHost } from '@deepseek-chat/spine/ports'
+import type { StageHost } from '@simple-syrup/spine/ports'
 import clsx from 'clsx'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { stageMessages } from './messages.js'

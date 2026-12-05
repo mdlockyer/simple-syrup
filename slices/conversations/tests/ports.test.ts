@@ -1,28 +1,28 @@
 import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { classifyApiError, type ModelProvider } from '@deepseek-chat/lib-agent'
-import { memoryStore } from '@deepseek-chat/test-support'
-import { createIndexedDbSessionStore, type Session } from '@deepseek-chat/slice-conversations'
+import { classifyApiError, type ModelProvider } from '@simple-syrup/lib-agent'
+import { memoryStore } from '@simple-syrup/test-support'
+import { createIndexedDbSessionStore, type Session } from '@simple-syrup/slice-conversations'
 import { createTestSlice } from './harness.js'
 import { memorySessionStore } from './memorySessionStore.js'
 
 describe('conversations: multi-instance isolation & dispose', () => {
   it('supports multiple isolated instances in the same process without cross-talk', async () => {
-    const storeA = memoryStore({ 'chat-demo:thinking': 'true' })
-    const storeB = memoryStore({ 'chat-demo:thinking': 'false' })
+    const storeA = memoryStore({ 'chat-demo:reasoning-effort': '3' })
+    const storeB = memoryStore({ 'chat-demo:reasoning-effort': '0' })
     const sliceA = createTestSlice({ store: storeA })
     const sliceB = createTestSlice({ store: storeB })
 
-    assert.equal(sliceA.getThinking(), true)
-    assert.equal(sliceB.getThinking(), false)
+    assert.equal(sliceA.getReasoningEffort(), 3)
+    assert.equal(sliceB.getReasoningEffort(), 0)
 
-    sliceA.setThinking(false)
-    sliceB.setThinking(true)
-    assert.equal(storeA.get('chat-demo:thinking'), 'false')
-    assert.equal(storeB.get('chat-demo:thinking'), 'true')
-    assert.equal(sliceA.getThinking(), false)
-    assert.equal(sliceB.getThinking(), true)
+    sliceA.setReasoningEffort(0)
+    sliceB.setReasoningEffort(2)
+    assert.equal(storeA.get('chat-demo:reasoning-effort'), '0')
+    assert.equal(storeB.get('chat-demo:reasoning-effort'), '2')
+    assert.equal(sliceA.getReasoningEffort(), 0)
+    assert.equal(sliceB.getReasoningEffort(), 2)
 
     await sliceA.commands.init()
     await sliceB.commands.init()
@@ -52,7 +52,7 @@ describe('conversations: multi-instance isolation & dispose', () => {
 
 describe('conversations: IndexedDB session store', () => {
   it('saves, renames, reloads, and deletes sessions while protecting blobs still referenced by other sessions', async () => {
-    const store = createIndexedDbSessionStore(`deepseek-sessions-test-${Date.now()}`)
+    const store = createIndexedDbSessionStore(`simple-syrup-sessions-test-${Date.now()}`)
     const makeFile = (id: string, name: string) => ({
       id,
       serverId: null,

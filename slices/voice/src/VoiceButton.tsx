@@ -1,4 +1,4 @@
-import { IconMicFill16, IconMicOutline16, Spinner, Tooltip } from '@deepseek-chat/lib-ui'
+import { IconMicFill16, IconMicOutline16, Spinner, Tooltip } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { voiceMessages } from './messages.js'
 import type { VoiceInputStatus } from './voiceInput.js'

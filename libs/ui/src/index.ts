@@ -73,7 +73,14 @@ export {
 export { Chip, type ChipProps } from './Chip.js'
 export { Dialog, type DialogProps, type DialogSize } from './Dialog.js'
 export { Popover, type PopoverProps } from './Popover.js'
-export { MorphMenu, type MorphMenuProps } from './MorphMenu.js'
+export { MorphMenu, type MorphMenuPage, type MorphMenuProps } from './MorphMenu.js'
+export {
+  MenuRow,
+  focusMenuRow,
+  handleMenuRowKey,
+  type MenuRowDirection,
+  type MenuRowProps,
+} from './MenuRow.js'
 export { PanelTitleMenu, type PanelTitleMenuProps } from './PanelTitleMenu.js'
 export {
   Menu,
@@ -90,8 +97,16 @@ export { Select, type SelectOption, type SelectProps } from './Select.js'
 export { Tooltip, type TooltipPlacement, type TooltipProps } from './Tooltip.js'
 export { HoverCard, type HoverCardProps, type HoverCardTrigger } from './HoverCard.js'
 export { ToastViewport } from './ToastViewport.js'
-export { PasswordField, TextField, type PasswordFieldProps, type TextFieldProps } from './Field.js'
+export {
+  PasswordField,
+  TextAreaField,
+  TextField,
+  type PasswordFieldProps,
+  type TextAreaFieldProps,
+  type TextFieldProps,
+} from './Field.js'
 export { Switch, type SwitchProps } from './Switch.js'
+export { DetentSlider, type DetentSliderProps } from './DetentSlider.js'
 export {
   SegmentedControl,
   type SegmentedControlProps,
@@ -141,7 +156,13 @@ export {
   type HoverGlideProps,
   type HoverGlideResult,
 } from './HoverGlide.js'
-export { Minimap, type MinimapProps, type MinimapSection } from './Minimap.js'
+export {
+  Minimap,
+  syncMinimapSurfaceOnResize,
+  type MinimapProps,
+  type MinimapResizeSurface,
+  type MinimapSection,
+} from './Minimap.js'
 export { readingLineY, sectionAt } from './readingLine.js'
 export {
   createReaderScroll,
@@ -149,6 +170,23 @@ export {
   sectionAtReadingLine,
   type ReaderScroll,
 } from './readingSections.js'
+export {
+  AUTO_FOLLOW_REATTACH_PX,
+  AUTO_FOLLOW_UPWARD_COOLDOWN_MS,
+  createAutoFollowScroll,
+  createAutoFollowScrollState,
+  onAutoFollowDownwardIntent,
+  onAutoFollowScrollEvent,
+  onAutoFollowUpwardIntent,
+  pauseAutoFollow,
+  recordProgrammaticFollow,
+  resetAutoFollow,
+  syncAutoFollow,
+  type AutoFollowScroll,
+  type AutoFollowScrollOptions,
+  type AutoFollowScrollState,
+  type ScrollMetrics,
+} from './autoFollowScroll.js'
 export {
   createScrollGlide,
   onScrollIntent,

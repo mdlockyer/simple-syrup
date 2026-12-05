@@ -15,6 +15,14 @@
 
   .surface[data-ui-floating][data-state] {
     animation: none;
+    transition: none;
+    opacity: 1;
+    transform: none;
+
+    @starting-style {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   .background {
@@ -40,5 +48,13 @@
       width: 100%;
       height: 100%;
     }
+  }
+
+  /* The outgoing page during a page change (MorphMenu.tsx: runPageMorph): a static copy placed
+     where the old content sat, clipped to the re-forming background, never interactive. */
+  .ghost {
+    position: absolute;
+    margin: 0;
+    pointer-events: none;
   }
 }

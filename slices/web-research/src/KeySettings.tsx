@@ -9,7 +9,7 @@ import {
   SettingInlineConfirm,
   SettingRow,
   useIsMobile,
-} from '@deepseek-chat/lib-ui'
+} from '@simple-syrup/lib-ui'
 import { useState, useSyncExternalStore } from 'react'
 import type { KeyVerification } from './firecrawl.js'
 import type { KeyStore } from './key.js'
@@ -158,13 +158,7 @@ export const createUseKeyEditor =
 
 export type KeyEditor = ReturnType<ReturnType<typeof createUseKeyEditor>>
 
-export const KeySettings = ({
-  editor,
-  localScrape = false,
-}: {
-  editor: KeyEditor
-  localScrape?: boolean
-}) => {
+export const KeySettings = ({ editor }: { editor: KeyEditor }) => {
   const tr = webResearchMessages.useTranslate()
   const isMobile = useIsMobile()
   const { apiKey, phase } = editor
@@ -193,9 +187,7 @@ export const KeySettings = ({
               </Badge>
             ) : null}
           </div>
-          <div className={styles.description}>
-            {tr(localScrape ? 'firecrawlKeyDescriptionDesktop' : 'firecrawlKeyDescription')}
-          </div>
+          <div className={styles.description}>{tr('firecrawlKeyDescription')}</div>
 
           {editing ? (
             <>
@@ -269,6 +261,7 @@ export const KeySettings = ({
                 </Button>
                 <SettingInlineConfirm
                   confirming={phase.kind === 'confirmingRemove' || clearing}
+                  align="start"
                   triggerLabel={tr('keyRemove')}
                   confirmLabel={tr('keyRemoveConfirm')}
                   cancelLabel={tr('cancel')}

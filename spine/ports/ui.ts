@@ -7,11 +7,18 @@ import type { Locale } from '../design/i18n.js'
 
 export type NoticeTone = 'info' | 'error'
 
+export type NoticeAction = {
+  /** Resolved at render time in the active locale so action labels follow live locale changes. */
+  readonly label: (locale?: Locale) => string
+  readonly onAction: () => void
+}
+
 export type NoticeContent = {
   /** Resolved at render time in the active locale so notices follow live locale changes. */
   readonly text: (locale?: Locale) => string
   readonly tone?: NoticeTone
   readonly link?: { readonly text: (locale?: Locale) => string; readonly href: string }
+  readonly action?: NoticeAction
 }
 
 /** Ephemeral user-facing status notification sink (implemented by the App Shell's toast bus). */

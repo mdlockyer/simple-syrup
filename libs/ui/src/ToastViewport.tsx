@@ -1,4 +1,4 @@
-import { useLocale } from '@deepseek-chat/spine/i18n'
+import { useLocale } from '@simple-syrup/spine/i18n'
 import clsx from 'clsx'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { usePresence, type NoticeBus, type NoticeSnapshot } from './runtime.js'
@@ -34,6 +34,48 @@ export const ToastViewport = ({ bus: explicitBus }: { bus?: NoticeBus } = {}) =>
 
   const { mounted, exiting } = usePresence(current.content !== null, EXIT_DURATION_MS)
   const toastRef = useRef<HTMLDivElement>(null)
+  const hoverPauseRef = useRef<(() => void) | null>(null)
+  const focusPauseRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    if (!bus || typeof document === 'undefined') {
+      return
+    }
+    let releaseHidden: (() => void) | null = null
+    const syncVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        releaseHidden ??= bus.pause()
+      } else if (releaseHidden) {
+        releaseHidden()
+        releaseHidden = null
+      }
+    }
+    syncVisibility()
+    document.addEventListener('visibilitychange', syncVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', syncVisibility)
+      releaseHidden?.()
+    }
+  }, [bus])
+
+  useEffect(() => {
+    if (current.content === null) {
+      hoverPauseRef.current?.()
+      hoverPauseRef.current = null
+      focusPauseRef.current?.()
+      focusPauseRef.current = null
+    }
+  }, [current.content])
+
+  useEffect(
+    () => () => {
+      hoverPauseRef.current?.()
+      hoverPauseRef.current = null
+      focusPauseRef.current?.()
+      focusPauseRef.current = null
+    },
+    []
+  )
 
   useEffect(() => {
     const el = toastRef.current as
@@ -74,6 +116,26 @@ export const ToastViewport = ({ bus: explicitBus }: { bus?: NoticeBus } = {}) =>
       className={clsx(styles.toast, error && styles.error, exiting && styles.exiting)}
       role="status"
       aria-live={error ? 'assertive' : 'polite'}
+      onPointerEnter={() => {
+        if (bus && !exiting) {
+          hoverPauseRef.current ??= bus.pause()
+        }
+      }}
+      onPointerLeave={() => {
+        hoverPauseRef.current?.()
+        hoverPauseRef.current = null
+      }}
+      onFocus={() => {
+        if (bus && !exiting) {
+          focusPauseRef.current ??= bus.pause()
+        }
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          focusPauseRef.current?.()
+          focusPauseRef.current = null
+        }
+      }}
     >
       <span className={styles.content}>
         {content.text(locale)}
@@ -81,6 +143,19 @@ export const ToastViewport = ({ bus: explicitBus }: { bus?: NoticeBus } = {}) =>
           <a className={styles.link} href={content.link.href} target="_blank" rel="noreferrer">
             {content.link.text(locale)}
           </a>
+        ) : null}
+        {content.action ? (
+          <button
+            type="button"
+            className={styles.action}
+            onClick={() => {
+              const run = content.action?.onAction
+              bus?.clear()
+              run?.()
+            }}
+          >
+            {content.action.label(locale)}
+          </button>
         ) : null}
       </span>
     </div>

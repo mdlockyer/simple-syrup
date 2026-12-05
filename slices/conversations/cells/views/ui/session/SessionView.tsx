@@ -1,4 +1,4 @@
-import { useIsMobile } from '@deepseek-chat/lib-ui'
+import { Badge, IconArchiveOutline16, useIsMobile } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import { sessionTitle, useTranslate, type Session } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'
@@ -30,10 +30,11 @@ export const SessionView = ({
   const { headerActions = [] } = deps.ui
   const ActivityHeaderToggle = activity?.HeaderToggle ?? null
   const title = sessionTitle(session, t('untitledChat'))
+  const archived = Boolean(session.archived)
   return (
     <div className={styles.view}>
       {isMobile ? (
-        <MobileHeader title={title} />
+        <MobileHeader title={title} archived={archived} />
       ) : (
         <div className={styles.header} data-tauri-drag-region>
           <div
@@ -45,6 +46,15 @@ export const SessionView = ({
             <SwapLabel swapKey={title} className={styles.titleText}>
               {title}
             </SwapLabel>
+            {archived ? (
+              <Badge
+                tone="neutral"
+                icon={<IconArchiveOutline16 />}
+                className={styles.archivedBadge}
+              >
+                {t('archivedBadge')}
+              </Badge>
+            ) : null}
           </div>
           <div className={styles.headerActions}>
             {headerActions.length > 0 || ActivityHeaderToggle ? (
