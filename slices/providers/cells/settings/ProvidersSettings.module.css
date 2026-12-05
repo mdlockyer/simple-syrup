@@ -1,30 +1,46 @@
 @layer slice {
-  .container {
+  .root {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: var(--ui-space-4);
+    gap: var(--ui-space-5);
     padding-top: var(--ui-space-2);
   }
 
-  .quickAdd {
+  .flightLayer {
+    position: absolute;
+    inset: 0;
+    z-index: var(--ui-z-chrome);
+    pointer-events: none;
+  }
+
+  .flightMark {
+    color: var(--ui-text-primary);
+  }
+
+  .flightMark svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .quickAddForm {
     display: flex;
     flex-direction: column;
-    gap: var(--ui-space-2);
-    padding: var(--ui-space-3);
-    border-radius: var(--ui-radius-md);
-    border: 1px solid var(--ui-border-default);
-    background-color: var(--ui-surface-raised-1);
+    gap: var(--ui-space-2-5);
   }
 
-  .quickAddRow {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--ui-space-2);
+  .leadingMark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    color: var(--ui-text-primary);
   }
 
-  .quickAddField {
-    flex: 1;
-    min-width: 0;
+  .leadingMark svg {
+    width: 100%;
+    height: 100%;
   }
 
   .detectedRow {
@@ -39,7 +55,8 @@
   .candidateChip {
     display: inline-flex;
     align-items: center;
-    height: 26px;
+    gap: var(--ui-space-1-5);
+    height: 28px;
     padding: 0 var(--ui-space-2-5);
     border-radius: var(--ui-radius-pill);
     border: 1px solid var(--ui-border-control);
@@ -49,17 +66,22 @@
     cursor: pointer;
     transition:
       background-color var(--ui-duration-fast) var(--ui-ease-standard),
-      border-color var(--ui-duration-fast) var(--ui-ease-standard);
+      border-color var(--ui-duration-fast) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
+  }
 
-    @media (hover: hover) {
-      &:hover {
-        background-color: var(--ui-interactive-hover);
-      }
-    }
+  .candidateChip:active {
+    transform: scale(0.97);
+  }
 
-    &:focus-visible {
-      outline: 2px solid var(--ui-focus-ring);
-      outline-offset: 2px;
+  .candidateChip:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .candidateChip:hover {
+      background-color: var(--ui-interactive-hover);
     }
   }
 
@@ -69,14 +91,35 @@
     color: var(--ui-accent-text);
   }
 
+  .chipMark {
+    display: inline-flex;
+    width: 14px;
+    height: 14px;
+  }
+
+  .chipMark svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .feedbackSlot:empty {
+    display: none;
+  }
+
   .statusOk {
-    font: var(--ui-type-micro);
+    font: var(--ui-type-caption);
     color: var(--ui-success-text);
   }
 
   .statusError {
-    font: var(--ui-type-micro);
+    font: var(--ui-type-caption);
     color: var(--ui-danger-text);
+  }
+
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-2-5);
   }
 
   .sectionHeader {
@@ -89,91 +132,138 @@
     color: var(--ui-text-muted);
   }
 
-  .providerList {
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--ui-border-default);
-    border-radius: var(--ui-radius-md);
-    overflow: hidden;
-  }
-
-  .providerRow {
+  .providerRowButton {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--ui-space-3);
     width: 100%;
-    padding: var(--ui-space-2-5) var(--ui-space-3);
+    min-height: 56px;
+    padding: var(--ui-space-2-5) var(--ui-space-3) var(--ui-space-2-5) var(--ui-space-3-5);
     border: 0;
-    border-bottom: 1px solid var(--ui-border-default);
-    background-color: transparent;
+    background: transparent;
     color: var(--ui-text-primary);
     text-align: left;
     cursor: pointer;
     transition: background-color var(--ui-duration-fast) var(--ui-ease-standard);
+  }
 
-    &:last-child {
-      border-bottom: 0;
-    }
+  .providerRowButton + .providerRowButton {
+    box-shadow: inset 0 1px 0 0 var(--ui-border-subtle);
+  }
 
-    @media (hover: hover) {
-      &:hover {
-        background-color: var(--ui-interactive-hover);
-      }
-    }
+  .providerRowButton:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: -2px;
+  }
 
-    &:focus-visible {
-      outline: 2px solid var(--ui-focus-ring);
-      outline-offset: -2px;
+  @media (hover: hover) and (pointer: fine) {
+    .providerRowButton:hover {
+      background-color: var(--ui-interactive-hover);
     }
+  }
+
+  .providerRowMain {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-3);
+    min-width: 0;
+  }
+
+  .rowMark {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    color: var(--ui-text-primary);
+  }
+
+  .rowMark svg {
+    width: 100%;
+    height: 100%;
   }
 
   .providerMeta {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--ui-space-0-5);
     min-width: 0;
   }
 
   .providerName {
-    font: var(--ui-type-label);
-    font-weight: 500;
+    font: var(--ui-type-label-strong);
     color: var(--ui-text-primary);
   }
 
   .providerSub {
-    font: var(--ui-type-micro);
+    font: var(--ui-type-caption);
     color: var(--ui-text-muted);
   }
 
   .providerTrailing {
     display: inline-flex;
     align-items: center;
-    gap: var(--ui-space-2);
     flex-shrink: 0;
     color: var(--ui-text-muted);
   }
 
-  .drillHeader {
+  .availableGrid {
+    justify-content: flex-start;
+  }
+
+  .drillTitle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-2-5);
+  }
+
+  .drillMark {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    color: var(--ui-text-primary);
+  }
+
+  .drillMark svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .drillDescRow {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--ui-space-2);
   }
 
-  .drillTitle {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ui-space-2);
-    font: var(--ui-type-h3);
-    font-weight: 500;
-    color: var(--ui-text-primary);
-  }
-
   .formStack {
     display: flex;
     flex-direction: column;
-    gap: var(--ui-space-3);
+    gap: var(--ui-space-4);
+  }
+
+  .inlineRow {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--ui-space-2);
+  }
+
+  .inlineField {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .selectField {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--ui-space-1-5);
+  }
+
+  .selectLabel {
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-primary);
   }
 
   .actionRow {
@@ -184,55 +274,15 @@
   }
 
   .modelList {
-    display: flex;
-    flex-direction: column;
-    max-height: 260px;
+    max-height: 280px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    border: 1px solid var(--ui-border-default);
-    border-radius: var(--ui-radius-md);
-  }
-
-  .modelRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ui-space-3);
-    padding: var(--ui-space-2) var(--ui-space-3);
-    border-bottom: 1px solid var(--ui-border-default);
-
-    &:last-child {
-      border-bottom: 0;
-    }
-  }
-
-  .modelInfo {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .modelName {
-    font: var(--ui-type-label);
-    color: var(--ui-text-primary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .modelId {
-    font: var(--ui-type-micro);
-    color: var(--ui-text-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .emptyModels {
     padding: var(--ui-space-4);
     text-align: center;
-    font: var(--ui-type-micro);
+    font: var(--ui-type-caption);
     color: var(--ui-text-muted);
   }
 }

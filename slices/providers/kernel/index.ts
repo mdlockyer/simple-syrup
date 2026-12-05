@@ -50,6 +50,13 @@ export {
 } from './firstRunState.js'
 export { firstRunMessages, providersMessages, type FirstRunMessageKey } from './messages.js'
 export {
+  PROVIDER_MARKS,
+  getProviderMark,
+  type ProviderMarkId,
+  type ProviderMarkPath,
+  type ProviderMarkSpec,
+} from './providerMarks.js'
+export {
   CATALOG_SCHEMA_VERSION,
   PROVIDERS_ACTIVE_MODEL_KEY,
   PROVIDERS_CATALOG_CACHE_KEY,

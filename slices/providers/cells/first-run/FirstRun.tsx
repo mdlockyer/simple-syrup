@@ -1,17 +1,14 @@
 import {
+  ActionKeyField,
   IconAlertCircleOutline16,
   IconArrowLeftOutline16,
-  IconArrowRightOutline16,
   IconCheckOutline16,
   IconEditOutline16,
-  IconEyeOffOutline16,
-  IconEyeOutline16,
   IconKeyOutline24,
   IconMonitorOutline24,
   IconServerOutline24,
   InlineLink,
   SimpleSyrupMark,
-  Spinner,
   TileButton,
   TileGrid,
   Tooltip,
@@ -255,8 +252,6 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
     const providerNoteId = useId()
     const fieldRef = useRef<HTMLDivElement>(null)
     const inputRef = useRef<HTMLInputElement>(null)
-    const cursorRef = useRef<HTMLSpanElement>(null)
-    const mirrorRef = useRef<HTMLSpanElement>(null)
     const triggerRef = useRef<HTMLButtonElement>(null)
     const stripRef = useRef<HTMLDivElement>(null)
     const trackRef = useRef<HTMLDivElement>(null)
@@ -546,65 +541,6 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
       }
     }, [picker, railProvider])
 
-    /**
-     * Puts the mark's cursor at the caret. The text before the caret is drawn in a hidden mirror
-     * with the field's own font and masking, so dots measure as dots and characters as
-     * characters, then offset by how far the field has scrolled. `restartBlink` holds it solid for
-     * a beat, the way a caret stays lit while you type.
-     */
-    const placeCursor = useCallback((restartBlink: boolean) => {
-      const input = inputRef.current
-      const cursor = cursorRef.current
-      const mirror = mirrorRef.current
-      if (!input || !cursor || !mirror) {
-        return
-      }
-      const font = getComputedStyle(input)
-      mirror.style.font = font.font
-      mirror.style.letterSpacing = font.letterSpacing
-      mirror.style.setProperty('-webkit-text-security', input.type === 'password' ? 'disc' : 'none')
-      // A key longer than the field fades out at whichever end runs past it, instead of
-      // stopping on a half-cut character. Measured from the text itself: an input's scrollWidth
-      // also counts room for the caret, which would fade an end that fits.
-      const field = fieldRef.current
-      if (field) {
-        mirror.textContent = input.value
-        const textWidth = mirror.getBoundingClientRect().width
-        const room =
-          input.clientWidth -
-          Number.parseFloat(font.paddingLeft) -
-          Number.parseFloat(font.paddingRight)
-        field.toggleAttribute('data-overflow-start', input.scrollLeft > 0.5)
-        field.toggleAttribute('data-overflow-end', textWidth - input.scrollLeft > room + 0.5)
-      }
-      const start = input.selectionStart ?? input.value.length
-      const end = input.selectionEnd ?? start
-      if (start !== end) {
-        cursor.dataset.hidden = ''
-        return
-      }
-      delete cursor.dataset.hidden
-      mirror.textContent = input.value.slice(0, start)
-      const x = input.offsetLeft + mirror.getBoundingClientRect().width - input.scrollLeft
-      cursor.style.setProperty('--cursor-x', `${Math.round(x * 2) / 2}px`)
-      if (restartBlink) {
-        cursor.style.animation = 'none'
-        void cursor.offsetWidth
-        cursor.style.animation = ''
-      }
-    }, [])
-
-    // The cursor follows the key as it changes, and its masking when the eye is toggled.
-    useLayoutEffect(() => {
-      placeCursor(true)
-    }, [placeCursor, state.key, state.revealKey])
-
-    useEffect(() => {
-      const onResize = () => placeCursor(false)
-      window.addEventListener('resize', onResize)
-      return () => window.removeEventListener('resize', onResize)
-    }, [placeCursor])
-
     // Coming back from a sub-page puts focus where the person left.
     useEffect(() => {
       const s = controller.getState()
@@ -686,87 +622,36 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
                 <label className={styles.heading} htmlFor={inputId}>
                   {t('heading')}
                 </label>
-                <div
-                  ref={fieldRef}
-                  className={styles.keyfield}
-                  data-has-key={hasKey ? 'true' : 'false'}
-                  data-phase={fieldPhase}
-                  data-error={keyError ? 'true' : 'false'}
-                  data-away={picker !== 'closed' ? '' : undefined}
-                  onPointerDown={(event) => {
-                    if (event.target === event.currentTarget) {
+                <ActionKeyField
+                  ref={inputRef}
+                  fieldRef={fieldRef}
+                  id={inputId}
+                  name="apiKey"
+                  value={state.key}
+                  onChange={controller.setKey}
+                  phase={fieldPhase}
+                  error={Boolean(keyError)}
+                  away={picker !== 'closed'}
+                  locked={locked}
+                  revealed={state.revealKey}
+                  onRevealedChange={() => controller.toggleReveal()}
+                  showKeyLabel={t('showKey')}
+                  hideKeyLabel={t('hideKey')}
+                  submitLabel={submitLabel}
+                  customCaret
+                  enterKeyHint="go"
+                  aria-describedby={
+                    [providerName ? providerNoteId : '', keyError ? errorId : '']
+                      .filter(Boolean)
+                      .join(' ') || undefined
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' && state.phase.kind === 'busy') {
                       event.preventDefault()
-                      inputRef.current?.focus()
+                      controller.cancel()
                     }
                   }}
-                >
-                  <span ref={cursorRef} className={styles.cursor} aria-hidden="true" />
-                  <span ref={mirrorRef} className={styles.mirror} aria-hidden="true" />
-                  <input
-                    ref={inputRef}
-                    id={inputId}
-                    name="apiKey"
-                    className={clsx(styles.input, hasKey && styles.inputMono)}
-                    type={state.revealKey ? 'text' : 'password'}
-                    value={state.key}
-                    readOnly={locked}
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    enterKeyHint="go"
-                    aria-invalid={keyError ? true : undefined}
-                    aria-describedby={
-                      [providerName ? providerNoteId : '', keyError ? errorId : '']
-                        .filter(Boolean)
-                        .join(' ') || undefined
-                    }
-                    onChange={(event) => controller.setKey(event.target.value)}
-                    onSelect={() => placeCursor(true)}
-                    onScroll={() => placeCursor(false)}
-                    onTransitionEnd={() => placeCursor(false)}
-                    onFocus={() => placeCursor(true)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape' && state.phase.kind === 'busy') {
-                        event.preventDefault()
-                        controller.cancel()
-                      }
-                    }}
-                  />
-                  <span className={styles.trail}>
-                    <button
-                      type="button"
-                      className={styles.eye}
-                      aria-label={state.revealKey ? t('hideKey') : t('showKey')}
-                      aria-pressed={state.revealKey}
-                      disabled={locked}
-                      tabIndex={hasKey ? 0 : -1}
-                      onClick={() => {
-                        controller.toggleReveal()
-                        inputRef.current?.focus({ preventScroll: true })
-                      }}
-                    >
-                      {state.revealKey ? <IconEyeOffOutline16 /> : <IconEyeOutline16 />}
-                    </button>
-                    <button
-                      type="submit"
-                      className={styles.submit}
-                      aria-label={submitLabel}
-                      aria-busy={fieldPhase === 'busy' || undefined}
-                      tabIndex={hasKey ? 0 : -1}
-                    >
-                      <span className={styles.submitIcon} data-for="idle">
-                        <IconArrowRightOutline16 />
-                      </span>
-                      <span className={styles.submitIcon} data-for="busy">
-                        <Spinner size="sm" />
-                      </span>
-                      <span className={styles.submitIcon} data-for="done">
-                        <IconCheckOutline16 />
-                      </span>
-                    </button>
-                  </span>
-                </div>
+                />
                 {/* The presented mark and its name say who the key is for; this says it to
                     assistive tech, which the decorative mark is hidden from. */}
                 <span id={providerNoteId} className={styles.srOnly}>

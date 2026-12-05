@@ -3,7 +3,7 @@
  * in the flight layer moving from where something is to where it will be; the real elements wait
  * hidden in their new places and take over when the copies land, so the layout never animates.
  */
-import { MOTION_FLIGHT_EASE, type ElementBox } from '@simple-syrup/lib-ui'
+import { MOTION_FLIGHT_EASE, flyNode, type ElementBox } from '@simple-syrup/lib-ui'
 
 export const FLIGHT_MS = 720
 export const FLIGHT_STAGGER_MS = 24
@@ -41,34 +41,16 @@ export const flyLogo = (
     readonly className: string
     readonly mutedClassName: string
   }
-): HTMLElement => {
-  const el = document.createElement('div')
-  el.className = className
-  if (mutedFrom) {
-    el.classList.add(mutedClassName)
-  }
-  el.append(svg.cloneNode(true))
-  Object.assign(el.style, placeBox(to))
-  layer.append(el)
-  const start = from ?? { x: to.x + to.w * 0.1, y: to.y + 14, w: to.w * 0.8, h: to.h * 0.8 }
-  const dx = start.x + start.w / 2 - (to.x + to.w / 2)
-  const dy = start.y + start.h / 2 - (to.y + to.h / 2)
-  const k = to.w > 0 ? start.w / to.w : 1
-  el.animate(
-    [
-      {
-        transform: `translate(${dx}px, ${dy}px) scale(${k})`,
-        opacity: from ? (mutedFrom ? 0.6 : 1) : 0,
-      },
-      { transform: 'none', opacity: fadeOut ? 0 : mutedTo ? 0.6 : 1 },
-    ],
-    { duration, delay, easing: MOTION_FLIGHT_EASE, fill: 'both' }
-  )
-  if (mutedFrom !== mutedTo) {
-    window.setTimeout(() => el.classList.toggle(mutedClassName, mutedTo), delay + duration * 0.15)
-  }
-  return el
-}
+): HTMLElement =>
+  flyNode(layer, svg, from, to, {
+    delay,
+    duration,
+    mutedFrom,
+    mutedTo,
+    toOpacity: fadeOut ? 0 : mutedTo ? 0.6 : 1,
+    className,
+    mutedClassName,
+  }).el
 
 /**
  * The key flying between the field and the chip. Drawn like both (same surface, glow and
