@@ -1,8 +1,6 @@
 import { Chip, IconChevronDownOutline14, Menu } from '@simple-syrup/lib-ui'
-import { formatSize } from './format.js'
-import { workspaceMessages } from './messages.js'
+import { formatSize, workspaceMessages, type FileVersionEntry } from '../../kernel/index.js'
 import styles from './PreviewPanel.module.css'
-import type { FileVersionEntry } from './workspace.js'
 
 /** File revision selector built on `@simple-syrup/lib-ui` `Menu` + `Chip`. */
 export const VersionMenu = ({

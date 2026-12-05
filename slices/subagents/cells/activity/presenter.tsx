@@ -9,15 +9,17 @@ import {
 import type { ActivityStepDetailProps, LiveTrack, ToolStepPresenter } from '@simple-syrup/lib-tools'
 import clsx from 'clsx'
 import { useState } from 'react'
-import { subagentsMessages } from './messages.js'
-import { POST_TOOL_NAME, STOP_SUBAGENT_TOOL_NAME, WAIT_TOOL_NAME } from './tools.js'
 import {
+  POST_TOOL_NAME,
+  STOP_SUBAGENT_TOOL_NAME,
+  WAIT_TOOL_NAME,
   isSubagentsReplyState,
+  subagentsMessages,
   type AgentRun,
   type BoardPost,
   type ChildBlock,
   type ChildToolResultBlock,
-} from './types.js'
+} from '../../kernel/index.js'
 import styles from './SubagentsActivity.module.css'
 
 const SHORT_RESULT_AUTO_OPEN_CHARS = 600

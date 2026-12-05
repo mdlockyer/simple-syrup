@@ -1,8 +1,7 @@
 import { PanelTitleMenu } from '@simple-syrup/lib-ui'
+import { formatSize, getExtension, type FileVersionEntry } from '../../kernel/index.js'
 import { useWorkspace } from './context.js'
-import { formatSize, getExtension } from './format.js'
 import styles from './PreviewPanel.module.css'
-import type { FileVersionEntry } from './workspace.js'
 
 const FileIcon = ({ ext }: { ext: string }) => {
   const { FileIcon: Icon } = useWorkspace().views

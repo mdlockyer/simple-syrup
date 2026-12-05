@@ -1,7 +1,7 @@
 import type { NoticePort, PanelSlot } from '@simple-syrup/spine/ports'
 import { createContext, useContext, type ComponentType } from 'react'
+import type { FileRecord } from '../../kernel/index.js'
 import type { PreviewState } from './state.js'
-import type { FileRecord } from './workspace.js'
 
 export type PreviewBounds = { x: number; y: number; width: number; height: number }
 

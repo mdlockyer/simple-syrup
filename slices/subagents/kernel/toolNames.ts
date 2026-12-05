@@ -1,0 +1,6 @@
+export const SUBAGENT_TOOL_NAME = 'subagent'
+export const STOP_SUBAGENT_TOOL_NAME = 'stop_subagent'
+export const LEGACY_RESEARCH_TOOL_NAME = 'research'
+export const POST_TOOL_NAME = 'post'
+export const WAIT_TOOL_NAME = 'wait'
+export const AUTO_WAIT_ID_PREFIX = 'auto-wait-'

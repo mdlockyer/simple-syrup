@@ -7,34 +7,32 @@ import {
 } from '@simple-syrup/lib-tools'
 import type { SessionDeleted, SessionHistoryReplaced } from '@simple-syrup/spine/facts/session'
 import type { KeyValueStore } from '@simple-syrup/spine/ports'
-import { createSubagentsPresenter } from './presenter.js'
+import { createSubagentsPresenter } from '../cells/activity/index.js'
 import {
+  buildLeadSubagentInstructions,
+  createLeadPostTool,
   createReplySubagentRuntime,
+  createStopSubagentTool,
+  createSubagentTool,
+  createWaitTool,
   settleHydratedSubagentsState,
   type ReplySubagentRuntime,
-} from './runtime.js'
-import { createSubagentsSetting } from './SubagentsSetting.js'
+} from '../cells/runtime/index.js'
+import { createSubagentsSetting } from '../cells/settings/index.js'
 import {
   AUTO_WAIT_ID_PREFIX,
+  DEFAULT_SUBAGENTS_PARAMS,
   LEGACY_RESEARCH_TOOL_NAME,
   POST_TOOL_NAME,
   STOP_SUBAGENT_TOOL_NAME,
   SUBAGENT_TOOL_NAME,
   WAIT_TOOL_NAME,
-  buildLeadSubagentInstructions,
-  createLeadPostTool,
-  createStopSubagentTool,
-  createSubagentTool,
-  createWaitTool,
-} from './tools.js'
-import {
-  DEFAULT_SUBAGENTS_PARAMS,
   isSubagentsReplyState,
   type SubagentsParams,
   type SubagentsReplyState,
   type SubagentsSliceDeps,
   type SubagentsToolHost,
-} from './types.js'
+} from '../kernel/index.js'
 
 export type { SubagentsParams, SubagentsSliceDeps, SubagentsToolHost }
 
