@@ -50,8 +50,8 @@ const BROWSER_TOGGLE_KEY = 'chat-demo:browser'
 
 export type BrowserSliceDeps = {
   readonly log: EventLog
-  /** Desktop host; `null` on the web, where the browser is unavailable. */
-  readonly host: BrowserHost | null
+  /** Desktop native browser host. */
+  readonly host: BrowserHost
   /** This slice's slot in the app's right-hand panel. */
   readonly panel: PanelSlot
   /** Persists the localhost-access choice and `chat-demo:browser` toggle. */
@@ -88,7 +88,6 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
     wait: deps.wait,
   })
   const tools = createBrowserTools(controller, deps.host, { wait: deps.wait })
-  const desktop = deps.host !== null
 
   let enabled = deps.store.get(BROWSER_TOGGLE_KEY) === 'true'
   const toggleListeners = new Set<() => void>()
@@ -131,38 +130,30 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
 
   const HeaderToggle = createBrowserHeaderToggle(controller, {
     panel: deps.panel,
-    desktop,
   })
 
   const capability: ToolCapability = {
     id: 'browser',
-    ...(desktop
-      ? {
-          toggle: {
-            id: 'browser',
-            label: browserMessages.lazy('browserToggleLabel'),
-            icon: createElement(IconBrowserOutline14),
-            isEnabled: () => enabled,
-            setEnabled,
-            subscribe: (listener) => {
-              toggleListeners.add(listener)
-              return () => {
-                toggleListeners.delete(listener)
-              }
-            },
-          },
+    toggle: {
+      id: 'browser',
+      label: browserMessages.lazy('browserToggleLabel'),
+      icon: createElement(IconBrowserOutline14),
+      isEnabled: () => enabled,
+      setEnabled,
+      subscribe: (listener) => {
+        toggleListeners.add(listener)
+        return () => {
+          toggleListeners.delete(listener)
         }
-      : {}),
-    declareTools: ({ enabledCapabilities }) =>
-      desktop && enabledCapabilities.browser ? BROWSER_TOOLS : [],
+      },
+    },
+    declareTools: ({ enabledCapabilities }) => (enabledCapabilities.browser ? BROWSER_TOOLS : []),
     instructions: (names, audience) =>
       audience === 'reply' && [...names].some((name) => BROWSER_TOOL_NAMES.has(name))
         ? BROWSER_TOOL_INSTRUCTIONS
         : null,
     describe: (name, audience) =>
-      audience === 'reply' && desktop
-        ? (BROWSER_TOOLS.find((tool) => tool.name === name) ?? null)
-        : null,
+      audience === 'reply' ? (BROWSER_TOOLS.find((tool) => tool.name === name) ?? null) : null,
     handles: (name) => BROWSER_TOOL_NAMES.has(name),
     effectOf: () => 'session',
     run: async (call, ctx) => {
@@ -182,14 +173,12 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
   }
 
   return {
-    /** Whether the built-in browser exists here (desktop only). */
-    available: desktop,
     toolNames: BROWSER_TOOL_NAMES,
     instructions: BROWSER_TOOL_INSTRUCTIONS,
     capability,
-    /** Tools to declare for a turn: all browser tools when enabled on desktop, else none. */
+    /** Tools to declare for a turn: all browser tools when enabled, else none. */
     declareTools: ({ enabled: isOn }: { enabled: boolean }): BrowserToolDefinition[] =>
-      isOn && desktop ? BROWSER_TOOLS : [],
+      isOn ? BROWSER_TOOLS : [],
     handles: (toolName: string) => BROWSER_TOOL_NAMES.has(toolName),
     /** Runs one tool call; always resolves. Calls run one at a time. */
     run: (
@@ -226,7 +215,6 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
 
     BrowserPanel: createBrowserPanel(controller, {
       panel: deps.panel,
-      desktop,
       openExternal: deps.openExternal,
     }),
     LocalhostSetting: createLocalhostSetting(allowLocalhost),
@@ -237,6 +225,17 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
       for (const unsubscribe of unsubscribers) {
         unsubscribe()
       }
+    },
+  }
+}
+
+/** Standalone Settings row for the native Settings window (owns its preference subscription). */
+export const createBrowserLocalhostSetting = (store: KeyValueStore) => {
+  const preference = createLocalhostPreference(store)
+  return {
+    LocalhostSetting: createLocalhostSetting(preference),
+    dispose: () => {
+      preference.dispose?.()
     },
   }
 }

@@ -247,7 +247,6 @@ const fakePanel = () => {
 let counter = 0
 const setup = (
   options: {
-    desktop?: boolean
     store?: ReturnType<typeof memoryStore>
     wait?: (ms: number, signal: AbortSignal) => Promise<void>
   } = {}
@@ -258,7 +257,7 @@ const setup = (
   const opened: string[] = []
   const browser = createBrowserSlice({
     log,
-    host: options.desktop === false ? null : host.host,
+    host: host.host,
     panel: panel.slot,
     store: options.store ?? memoryStore(),
     openExternal: async (url) => {
@@ -290,21 +289,8 @@ const withVisiblePage = async (
 
 // ---------- tests ----------
 
-describe('browser: web build (no host)', () => {
-  it('is unavailable, declares no tools, and refuses tool calls', async () => {
-    const { browser } = setup({ desktop: false })
-
-    assert.equal(browser.available, false)
-    assert.deepEqual(browser.declareTools({ enabled: true }), [])
-    const result = await browser.run('browser_observe', {}, { signal: signal(), sessionId: 's1' })
-    assert.equal(result.status, 'error')
-    assert.match(result.text, /only available in the Simple Syrup desktop app/)
-    browser.dispose()
-  })
-})
-
 describe('browser: tool declaration', () => {
-  it('declares all eleven browser tools only when enabled on desktop', () => {
+  it('declares all eleven browser tools only when enabled', () => {
     const { browser } = setup()
     const names = browser.declareTools({ enabled: true }).map((tool) => tool.name)
 
@@ -1032,21 +1018,9 @@ describe('browser: tool runs, framing, deltas, stale refs, and navigation settle
 })
 
 describe('browser: ToolCapability, toggle, presenter summary, and archive serialization', () => {
-  it('exposes toggle on desktop only, persists chat-demo:browser, summarizes actions, and serializes archives', async () => {
-    const webOnly = setup({ desktop: false })
-    assert.equal(webOnly.browser.capability.toggle, undefined)
-    assert.deepEqual(
-      webOnly.browser.capability.declareTools({
-        questionText: '',
-        enabledCapabilities: { browser: true },
-        declaredToolsSoFar: [],
-      }),
-      []
-    )
-    webOnly.browser.dispose()
-
+  it('exposes toggle, persists chat-demo:browser, summarizes actions, and serializes archives', async () => {
     const store = memoryStore()
-    const env = setup({ desktop: true, store })
+    const env = setup({ store })
     const toggle = env.browser.capability.toggle
     assert.ok(toggle)
     assert.equal(toggle.isEnabled(), false)

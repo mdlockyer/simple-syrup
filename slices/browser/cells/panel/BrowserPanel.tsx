@@ -60,7 +60,6 @@ const displayTabTitle = (url: string, title: string, fallback: string) => {
 
 export type BrowserPanelDeps = {
   readonly panel: PanelSlot
-  readonly desktop: boolean
   readonly openExternal: (url: string) => Promise<void>
 }
 
@@ -221,10 +220,6 @@ export const createBrowserPanel = (controller: BrowserController, deps: BrowserP
       currentFit?.boxHeight,
       resolvedZoom,
     ])
-
-    if (!deps.desktop) {
-      return null
-    }
 
     const showSnapshotFallback =
       Boolean(activeTab?.snapshotUrl) && (panelAnimating || overlayLocked || panelResizing)

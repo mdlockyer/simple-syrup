@@ -76,7 +76,6 @@ const PreviewPanelContent = ({
   const t = workspaceMessages.useTranslate()
   const contextMenu = useContextMenu()
   const env = useWorkspace()
-  const isDesktopApp = env.host !== null
   const {
     closePreviewPanel,
     selectPreviewFile,
@@ -97,7 +96,6 @@ const PreviewPanelContent = ({
 
   const [actualImageSize, setActualImageSize] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [reloadKey, setReloadKey] = useState(0)
   const [loaded, setLoaded] = useState<LoadedFilePayload | null>(null)
 
   const artifacts = useMemo(() => collectWorkspaceArtifacts(records), [records])
@@ -215,7 +213,7 @@ const PreviewPanelContent = ({
       const kind = classifyPreviewKind(activeEntry.name, activeEntry.mimeType)
       const needsBytes = kind === 'html' || kind === 'pdf'
       const needsText = isTextPreviewKind(kind)
-      const needsUrl = kind === 'image' || kind === 'svg' || (kind === 'pdf' && !isDesktopApp)
+      const needsUrl = kind === 'image' || kind === 'svg'
 
       const buffer = needsBytes ? await blob.arrayBuffer() : null
       if (cancelled) {
@@ -253,7 +251,7 @@ const PreviewPanelContent = ({
         URL.revokeObjectURL(objectUrl)
       }
     }
-  }, [activeEntry?.fileId, activeEntry?.name, activeEntry?.mimeType, env, isDesktopApp])
+  }, [activeEntry?.fileId, activeEntry?.name, activeEntry?.mimeType, env])
 
   const activeLoaded = loaded && activeEntry && loaded.fileId === activeEntry.fileId ? loaded : null
 
@@ -280,14 +278,13 @@ const PreviewPanelContent = ({
   }, [activeEntry, activeLoaded?.blob, env])
 
   const isNativeWebviewPreview =
-    isDesktopApp &&
     effectiveMode === 'preview' &&
     (activeKind === 'html' || activeKind === 'pdf') &&
     activeLoaded !== null &&
     !activeLoaded.missing
 
   useEffect(() => {
-    if (!isNativeWebviewPreview || !env.host?.onContextMenu || !activeItem || !activeEntry) {
+    if (!isNativeWebviewPreview || !env.host.onContextMenu || !activeItem || !activeEntry) {
       return
     }
     return env.host.onContextMenu(({ x, y }) => {
@@ -299,7 +296,7 @@ const PreviewPanelContent = ({
                 label: t('previewReload'),
                 icon: <IconRefreshOutline16 />,
                 onSelect: () => {
-                  void env.host?.reload()
+                  void env.host.reload()
                 },
               },
             ]
@@ -399,11 +396,8 @@ const PreviewPanelContent = ({
       case 'html':
         return (
           <HtmlPreview
-            html={activeLoaded.text ?? ''}
             bytes={activeLoaded.bytes ?? new Uint8Array()}
-            title={activeItem.title}
             viewport={activeViewport}
-            reloadKey={reloadKey}
             onViewportCommit={(next) =>
               activeSessionId && setPreviewViewport(activeSessionId, activeItem.key, next)
             }
@@ -434,19 +428,7 @@ const PreviewPanelContent = ({
           />
         ) : null
       case 'pdf':
-        return (
-          <PdfPreview
-            blobUrl={activeLoaded.blobUrl ?? ''}
-            bytes={activeLoaded.bytes ?? new Uint8Array()}
-            name={activeEntry.name}
-            reloadKey={reloadKey}
-            onSave={() => {
-              if (activeLoaded.blob) {
-                void env.saveFile(activeEntry.name, activeLoaded.blob)
-              }
-            }}
-          />
-        )
+        return <PdfPreview bytes={activeLoaded.bytes ?? new Uint8Array()} />
       case 'binary':
       default:
         return (
@@ -520,21 +502,15 @@ const PreviewPanelContent = ({
                 icon={<IconRefreshOutline16 />}
                 tooltip={t('previewReload')}
                 tooltipPlacement="bottom"
-                onClick={() => {
-                  if (isDesktopApp) {
-                    void env.host?.reload()
-                  } else {
-                    setReloadKey((n) => n + 1)
-                  }
-                }}
+                onClick={() => void env.host.reload()}
               />
-              {isDesktopApp && process.env.NODE_ENV !== 'production' ? (
+              {process.env.NODE_ENV !== 'production' ? (
                 <IconButton
                   size="xs"
                   icon={<IconBrowserOutline14 />}
                   tooltip={t('previewOpenDevtools')}
                   tooltipPlacement="bottom"
-                  onClick={() => void env.host?.openDevtools()}
+                  onClick={() => void env.host.openDevtools()}
                 />
               ) : null}
             </>

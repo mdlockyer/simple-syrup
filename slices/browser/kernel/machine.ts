@@ -75,12 +75,10 @@ export const isControllingSession = (
 export const isBrowserWebviewVisible = (
   state: Pick<BrowserKernelState, 'activeSessionId' | 'sessions'>,
   layout: Pick<PanelLayout, 'animating' | 'resizing' | 'overlayLocked'>,
-  desktop: boolean,
   isNativeCreated: (tabId: string) => boolean,
   isActiveRightPanel: boolean
 ): boolean => {
   if (
-    !desktop ||
     !state.activeSessionId ||
     !isActiveRightPanel ||
     layout.animating ||

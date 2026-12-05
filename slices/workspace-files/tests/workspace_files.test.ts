@@ -11,7 +11,7 @@ import type {
 } from '@simple-syrup/spine/facts/session'
 import { EventLog } from '@simple-syrup/spine/runtime'
 import { memoryBlobStore } from '@simple-syrup/test-support'
-import { createWorkspaceFilesSlice } from '@simple-syrup/slice-workspace-files'
+import { createWorkspaceFilesSlice, type PreviewHost } from '@simple-syrup/slice-workspace-files'
 
 // ---------- fakes ----------
 
@@ -67,6 +67,15 @@ const makeCtx = (sessionId: string, replyId: string): ToolRunContext => ({
   writeReplyState: () => undefined,
 })
 
+const fakePreviewHost: PreviewHost = {
+  setContent: async () => undefined,
+  setBounds: async () => undefined,
+  setVisible: async () => undefined,
+  reload: async () => undefined,
+  takeSnapshot: async () => ({ dataUrl: '', width: 0, height: 0 }),
+  openDevtools: async () => undefined,
+}
+
 const setup = (activeSessionId: string | null = 's1') => {
   const panel = fakePanel(activeSessionId)
   const log = new EventLog()
@@ -75,7 +84,7 @@ const setup = (activeSessionId: string | null = 's1') => {
   const files = createWorkspaceFilesSlice({
     log,
     panel: panel.slot,
-    host: null,
+    host: fakePreviewHost,
     blobs,
     saveFile: async () => {},
     copyText: async () => true,

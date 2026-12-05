@@ -2,10 +2,9 @@
 
 ## Purpose
 
-A desktop-only per-chat multi-tab browser hosted in the right-hand panel, driven by both the user
-and the model via `browser_*` tools. Pages render in native child webviews positioned by the desktop
-host; this slice owns tab state, visibility rules, tool execution, and the panel UI. On web builds
-(`host === null`), the browser is unavailable.
+A per-chat multi-tab browser hosted in the right-hand panel, driven by both the user and the model
+via `browser_*` tools. Pages render in native child webviews positioned by the desktop host; this
+slice owns tab state, visibility rules, tool execution, and the panel UI.
 
 Depth-2 layout: pure `kernel/` (types, URL normalization, state reducer, native IPC sync planner,
 tool metadata, messages) ← three isolated cells (`cells/runtime/`, `cells/tools/`, `cells/panel/`) ←
@@ -17,22 +16,22 @@ thin `src/index.ts`.
 
 | Member                                                                                                 | Meaning                                                                                                                         |
 | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
-| `available`                                                                                            | `true` when a desktop `BrowserHost` was injected.                                                                               |
-| `capability`                                                                                           | Open `ToolCapability` (`id: 'browser'`, owns `chat-demo:browser` toggle on desktop, `presenter`, `serializeForArchive`).        |
-| `declareTools({ enabled })`, `instructions`, `handles(name)`, `toolNames`                              | Tool declaration (invariant 2). `toolNames` are persisted in chat history; never rename.                                        |
+| `capability`                                                                                           | Open `ToolCapability` (`id: 'browser'`, owns `chat-demo:browser` toggle, `presenter`, `serializeForArchive`).                  |
+| `declareTools({ enabled })`, `instructions`, `handles(name)`, `toolNames`                              | Tool declaration (invariant 1). `toolNames` are persisted in chat history; never rename.                                        |
 | `run(name, input, { signal, sessionId? })`                                                             | Runs one tool call sequentially; always resolves to `{ status, text, images, meta, durationMs }`.                               |
 | `setActiveSession(id \| null)`, `start()`                                                              | Active chat (`null` = new-chat screen; also driven by `ActiveSessionChanged`) and host-event binding returning unbind.          |
 | `getSession(id)`, `openPanel`, `closePanel`, `togglePanel`, `openUrl`, `takeOver`                      | Per-chat panel & navigation commands (`panelOpen` projected live from `PanelSlot`; `takeOver` emits `BrowserControlTakenOver`). |
 | `tabs.{create,close,switch,navigate,setViewport}`, `setStageSize`, `setPanelBounds`, `refreshSnapshot` | Tab, viewport-fit, bounds-sync, and snapshot operations.                                                                        |
 | `HeaderToggle`, `BrowserPanel({ topActions? })`, `LocalhostSetting`, `dispose()`                       | Views and full subscription/timer teardown.                                                                                     |
 
-Ports: `BrowserHost` (desktop IPC, `null` on web), `PanelSlot` (`spine/ports`), `KeyValueStore`.
+Ports: `BrowserHost` (desktop IPC), `PanelSlot` (`spine/ports`), `KeyValueStore`.
+
+Also exports `createBrowserLocalhostSetting(store)` for mounting the localhost preference row in
+the native Settings window without instantiating a full browser slice.
 
 ## Behavioural invariants
 
-1. **Web build.** Without a host: `available` is false, no tools are declared, every `run` resolves
-   to a desktop-only error, and the panel renders nothing.
-2. **Declaration.** With a host and `enabled`, all eleven `browser_*` tools are declared; else none.
+1. **Declaration.** When `enabled`, all eleven `browser_*` tools are declared; else none.
 3. **Per-chat ownership.** Tabs, active tab, and open state never leak across chats. On the new-chat
    screen (`null`), `openPanel` returns `false` and `tabs.create` rejects.
 4. **Tabs.** Opening an empty panel creates an `about:blank` tab. Closing the active tab activates

@@ -21,7 +21,7 @@ returns:
 | `HeaderToggle`, `PreviewPanel({ records?, topActions? })`, `dispose()`                    | Views and Spine listener teardown.                                                                                                     |
 
 Ports: `PanelSlot` (`spine/ports`), `BlobStore`, `NoticePort`, `PreviewHost` (desktop HTML/PDF
-webview, `null` on web), `WorkspaceViews`.
+webview), `WorkspaceViews`.
 
 ## Behavioural invariants
 
@@ -53,10 +53,10 @@ webview, `null` on web), `WorkspaceViews`.
 8. **Per-chat state & lifecycle facts.** State is strictly per chat. Sticky `SessionFilesChanged`
    feeds `capability.run` and `PreviewPanel`; `ToolFileDelivered` reveals new files; `SessionDeleted`
    drops that chat; `SessionHistoryReplaced` clears all chats.
-9. **Surfaces & RFC 4180 tables.** Desktop renders HTML/PDF in isolated `PreviewHost`, web uses
-   sandboxed iframe / browser PDF viewer; Markdown, Mermaid, SVG, images, CSV/TSV, and code render
-   in-page. CSV/TSV supports quoted delimiters, `""`, embedded newlines, CRLF, leading BOM, padded
-   short rows, and row-limit truncation.
+9. **Surfaces & RFC 4180 tables.** HTML and PDF render in the isolated native `PreviewHost`
+   webview; Markdown, Mermaid, SVG, images, CSV/TSV, and code render in-page. CSV/TSV supports
+   quoted delimiters, `""`, embedded newlines, CRLF, leading BOM, padded short rows, and row-limit
+   truncation.
 
 ## Parameters
 

@@ -16,7 +16,6 @@ import {
   isHttpUrl,
   isNativeGeometryStale,
   MAX_LIVE_NATIVE_TABS,
-  NO_HOST,
   normalizeOmniboxInput,
   planNativeSync,
   projectSessionBrowser,
@@ -34,8 +33,8 @@ import {
 import { createNavWaitTracker } from './navWait.js'
 
 export type BrowserControllerDeps = {
-  /** Desktop host; `null` on the web, where the browser is unavailable. */
-  readonly host: BrowserHost | null
+  /** Desktop native browser host. */
+  readonly host: BrowserHost
   /** This slice's slot in the app's right-hand panel. */
   readonly panel: PanelSlot
   readonly allowLocalhost: { get(): boolean; subscribe(listener: () => void): () => void }
@@ -54,8 +53,7 @@ const reportHostError = (action: string, error: unknown) => {
 }
 
 export const createBrowserController = (deps: BrowserControllerDeps): BrowserController => {
-  const desktop = deps.host !== null
-  const native = deps.host ?? NO_HOST
+  const native = deps.host
   const { panel } = deps
 
   const useBrowserStore = create<BrowserKernelState>(() => INITIAL_BROWSER_STATE)
@@ -79,15 +77,11 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
     isBrowserWebviewVisible(
       state,
       panel.getLayout(),
-      desktop,
       (tabId) => nativeCreated.has(tabId),
       panel.isOpen(state.activeSessionId)
     )
 
   const syncNativeVisibility = (options: { forceBounds?: boolean } = {}): Promise<void> => {
-    if (!desktop) {
-      return Promise.resolve()
-    }
     nativeSyncDirty = true
     if (options.forceBounds) {
       nativeSyncForceBounds = true
@@ -109,7 +103,6 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
           const cmd = planNativeSync({
             state,
             layout: panel.getLayout(),
-            desktop,
             isActiveRightPanel: panel.isOpen(state.activeSessionId),
             isNativeCreated: (tabId) => nativeCreated.has(tabId),
             cache: syncCache,
@@ -146,7 +139,7 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
   }
 
   const bindBrowserEvents = () => {
-    if (!desktop || eventsBound) {
+    if (eventsBound) {
       return () => {}
     }
     eventsBound = true
@@ -208,7 +201,6 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
         isBrowserWebviewVisible(
           current,
           prevLayout,
-          desktop,
           (tabId) => nativeCreated.has(tabId),
           isOpenForActive
         )
@@ -244,13 +236,7 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
     const nextOpen = sessionId !== null && panel.isOpen(sessionId)
     dispatch({ type: 'setActiveSession', sessionId })
     const nextTab = sessionId ? getActiveTab(get(), sessionId) : null
-    if (
-      nextOpen &&
-      nextTab &&
-      isHttpUrl(nextTab.url) &&
-      desktop &&
-      !nativeCreated.has(nextTab.id)
-    ) {
+    if (nextOpen && nextTab && isHttpUrl(nextTab.url) && !nativeCreated.has(nextTab.id)) {
       void ensureNativeTab(nextTab.id)
     } else {
       void syncNativeVisibility()
@@ -266,7 +252,7 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
     for (const tabId of tabIds) {
       navWait.clearTab(tabId)
       pendingCreates.delete(tabId)
-      if (nativeCreated.delete(tabId) && desktop) {
+      if (nativeCreated.delete(tabId)) {
         syncCache = invalidateNativeSyncCache(syncCache, tabId)
         await native.closeTab(tabId).catch((error) => {
           reportHostError(`close native tab ${tabId}`, error)
@@ -288,28 +274,23 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
     for (const tabId of allTabIds) {
       navWait.clearTab(tabId)
       pendingCreates.delete(tabId)
-      if (nativeCreated.delete(tabId) && desktop) {
+      if (nativeCreated.delete(tabId)) {
         await native.closeTab(tabId).catch((error) => {
           reportHostError(`close native tab ${tabId}`, error)
         })
       }
     }
     syncCache = EMPTY_NATIVE_SYNC_CACHE
-    if (desktop) {
-      try {
-        await native.setVisible(false)
-        syncCache = commitNativeSync(syncCache, { kind: 'hide' }, true)
-      } catch (error) {
-        reportHostError('hide native webviews on clearAll', error)
-        syncCache = EMPTY_NATIVE_SYNC_CACHE
-      }
+    try {
+      await native.setVisible(false)
+      syncCache = commitNativeSync(syncCache, { kind: 'hide' }, true)
+    } catch (error) {
+      reportHostError('hide native webviews on clearAll', error)
+      syncCache = EMPTY_NATIVE_SYNC_CACHE
     }
   }
 
   const evictInactiveNativeWebviewsIfNeeded = async () => {
-    if (!desktop) {
-      return
-    }
     const victims = selectEvictableNativeTabs(get(), nativeCreated, MAX_LIVE_NATIVE_TABS)
     for (const existingId of victims) {
       nativeCreated.delete(existingId)
@@ -323,9 +304,6 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
     tabId: string,
     initiator: 'user' | 'model' = 'user'
   ): Promise<void> => {
-    if (!desktop) {
-      throw new Error('Built-in browser is only available in the desktop app.')
-    }
     if (nativeCreated.has(tabId)) {
       return
     }
@@ -403,7 +381,7 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
       error: null,
     }
     dispatch({ type: 'addTab', sessionId, tab, activate })
-    if (isHttpUrl(normalized) && desktop) {
+    if (isHttpUrl(normalized)) {
       try {
         await ensureNativeTab(id, initiator)
         await syncNativeVisibility()
@@ -429,7 +407,7 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
 
     navWait.clearTab(tabId)
     pendingCreates.delete(tabId)
-    if (nativeCreated.delete(tabId) && desktop) {
+    if (nativeCreated.delete(tabId)) {
       syncCache = invalidateNativeSyncCache(syncCache, tabId)
       await native.closeTab(tabId).catch((error) => {
         reportHostError(`close native tab ${tabId}`, error)
@@ -438,7 +416,7 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
     const latest = get()
     if (latest.activeSessionId === sessionId) {
       const nextTab = getActiveTab(latest, sessionId)
-      if (nextTab && isHttpUrl(nextTab.url) && desktop && !nativeCreated.has(nextTab.id)) {
+      if (nextTab && isHttpUrl(nextTab.url) && !nativeCreated.has(nextTab.id)) {
         await ensureNativeTab(nextTab.id)
       }
       await syncNativeVisibility()
@@ -451,7 +429,7 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
       return
     }
     dispatch({ type: 'switchTab', sessionId: owner.sessionId, tabId })
-    if (isHttpUrl(owner.tab.url) && desktop && !nativeCreated.has(tabId)) {
+    if (isHttpUrl(owner.tab.url) && !nativeCreated.has(tabId)) {
       await ensureNativeTab(tabId)
     }
     if (get().activeSessionId === owner.sessionId) {
@@ -543,7 +521,7 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
       dispatch({ type: 'setPanelBounds', bounds, zoom })
     }
     const layout = panel.getLayout()
-    if (!desktop || layout.animating || layout.resizing) {
+    if (layout.animating || layout.resizing) {
       return
     }
     const nativeStale = isNativeGeometryStale(syncCache, bounds, zoom, Boolean(options.force))
@@ -574,7 +552,7 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
         preserveSnapshot: Boolean(options.preserveSnapshot),
       })
     }
-    if (desktop && nativeCreated.has(tabId)) {
+    if (nativeCreated.has(tabId)) {
       await native.setZoom(tabId, fit.zoom).catch((error) => {
         reportHostError(`set native zoom for tab ${tabId}`, error)
       })
@@ -587,9 +565,6 @@ export const createBrowserController = (deps: BrowserControllerDeps): BrowserCon
   }
 
   const refreshActiveTabSnapshot = async () => {
-    if (!desktop) {
-      return
-    }
     const state = get()
     const layout = panel.getLayout()
     const sessionId = state.activeSessionId

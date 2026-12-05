@@ -56,13 +56,13 @@ export type WorkspaceFilesDeps = {
   readonly log: EventLog
   /** This slice's slot in the app's right-hand panel. */
   readonly panel: PanelSlot
-  /** Desktop isolated preview webview; `null` on the web (iframe / built-in PDF viewer). */
-  readonly host: PreviewHost | null
+  /** Desktop isolated preview webview for HTML and PDF files. */
+  readonly host: PreviewHost
   /** Domain-blind blob store for reading and persisting file bytes. */
   readonly blobs?: BlobStore
   /** Legacy read-only file loader (used when `blobs` is not supplied). */
   readonly loadFile?: (fileId: string) => Promise<Blob | undefined>
-  /** Saves a file for the user (desktop: save dialog; web: download). */
+  /** Saves a file for the user via the native OS save dialog. */
   readonly saveFile: (name: string, blob: Blob) => Promise<void>
   readonly copyText: (text: string) => Promise<boolean>
   readonly views: WorkspaceViews

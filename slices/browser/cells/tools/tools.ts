@@ -13,7 +13,6 @@ import {
   describeAction,
   getSessionTabs,
   isHttpUrl,
-  NO_HOST,
   type BrowserController,
   type BrowserHost,
   type BrowserToolRunResult,
@@ -418,12 +417,11 @@ const formatSnapshot = (
 /** Runs the browser tools against the slice's controller and the desktop host (one call at a time). */
 export const createBrowserTools = (
   controller: BrowserController,
-  host: BrowserHost | null,
+  host: BrowserHost,
   options: { readonly wait?: (ms: number, signal: AbortSignal) => Promise<void> } = {}
 ) => {
   const delay = options.wait ?? defaultDelay
-  const desktop = host !== null
-  const native = host ?? NO_HOST
+  const native = host
   const {
     beginNavigationWatch,
     closeBrowserTab,
@@ -653,15 +651,6 @@ export const createBrowserTools = (
     sessionId?: string
   ): Promise<BrowserToolRunResult> => {
     const startedAt = Date.now()
-    if (!desktop) {
-      return Promise.resolve({
-        status: 'error',
-        text: 'The built-in browser is only available in the Simple Syrup desktop app.',
-        images: [],
-        meta: { tool: toolName, summary: toolName },
-        durationMs: 0,
-      })
-    }
     if (signal.aborted) {
       return Promise.resolve({
         status: 'aborted',

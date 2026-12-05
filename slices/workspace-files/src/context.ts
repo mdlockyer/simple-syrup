@@ -7,7 +7,7 @@ export type PreviewBounds = { x: number; y: number; width: number; height: numbe
 
 /**
  * The desktop host's isolated preview webview (HTML and PDF), drawn above the page like the
- * built-in browser. The web build has none and renders in an iframe / <object> instead.
+ * built-in browser.
  */
 export type PreviewHost = {
   setContent(bytes: Uint8Array, mimeType: 'text/html' | 'application/pdf'): Promise<void>
@@ -32,7 +32,7 @@ export type WorkspaceViews = {
 export type WorkspaceEnv = {
   readonly state: PreviewState
   readonly panel: PanelSlot
-  readonly host: PreviewHost | null
+  readonly host: PreviewHost
   readonly views: WorkspaceViews
   readonly useSessionFiles: (sessionId: string | null) => readonly FileRecord[]
   readonly loadFile: (fileId: string) => Promise<Blob | undefined>
