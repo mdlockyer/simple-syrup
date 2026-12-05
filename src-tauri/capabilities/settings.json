@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "settings",
-  "description": "Minimal permissions for the dedicated Settings window: core IPC/events, native window dragging, HTTP key verification against DeepSeek/Firecrawl APIs only, and opening external console links.",
+  "description": "Minimal permissions for the dedicated Settings window: core IPC/events, native window dragging, HTTP key verification against the Firecrawl API, and opening external console links.",
   "webviews": ["settings"],
   "permissions": [
     "core:default",
@@ -9,9 +9,6 @@
     {
       "identifier": "http:default",
       "allow": [
-        {
-          "url": "https://api.deepseek.com/*"
-        },
         {
           "url": "https://api.firecrawl.dev/*"
         }

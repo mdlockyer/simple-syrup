@@ -931,8 +931,10 @@ mod tests {
         let _ = std::fs::remove_dir_all(&ws);
         std::fs::create_dir_all(&app_data).unwrap();
 
-        // Place a simulated API key in app_data_dir (parent of app_data_dir/python/).
-        let api_key_file = app_data.join("api-key");
+        // Place a simulated provider API key in app_data_dir (sibling of app_data_dir/python/).
+        let keys_dir = app_data.join("provider-keys");
+        std::fs::create_dir_all(&keys_dir).unwrap();
+        let api_key_file = keys_dir.join("anthropic");
         std::fs::write(&api_key_file, "sk-must-not-be-readable").unwrap();
         let canonical_api_key = std::fs::canonicalize(&api_key_file).unwrap();
 
@@ -969,7 +971,7 @@ ax.set_xlabel('x')
 ax.set_ylabel('y')
 ax.legend()
 
-# Confirm app_data_dir/api-key is NOT readable even though app_data_dir/python/ is.
+# Confirm app_data_dir/provider-keys/anthropic is NOT readable even though app_data_dir/python/ is.
 api_key_err = None
 try:
     with open({api_key:?}, 'r') as f:

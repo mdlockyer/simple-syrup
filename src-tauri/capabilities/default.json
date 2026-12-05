@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions for the main UI webview only (isolated from built-in browser child webviews): core APIs, HTTP requests to DeepSeek and Firecrawl APIs only, and opening external links in the default browser.",
+  "description": "Permissions for the main UI webview only (isolated from built-in browser child webviews): core APIs, outbound HTTPS and loopback HTTP requests for model providers and Firecrawl, and opening external links in the default browser.",
   "webviews": ["main"],
   "permissions": [
     "core:default",
