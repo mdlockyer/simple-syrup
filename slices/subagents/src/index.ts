@@ -36,7 +36,7 @@ import {
 
 export type { SubagentsParams, SubagentsSliceDeps, SubagentsToolHost }
 
-const SUBAGENTS_STORAGE_KEY = 'chat-demo:subagents'
+const SUBAGENTS_STORAGE_KEY = 'simple-syrup:subagents'
 
 const waitWithSignal = (ms: number, signal: AbortSignal): Promise<void> =>
   new Promise((resolve, reject) => {

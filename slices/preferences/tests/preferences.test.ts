@@ -5,11 +5,11 @@ import type { KeyValueStore } from '@simple-syrup/spine/ports'
 import { memoryStore } from '@simple-syrup/test-support'
 import { createPreferencesSlice } from '@simple-syrup/slice-preferences'
 
-const LOCALE = 'chat-demo:locale'
-const THEME = 'chat-demo:theme-preference'
-const LOCATION = 'chat-demo:location'
-const CUSTOM_INSTRUCTIONS = 'chat-demo:custom-instructions'
-const CUSTOM_INSTRUCTIONS_ENABLED = 'chat-demo:custom-instructions-enabled'
+const LOCALE = 'simple-syrup:locale'
+const THEME = 'simple-syrup:theme-preference'
+const LOCATION = 'simple-syrup:location'
+const CUSTOM_INSTRUCTIONS = 'simple-syrup:custom-instructions'
+const CUSTOM_INSTRUCTIONS_ENABLED = 'simple-syrup:custom-instructions-enabled'
 
 // Fixture codes from the province/city table: 440000 广东省 contains 440100 广州市;
 // 110000 北京市 contains 110100, which is not in 广东省.

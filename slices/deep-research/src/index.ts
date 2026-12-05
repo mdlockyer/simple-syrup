@@ -12,7 +12,7 @@ import {
 
 export type { DeepResearchParams }
 
-const DEEP_RESEARCH_TOGGLE_KEY = 'chat-demo:deep-research'
+const DEEP_RESEARCH_TOGGLE_KEY = 'simple-syrup:deep-research'
 
 const DEEP_RESEARCH_WORKFLOW_INSTRUCTIONS = [
   'Deep Research:',

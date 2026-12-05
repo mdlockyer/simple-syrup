@@ -79,7 +79,7 @@ export type LocalScraper = (
 
 export type WebResearchDeps = {
   readonly fetch: HttpFetch
-  /** Key-value store persisting the `chat-demo:search` composer toggle. */
+  /** Key-value store persisting the `simple-syrup:search` composer toggle. */
   readonly store: KeyValueStore
   /** Private desktop secret slot for the optional Firecrawl key. */
   readonly secret: SecretSlot
@@ -150,7 +150,7 @@ const buildScrapeTool = (): WebToolDefinition => ({
   },
 })
 
-const SEARCH_TOGGLE_KEY = 'chat-demo:search'
+const SEARCH_TOGGLE_KEY = 'simple-syrup:search'
 
 const REPLY_WEB_INSTRUCTIONS: string = [
   'Web Search (`web_search`, `web_scrape`):',

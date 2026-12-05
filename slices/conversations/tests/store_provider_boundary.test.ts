@@ -458,7 +458,7 @@ describe('conversations: provider-neutral boundary proof (synthetic inline-base6
     const slice = createConversationsSlice({
       log: new EventLog(),
       provider,
-      store: memoryStore({ 'chat-demo:thinking': 'true' }),
+      store: memoryStore({ 'simple-syrup:thinking': 'true' }),
       blobs: memoryBlobStore(),
       sessions: memorySessionStore(),
       tools: createToolRegistry([pingCap]),

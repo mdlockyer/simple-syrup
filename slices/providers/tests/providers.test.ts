@@ -187,8 +187,8 @@ describe('slices/providers lifecycle, verify-before-save, and peer provider rout
     const ok = await slice.verifyAndConnectProvider('anthropic', 'sk-ant-valid')
     assert.equal(ok.kind, 'valid')
     assert.equal(secrets.map.get('anthropic'), 'sk-ant-valid')
-    assert.equal(store.get('chat-demo:byok-key:anthropic'), null)
-    assert.ok(!String(store.get('chat-demo:byok-config') ?? '').includes('sk-ant-valid'))
+    assert.equal(store.get('simple-syrup:byok-key:anthropic'), null)
+    assert.ok(!String(store.get('simple-syrup:byok-config') ?? '').includes('sk-ant-valid'))
 
     const enabledModels = slice.getState().providers.anthropic?.enabledModels ?? []
     assert.ok(enabledModels.length >= 1)
@@ -822,7 +822,7 @@ describe('slices/providers lifecycle, verify-before-save, and peer provider rout
     assert.equal(slice.getState().activeModel, `${endpoint.id}/model-a`)
     slice.toggleModel(endpoint.id, 'model-a', false)
     assert.equal(slice.getState().activeModel, null)
-    assert.equal(store.get('chat-demo:byok-active-model'), null)
+    assert.equal(store.get('simple-syrup:byok-active-model'), null)
 
     // Re-enable model-a, then reload with missing key in secret store -> omitted from listEnabledModelOptions
     slice.toggleModel(endpoint.id, 'model-a', true)

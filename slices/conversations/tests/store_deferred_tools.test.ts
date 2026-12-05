@@ -208,7 +208,7 @@ describe('conversations store: deferred tool loading, change-only manifest, stal
     const slice = createTestSlice({
       log: new EventLog(),
       provider,
-      store: memoryStore({ 'chat-demo:thinking': 'true' }),
+      store: memoryStore({ 'simple-syrup:thinking': 'true' }),
       blobs: memoryBlobStore(),
       sessions: memorySessionStore(),
       tools: registry,
@@ -384,7 +384,7 @@ describe('conversations store: deferred tool loading, change-only manifest, stal
     const slice = createTestSlice({
       log: new EventLog(),
       provider,
-      store: memoryStore({ 'chat-demo:thinking': 'false' }),
+      store: memoryStore({ 'simple-syrup:thinking': 'false' }),
       blobs: memoryBlobStore(),
       sessions: memorySessionStore(),
       tools: wrappedRegistry,
@@ -450,7 +450,7 @@ describe('conversations store: deferred tool loading, change-only manifest, stal
     const slice = createTestSlice({
       log: new EventLog(),
       provider,
-      store: memoryStore({ 'chat-demo:thinking': 'true' }),
+      store: memoryStore({ 'simple-syrup:thinking': 'true' }),
       blobs: memoryBlobStore(),
       sessions: memorySessionStore(),
       tools: registry,
@@ -503,7 +503,7 @@ describe('conversations store: deferred tool loading, change-only manifest, stal
     const slice = createTestSlice({
       log: new EventLog(),
       provider,
-      store: memoryStore({ 'chat-demo:thinking': 'false' }),
+      store: memoryStore({ 'simple-syrup:thinking': 'false' }),
       blobs: memoryBlobStore(),
       sessions: memorySessionStore(),
       tools: registry,

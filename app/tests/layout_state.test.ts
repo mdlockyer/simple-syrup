@@ -335,8 +335,8 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
     assert.equal(clampSiderResizeWidth(400, 1100, 540), MIN_SIDER_WIDTH)
     assert.equal(clampSiderResizeWidth(340, 1280, 540), 340)
 
-    const storeA = memoryStore({ 'chat-demo:sider-width': '340' })
-    const storeB = memoryStore({ 'chat-demo:sider-width': 'not-a-number' })
+    const storeA = memoryStore({ 'simple-syrup:sider-width': '340' })
+    const storeB = memoryStore({ 'simple-syrup:sider-width': 'not-a-number' })
     const runtimeA = createAppRuntime({
       store: storeA,
       fetch: makeInstantReplyFetch(),
@@ -353,7 +353,7 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
 
     runtimeA.layout.setSiderWidth(999)
     assert.equal(runtimeA.layout.getSiderWidth(), MAX_SIDER_WIDTH)
-    assert.equal(storeA.get('chat-demo:sider-width'), String(MAX_SIDER_WIDTH))
+    assert.equal(storeA.get('simple-syrup:sider-width'), String(MAX_SIDER_WIDTH))
     assert.equal(runtimeB.layout.getSiderWidth(), DEFAULT_SIDER_WIDTH)
 
     runtimeA.layout.setSiderResizing(true)

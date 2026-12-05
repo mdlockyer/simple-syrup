@@ -28,7 +28,7 @@ describe('right panel resize clamping', () => {
   })
 
   it('defaults activity panel to 400px independent of browser/preview persisted width', () => {
-    const store = memoryStore({ 'chat-demo:browser-panel-width': '620' })
+    const store = memoryStore({ 'simple-syrup:browser-panel-width': '620' })
     const log = new EventLog()
     const panel = createRightPanelController(store, log)
     panel.setActiveSession('s1')
@@ -43,13 +43,13 @@ describe('right panel resize clamping', () => {
     assert.equal(panel.getPanelWidth('activity'), 560)
     assert.equal(panel.getPanelWidth('browser'), 620)
     assert.equal(
-      store.get('chat-demo:browser-panel-width'),
+      store.get('simple-syrup:browser-panel-width'),
       '620',
       'resizing Activity must not overwrite Browser/Preview persisted width'
     )
 
     panel.setWidthForKind('browser', DEFAULT_SIDE_PANEL_WIDTH)
-    assert.equal(store.get('chat-demo:browser-panel-width'), String(DEFAULT_SIDE_PANEL_WIDTH))
+    assert.equal(store.get('simple-syrup:browser-panel-width'), String(DEFAULT_SIDE_PANEL_WIDTH))
     assert.equal(panel.getPanelWidth('activity'), 560)
     panel.dispose()
   })

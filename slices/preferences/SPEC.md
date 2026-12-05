@@ -28,27 +28,27 @@ and the app applies the theme to the page.
 
 ## Behavioural invariants
 
-1. **Initial locale.** A saved `chat-demo:locale` of `zh-CN` or `en-US` wins; otherwise `zh-CN` if
+1. **Initial locale.** A saved `simple-syrup:locale` of `zh-CN` or `en-US` wins; otherwise `zh-CN` if
    `browserLanguage` starts with `zh` (case-insensitive), else `en-US`. It is pushed to the spine
    when the slice is created. `setLocale` saves it and pushes it.
-2. **Theme.** Saved under `chat-demo:theme-preference`. `light` or `dark` as saved; anything else
+2. **Theme.** Saved under `simple-syrup:theme-preference`. `light` or `dark` as saved; anything else
    (including unset) is `system`. `setThemePreference` saves it and notifies subscribers.
 3. **Location mode follows the browser, not the UI language.** `usesProvinceLocation` is true when
    `browserLanguage` starts with `zh`.
 4. **Location validity.** A location is valid only if its region is a known region code; a `CN`
    location may add a known province, and a city only of that province. Anything else is `null`.
    Non-`CN` locations keep only the region.
-5. **Location load.** Saved as JSON under `chat-demo:location`. Unreadable or invalid → `null`. In
+5. **Location load.** Saved as JSON under `simple-syrup:location`. Unreadable or invalid → `null`. In
    province mode only a `CN` location with a province is kept; in region mode only `{ region }` is
    kept.
 6. **Location save.** `setLocation` stores the validated value (or removes the key for `null` or an
    invalid value) and notifies subscribers.
 7. **Location label.** `CN` with locale `zh-CN`: the city name, else the province name, else the
    region name. Otherwise the region's display name in the locale. Unset → `''`.
-8. **Custom instructions.** Saved under `chat-demo:custom-instructions`. Line endings normalize to
+8. **Custom instructions.** Saved under `simple-syrup:custom-instructions`. Line endings normalize to
    `\n`, leading/trailing whitespace trims, and values exceeding 2,000 characters clamp cleanly.
    Saving blank or whitespace-only text removes the key and returns `''`. Pause/resume state is
-   stored under `chat-demo:custom-instructions-enabled` (`'false'` when paused, removed when
+   stored under `simple-syrup:custom-instructions-enabled` (`'false'` when paused, removed when
    enabled; unset defaults to `true`). `getEffectiveCustomInstructions()` returns `''` while
    paused without altering the stored text. Changes notify subscribers.
 9. **Storage unavailable** (the store drops writes): values still change for this session.

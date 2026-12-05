@@ -163,7 +163,7 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
     /** Notifies listeners whenever session readiness, list, active selection, or streaming state changes. */
     subscribe: (listener: () => void) => runtime.useChatStore.subscribe(() => listener()),
 
-    /** Instance-scoped numeric reasoning effort preset (`chat-demo:reasoning-effort`). */
+    /** Instance-scoped numeric reasoning effort preset (`simple-syrup:reasoning-effort`). */
     getReasoningEffort: () => runtime.useReasoningEffortStore.getState().effort,
     setReasoningEffort: runtime.setReasoningEffort,
 

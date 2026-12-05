@@ -4,11 +4,11 @@ import { normalizeLocation, type UserLocation } from './location.js'
 
 /** Storage keys kept from the original app so saved choices survive the upgrade. */
 const KEYS = {
-  locale: 'chat-demo:locale',
-  theme: 'chat-demo:theme-preference',
-  location: 'chat-demo:location',
-  customInstructions: 'chat-demo:custom-instructions',
-  customInstructionsEnabled: 'chat-demo:custom-instructions-enabled',
+  locale: 'simple-syrup:locale',
+  theme: 'simple-syrup:theme-preference',
+  location: 'simple-syrup:location',
+  customInstructions: 'simple-syrup:custom-instructions',
+  customInstructionsEnabled: 'simple-syrup:custom-instructions-enabled',
 } as const
 
 export const MAX_CUSTOM_INSTRUCTIONS_CHARS = 2_000

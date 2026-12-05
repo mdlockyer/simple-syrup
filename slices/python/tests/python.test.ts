@@ -373,7 +373,7 @@ describe('python slice: managed runtime and tool', () => {
     assert.deepEqual(tool.input_schema.required, ['code'])
   })
 
-  it('owns its chat-demo:python toggle, mounts SessionFilesChanged uploads, and writes outputs to BlobStore', async () => {
+  it('owns its simple-syrup:python toggle, mounts SessionFilesChanged uploads, and writes outputs to BlobStore', async () => {
     const store = memoryStore()
     const blobs = memoryBlobStore()
     await blobs.put([
@@ -390,7 +390,7 @@ describe('python slice: managed runtime and tool', () => {
       newId: () => `gen-${++counter}`,
     })
 
-    // Toggle persistence under chat-demo:python
+    // Toggle persistence under simple-syrup:python
     const toggle = python.capability.toggle
     assert.ok(toggle)
     assert.equal(toggle.isEnabled(), false)
@@ -400,7 +400,7 @@ describe('python slice: managed runtime and tool', () => {
     })
     toggle.setEnabled(true)
     assert.equal(toggle.isEnabled(), true)
-    assert.equal(store.get('chat-demo:python'), 'true')
+    assert.equal(store.get('simple-syrup:python'), 'true')
     assert.equal(notified, 1)
     unsub()
 

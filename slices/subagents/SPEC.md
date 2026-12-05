@@ -7,7 +7,7 @@ one unified `subagent` spawn tool (supporting the built-in general-purpose profi
 specialized `AgentProfileSpec` registered for the turn via `declareAgentProfiles`), alongside
 `wait`, `post`, and `stop_subagent`. Owns the child agent loop (`finishMode: 'text' | 'tool'`),
 shared message board, per-child straggler cancellation, automatic orphan-prevention hook, reply-wide
-child citation renumbering, compaction ledger, `chat-demo:subagents` Settings switch, Activity
+child citation renumbering, compaction ledger, `simple-syrup:subagents` Settings switch, Activity
 Inspector rendering (including legacy `research` history compatibility), and v3 archive
 serialization.
 
@@ -18,8 +18,8 @@ serialization.
 | Member                                     | Meaning                                                                                                                                                                                             |
 | :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `capability`                               | `ToolCapability` declaring `subagent`, `wait`, `post`, and `stop_subagent` when enabled, running spawn/wait/post/stop, providing `turnHooks`, `buildCompactionLedger`, `presenter`, and archive IO. |
-| `SubagentsSetting`                         | Slice-owned Settings > General toggle (`chat-demo:subagents`, default enabled).                                                                                                                     |
-| `isEnabled()`, `setEnabled()`, `subscribe` | Instance-scoped read/write accessors for the `chat-demo:subagents` preference.                                                                                                                      |
+| `SubagentsSetting`                         | Slice-owned Settings > General toggle (`simple-syrup:subagents`, default enabled).                                                                                                                  |
+| `isEnabled()`, `setEnabled()`, `subscribe` | Instance-scoped read/write accessors for the `simple-syrup:subagents` preference.                                                                                                                   |
 | `dispose()`                                | Aborts every live child across all active replies and clears runtime state and listeners.                                                                                                           |
 
 ## Behavioural invariants

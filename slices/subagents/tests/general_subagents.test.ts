@@ -414,7 +414,7 @@ describe('slice-subagents: general-purpose subagent, attenuation, straggler stop
     slice.dispose()
   })
 
-  it('supports board findings without URL, passes untrimmed evidence to specialized profiles, and respects chat-demo:subagents toggle', async () => {
+  it('supports board findings without URL, passes untrimmed evidence to specialized profiles, and respects simple-syrup:subagents toggle', async () => {
     const log = new EventLog()
     const store = makeStore()
     let receivedEvidence: readonly AgentToolResultEvidence[] = []
@@ -569,9 +569,9 @@ describe('slice-subagents: general-purpose subagent, attenuation, straggler stop
       'evidence passed to complete() is untrimmed full content'
     )
 
-    // Settings kill-switch hides subagents tools and persists under chat-demo:subagents
+    // Settings kill-switch hides subagents tools and persists under simple-syrup:subagents
     slice.setEnabled(false)
-    assert.equal(store.get('chat-demo:subagents'), 'false')
+    assert.equal(store.get('simple-syrup:subagents'), 'false')
     const afterOff = registry
       .declare({ questionText: '', enabledCapabilities: { files: true } })
       .map((t) => t.name)

@@ -16,7 +16,7 @@ const seeded = (seed: number) => {
 }
 
 describe('deep-research: toggle lifecycle and profile declaration', () => {
-  it('defaults on, persists chat-demo:deep-research without auto-disarm, and declares the research profile only when enabled', () => {
+  it('defaults on, persists simple-syrup:deep-research without auto-disarm, and declares the research profile only when enabled', () => {
     const store = memoryStore()
     const slice = createDeepResearchSlice({ store })
 
@@ -57,7 +57,7 @@ describe('deep-research: toggle lifecycle and profile declaration', () => {
     })
     slice.setEnabled(false)
     assert.equal(slice.isEnabled(), false)
-    assert.equal(store.get('chat-demo:deep-research'), 'false')
+    assert.equal(store.get('simple-syrup:deep-research'), 'false')
     assert.equal(notifications, 1)
 
     // A fresh instance reading the same store honors the persisted off state.
@@ -67,7 +67,7 @@ describe('deep-research: toggle lifecycle and profile declaration', () => {
 
     slice.setEnabled(true)
     assert.equal(slice.isEnabled(), true)
-    assert.equal(store.get('chat-demo:deep-research'), 'true')
+    assert.equal(store.get('simple-syrup:deep-research'), 'true')
     assert.equal(notifications, 2)
 
     unsub()

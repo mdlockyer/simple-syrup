@@ -60,7 +60,7 @@ with zero privileged fallback, zero BYOK on/off switch, and zero cross-slice acc
    streams with a 401 `ApiError` rather than falling back to a hardcoded provider.
 2. **Verify before saving.** `verifyAndConnectProvider` never persists an unverified key.
 3. **Zero secrets in `KeyValueStore`.** Provider keys live exclusively in `0600` files via the
-   required `ProviderSecretStore` port, never in `chat-demo:byok-config` or `KeyValueStore`.
+   required `ProviderSecretStore` port, never in `simple-syrup:byok-config` or `KeyValueStore`.
 4. **Silent migration & active-model reconciliation.** On `hydrate()`, any connected built-in
    provider key in `secrets` without a matching `providers[id]` record (such as a migrated legacy
    `api-key` → `provider-keys/deepseek`) auto-enables its curated default models. Whenever

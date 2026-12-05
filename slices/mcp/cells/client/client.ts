@@ -39,9 +39,9 @@ import {
   type McpServerRuntimeState,
 } from '../../kernel/index.js'
 
-const SERVERS_STORAGE_KEY = 'chat-demo:mcp-servers'
-const ENABLED_STORAGE_KEY = 'chat-demo:mcp-enabled'
-const CIMD_URL_STORAGE_KEY = 'chat-demo:mcp-cimd-url'
+const SERVERS_STORAGE_KEY = 'simple-syrup:mcp-servers'
+const ENABLED_STORAGE_KEY = 'simple-syrup:mcp-enabled'
+const CIMD_URL_STORAGE_KEY = 'simple-syrup:mcp-cimd-url'
 
 type McpStoreState = {
   readonly globalEnabled: boolean

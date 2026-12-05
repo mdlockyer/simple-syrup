@@ -4,7 +4,7 @@
 
 Provides the **Deep Research** capability, cleanly separated from everyday Web Search
 (`slices/web-research`) and general-purpose subagents (`slices/subagents`). Contributes a persistent
-composer toggle (`chat-demo:deep-research`, default `true`), standalone 5-step research workflow
+composer toggle (`simple-syrup:deep-research`, default `true`), standalone 5-step research workflow
 guidance triggered when a prompt calls for thorough multi-source research, and the quote-verified
 `'research'` `AgentProfileSpec` backed purely by stateless verification over child tool results.
 
@@ -16,12 +16,12 @@ guidance triggered when a prompt calls for thorough multi-source research, and t
 | :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
 | `capability`                               | `ToolCapability` (`id: 'deep-research'`, composer toggle, `declareAgentProfiles`, workflow `instructions`).                      |
 | `researchProfile`                          | Clean-context `'research'` `AgentProfileSpec` (`finish_research`, stateless verbatim quote verification over `run.toolResults`). |
-| `isEnabled()`, `setEnabled()`, `subscribe` | Instance-scoped read/write accessors for `chat-demo:deep-research`.                                                              |
+| `isEnabled()`, `setEnabled()`, `subscribe` | Instance-scoped read/write accessors for `simple-syrup:deep-research`.                                                           |
 | `dispose()`                                | Clears toggle listeners.                                                                                                         |
 
 ## Behavioural invariants
 
-1. **Persistent toggle (default `true`).** Reads/writes `chat-demo:deep-research` (default `true`
+1. **Persistent toggle (default `true`).** Reads/writes `simple-syrup:deep-research` (default `true`
    whenever stored value is not `'false'`). Remains enabled across completed turns until the user
    turns it off (no auto-disarm).
 2. **Profile declaration.** `declareAgentProfiles` returns `[researchProfile]` iff

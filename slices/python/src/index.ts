@@ -47,7 +47,7 @@ export type {
   PythonPhase,
 } from './kernel.js'
 
-const PYTHON_TOGGLE_KEY = 'chat-demo:python'
+const PYTHON_TOGGLE_KEY = 'simple-syrup:python'
 
 const normalizePath = (raw: string): string =>
   raw
@@ -106,7 +106,7 @@ export type PythonSliceDeps = {
   readonly log: EventLog
   /** Desktop sandbox host owned by the Rust process. */
   readonly native: NativePythonHost
-  /** Key-value store persisting the `chat-demo:python` composer toggle. */
+  /** Key-value store persisting the `simple-syrup:python` composer toggle. */
   readonly store: KeyValueStore
   /** Optional blob store for mounting session uploads and persisting generated files. */
   readonly blobs?: BlobStore
