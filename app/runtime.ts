@@ -44,6 +44,7 @@ import {
   createProvidersSlice,
   type ProviderSecretStore,
   type ProvidersSlice,
+  type SetupHost,
 } from '@simple-syrup/slice-providers'
 import {
   createPythonSlice,
@@ -66,14 +67,11 @@ import { createLocaleStore, type LocaleStore } from '@simple-syrup/spine/i18n'
 import type { BlobStore, HttpFetch, KeyValueStore, SecretSlot } from '@simple-syrup/spine/ports'
 import { EventLog } from '@simple-syrup/spine/runtime'
 import { createElement, type ComponentType } from 'react'
-import { create } from 'zustand'
 import { createSiderLayoutController, type SiderLayoutController } from './layout.js'
 import type { DesktopMenuAction } from './platform/desktop.js'
 import { createRightPanelController, type RightPanelController } from './rightPanel/state.js'
 import { createId } from './utils/id.js'
 import { workspaceViews } from './workspaceViews.js'
-
-const PYODIDE_VERSION = '314.0.8'
 
 export type AppSettingsSection = SettingsSection | 'mcp'
 
@@ -93,17 +91,19 @@ export type EnabledSlices = {
 }
 
 export type DesktopHostAdapters = {
-  readonly browserHost?: BrowserHost | null
-  readonly previewHost?: PreviewHost | null
-  readonly mcpHost?: McpHost | null
-  readonly pythonNative?: NativePythonHost | null
-  readonly localScrape?: LocalScraper | null
-  readonly accountSecret?: SecretSlot | null
-  readonly firecrawlSecret?: SecretSlot | null
-  readonly providerSecrets?: ProviderSecretStore | null
-  readonly openExternal?: (url: string) => Promise<void>
+  readonly browserHost: BrowserHost
+  readonly previewHost: PreviewHost
+  readonly mcpHost: McpHost
+  readonly pythonNative: NativePythonHost
+  readonly localScrape: LocalScraper
+  readonly accountSecret: SecretSlot
+  readonly firecrawlSecret: SecretSlot
+  readonly providerSecrets: ProviderSecretStore
+  /** What first run can offer beyond pasting a key: OpenRouter sign-in, keys in the environment. */
+  readonly providerSetup?: SetupHost
+  readonly openExternal: (url: string) => Promise<void>
   readonly editAction?: EditActionHandler | null
-  readonly openSettingsWindow?: (section?: AppSettingsSection) => Promise<void>
+  readonly openSettingsWindow: (section?: AppSettingsSection) => Promise<void>
   readonly onMenuAction?: (handler: (action: DesktopMenuAction) => void) => () => void
 }
 
@@ -115,13 +115,11 @@ export type AppRuntimeConfig = {
   readonly apiOrigin?: string
   /** Optional model provider override (defaults to DeepSeek Messages API over `fetch`/`apiOrigin`). */
   readonly provider?: ModelProvider
-  readonly platform?: 'desktop' | 'web'
   readonly locale?: LocaleStore
   readonly browserLanguage?: string
-  readonly pyodideIndexURL?: string
   readonly enabledSlices?: EnabledSlices
   readonly extraCapabilities?: readonly ToolCapability[]
-  readonly desktop?: DesktopHostAdapters
+  readonly desktop: DesktopHostAdapters
   readonly saveFile?: (name: string, blob: Blob) => Promise<void>
   readonly copyText?: (text: string) => Promise<boolean>
   readonly onStreamTrace?: (trace: StreamTrace) => void
@@ -199,17 +197,6 @@ export const COMPOSITION_PROMPT_NOTES: readonly CompositionPromptNote[] = [
   },
 ]
 
-const defaultPyodideUrl = () => {
-  if (
-    typeof __PYODIDE_LOCAL__ === 'boolean' &&
-    __PYODIDE_LOCAL__ &&
-    typeof document !== 'undefined'
-  ) {
-    return new URL('pyodide/', document.baseURI).href
-  }
-  return `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`
-}
-
 const defaultApiOrigin = () =>
   typeof __API_ORIGIN__ === 'string' ? __API_ORIGIN__ : 'https://api.deepseek.com'
 
@@ -229,20 +216,12 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     historyBackup: config.enabledSlices?.historyBackup ?? true,
   }
 
-  const { store, blobs, sessions } = config
+  const { store, blobs, sessions, desktop } = config
   const httpFetch: HttpFetch = config.fetch ?? ((url, init) => globalThis.fetch(url, init))
   const apiOrigin = config.apiOrigin ?? defaultApiOrigin()
-  const platform = config.platform ?? 'web'
-  const desktop = config.desktop ?? {}
   const saveFile = config.saveFile ?? (async () => {})
   const copy = config.copyText ?? copyText
-  const openExternal =
-    desktop.openExternal ??
-    (async (url: string) => {
-      if (typeof window !== 'undefined') {
-        window.open(url, '_blank', 'noopener,noreferrer')
-      }
-    })
+  const openExternal = desktop.openExternal
 
   // ---------- Spine + app-shell controllers ----------
   const log = new EventLog()
@@ -252,27 +231,11 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const contextMenu = createContextMenuCoordinator()
   const rightPanel: RightPanelController = createRightPanelController(store, log)
 
-  const useSettingsDialog = create<{ open: boolean; section: AppSettingsSection }>(() => ({
-    open: false,
-    section: 'general',
-  }))
-  const usesNativeSettingsWindow = Boolean(desktop.openSettingsWindow)
   const openSettings = (section: AppSettingsSection = 'general') => {
-    if (desktop.openSettingsWindow) {
-      void desktop.openSettingsWindow(section).catch(() => undefined)
-      return
-    }
-    useSettingsDialog.setState({ open: true, section })
+    void desktop.openSettingsWindow(section).catch(() => undefined)
   }
-  const closeSettings = () => useSettingsDialog.setState({ open: false })
   const openSettingsFromShortcut = () => {
-    if (desktop.openSettingsWindow) {
-      void desktop.openSettingsWindow().catch(() => undefined)
-      return
-    }
-    if (!useSettingsDialog.getState().open) {
-      openSettings('general')
-    }
+    void desktop.openSettingsWindow().catch(() => undefined)
   }
 
   let releaseUiOverlay: (() => void) | null = null
@@ -299,8 +262,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     : null
 
   const account: AccountSlice = createAccountSlice({
-    store,
-    secret: desktop.accountSecret ?? null,
+    secret: desktop.accountSecret,
     fetch: httpFetch,
     apiOrigin,
   })
@@ -310,9 +272,11 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       ? createProvidersSlice({
           store,
           fetch: httpFetch,
-          secrets: desktop.providerSecrets ?? null,
+          secrets: desktop.providerSecrets,
           isDeepSeekConfigured: () => Boolean(account.getApiKey()?.trim()),
           openExternal,
+          deepSeek: { verifyKey: account.verifyKey, saveKey: account.setApiKey },
+          setupHost: desktop.providerSetup,
         })
       : null
 
@@ -342,8 +306,8 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     ? createWebResearchSlice({
         fetch: httpFetch,
         store,
-        secret: desktop.firecrawlSecret ?? null,
-        localScrape: desktop.localScrape ?? null,
+        secret: desktop.firecrawlSecret,
+        localScrape: desktop.localScrape,
       })
     : null
 
@@ -354,8 +318,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const python: PythonSlice | null = enabled.python
     ? createPythonSlice({
         log,
-        native: desktop.pythonNative ?? null,
-        pyodideIndexURL: config.pyodideIndexURL ?? defaultPyodideUrl(),
+        native: desktop.pythonNative,
         store,
         blobs,
         notify: notices,
@@ -367,7 +330,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     ? createWorkspaceFilesSlice({
         log,
         panel: rightPanel.createSlot('preview'),
-        host: desktop.previewHost ?? null,
+        host: desktop.previewHost,
         blobs,
         saveFile,
         copyText: copy,
@@ -380,7 +343,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const browser: BrowserSlice | null = enabled.browser
     ? createBrowserSlice({
         log,
-        host: desktop.browserHost ?? null,
+        host: desktop.browserHost,
         panel: rightPanel.createSlot('browser'),
         store,
         openExternal,
@@ -394,8 +357,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const mcp: McpSlice | null = enabled.mcp
     ? createMcpSlice({
         log,
-        host: desktop.mcpHost ?? null,
-        fetch: httpFetch,
+        host: desktop.mcpHost,
         store,
         blobs,
         panel: rightPanel.createSlot('mcp-app'),
@@ -473,6 +435,19 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         }
       : undefined
 
+  /** True once storage has loaded and no model can answer: no DeepSeek key, no routed provider. */
+  const useNeedsModel = (): boolean => {
+    const accountState = account.useState()
+    const providersState = providers?.useState()
+    if (config.provider) {
+      return !config.provider.isConfigured()
+    }
+    if (providersState?.enabled && provider.isConfigured()) {
+      return false
+    }
+    return accountState.status === 'ready' && !accountState.apiKey
+  }
+
   const conversations: ConversationsSlice = createConversationsSlice({
     log,
     locale,
@@ -482,7 +457,6 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     sessions,
     tools: toolRegistry,
     activityPanel: rightPanel.createSlot('activity'),
-    platform,
     getLocationLabel: (locale) => preferences?.getLocationLabel(locale) ?? '',
     getCustomInstructions: () => preferences?.getEffectiveCustomInstructions() ?? '',
     onStreamTrace: config.onStreamTrace,
@@ -526,19 +500,9 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
               ? workspaceFiles.useIsDeliveredFileShown(sessionId, file.file)
               : workspaceFiles.useIsUploadFileShown(sessionId, file.fileId)
         : undefined,
-      useNeedsApiKey: () => {
-        if (config.provider) {
-          return !config.provider.isConfigured()
-        }
-        const state = account.useState()
-        const providersState = providers?.useState()
-        if (providersState?.enabled && provider.isConfigured()) {
-          return false
-        }
-        return state.status === 'ready' && !state.apiKey
-      },
+      useNeedsApiKey: useNeedsModel,
       openSettings,
-      openInApp: browser?.available
+      openInApp: browser
         ? (url: string) => {
             void browser.openUrl(url, { initiator: 'user' })
           }
@@ -615,11 +579,10 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   }
 
   return {
-    platform,
     enabled,
     syncDocumentTheme: config.syncDocumentTheme ?? false,
-    usesNativeSettingsWindow,
     onMenuAction: desktop.onMenuAction ?? null,
+    useNeedsModel,
     openExternal,
     editAction: desktop.editAction ?? null,
     copyText: copy,
@@ -640,10 +603,8 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       setSiderWidth: layout.setSiderWidth,
       setSiderResizing: layout.setSiderResizing,
     },
-    settingsDialog: {
-      useStore: useSettingsDialog,
+    settings: {
       open: openSettings,
-      close: closeSettings,
       openFromShortcut: openSettingsFromShortcut,
       ensureApiKey: () => {
         if (provider.isConfigured()) {

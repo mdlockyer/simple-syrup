@@ -27,6 +27,7 @@ mod mcp_stdio;
 mod mcp_types;
 mod preview;
 mod provider_secrets;
+mod provider_setup;
 mod python;
 mod python_runtime;
 mod python_sandbox;
@@ -620,7 +621,7 @@ fn build_macos_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<t
     Ok(menu)
 }
 
-/// Production IPC dispatcher for all 35 desktop commands.
+/// Production IPC dispatcher for every desktop command.
 pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
     let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool = tauri::generate_handler![
         get_api_key,
@@ -630,6 +631,10 @@ pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
         get_provider_api_key,
         set_provider_api_key,
         list_provider_api_key_ids,
+        provider_setup::provider_setup_openrouter_sign_in,
+        provider_setup::provider_setup_openrouter_cancel,
+        provider_setup::provider_setup_env_key_names,
+        provider_setup::provider_setup_env_key,
         edit_action,
         set_window_appearance,
         save_file,
@@ -703,6 +708,7 @@ pub fn configure_app_builder(
         .manage(browser::BrowserState::default())
         .manage(mcp::McpState::default())
         .manage(preview::PreviewState::default())
+        .manage(provider_setup::ProviderSetupState::default())
         .manage(python_state)
         .manage(scraper::ScraperState::default())
         .manage(settings_window::WindowAppearanceState::default())
@@ -780,7 +786,8 @@ mod tests {
 
     #[test]
     fn key_file_round_trip() {
-        let dir = std::env::temp_dir().join(format!("simple-syrup-chat-test-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("simple-syrup-chat-test-{}", std::process::id()));
         let path = dir.join(API_KEY_FILE_NAME);
         let _ = std::fs::remove_dir_all(&dir);
 

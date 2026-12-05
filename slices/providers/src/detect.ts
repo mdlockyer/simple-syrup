@@ -175,7 +175,12 @@ export const verifyProviderEndpoint = async ({
   if (!key && !allowEmptyKey) {
     return { kind: 'invalid' }
   }
-  const url = buildModelsUrl(baseUrl, wire)
+  // OpenRouter lists models without a key, so a model list proves nothing there; its key
+  // endpoint answers 401 for a bad key and costs nothing either.
+  const url =
+    providerId === 'openrouter'
+      ? `${baseUrl.replace(/\/+$/, '')}/key`
+      : buildModelsUrl(baseUrl, wire)
   const controller = new AbortController()
   const onAbort = () => controller.abort()
   signal?.addEventListener('abort', onAbort, { once: true })
@@ -188,6 +193,9 @@ export const verifyProviderEndpoint = async ({
         ? {
             'x-api-key': key,
             'anthropic-version': ANTHROPIC_VERSION,
+            // The request carries an Origin header (the webview's, or the desktop HTTP plugin's),
+            // and without this Anthropic answers 401 for a valid key.
+            'anthropic-dangerous-direct-browser-access': 'true',
             ...(extra ?? {}),
           }
         : isGeminiWire(wire)
@@ -225,6 +233,9 @@ export const verifyProviderEndpoint = async ({
       return { kind: 'failed', message }
     }
     let availableModelIds: string[] = []
+    if (providerId === 'openrouter') {
+      return { kind: 'valid', availableModelIds }
+    }
     try {
       const json: unknown = await response.json()
       availableModelIds = extractModelIds(json)

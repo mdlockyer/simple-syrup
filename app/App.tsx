@@ -1,9 +1,14 @@
 import { MarkdownTheme } from '@simple-syrup/lib-markdown'
-import { ContextMenuHost, ToastViewport, UiProvider, usePresence } from '@simple-syrup/lib-ui'
+import {
+  ContextMenuHost,
+  ToastViewport,
+  UiProvider,
+  useIsMobile,
+  usePresence,
+} from '@simple-syrup/lib-ui'
 import type { SiderMode } from '@simple-syrup/slice-conversations'
 import { PANEL_DURATION_MS } from '@simple-syrup/spine/design'
 import { useLocale } from '@simple-syrup/spine/i18n'
-import clsx from 'clsx'
 import { useCallback, useEffect, useRef, type CSSProperties } from 'react'
 import { AppErrorBoundary } from './AppErrorBoundary.js'
 import styles from './App.module.css'
@@ -11,23 +16,18 @@ import { createFallbackContextMenuHandler } from './contextMenu.js'
 import { useTranslate } from './i18n/index.js'
 import { RightPanel } from './rightPanel/RightPanel.js'
 import { useAppRuntime } from './RuntimeContext.js'
-import { SettingsDialog } from './settings/SettingsDialog.js'
 import { matchAppShortcut, type AppShortcutAction } from './shortcuts.js'
 import { SiderResizer } from './sider/SiderResizer.js'
 import { useRuntimeTheme } from './theme.js'
-import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport.js'
 
-/**
- * Pure App Shell component bound to the nearest `<AppRuntimeProvider>`.
- * Supports both full-window production rendering and embedded multi-instance rendering
- * (e.g. side-by-side instances in the dev SSA Workbench).
- */
-export const App = ({ embedded = false }: { embedded?: boolean }) => {
+/** Pure App Shell component bound to the nearest `<AppRuntimeProvider>`. */
+export const App = () => {
   const runtime = useAppRuntime()
-  const { browser, conversations, preferences } = runtime.slices
+  const { browser, conversations, preferences, providers } = runtime.slices
+  const FirstRun = providers?.FirstRun
   const { ChatMain, ChatSaveBanner, MobileSider, Sider, SiderToolbar } = conversations
 
-  const isMobile = useIsMobile() && !embedded
+  const isMobile = useIsMobile()
   const dark = useRuntimeTheme(preferences) === 'dark'
   const locale = useLocale()
   const t = useTranslate()
@@ -35,10 +35,7 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
   const storedSiderWidth = runtime.layout.useStore((state) => state.width)
   const siderResizing = runtime.layout.useStore((state) => state.resizing)
   const siderGroupRef = useRef<HTMLDivElement>(null)
-  const formatSiderWidth = useCallback(
-    (width: number) => (embedded ? `${width}px` : `min(${width}px, calc(100vw - 360px))`),
-    [embedded]
-  )
+  const formatSiderWidth = (width: number) => `min(${width}px, calc(100vw - 360px))`
   const handlePreviewSiderWidth = useCallback(
     (width: number | null) => {
       const el = siderGroupRef.current
@@ -50,7 +47,7 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
         formatSiderWidth(width ?? runtime.layout.getSiderWidth())
       )
     },
-    [formatSiderWidth, runtime.layout]
+    [runtime.layout]
   )
   const siderMode: SiderMode = isMobile ? 'absent' : siderLayoutMode
   // The toolbar fades out when the last chat is deleted; it keeps showing the mode it had.
@@ -58,37 +55,28 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
   if (siderMode !== 'absent') {
     lastToolbarModeRef.current = siderMode
   }
-  const frameRef = useMobileViewport(isMobile)
-  const embeddedShellRef = useRef<HTMLDivElement>(null)
   const activeId = conversations.useActiveSessionId()
+  const needsModel = runtime.useNeedsModel()
   const { mounted: showToolbar, exiting: toolbarExiting } = usePresence(
     siderMode !== 'absent',
     PANEL_DURATION_MS
   )
 
-  usePreventPageScroll(isMobile && !embedded)
-
   useEffect(() => {
-    if (embedded) {
-      return
-    }
     document.documentElement.lang = locale
     document.title = t('appName')
-  }, [embedded, locale, t])
+  }, [locale, t])
 
   conversations.useChatLifecycle()
 
   useEffect(() => (browser ? browser.start() : undefined), [browser])
 
   useEffect(() => {
-    if (embedded) {
-      return
-    }
     const dispatchAction = (action: AppShortcutAction) => {
       const currentActiveId = conversations.getState().activeId
       switch (action) {
         case 'open-settings':
-          runtime.settingsDialog.openFromShortcut()
+          runtime.settings.openFromShortcut()
           return
         case 'new-chat':
           conversations.commands.newChat()
@@ -111,7 +99,7 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
           }
           return
         case 'toggle-browser':
-          if (currentActiveId && browser?.available) {
+          if (currentActiveId && browser) {
             void browser.togglePanel(currentActiveId)
           }
           return
@@ -170,7 +158,7 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
       ? runtime.onMenuAction((action) => dispatchAction(action))
       : () => {}
     const onKeyDown = (event: KeyboardEvent) => {
-      const matched = matchAppShortcut(event, { platform: runtime.platform })
+      const matched = matchAppShortcut(event)
       if (!matched) {
         return
       }
@@ -205,14 +193,14 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('mousedown', onDragRegionMouseDown)
     }
-  }, [browser, conversations, embedded, runtime, t])
+  }, [browser, conversations, runtime, t])
 
   useEffect(() => {
     const handler = createFallbackContextMenuHandler({
       coordinator: runtime.contextMenu,
       notices: runtime.notices,
       editAction: runtime.editAction,
-      openInApp: browser?.available
+      openInApp: browser
         ? (url) => {
             void browser.openUrl(url, { initiator: 'user' })
           }
@@ -234,18 +222,9 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
       }),
     })
 
-    if (embedded) {
-      const shell = embeddedShellRef.current
-      if (!shell) {
-        return
-      }
-      shell.addEventListener('contextmenu', handler)
-      return () => shell.removeEventListener('contextmenu', handler)
-    }
-
     window.addEventListener('contextmenu', handler)
     return () => window.removeEventListener('contextmenu', handler)
-  }, [browser, embedded, runtime, t])
+  }, [browser, runtime, t])
 
   return (
     <UiProvider
@@ -255,14 +234,7 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
       editAction={runtime.editAction}
     >
       <MarkdownTheme dark={dark}>
-        <div
-          ref={embedded ? embeddedShellRef : frameRef}
-          data-app-shell
-          className={clsx(
-            styles.frame,
-            runtime.platform === 'desktop' && !embedded && styles.desktop
-          )}
-        >
+        <div data-app-shell className={styles.frame}>
           {isMobile ? (
             <MobileSider />
           ) : (
@@ -277,11 +249,7 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
             >
               <Sider collapsed={siderMode !== 'expanded'} resizing={siderResizing} />
               {siderMode === 'expanded' ? (
-                <SiderResizer
-                  width={storedSiderWidth}
-                  embedded={embedded}
-                  onPreviewWidth={handlePreviewSiderWidth}
-                />
+                <SiderResizer width={storedSiderWidth} onPreviewWidth={handlePreviewSiderWidth} />
               ) : null}
               {showToolbar ? (
                 <SiderToolbar
@@ -297,15 +265,20 @@ export const App = ({ embedded = false }: { embedded?: boolean }) => {
             <ChatSaveBanner />
             <div className={styles.content}>
               <AppErrorBoundary resetKey={activeId}>
-                <ChatMain siderMode={siderMode} />
+                {FirstRun ? (
+                  <FirstRun needsModel={needsModel} chatOpen={activeId !== null}>
+                    <ChatMain siderMode={siderMode} />
+                  </FirstRun>
+                ) : (
+                  <ChatMain siderMode={siderMode} />
+                )}
               </AppErrorBoundary>
             </div>
           </main>
           <RightPanel />
         </div>
-        {runtime.usesNativeSettingsWindow ? null : <SettingsDialog />}
         <ContextMenuHost />
-        {embedded ? null : <ToastViewport />}
+        <ToastViewport />
       </MarkdownTheme>
     </UiProvider>
   )

@@ -1,13 +1,15 @@
-# SPEC: `slices/providers` (opt-in BYOK multi-provider support)
+# SPEC: `slices/providers` (model providers and first-run setup)
 
 ## Purpose
 
-Owns opt-in Bring-Your-Own-Key (BYOK) multi-provider configuration, `models.dev` catalog caching and
+Owns Bring-Your-Own-Key (BYOK) multi-provider configuration, `models.dev` catalog caching and
 mapping, key-prefix auto-detection and zero-cost verification, custom/local endpoint probing,
-Settings → API Keys BYOK drill-in views, and the model list on the composer run menu's model page.
+Settings → API Keys BYOK drill-in views, the model list on the composer run menu's model page, and
+the first-run screen that connects a person's first model.
 
-Hidden behind `chat-demo:byok-enabled` (`false` by default) so the default DeepSeek path has zero
-UI, state, or network changes.
+Routing to other providers sits behind `chat-demo:byok-enabled` (`false` by default), so a person
+who sets up DeepSeek sees no other change. First run treats all providers as peers: DeepSeek keys go
+to the account slice through the `deepSeek` port, and connecting any other provider turns BYOK on.
 
 ## Public entrypoint
 
@@ -16,7 +18,7 @@ UI, state, or network changes.
 | Member                                                   | Meaning                                                                                                   |
 | :------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
 | `getState()` / `subscribe` / `useState()`                | Snapshot: `enabled`, `ready`, `activeModel`, `providers`, `catalog`, `customEndpoints`.                   |
-| `hydrate()`                                              | Loads stored provider keys (from `secrets` on desktop or KV on web) and cached `models.dev` catalog.      |
+| `hydrate()`                                              | Loads stored provider keys from `secrets` and cached `models.dev` catalog.                                |
 | `setEnabled(on)`                                         | Toggles BYOK on/off without deleting saved provider keys; triggers 24h `models.dev` refresh when ON.      |
 | `setActiveModel(qualifiedId)`                            | Selects the active model (`<providerId>/<modelId>`, or `null` for DeepSeek default).                      |
 | `detectProviderFromKey(rawKey)`                          | Pure prefix detector returning a matched provider ID or candidate list for ambiguous `sk-` keys.          |
@@ -32,7 +34,12 @@ UI, state, or network changes.
 | `createRouter(primary)`                                  | Wraps the primary `DeepSeekProvider` in a `ModelProvider` router that delegates 100% when BYOK is OFF.    |
 | `ProvidersSettings`                                      | Settings → API Keys BYOK toggle + drill-in UI.                                                            |
 | `hasModelChoice()`, `ModelList({ onPicked })`            | Whether the composer can offer a model choice (BYOK on, `>= 2` models), and the list that makes it.       |
-| `dispose()`                                              | Aborts in-flight catalog refreshes and clears listeners.                                                  |
+| `FirstRun({ needsModel, chatOpen, children })`           | The first-run screen in place of a new chat while no model is set up; the children otherwise.             |
+| `dispose()`                                              | Aborts in-flight catalog refreshes and first-run work, clears listeners and timers.                       |
+
+`deps` adds two optional ports to the controller's: `deepSeek` (`verifyKey`, `saveKey` from the
+account slice) and `setupHost` (whichever the host can do: `signInWithOpenRouter`,
+`listEnvKeyNames`, `readEnvKey`). Without `deepSeek`, a DeepSeek key fails with a plain message.
 
 ## Behavioural invariants
 
@@ -40,8 +47,8 @@ UI, state, or network changes.
    `createRouter(primary)` delegates directly to `primary`, `hasModelChoice()` is `false`, and no
    network request to `models.dev` is issued.
 2. **Verify before saving.** `verifyAndConnectProvider` never persists an unverified key.
-3. **Zero secrets in `KeyValueStore` on desktop.** When a `ProviderSecretStore` is provided, keys
-   live exclusively in `0600` files via the secret port, never in `chat-demo:byok-config`.
+3. **Zero secrets in `KeyValueStore`.** Provider keys live exclusively in `0600` files via the
+   required `ProviderSecretStore` port, never in `chat-demo:byok-config` or `KeyValueStore`.
 4. **Offline-first catalog.** Always boots from the bundled `models.dev` snapshot; background
    refresh failures are non-fatal and leave the bundled/cached catalog intact. When parsing
    `models.dev` `reasoning_options`, effort stops always take precedence over `budget_tokens` (never
@@ -62,3 +69,32 @@ UI, state, or network changes.
    controller, and discovered Responses `summaryUnsupported` flag is instance-scoped; `summaryUnsupported`
    survives unrelated state updates (`toggleModel`, `setActiveModel`, `refreshCatalog`) and resets
    when the provider's API key or base URL changes.
+8. **First run connects before it hands over.** The first-run flow has one state owner
+   (`firstRunFlow.ts`); views run motion only. A key is checked and saved before the screen says it
+   connected: DeepSeek through `deepSeek.verifyKey` then `saveKey` (and the active BYOK model is
+   cleared so DeepSeek routes); any other provider through `verifyAndConnectProvider`, then BYOK is
+   turned on and its first enabled model becomes active. A provider with no enabled model is an
+   error, never a silent connect. Local and custom servers are probed first and saved only with at
+   least one model; an existing endpoint with the same base URL is updated, not duplicated.
+9. **One piece of first-run work at a time.** Checking a key, the OpenRouter sign-in and a server
+   probe share one abort controller; cancelling, or leaving the screen for an open chat, aborts it
+   and drops its result. Keys from the OpenRouter sign-in or the environment go through the same
+   field and check as a pasted key.
+10. **Unclear keys ask once.** A key whose prefix names one provider connects to it; any other key
+    opens the provider grid on submit, and the grid's answer starts the check without asking again.
+    A key from the environment or the OpenRouter sign-in has already been answered: its variable
+    (or the sign-in) names the provider used when the prefix is unclear, so it never opens the grid.
+    "Other ways to connect" opens the same grid listing the other ways instead: keys found in the
+    environment (one per provider), servers found running on this machine, the OpenRouter sign-in,
+    and the "Get an API key" and "Local or custom server" pages. Pages opened from it go back to it.
+    An edit badge on the presented provider ("Change provider") opens the provider grid; the
+    grid's answer overrules the prefix, and backing out restores the prefix's provider.
+11. **OpenRouter keys are checked against `GET /key`**, because its model list needs no key.
+
+## Tunable parameters
+
+| Parameter           | Default | Meaning                                                               |
+| :------------------ | :------ | :-------------------------------------------------------------------- |
+| `HANDOFF_HOLD_MS`   | `650`   | How long the connected state stays on screen before the screen fades. |
+| `HANDOFF_FADE_MS`   | `170`   | Fade-out of the first-run screen before the chat takes over.          |
+| `DETECT_TIMEOUT_MS` | `1500`  | Limit on probing `localhost` for Ollama and LM Studio.                |

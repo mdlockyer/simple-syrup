@@ -14,7 +14,7 @@ import {
   desktopPreviewHost,
   desktopScrape,
   focusDesktopMainWindow,
-  isDesktopApp,
+  listEnvProviderKeyNames,
   listProviderApiKeyIds,
   loadFirecrawlApiKey,
   loadKeychainApiKey,
@@ -24,12 +24,14 @@ import {
   openDesktopSettingsWindow,
   openExternalLinksInBrowser,
   openExternalUrl,
+  openRouterSignIn,
   pythonInterrupt,
   pythonReset,
   pythonRun,
   pythonRuntimeReset,
   pythonRuntimeStatus,
   pythonStageUpload,
+  readEnvProviderKey,
   saveFirecrawlApiKey,
   saveKeychainApiKey,
   saveProviderApiKey,
@@ -52,7 +54,7 @@ import { setupDocumentTheme } from './theme.js'
 
 const rootElement = document.getElementById('root') as HTMLElement
 
-if (isDesktopApp && window.__SIMPLE_SYRUP_WINDOW__ === 'settings') {
+if (window.__SIMPLE_SYRUP_WINDOW__ === 'settings') {
   const settingsRuntime = createSettingsWindowRuntime(__API_ORIGIN__)
   const renderSettings = () =>
     createRoot(rootElement).render(
@@ -67,65 +69,53 @@ if (isDesktopApp && window.__SIMPLE_SYRUP_WINDOW__ === 'settings') {
     settingsRuntime.hydrate(),
     new Promise((resolve) => setTimeout(resolve, 1500)),
   ]).then(renderSettings)
-} else if (__DEV__ && new URLSearchParams(window.location.search).get('workbench') === '1') {
-  if (new URLSearchParams(window.location.search).get('study') === 'minimap') {
-    void import('./workbench/MinimapStudy.js').then(({ MinimapStudy }) => {
-      createRoot(rootElement).render(<MinimapStudy />)
-    })
-  } else {
-    void import('./workbench/Workbench.js').then(({ Workbench }) => {
-      createRoot(rootElement).render(<Workbench />)
-    })
-  }
 } else {
   ensureKatex()
 
-  const syncedStore = isDesktopApp
-    ? createSyncedKeyValueStore(localStore, (key, value) => {
-        void sendDesktopSettingsBridgeMessage({ kind: 'kv-changed', key, value }).catch(
-          () => undefined
-        )
-      })
-    : null
+  const syncedStore = createSyncedKeyValueStore(localStore, (key, value) => {
+    void sendDesktopSettingsBridgeMessage({ kind: 'kv-changed', key, value }).catch(() => undefined)
+  })
 
   const runtime = createAppRuntime({
-    store: syncedStore ?? localStore,
+    store: syncedStore,
     blobs: createIndexedDbBlobStore(),
     sessions: createIndexedDbSessionStore(),
-    fetch: isDesktopApp ? desktopFetch : (url, init) => fetch(url, init),
+    fetch: desktopFetch,
     apiOrigin: __API_ORIGIN__,
-    platform: isDesktopApp ? 'desktop' : 'web',
     browserLanguage: typeof navigator === 'undefined' ? 'zh' : navigator.language,
     saveFile,
     syncDocumentTheme: true,
-    desktop: isDesktopApp
-      ? {
-          browserHost: desktopBrowserHost,
-          previewHost: desktopPreviewHost,
-          mcpHost: desktopMcpHost,
-          pythonNative: {
-            run: pythonRun,
-            interrupt: pythonInterrupt,
-            reset: pythonReset,
-            stageUpload: pythonStageUpload,
-            onPhase: onPythonPhase,
-            runtimeStatus: pythonRuntimeStatus,
-            resetRuntime: pythonRuntimeReset,
-          },
-          localScrape: desktopScrape,
-          accountSecret: { load: loadKeychainApiKey, save: saveKeychainApiKey },
-          firecrawlSecret: { load: loadFirecrawlApiKey, save: saveFirecrawlApiKey },
-          providerSecrets: {
-            get: loadProviderApiKey,
-            set: saveProviderApiKey,
-            listIds: listProviderApiKeyIds,
-          },
-          openExternal: openExternalUrl,
-          editAction: desktopEditAction,
-          openSettingsWindow: openDesktopSettingsWindow,
-          onMenuAction,
-        }
-      : { openExternal: openExternalUrl },
+    desktop: {
+      browserHost: desktopBrowserHost,
+      previewHost: desktopPreviewHost,
+      mcpHost: desktopMcpHost,
+      pythonNative: {
+        run: pythonRun,
+        interrupt: pythonInterrupt,
+        reset: pythonReset,
+        stageUpload: pythonStageUpload,
+        onPhase: onPythonPhase,
+        runtimeStatus: pythonRuntimeStatus,
+        resetRuntime: pythonRuntimeReset,
+      },
+      localScrape: desktopScrape,
+      accountSecret: { load: loadKeychainApiKey, save: saveKeychainApiKey },
+      firecrawlSecret: { load: loadFirecrawlApiKey, save: saveFirecrawlApiKey },
+      providerSecrets: {
+        get: loadProviderApiKey,
+        set: saveProviderApiKey,
+        listIds: listProviderApiKeyIds,
+      },
+      providerSetup: {
+        signInWithOpenRouter: openRouterSignIn,
+        listEnvKeyNames: listEnvProviderKeyNames,
+        readEnvKey: readEnvProviderKey,
+      },
+      openExternal: openExternalUrl,
+      editAction: desktopEditAction,
+      openSettingsWindow: openDesktopSettingsWindow,
+      onMenuAction,
+    },
     ...(__DEV__
       ? {
           onStreamTrace: (trace: StreamTrace) => {
@@ -138,35 +128,28 @@ if (isDesktopApp && window.__SIMPLE_SYRUP_WINDOW__ === 'settings') {
       : {}),
   })
 
-  if (isDesktopApp && syncedStore) {
-    attachSettingsBridgeHost({
-      runtime,
-      store: syncedStore,
-      saveFile,
-      focusMainWindow: () => {
-        void focusDesktopMainWindow().catch(() => undefined)
-      },
-      transport: {
-        send: (message) => sendDesktopSettingsBridgeMessage(message),
-        listen: (handler) =>
-          subscribeDesktopSettingsBridge<SettingsBridgeMessage>((message) => handler(message))
-            .dispose,
-      },
-    })
-  }
+  attachSettingsBridgeHost({
+    runtime,
+    store: syncedStore,
+    saveFile,
+    focusMainWindow: () => {
+      void focusDesktopMainWindow().catch(() => undefined)
+    },
+    transport: {
+      send: (message) => sendDesktopSettingsBridgeMessage(message),
+      listen: (handler) =>
+        subscribeDesktopSettingsBridge<SettingsBridgeMessage>((message) => handler(message))
+          .dispose,
+    },
+  })
 
-  setupDocumentTheme(
-    runtime.slices.preferences,
-    isDesktopApp
-      ? {
-          onAppearanceChange: ({ preference, backgroundColor }) => {
-            void setDesktopWindowAppearance(preference, backgroundColor).catch(() => undefined)
-          },
-        }
-      : undefined
-  )
+  setupDocumentTheme(runtime.slices.preferences, {
+    onAppearanceChange: ({ preference, backgroundColor }) => {
+      void setDesktopWindowAppearance(preference, backgroundColor).catch(() => undefined)
+    },
+  })
 
-  if (isDesktopApp && runtime.slices.browser) {
+  if (runtime.slices.browser) {
     const browserSlice = runtime.slices.browser
     openExternalLinksInBrowser((url) => {
       void browserSlice.openUrl(url, { initiator: 'user' })

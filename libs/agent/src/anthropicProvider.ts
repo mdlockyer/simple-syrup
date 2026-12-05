@@ -251,6 +251,10 @@ export const createAnthropicProvider = (deps: AnthropicProviderDeps): ModelProvi
           Accept: 'text/event-stream',
           'x-api-key': apiKey,
           'anthropic-version': version,
+          // Requests leave the app with an Origin header (the webview's, or the one the desktop
+          // HTTP plugin always adds), so Anthropic treats them as browser requests and answers
+          // 401 unless this is set, even for a valid key.
+          'anthropic-dangerous-direct-browser-access': 'true',
           ...(deps.extraHeaders ?? {}),
         },
         body: JSON.stringify(wireBody),

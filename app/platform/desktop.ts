@@ -1,10 +1,6 @@
 /**
- * 桌面版（Tauri）专用能力。网页版不会加载这里的 Tauri 依赖：所有调用都先判断 isDesktopApp，
- * 并通过动态 import 引入 @tauri-apps/api。
+ * Tauri desktop host adapters.
  */
-
-/** 运行在 Tauri 桌面应用的 webview 里 */
-export const isDesktopApp = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
 const invoke = async <T>(...args: Parameters<typeof import('@tauri-apps/api/core').invoke>) =>
   (await import('@tauri-apps/api/core')).invoke<T>(...args)
@@ -43,6 +39,39 @@ export const saveProviderApiKey = (providerId: string, key: string | null): Prom
 /** Lists provider IDs that currently have a saved BYOK API key on desktop. */
 export const listProviderApiKeyIds = (): Promise<string[]> =>
   invoke<string[]>('list_provider_api_key_ids')
+
+/**
+ * Signs in to OpenRouter in the default browser (PKCE with a localhost callback) and resolves with
+ * the new key. Aborting stops the wait. Rejects with `'cancelled'`, `'denied'`, `'timed-out'`, or a
+ * sentence describing the failure.
+ */
+export const openRouterSignIn = (signal: AbortSignal): Promise<string> => {
+  if (signal.aborted) {
+    return Promise.reject(new Error('cancelled'))
+  }
+  const onAbort = () => {
+    void invoke<null>('provider_setup_openrouter_cancel').catch(() => undefined)
+  }
+  signal.addEventListener('abort', onAbort, { once: true })
+  return invoke<string>('provider_setup_openrouter_sign_in').then(
+    (key) => {
+      signal.removeEventListener('abort', onAbort)
+      return key
+    },
+    (error: unknown) => {
+      signal.removeEventListener('abort', onAbort)
+      throw new Error(typeof error === 'string' ? error : String(error))
+    }
+  )
+}
+
+/** Names of well-known provider key variables (e.g. `ANTHROPIC_API_KEY`) set in the user's shell. */
+export const listEnvProviderKeyNames = (): Promise<string[]> =>
+  invoke<string[]>('provider_setup_env_key_names')
+
+/** The value of one allowlisted provider key variable, or `null` when it is not set. */
+export const readEnvProviderKey = (name: string): Promise<string | null> =>
+  invoke<string | null>('provider_setup_env_key', { name })
 
 export type DesktopScrapeResponse = {
   url: string
@@ -103,10 +132,6 @@ export const saveFileWithDialog = async (name: string, blob: Blob): Promise<bool
 
 /** 在系统默认浏览器或外部应用中打开 URL */
 export const openExternalUrl = async (url: string): Promise<void> => {
-  if (!isDesktopApp) {
-    window.open(url, '_blank', 'noopener,noreferrer')
-    return
-  }
   const { openUrl } = await import('@tauri-apps/plugin-opener')
   await openUrl(url)
 }
@@ -166,9 +191,6 @@ export const sendDesktopSettingsBridgeMessage = (payload: unknown): Promise<void
 export const subscribeDesktopSettingsBridge = <T = unknown>(
   handler: (payload: T) => void
 ): { readonly ready: Promise<void>; readonly dispose: () => void } => {
-  if (!isDesktopApp) {
-    return { ready: Promise.resolve(), dispose: () => {} }
-  }
   let cancelled = false
   let unlisten: (() => void) | undefined
   const ready = import('@tauri-apps/api/event')
@@ -365,9 +387,6 @@ export const previewOpenDevtools = (): Promise<void> =>
   invoke<null>('preview_open_devtools').then(() => undefined)
 
 const listenEvent = <T>(eventName: string, handler: (payload: T) => void): (() => void) => {
-  if (!isDesktopApp) {
-    return () => {}
-  }
   let cancelled = false
   let unlisten: (() => void) | undefined
   void import('@tauri-apps/api/event').then(({ listen }) => {
@@ -851,7 +870,6 @@ export const onMcpLegacyElicitation = (
 ) => listenEvent<DesktopMcpLegacyElicitationPayload>('mcp://legacy-elicitation', handler)
 
 export const desktopMcpHost = {
-  supportsStdio: true as const,
   connect: mcpConnect,
   disconnect: mcpDisconnect,
   listPrimitives: mcpListPrimitives,
