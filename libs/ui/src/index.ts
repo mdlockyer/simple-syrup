@@ -218,16 +218,23 @@ export { DrillInPage, type DrillInPageProps } from './DrillInPage.js'
 export { TileButton, TileGrid, type TileButtonProps, type TileGridProps } from './TileGrid.js'
 export { Disclosure, type DisclosureProps } from './Disclosure.js'
 export {
+  ActionKeyField,
+  type ActionKeyFieldPhase,
+  type ActionKeyFieldProps,
+} from './ActionKeyField.js'
+export {
   MOTION_FADE_EASE,
   MOTION_FLIGHT_EASE,
   boxOf,
   fadeIn,
   fadeOut,
+  flyNode,
   prefersReducedMotion,
   readDurationMs,
   readMotionToken,
   timeAtProgress,
   useEnterOnChange,
   type ElementBox,
+  type FlyNodeOptions,
 } from './motion.js'
 export * from './icons.js'

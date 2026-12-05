@@ -1,0 +1,285 @@
+@layer components {
+  .field {
+    --fade-start: 0px;
+    --fade-end: 0px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--ui-control-xl);
+    padding-inline-start: var(--ui-space-3-5);
+    border-radius: var(--ui-radius-md);
+    background-color: var(--ui-surface-input);
+    box-shadow: var(--ui-elevation-2), var(--ui-glow-brand);
+    cursor: text;
+    transition: box-shadow var(--ui-duration-slow) var(--ui-ease-fade);
+  }
+
+  .field:focus-within {
+    box-shadow: var(--ui-elevation-2), var(--ui-glow-brand-strong);
+  }
+
+  .field[data-error='true'],
+  .field[data-error='true']:focus-within {
+    box-shadow:
+      0 0 0 1px var(--ui-danger-border),
+      var(--ui-elevation-2);
+  }
+
+  .field[data-away],
+  .field[data-away] .trail {
+    visibility: hidden;
+  }
+
+  .field[data-overflow-start] {
+    --fade-start: var(--ui-space-6);
+  }
+
+  .field[data-overflow-end] {
+    --fade-end: var(--ui-space-6);
+  }
+
+  .leading {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    margin-inline-end: var(--ui-space-2);
+  }
+
+  .input {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--ui-control-xl);
+    margin: 0;
+    padding: 0 var(--ui-space-3-5) 0 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ui-text-primary);
+    font: var(--ui-type-body);
+    line-height: var(--ui-leading-md);
+    transition: padding-inline-end var(--ui-duration-panel) var(--ui-ease-panel);
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      black var(--fade-start),
+      black calc(100% - var(--fade-end)),
+      transparent 100%
+    );
+    mask-origin: content-box;
+    mask-clip: content-box;
+  }
+
+  .input::placeholder {
+    color: var(--ui-text-muted);
+    font-family: var(--ui-font-sans);
+  }
+
+  .inputCustomCaret {
+    caret-color: transparent;
+  }
+
+  .inputMono {
+    font-family: var(--ui-font-mono);
+    font-size: var(--ui-font-size-md);
+  }
+
+  .field[data-has-value='true'] .input {
+    padding-inline-end: calc(
+      var(--ui-control-xs) + var(--ui-space-1) + var(--ui-control-sm) + var(--ui-space-2) +
+        var(--ui-space-2-5)
+    );
+  }
+
+  .mirror {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: pre;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .cursor {
+    position: absolute;
+    top: 50%;
+    left: var(--cursor-x, var(--ui-space-3-5));
+    width: 9px;
+    height: 3px;
+    border-radius: var(--ui-radius-pill);
+    background-color: var(--ui-brand-mark);
+    transform: translateY(5px);
+    pointer-events: none;
+    animation: action-key-cursor-blink 1060ms linear infinite;
+  }
+
+  @keyframes action-key-cursor-blink {
+    0%,
+    40% {
+      opacity: 1;
+    }
+
+    50%,
+    90% {
+      opacity: 0;
+    }
+
+    100% {
+      opacity: 1;
+    }
+  }
+
+  .cursor[data-hidden] {
+    visibility: hidden;
+  }
+
+  .trail {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-1);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(8px, -50%);
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-fade),
+      transform var(--ui-duration-fast) var(--ui-ease-fade),
+      visibility 0s linear var(--ui-duration-fast);
+  }
+
+  .field[data-has-value='true'] .trail {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+    transition:
+      opacity var(--ui-duration-normal) var(--ui-ease-fade),
+      transform var(--ui-duration-panel) var(--ui-ease-panel),
+      visibility 0s;
+  }
+
+  .eye {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--ui-control-xs);
+    height: var(--ui-control-xs);
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-pill);
+    background: transparent;
+    color: var(--ui-text-secondary);
+    cursor: pointer;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
+  }
+
+  .eye:active:not(:disabled) {
+    background-color: var(--ui-interactive-active);
+    transform: scale(0.95);
+  }
+
+  .eye:disabled {
+    color: var(--ui-text-disabled);
+    cursor: default;
+  }
+
+  .eye:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .submit {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: var(--ui-control-sm);
+    height: var(--ui-control-sm);
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-sm);
+    background-color: var(--ui-accent-solid);
+    color: var(--ui-accent-on-solid);
+    cursor: pointer;
+    transition:
+      background-color var(--ui-duration-normal) var(--ui-ease-standard),
+      color var(--ui-duration-normal) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
+  }
+
+  .submit:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+
+  .submit:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .submit:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .eye:hover:not(:disabled) {
+      background-color: var(--ui-interactive-hover);
+      color: var(--ui-text-primary);
+    }
+
+    .field[data-phase='idle'] .submit:hover:not(:disabled) {
+      background-color: var(--ui-accent-solid-hover);
+    }
+  }
+
+  .submitIcon {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: translateX(-4px);
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-fade),
+      transform var(--ui-duration-normal) var(--ui-ease-panel);
+  }
+
+  .submitIcon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .field[data-phase='busy'] .submitIcon[data-for='idle'],
+  .field[data-phase='done'] .submitIcon[data-for='idle'] {
+    transform: translateX(6px);
+  }
+
+  .field[data-phase='idle'] .submitIcon[data-for='idle'],
+  .field[data-phase='busy'] .submitIcon[data-for='busy'],
+  .field[data-phase='done'] .submitIcon[data-for='done'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .field[data-phase='busy'] .submit {
+    cursor: progress;
+  }
+
+  .field[data-phase='done'] .submit {
+    background-color: var(--ui-success-subtle);
+    color: var(--ui-success-text);
+    cursor: default;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cursor {
+      animation: none;
+    }
+  }
+}

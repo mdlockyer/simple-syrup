@@ -94,6 +94,95 @@ export const fadeOut = (el: HTMLElement, duration = 180) => {
   })
 }
 
+export type FlyNodeOptions = {
+  readonly delay?: number
+  readonly duration?: number
+  readonly fromOpacity?: number
+  readonly toOpacity?: number
+  readonly className?: string
+  /** Optional class toggled partway through the flight (e.g. muted → full ink). */
+  readonly mutedClassName?: string
+  readonly mutedFrom?: boolean
+  readonly mutedTo?: boolean
+  /** Automatically removes the cloned flyer when the animation finishes. Default false. */
+  readonly autoRemove?: boolean
+}
+
+/**
+ * Clones `source` into `layer` and flies it from `from` to `to` using a WAAPI FLIP transform.
+ * When `from` is `null`, rises gently into `to` instead.
+ */
+export const flyNode = (
+  layer: HTMLElement,
+  source: Element,
+  from: ElementBox | null,
+  to: ElementBox,
+  {
+    delay = 0,
+    duration = 320,
+    fromOpacity,
+    toOpacity = 1,
+    className,
+    mutedClassName,
+    mutedFrom = false,
+    mutedTo = false,
+    autoRemove = false,
+  }: FlyNodeOptions = {}
+): { readonly el: HTMLElement; readonly animation: Animation | null } => {
+  const el = document.createElement('div')
+  if (className) {
+    el.className = className
+  }
+  if (mutedClassName && mutedFrom) {
+    el.classList.add(mutedClassName)
+  }
+  el.setAttribute('aria-hidden', 'true')
+  el.append(source.cloneNode(true))
+  Object.assign(el.style, {
+    position: 'absolute',
+    pointerEvents: 'none',
+    display: 'flex',
+    left: `${to.x}px`,
+    top: `${to.y}px`,
+    width: `${to.w}px`,
+    height: `${to.h}px`,
+  })
+  layer.append(el)
+
+  if (duration <= 0 || prefersReducedMotion() || typeof el.animate !== 'function') {
+    if (autoRemove) {
+      el.remove()
+    }
+    return { el, animation: null }
+  }
+
+  const start = from ?? { x: to.x + to.w * 0.1, y: to.y + 14, w: to.w * 0.8, h: to.h * 0.8 }
+  const dx = start.x + start.w / 2 - (to.x + to.w / 2)
+  const dy = start.y + start.h / 2 - (to.y + to.h / 2)
+  const k = to.w > 0 ? start.w / to.w : 1
+  const resolvedFromOpacity = fromOpacity ?? (from ? (mutedFrom ? 0.6 : 1) : 0)
+  const animation = el.animate(
+    [
+      {
+        transform: `translate(${dx}px, ${dy}px) scale(${k})`,
+        opacity: resolvedFromOpacity,
+      },
+      { transform: 'none', opacity: toOpacity },
+    ],
+    { duration, delay, easing: MOTION_FLIGHT_EASE, fill: 'both' }
+  )
+
+  if (mutedClassName && mutedFrom !== mutedTo) {
+    window.setTimeout(() => el.classList.toggle(mutedClassName, mutedTo), delay + duration * 0.15)
+  }
+  if (autoRemove) {
+    const cleanup = () => el.remove()
+    animation.addEventListener('finish', cleanup, { once: true })
+    animation.addEventListener('cancel', cleanup, { once: true })
+  }
+  return { el, animation }
+}
+
 /** Plays a short 4px entrance on `ref`'s first child whenever `key` changes after first paint. */
 export const useEnterOnChange = (ref: RefObject<HTMLElement>, key: string) => {
   const previous = useRef<string | null>(null)
