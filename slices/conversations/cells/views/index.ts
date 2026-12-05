@@ -16,6 +16,7 @@ export {
 export { describeReply } from './describe.js'
 export { createReadingPositions } from './reading.js'
 export { groupSessions } from './sessionGroups.js'
+export { ChatSearchDialog } from './ui/search/ChatSearchDialog.js'
 export { ChatMain, ChatSaveBanner, createChatHooks } from './ui/session/ChatMain.js'
 export { MobileSider, Sider } from './ui/sider/Sider.js'
 export { SiderToolbar } from './ui/sider/SiderToolbar.js'

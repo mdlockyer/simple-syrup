@@ -25,7 +25,8 @@ export const App = () => {
   const runtime = useAppRuntime()
   const { browser, conversations, preferences, providers } = runtime.slices
   const FirstRun = providers.FirstRun
-  const { ChatMain, ChatSaveBanner, MobileSider, Sider, SiderToolbar } = conversations
+  const { ChatMain, ChatSaveBanner, ChatSearchDialog, MobileSider, Sider, SiderToolbar } =
+    conversations
 
   const isMobile = useIsMobile()
   const dark = useRuntimeTheme(preferences) === 'dark'
@@ -277,6 +278,7 @@ export const App = () => {
           </main>
           <RightPanel />
         </div>
+        <ChatSearchDialog />
         <ContextMenuHost />
         <ToastViewport />
       </MarkdownTheme>

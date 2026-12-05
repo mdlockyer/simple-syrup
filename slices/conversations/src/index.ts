@@ -15,6 +15,7 @@ import type {
 import {
   ChatMain,
   ChatSaveBanner,
+  ChatSearchDialog,
   MobileSider,
   Sider,
   SiderToolbar,
@@ -77,6 +78,7 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
   const BoundSiderToolbar = bindView(runtime, SiderToolbar)
   const BoundChatMain = bindView(runtime, ChatMain)
   const BoundChatSaveBanner = bindView(runtime, ChatSaveBanner)
+  const BoundChatSearchDialog = bindView(runtime, ChatSearchDialog)
   const ActivityPanel: (props?: { topActions?: ReactNode }) => ReactNode =
     runtime.activity?.ActivityPanel ?? (() => null)
 
@@ -217,6 +219,7 @@ export const createConversationsSlice = (deps: ConversationsDeps) => {
     SiderToolbar: BoundSiderToolbar,
     ChatMain: BoundChatMain,
     ChatSaveBanner: BoundChatSaveBanner,
+    ChatSearchDialog: BoundChatSearchDialog,
     ActivityPanel,
 
     /** Tears down streams, timers, EventLog listeners, and owned DB handles. */
