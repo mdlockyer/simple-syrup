@@ -31,10 +31,56 @@ const SETTLE_MS = 900
 
 type Ghost = { name: string; node: HTMLElement; rect: DOMRect; scrollTop: number }
 
+/** The sent text as it sat in the composer, for the flight to its bubble. */
+type Flight = {
+  text: string
+  /** Where the first character's line box started, in viewport coordinates. */
+  x: number
+  y: number
+  font: string
+  letterSpacing: string
+  color: string
+}
+
 type Captured = {
   transition: StageTransition
   composer: DOMRect | null
   ghosts: Ghost[]
+  flight: Flight | null
+}
+
+/**
+ * Reads the sent text before React clears the composer. Only a plain single-line message
+ * flies: multi-line or rich-formatted messages would wrap differently in the bubble, so they
+ * keep the simple rise.
+ */
+const captureFlight = (slot: HTMLElement | null): Flight | null => {
+  const field = slot?.querySelector<HTMLElement>('[role="textbox"]')
+  if (!field || field.childElementCount !== 1) {
+    return null
+  }
+  const paragraph = field.firstElementChild
+  if (!(paragraph instanceof HTMLParagraphElement) || paragraph.childElementCount > 0) {
+    return null
+  }
+  const text = paragraph.textContent?.trim() ?? ''
+  if (!text || text.includes('\n')) {
+    return null
+  }
+  const style = getComputedStyle(paragraph)
+  const lineHeight = Number.parseFloat(style.lineHeight)
+  const rect = paragraph.getBoundingClientRect()
+  if (!Number.isFinite(lineHeight) || rect.height > lineHeight + 2) {
+    return null
+  }
+  return {
+    text,
+    x: rect.left,
+    y: rect.top,
+    font: style.font,
+    letterSpacing: style.letterSpacing,
+    color: style.color,
+  }
 }
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -81,7 +127,12 @@ export const ChatStage = ({
 
   const [shown, setShown] = useState(sessionId)
   const [composerKey, setComposerKey] = useState(sessionId === null ? 'new' : `s:${sessionId}`)
-  const [transition, setTransition] = useState<{ kind: StageTransition; id: number } | null>(null)
+  const [transition, setTransition] = useState<{
+    kind: StageTransition
+    id: number
+    /** The sent message flies to its bubble instead of rising in place. */
+    flight: boolean
+  } | null>(null)
   // The first screen after startup fades in on its own; transitions take over after that.
   const [intro, setIntro] = useState(true)
   const [greetingKey, setGreetingKey] = useState(() => pickWelcomeGreeting())
@@ -98,11 +149,16 @@ export const ChatStage = ({
           transition: kind,
           composer: slotRef.current?.getBoundingClientRect() ?? null,
           ghosts: captureExits(stage, EXITS[kind]),
+          flight: kind === 'launch' && !reducedMotion() ? captureFlight(slotRef.current) : null,
         }
       : null
     setShown(sessionId)
     setIntro(false)
-    setTransition({ kind, id: (transition?.id ?? 0) + 1 })
+    setTransition({
+      kind,
+      id: (transition?.id ?? 0) + 1,
+      flight: capturedRef.current?.flight !== null && capturedRef.current?.flight !== undefined,
+    })
     if (!launched) {
       setComposerKey(sessionId === null ? 'new' : `s:${sessionId}`)
     }
@@ -188,6 +244,76 @@ export const ChatStage = ({
       }
     }
 
+    // The sent text flies from the composer to its bubble while the composer travels down;
+    // the bubble fades in under it as it lands.
+    const flight = captured.flight
+    const bubble = stage.querySelector<HTMLElement>('[data-turn-bubble]')
+    const row = stage.querySelector<HTMLElement>(
+      '[data-stage-enter="messages"] > [data-stage-message="first"]'
+    )
+    if (flight && bubble && row) {
+      const target = bubble.querySelector<HTMLElement>('p')
+      const targetRect = (target ?? bubble).getBoundingClientRect()
+      const bubbleStyle = target ? null : getComputedStyle(bubble)
+      const toX = targetRect.left + (bubbleStyle ? Number.parseFloat(bubbleStyle.paddingLeft) : 0)
+      const toY = targetRect.top + (bubbleStyle ? Number.parseFloat(bubbleStyle.paddingTop) : 0)
+      // Two layers so each axis gets its own curve: the outer layer rises fast on the panel
+      // easing, the inner glides across on the standard easing, so the text arcs up and over
+      // instead of cutting a straight diagonal.
+      const flyer = document.createElement('div')
+      const glyphs = document.createElement('div')
+      flyer.className = styles.flyer
+      glyphs.textContent = flight.text
+      flyer.append(glyphs)
+      flyer.setAttribute('aria-hidden', 'true')
+      Object.assign(flyer.style, {
+        left: `${flight.x - origin.left}px`,
+        top: `${flight.y - origin.top}px`,
+        font: flight.font,
+        letterSpacing: flight.letterSpacing,
+        color: flight.color,
+      })
+      stage.append(flyer)
+      const travel = readDurationMs(stage, '--ui-duration-panel') + 80
+      const fade = readDurationMs(stage, '--ui-duration-fast')
+      const dx = toX - flight.x
+      const dy = toY - flight.y
+      const landed = travel / (travel + fade)
+      const timing = { duration: travel + fade, fill: 'both' } as const
+      // Rise, then fade out where the bubble's own text now sits.
+      const rise = flyer.animate(
+        [
+          {
+            transform: 'translateY(0)',
+            opacity: 1,
+            easing: readMotionToken(stage, '--ui-ease-panel'),
+          },
+          { transform: `translateY(${dy}px)`, opacity: 1, offset: landed },
+          { transform: `translateY(${dy}px)`, opacity: 0 },
+        ],
+        timing
+      )
+      const glide = glyphs.animate(
+        [
+          { transform: 'translateX(0)', easing: readMotionToken(stage, '--ui-ease-standard') },
+          { transform: `translateX(${dx}px)`, offset: landed },
+          { transform: `translateX(${dx}px)` },
+        ],
+        timing
+      )
+      rise.onfinish = () => flyer.remove()
+      const reveal = row.animate([{ opacity: 0 }, { opacity: 0, offset: landed }, { opacity: 1 }], {
+        duration: travel + fade,
+        fill: 'backwards',
+      })
+      cleanups.push(() => {
+        rise.cancel()
+        glide.cancel()
+        flyer.remove()
+        reveal.cancel()
+      })
+    }
+
     const settle = window.setTimeout(() => setTransition(null), SETTLE_MS)
     return () => {
       window.clearTimeout(settle)
@@ -211,6 +337,7 @@ export const ChatStage = ({
       className={styles.stage}
       data-mode={mode}
       data-transition={transition?.kind}
+      data-flight={transition?.flight ? '' : undefined}
       data-intro={intro ? '' : undefined}
     >
       {session ? (
