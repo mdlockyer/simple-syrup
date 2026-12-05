@@ -42,7 +42,6 @@ export const sleepAbortable = (ms: number, signal: AbortSignal): Promise<void> =
   })
 
 export const searchCredits = (limit: number): number => Math.max(1, Math.ceil(limit / 10)) * 2
-export const SCRAPE_CREDITS = 1
 
 export type CreditReservation = {
   /** Refund the reserved credits (idempotent). Call when the request fails or is aborted. */

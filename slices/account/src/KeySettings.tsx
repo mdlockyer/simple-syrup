@@ -284,11 +284,7 @@ export const createKeySettings = (account: Account) => {
         {!showInput ? (
           <SettingRow
             label={tr('apiKeyRemoveLabel')}
-            description={tr(
-              account.storage === 'device'
-                ? 'apiKeyRemoveDescriptionDesktop'
-                : 'apiKeyRemoveDescriptionWeb'
-            )}
+            description={tr('apiKeyRemoveDescription')}
             action={
               <SettingInlineConfirm
                 confirming={phase.kind === 'confirmingRemove' || clearing}

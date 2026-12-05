@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { memoryStore } from '@simple-syrup/test-support'
-import { createWebResearchSlice } from '@simple-syrup/slice-web-research'
+import { memorySecretSlot, memoryStore } from '@simple-syrup/test-support'
+import { createWebResearchSlice, type LocalScraper } from '@simple-syrup/slice-web-research'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+const noopLocalScrape: LocalScraper = async (url) => ({
+  url,
+  title: 'Doc',
+  markdown: `Body ${url}`,
+  source: 'http',
+})
+
 describe('web-research: shared rate limiter, credit budget, and agent wording', () => {
   it('never exceeds the configured rate across a concurrent burst from five runs', async () => {
     const rateWindowMs = 80
@@ -19,7 +27,8 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
         return json({ success: true, data: { web: [{ url: 'https://a.example', title: 'A' }] } })
       },
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
+      localScrape: noopLocalScrape,
       clock: () => virtualNow,
       wait: async (ms, signal) => {
         if (signal.aborted) {
@@ -68,59 +77,37 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
     }
   })
 
-  it('enforces per-reply credit budget without sending requests past the limit', async () => {
+  it('enforces per-reply Firecrawl credit budget without sending requests past the limit', async () => {
     let fetchCount = 0
     const web = createWebResearchSlice({
-      fetch: async (url) => {
+      fetch: async () => {
         fetchCount += 1
-        if (url.endsWith('/search')) {
-          return json({ success: true, data: { web: [{ url: 'https://a.example', title: 'A' }] } })
-        }
-        return json({
-          success: true,
-          data: {
-            markdown: 'hello',
-            metadata: { sourceURL: 'https://a.example', statusCode: 200 },
-          },
-        })
+        return json({ success: true, data: { web: [{ url: 'https://a.example', title: 'A' }] } })
       },
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
+      localScrape: noopLocalScrape,
       params: {
         keylessRatePerMinute: 100,
-        maxCreditsPerReply: 5, // 2 searches (4 credits) + 1 scrape (1 credit) = 5; next call exceeds budget!
+        maxCreditsPerReply: 4, // 2 searches (2 credits each) = 4; 3rd exceeds budget!
       },
     })
 
     const sig = new AbortController().signal
     const r1 = await web.run('web_search', { query: 'q1' }, { signal: sig, replyKey: 'rep-1' })
     const r2 = await web.run('web_search', { query: 'q2' }, { signal: sig, replyKey: 'rep-1' })
-    const r3 = await web.run(
-      'web_scrape',
-      { url: 'https://a.example' },
-      { signal: sig, replyKey: 'rep-1' }
-    )
-    const r4 = await web.run(
-      'web_scrape',
-      { url: 'https://b.example' },
-      { signal: sig, replyKey: 'rep-1' }
-    )
+    const r3 = await web.run('web_search', { query: 'q3' }, { signal: sig, replyKey: 'rep-1' })
 
     assert.equal(r1.status, 'ok')
     assert.equal(r2.status, 'ok')
-    assert.equal(r3.status, 'ok')
-    assert.equal(r4.status, 'error')
-    assert.match(r4.content, /credit budget reached/i)
-    assert.equal(fetchCount, 3, '4th call did not hit Firecrawl')
+    assert.equal(r3.status, 'error')
+    assert.match(r3.content, /credit budget reached/i)
+    assert.equal(fetchCount, 2, '3rd search did not hit Firecrawl')
 
     // A different reply has its own fresh budget.
-    const other = await web.run(
-      'web_scrape',
-      { url: 'https://a.example' },
-      { signal: sig, replyKey: 'rep-2' }
-    )
+    const other = await web.run('web_search', { query: 'q1' }, { signal: sig, replyKey: 'rep-2' })
     assert.equal(other.status, 'ok')
-    assert.equal(fetchCount, 4)
+    assert.equal(fetchCount, 3)
   })
 
   it('words instructions and tool results for agent callers without UI instructions or Settings advice', async () => {
@@ -134,7 +121,8 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
             })
           : json({ error: 'Too many requests' }, 429),
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
+      localScrape: noopLocalScrape,
       params: {
         defaultSearchLimit: 6,
         maxToolTextChars: 12_345,
@@ -197,7 +185,7 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
     }
 
     const web = createWebResearchSlice({
-      fetch: async (_url, init) => {
+      fetch: async () => {
         started += 1
         inFlight += 1
         maxInFlight = Math.max(maxInFlight, inFlight)
@@ -207,30 +195,24 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
           releases.push(resolve)
         })
         inFlight -= 1
-        const body = JSON.parse(String(init.body)) as { url: string }
-        return json({
-          success: true,
-          data: {
-            markdown: `Body ${body.url}`,
-            metadata: { sourceURL: body.url, statusCode: 200 },
-          },
-        })
+        return json({ success: true, data: { web: [{ url: 'https://a.example', title: 'A' }] } })
       },
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
+      localScrape: noopLocalScrape,
       params: {
         keylessRatePerMinute: 1000,
         maxConcurrentRequests: 2,
         maxCreditsPerReply: 100,
-        scrapeTimeoutMs: 2_000,
+        searchTimeoutMs: 2_000,
       },
     })
 
     const all = Promise.all(
       Array.from({ length: 6 }, (_, i) =>
         web.run(
-          'web_scrape',
-          { url: `https://c.example/page-${i}` },
+          'web_search',
+          { query: `q-${i}` },
           { signal: new AbortController().signal, replyKey: 'rep-conc' }
         )
       )
@@ -247,7 +229,7 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
   })
 
   it('automatically retries transient keyed HTTP 429s with backoff, exhausts after max429Retries, skips keyless/credit-exhausted 429s, and refunds credits', async () => {
-    // 1. Keyed transient 429 twice (no Retry-After -> exponential backoff) then 200 -> succeeds and charges 1 credit.
+    // 1. Keyed transient 429 twice (no Retry-After -> exponential backoff) then 200 -> succeeds and charges 2 credits.
     let virtualNow = 0
     const backoffWaits: number[] = []
     let transientCalls = 0
@@ -257,16 +239,11 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
         if (transientCalls <= 2) {
           return json({ error: 'Rate limit exceeded' }, 429)
         }
-        return json({
-          success: true,
-          data: {
-            markdown: 'Recovered',
-            metadata: { sourceURL: 'https://r.example/1', statusCode: 200 },
-          },
-        })
+        return json({ success: true, data: { web: [{ url: 'https://r.example/1', title: 'R' }] } })
       },
-      store: memoryStore({ 'chat-demo:firecrawl-api-key': 'fc-key' }),
-      secret: null,
+      store: memoryStore(),
+      secret: memorySecretSlot('fc-key'),
+      localScrape: noopLocalScrape,
       clock: () => virtualNow,
       wait: async (ms) => {
         backoffWaits.push(ms)
@@ -277,37 +254,35 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
         keyedRatePerMinute: 100,
         backoff429Ms: 50,
         max429Retries: 3,
-        maxCreditsPerReply: 1,
+        maxCreditsPerReply: 2,
       },
     })
+    await keyedTransient.hydrate()
 
     const recovered = await keyedTransient.run(
-      'web_scrape',
-      { url: 'https://r.example/1' },
+      'web_search',
+      { query: 'retry' },
       { signal: new AbortController().signal, replyKey: 'rep-retry' }
     )
     assert.equal(recovered.status, 'ok')
     assert.equal(transientCalls, 3)
     assert.deepEqual(backoffWaits, [50, 100], '429 retries apply exponential backoff')
 
-    // 1b. Persistent keyed 429 stops after max429Retries + 1 attempts and refunds reserved credit.
+    // 1b. Persistent keyed 429 stops after max429Retries + 1 attempts and refunds reserved credits.
     let exhaustedCalls = 0
     let alwaysFail = true
     let exhaustedNow = 0
     const keyedExhausted = createWebResearchSlice({
-      fetch: async (_url, init) => {
+      fetch: async () => {
         exhaustedCalls += 1
         if (alwaysFail) {
           return json({ error: 'Rate limit exceeded' }, 429)
         }
-        const body = JSON.parse(String(init.body)) as { url: string }
-        return json({
-          success: true,
-          data: { markdown: 'ok', metadata: { sourceURL: body.url, statusCode: 200 } },
-        })
+        return json({ success: true, data: { web: [{ url: 'https://r.example/ok', title: 'Ok' }] } })
       },
-      store: memoryStore({ 'chat-demo:firecrawl-api-key': 'fc-key' }),
-      secret: null,
+      store: memoryStore(),
+      secret: memorySecretSlot('fc-key'),
+      localScrape: noopLocalScrape,
       clock: () => exhaustedNow,
       wait: async (ms) => {
         exhaustedNow += ms
@@ -317,62 +292,61 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
         keyedRatePerMinute: 100,
         backoff429Ms: 25,
         max429Retries: 2,
-        maxCreditsPerReply: 1,
+        maxCreditsPerReply: 2,
       },
     })
+    await keyedExhausted.hydrate()
     const exhausted = await keyedExhausted.run(
-      'web_scrape',
-      { url: 'https://r.example/exhausted' },
+      'web_search',
+      { query: 'exhausted' },
       { signal: new AbortController().signal, replyKey: 'rep-exhaust' }
     )
     assert.equal(exhausted.status, 'error')
     assert.equal(exhaustedCalls, 3, 'initial call + 2 retries')
     alwaysFail = false
     const afterExhaustRefund = await keyedExhausted.run(
-      'web_scrape',
-      { url: 'https://r.example/ok-after' },
+      'web_search',
+      { query: 'ok-after' },
       { signal: new AbortController().signal, replyKey: 'rep-exhaust' }
     )
     assert.equal(afterExhaustRefund.status, 'ok', 'exhausted 429 must refund reserved credit')
 
-    // 2. Permanent credit exhaustion 429 does NOT retry and refunds its reserved credit.
+    // 2. Permanent credit exhaustion 429 does NOT retry and refunds its reserved credits.
     let permCalls = 0
     let failMode = true
     const keyedPerm = createWebResearchSlice({
-      fetch: async (_url, init) => {
+      fetch: async () => {
         permCalls += 1
         if (failMode) {
           return json({ error: 'Insufficient credits for this request' }, 429)
         }
-        const body = JSON.parse(String(init.body)) as { url: string }
-        return json({
-          success: true,
-          data: { markdown: 'ok', metadata: { sourceURL: body.url, statusCode: 200 } },
-        })
+        return json({ success: true, data: { web: [{ url: 'https://r.example/ok', title: 'Ok' }] } })
       },
-      store: memoryStore({ 'chat-demo:firecrawl-api-key': 'fc-key' }),
-      secret: null,
+      store: memoryStore(),
+      secret: memorySecretSlot('fc-key'),
+      localScrape: noopLocalScrape,
       params: {
         keyedRatePerMinute: 100,
         backoff429Ms: 0,
         max429Retries: 3,
-        maxCreditsPerReply: 1,
+        maxCreditsPerReply: 2,
       },
     })
+    await keyedPerm.hydrate()
 
     const permErr = await keyedPerm.run(
-      'web_scrape',
-      { url: 'https://r.example/fail' },
+      'web_search',
+      { query: 'fail' },
       { signal: new AbortController().signal, replyKey: 'rep-perm' }
     )
     assert.equal(permErr.status, 'error')
     assert.equal(permCalls, 1, 'permanent credit 429 must not retry')
 
-    // Because the failed call refunded its credit, a subsequent call within budget=1 still runs.
+    // Because the failed call refunded its credits, a subsequent call within budget=2 still runs.
     failMode = false
     const afterRefund = await keyedPerm.run(
-      'web_scrape',
-      { url: 'https://r.example/ok' },
+      'web_search',
+      { query: 'ok' },
       { signal: new AbortController().signal, replyKey: 'rep-perm' }
     )
     assert.equal(afterRefund.status, 'ok')
@@ -386,9 +360,11 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
         return json({ error: 'Rate limit exceeded' }, 429)
       },
       store: memoryStore(),
-      secret: null,
+      secret: memorySecretSlot(),
+      localScrape: noopLocalScrape,
       params: { backoff429Ms: 0, max429Retries: 3 },
     })
+    await keyless.hydrate()
     const keylessErr = await keyless.run(
       'web_search',
       { query: 'test' },
@@ -398,8 +374,8 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
     assert.equal(keylessCalls, 1)
   })
 
-  it('caches scrapes and coalesces concurrent identical URLs within a reply while recording quotes for each agent and isolating aborts', async () => {
-    let fetchCount = 0
+  it('caches scrapes and coalesces concurrent identical URLs within a reply without caching failures', async () => {
+    let scrapeCount = 0
     let releaseSlow: () => void = () => undefined
     const slowGate = new Promise<void>((resolve) => {
       releaseSlow = resolve
@@ -407,30 +383,28 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
     let shouldFailFirst = true
 
     const web = createWebResearchSlice({
-      fetch: async (_url, init) => {
-        fetchCount += 1
-        const body = JSON.parse(String(init.body)) as { url: string }
-        if (body.url.endsWith('/flaky') && shouldFailFirst) {
+      fetch: async () => json({}),
+      store: memoryStore(),
+      secret: memorySecretSlot(),
+      localScrape: async (url) => {
+        scrapeCount += 1
+        if (url.endsWith('/flaky') && shouldFailFirst) {
           shouldFailFirst = false
-          return json({ error: 'Temporary failure' }, 500)
+          throw new Error('Temporary failure')
         }
-        if (body.url.endsWith('/shared')) {
+        if (url.endsWith('/shared')) {
           await slowGate
         }
-        return json({
-          success: true,
-          data: {
-            markdown: `Verified passage from ${body.url}.`,
-            metadata: { title: 'Doc', sourceURL: body.url, statusCode: 200 },
-          },
-        })
+        return {
+          url,
+          title: 'Doc',
+          markdown: `Verified passage from ${url}.`,
+          source: 'http',
+        }
       },
-      store: memoryStore(),
-      secret: null,
       params: { keylessRatePerMinute: 100, maxCreditsPerReply: 10 },
     })
 
-    // Completed cache hit across lead -> agent still records into agent's quote cache.
     const urlA = 'https://cache.example/a'
     const leadRes = await web.run(
       'web_scrape',
@@ -448,7 +422,7 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
     )
     assert.equal(leadRes.status, 'ok')
     assert.equal(agentRes.status, 'ok')
-    assert.equal(fetchCount, 1, 'second scrape of same URL in same reply hit cache')
+    assert.equal(scrapeCount, 1, 'second scrape of same URL in same reply hit cache')
     assert.match(
       agentRes.content,
       new RegExp(`Verified passage from ${urlA.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
@@ -480,7 +454,7 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
     const [rAborted, rKept] = await Promise.all([pAbort, pKeep])
     assert.equal(rAborted.status, 'aborted')
     assert.equal(rKept.status, 'ok')
-    assert.equal(fetchCount, 2, 'concurrent waiters coalesced into one fetch')
+    assert.equal(scrapeCount, 2, 'concurrent waiters coalesced into one scrape')
     assert.match(
       rKept.content,
       new RegExp(`Verified passage from ${urlShared.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
@@ -500,6 +474,6 @@ describe('web-research: shared rate limiter, credit budget, and agent wording', 
     )
     assert.equal(firstFlaky.status, 'error')
     assert.equal(secondFlaky.status, 'ok')
-    assert.equal(fetchCount, 4)
+    assert.equal(scrapeCount, 4)
   })
 })
