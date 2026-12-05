@@ -21,7 +21,6 @@ Standard, capability contracts, and CI gate matrix.
 - Verify DAG, Depth-2 purity/cells, `[ENTRY-HYGIENE]`, & S1–S5: `pnpm check:dag`
 - Verify Rust ↔ TS IPC commands, events, & shared policy parity: `pnpm check:ipc`
 - Verify design tokens, `@layer` boundaries, & WCAG AA contrast: `pnpm check:design`
-- Live dev workbench: `pnpm dev:ssa`
 - Format: `pnpm -s oxfmt --write <paths>` (no semicolons, single quotes, width 100)
 - Full pre-commit gate:
   `pnpm -s type && pnpm -s test && pnpm -s lint && pnpm -s check:agents && pnpm -s check:dag && pnpm -s check:ipc && pnpm -s check:design && pnpm -s format:check && pnpm -s build`

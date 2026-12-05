@@ -36,7 +36,7 @@ flowchart TD
 | `voice`           | `@simple-syrup/slice-voice`           | Voice dictation & read-aloud (stops on session/reply facts)                                        | Yes       | `chat-demo:tts-voice`                                                    |
 | `web-research`    | `@simple-syrup/slice-web-research`    | Everyday Firecrawl `web_search` and local/Firecrawl `web_scrape`                                   | Yes       | `chat-demo:search`, Firecrawl key                                        |
 | `deep-research`   | `@simple-syrup/slice-deep-research`   | Always-available 5-step Deep Research workflow & quote-verified `'research'` profile               | Yes       | `chat-demo:deep-research`                                                |
-| `python`          | `@simple-syrup/slice-python`          | Pyodide web worker / native desktop sandbox Python runner                                          | Yes       | `chat-demo:python`, uploads mounting                                     |
+| `python`          | `@simple-syrup/slice-python`          | Native desktop sandboxed Python runner                                                             | Yes       | `chat-demo:python`, uploads mounting                                     |
 | `workspace-files` | `@simple-syrup/slice-workspace-files` | Depth-1: `present_file`, `edit_file`, `read_file`, `list_files`, File Preview panel                | Yes       | Artifact versions, `HeaderToggle`, `PreviewPanel`                        |
 | `browser`         | `@simple-syrup/slice-browser`         | Depth-2 (`kernel/` + 3 cells: `runtime`, `tools`, `panel`): desktop multi-tab browser & tools      | Yes       | `chat-demo:browser`, `chat-demo:browser-allow-localhost`, `HeaderToggle` |
 | `ask-user`        | `@simple-syrup/slice-ask-user`        | `ask_user` clarifying question tool & composer dock                                                | Yes       | `ComposerDock`, Front Stage summary notes                                |
@@ -131,11 +131,3 @@ boundaries mechanically:
   optional slice omission matrix (9 optional slices), (3) zero-touch drop-in synthetic `calculator`
   slice across all surfaces, and (4) Spine `EventLog` sticky replay, causal envelopes, and tombstone
   eviction.
-
-- **Interactive Live Demo (Dev Workbench):**
-  ```bash
-  pnpm dev:ssa
-  ```
-  Opens the dev-only Live Demo (`/?workbench=1&tab=ssa`) where you can toggle slices on and off
-  live, run offline scripted tool flows, inspect real-time Spine `EventLog` envelopes, and interact
-  with two isolated `<App />` instances side by side in the same browser tab.

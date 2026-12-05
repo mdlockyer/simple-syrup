@@ -296,7 +296,7 @@ for (const eventName of emittedEvents.keys()) {
   }
 }
 
-// 3. Shared policy constants parity across Rust, native Python, Web Pyodide, and TypeScript.
+// 3. Shared policy constants parity across Rust, native Python, and TypeScript.
 const rustMinZoom = readConstant(
   path.join(rustSrcDir, 'browser.rs'),
   /\bconst\s+MIN_VIEWPORT_ZOOM\s*:\s*f64\s*=\s*([^;]+);/,
@@ -338,20 +338,10 @@ const nativePyMaxFiles = readConstant(
   /^MAX_FILES\s*=\s*([^\n#]+)/m,
   'MAX_FILES'
 )
-const webPyMaxFiles = readConstant(
-  path.join(root, 'slices', 'python', 'src', 'worker.ts'),
-  /^__MAX_FILES\s*=\s*([^\n#]+)/m,
-  '__MAX_FILES'
-)
-if (
-  rustMaxFiles !== null &&
-  nativePyMaxFiles !== null &&
-  webPyMaxFiles !== null &&
-  !(rustMaxFiles === nativePyMaxFiles && nativePyMaxFiles === webPyMaxFiles)
-) {
+if (rustMaxFiles !== null && nativePyMaxFiles !== null && rustMaxFiles !== nativePyMaxFiles) {
   fail(
     'POLICY',
-    `Python presented-files cap mismatch: Rust (${rustMaxFiles}), native worker (${nativePyMaxFiles}), web worker (${webPyMaxFiles})`
+    `Python presented-files cap mismatch: Rust (${rustMaxFiles}), native worker (${nativePyMaxFiles})`
   )
 }
 
@@ -365,20 +355,14 @@ const nativePyMaxFileBytes = readConstant(
   /^MAX_FILE_BYTES\s*=\s*([^\n#]+)/m,
   'MAX_FILE_BYTES'
 )
-const webPyMaxFileBytes = readConstant(
-  path.join(root, 'slices', 'python', 'src', 'worker.ts'),
-  /^__MAX_FILE_BYTES\s*=\s*([^\n#]+)/m,
-  '__MAX_FILE_BYTES'
-)
 if (
   rustMaxFileBytes !== null &&
   nativePyMaxFileBytes !== null &&
-  webPyMaxFileBytes !== null &&
-  !(rustMaxFileBytes === nativePyMaxFileBytes && nativePyMaxFileBytes === webPyMaxFileBytes)
+  rustMaxFileBytes !== nativePyMaxFileBytes
 ) {
   fail(
     'POLICY',
-    `Python presented-file byte limit mismatch: Rust (${rustMaxFileBytes}), native worker (${nativePyMaxFileBytes}), web worker (${webPyMaxFileBytes})`
+    `Python presented-file byte limit mismatch: Rust (${rustMaxFileBytes}), native worker (${nativePyMaxFileBytes})`
   )
 }
 

@@ -27,7 +27,6 @@ const slicesDir = path.join(root, 'slices')
 const libsDir = path.join(root, 'libs')
 const testSupportDir = path.join(root, 'test-support')
 const appDir = path.join(root, 'app')
-const workbenchDir = path.join(appDir, 'workbench')
 const appTestsDir = path.join(appDir, 'tests')
 
 const SCOPE = '@simple-syrup/'
@@ -58,7 +57,6 @@ const CONTRACT_LIBS = new Map([
 ])
 
 const S4_BANNED_IN_CONVERSATIONS = [
-  'pyodide',
   'firecrawl',
   'browserAction',
   'fileAction',
@@ -768,7 +766,7 @@ for (const file of listSourceFiles(appDir)) {
     }
   }
 
-  if (CODE_EXT.test(file) && !isInside(workbenchDir, file) && !isInside(appTestsDir, file)) {
+  if (CODE_EXT.test(file) && !isInside(appTestsDir, file)) {
     const source = fs.readFileSync(file, 'utf8')
     if (/\bSettingRow\b/.test(source)) {
       fail(
@@ -825,9 +823,7 @@ const prodUnits = [
   })),
   {
     unit: 'app',
-    files: listSourceFiles(appDir).filter(
-      (f) => CODE_EXT.test(f) && !isInside(workbenchDir, f) && !isInside(appTestsDir, f)
-    ),
+    files: listSourceFiles(appDir).filter((f) => CODE_EXT.test(f) && !isInside(appTestsDir, f)),
   },
 ]
 

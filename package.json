@@ -7,8 +7,6 @@
   "type": "module",
   "scripts": {
     "dev": "rspack serve -c rspack.config.ts",
-    "dev:workbench": "rspack serve -c rspack.config.ts --open /?workbench=1",
-    "dev:ssa": "rspack serve -c rspack.config.ts --open '/?workbench=1&tab=ssa'",
     "build": "rm -rf dist && NODE_ENV=production rspack build -c rspack.config.ts",
     "type": "tsc -b",
     "lint": "oxlint app spine test-support slices libs scripts/check-dag.mjs scripts/check-design.mjs scripts/check-ipc.mjs scripts/fetch-sparkle.mjs scripts/generate-appcast.mjs scripts/tests/dev_stream_trace.test.ts scripts/tests/generate_appcast.test.mjs rspack.config.ts",
@@ -25,10 +23,7 @@
     "desktop:dev": "tauri dev",
     "desktop:build": "node scripts/fetch-sparkle.mjs && tauri build --config src-tauri/tauri.sparkle.conf.json",
     "tauri": "tauri",
-    "pyodide:fetch": "node scripts/fetch-pyodide.mjs",
-    "sparkle:fetch": "node scripts/fetch-sparkle.mjs",
-    "dev:desktop": "pnpm dev",
-    "build:desktop": "pnpm build"
+    "sparkle:fetch": "node scripts/fetch-sparkle.mjs"
   },
   "devDependencies": {
     "@rspack/cli": "2.0.2",
@@ -41,7 +36,6 @@
     "@types/react-dom": "~18.3.0",
     "oxfmt": "0.48.0",
     "oxlint": "1.63.0",
-    "pyodide": "314.0.8",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "typescript": "7.0.2"

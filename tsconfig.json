@@ -134,9 +134,6 @@
       "path": "./app/tsconfig.core.json"
     },
     {
-      "path": "./app/workbench"
-    },
-    {
       "path": "./app"
     },
     {

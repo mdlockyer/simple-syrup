@@ -61,7 +61,7 @@ jobs:
       - name: Run tests
         run: pnpm test
 
-      - name: Build web bundle
+      - name: Build frontend bundle
         run: pnpm build
 
   rust-linux:
