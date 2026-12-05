@@ -1,25 +1,20 @@
 import {
   EXPORT_FORMAT_VERSION,
   type Manifest,
-  type SessionIndexEntry,
   type SnapshotBlobEntry,
   type SnapshotIndex,
 } from './format.js'
 import {
-  INDEX_PATH,
   MANIFEST_PATH,
   SNAPSHOT_INDEX_PATH,
-  imagePath,
-  sessionPath,
   snapshotBlobPath,
   snapshotSessionPath,
 } from './paths.js'
 import { sanitizeMimeType, sanitizeSessionForSnapshot } from './snapshotSchema.js'
-import { toIndexEntry, toSessionFile, type ToSessionFileOptions } from './toArchive.js'
 import type { BackupCustomInstructions, BackupSession } from './types.js'
 import { writeArchive } from './zipWriter.js'
 
-export type ExportArchiveOptions = ToSessionFileOptions & {
+export type ExportArchiveOptions = {
   readonly customInstructions?: BackupCustomInstructions | null
 }
 
@@ -54,14 +49,11 @@ export const exportArchive = async (
   options: ExportArchiveOptions = {}
 ): Promise<Blob> => {
   const manifest: Manifest = { export_format_version: EXPORT_FORMAT_VERSION }
-  const v3SessionEntries: { name: string; blob: Blob }[] = []
   const snapshotSessionEntries: { name: string; blob: Blob }[] = []
-  const imageEntries: { name: string; blob: Blob }[] = []
   const snapshotBlobEntries: { name: string; blob: Blob }[] = []
-  const index: SessionIndexEntry[] = []
   const snapshotSessionIds: string[] = []
   const snapshotBlobs = new Map<string, SnapshotBlobEntry>()
-  const usedPaths = new Set<string>([MANIFEST_PATH, INDEX_PATH, SNAPSHOT_INDEX_PATH])
+  const usedPaths = new Set<string>([MANIFEST_PATH, SNAPSHOT_INDEX_PATH])
   const blobCache = new Map<string, Blob | undefined>()
 
   const getBlob = async (id: string): Promise<Blob | undefined> => {
@@ -72,59 +64,6 @@ export const exportArchive = async (
   }
 
   for await (const session of sessions) {
-    const userMimeById = new Map<string, string>()
-    for (const message of session.messages) {
-      if (message.role === 'user') {
-        for (const file of message.files) {
-          if (!userMimeById.has(file.id)) {
-            userMimeById.set(file.id, sanitizeMimeType(file.mimeType))
-          }
-          await getBlob(file.id)
-        }
-      } else {
-        for (const block of message.blocks) {
-          if (block.type === 'tool_result' && block.files) {
-            for (const file of block.files) {
-              await getBlob(file.id)
-            }
-          }
-        }
-      }
-    }
-
-    const sessionImages = new Map<string, { blob: Blob; id: string }>()
-    const data = toSessionFile(
-      session,
-      ({ id, name, isImage }) => {
-        const blob = blobCache.get(id)
-        if (!blob || !isImage) {
-          return null
-        }
-        const path = imagePath(session.id, id, name)
-        if (usedPaths.has(path)) {
-          // Duplicate image reference inside the same session reuses the already written entry.
-          return sessionImages.has(path) ? path : null
-        }
-        usedPaths.add(path)
-        sessionImages.set(path, { blob, id })
-        if (!snapshotBlobs.has(id)) {
-          snapshotBlobs.set(id, {
-            id,
-            path,
-            mimeType: userMimeById.get(id) || sanitizeMimeType(blob.type),
-            isImage: true,
-          })
-        }
-        return path
-      },
-      options
-    )
-
-    const v3Path = sessionPath(session.id)
-    usedPaths.add(v3Path)
-    v3SessionEntries.push({ name: v3Path, blob: json(data) })
-    index.push(toIndexEntry(data))
-
     const snapPath = snapshotSessionPath(session.id)
     usedPaths.add(snapPath)
     snapshotSessionEntries.push({
@@ -133,18 +72,13 @@ export const exportArchive = async (
     })
     snapshotSessionIds.push(session.id)
 
-    for (const [path, { blob }] of sessionImages) {
-      imageEntries.push({ name: path, blob })
-    }
-
-    // Collect non-image user uploads and all tool-delivered file blobs without duplicating images.
     for (const message of session.messages) {
       if (message.role === 'user') {
         for (const file of message.files) {
           if (snapshotBlobs.has(file.id)) {
             continue
           }
-          const blob = blobCache.get(file.id)
+          const blob = await getBlob(file.id)
           if (!blob) {
             continue
           }
@@ -166,7 +100,7 @@ export const exportArchive = async (
             if (snapshotBlobs.has(file.id)) {
               continue
             }
-            const blob = blobCache.get(file.id)
+            const blob = await getBlob(file.id)
             if (!blob) {
               continue
             }
@@ -191,15 +125,12 @@ export const exportArchive = async (
     ...(options.customInstructions ? { customInstructions: options.customInstructions } : {}),
   }
 
-  // Order puts `snapshot/index.json` ahead of all binary blob entries so v4 streaming import
-  // knows every expected blob path and MIME type before reading a single binary entry.
+  // `snapshot/index.json` precedes all binary blobs so streaming import knows every expected
+  // blob path and MIME type before reading a single binary entry.
   return writeArchive([
     { name: MANIFEST_PATH, blob: json(manifest) },
-    ...v3SessionEntries,
-    { name: INDEX_PATH, blob: json(index) },
     ...snapshotSessionEntries,
     { name: SNAPSHOT_INDEX_PATH, blob: json(snapshotIndex) },
-    ...imageEntries,
     ...snapshotBlobEntries,
   ])
 }

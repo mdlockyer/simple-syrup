@@ -7,7 +7,7 @@ export const historyBackupMessages = defineMessages({
     upload: '上传',
     backupIncomplete: '文件内容不完整，无法导入',
     backupInvalidJson: '文件不是有效的 JSON',
-    backupUnrecognized: '无法识别该文件，请选择 Simple Syrup 或 DeepSeek 导出的历史对话 ZIP 文件',
+    backupUnrecognized: '无法识别该文件，请选择 Simple Syrup 导出的历史对话 ZIP 文件',
     backupNewerVersion: '文件版本过新，请升级后再导入',
     backupInvalidVersion: '文件版本无效，无法导入',
     backupInvalidBranches: '文件中的消息分支已损坏，无法导入',
@@ -17,7 +17,7 @@ export const historyBackupMessages = defineMessages({
     historyImportConfirmTitle: '确认导入历史对话？',
     historyImportConfirmDescription: '上传的历史对话会覆盖当前所有对话记录，是否确认导入？',
     historyImportDescription:
-      '导入历史对话会覆盖全部本地对话和附件，支持 Simple Syrup 或 DeepSeek 导出的 ZIP 文件。',
+      '导入历史对话会覆盖全部本地对话和附件，支持 Simple Syrup 导出的 ZIP 文件。',
     historyImportedOne: '已导入 1 个对话',
     historyImported: '已导入 {count} 个对话',
     historyImportFailed:
@@ -41,8 +41,7 @@ export const historyBackupMessages = defineMessages({
     upload: 'Upload',
     backupIncomplete: 'The file is incomplete and cannot be imported.',
     backupInvalidJson: 'The file is not valid JSON.',
-    backupUnrecognized:
-      'File not recognized. Please choose a Simple Syrup or DeepSeek chat history ZIP.',
+    backupUnrecognized: 'File not recognized. Please choose a Simple Syrup chat history ZIP.',
     backupNewerVersion: 'This file uses a newer version. Please update the app before importing.',
     backupInvalidVersion: 'The file version is invalid and cannot be imported.',
     backupInvalidBranches:
@@ -54,7 +53,7 @@ export const historyBackupMessages = defineMessages({
     historyImportConfirmDescription:
       'The uploaded chat history will replace all your current chats. Import anyway?',
     historyImportDescription:
-      'Importing chat history replaces all local chats and attachments. Supports ZIP files exported from Simple Syrup or DeepSeek.',
+      'Importing chat history replaces all local chats and attachments. Supports ZIP files exported from Simple Syrup.',
     historyImportedOne: 'Imported 1 chat',
     historyImported: 'Imported {count} chats',
     historyImportFailed:

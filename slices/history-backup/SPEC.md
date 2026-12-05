@@ -1,14 +1,12 @@
-# SPEC: `slices/history-backup` (lossless v4 & v3 ZIP archive import/export & Data settings)
+# SPEC: `slices/history-backup` (lossless v4 ZIP archive import/export & Data settings)
 
 ## Purpose
 
-Owns lossless `export_format_version: 4` dual-layer ZIP archive export, backward-compatible
-`v3` + `v4` ZIP import, the serialized backup queue (import, export, clear), and the Settings
-dialog's **Data** tab (import/export/delete rows and confirmation modals). Has zero imports from
-`slices/conversations` or any tool slice: reads/writes sessions through `ChatArchiveSessionsPort`
-(via Tier-`1c` `@simple-syrup/lib-chat-archive-contract`), reads/writes all attachment and
-delivered artifact blobs through Spine `BlobStore`, and delegates portable v3 tool-block
-serialization through `serializeToolBlock`.
+Owns lossless `export_format_version: 4` ZIP archive export and import, the serialized backup queue
+(import, export, clear), and the Settings window's **Data** tab (import/export/delete rows and
+confirmation modals). Has zero imports from `slices/conversations` or any tool slice: reads/writes
+sessions through `ChatArchiveSessionsPort` (via Tier-`1c` `@simple-syrup/lib-chat-archive-contract`)
+and reads/writes all attachment and delivered artifact blobs through Spine `BlobStore`.
 
 ## Public entrypoint
 
@@ -17,7 +15,7 @@ serialization through `serializeToolBlock`.
 | Member                         | Meaning                                                                                         |
 | :----------------------------- | :---------------------------------------------------------------------------------------------- |
 | `exportHistory()`              | Exports all chats + local attachments/artifacts to `{ name, blob }` (`simple_syrup_data-…zip`). |
-| `importHistory(file)`          | Validates manifest (`v3` or `v4`), parses ZIP, and replaces all chats + blobs.                  |
+| `importHistory(file)`          | Validates manifest (`v4`), parses ZIP, and replaces all chats + blobs.                          |
 | `clearHistory()`               | Replaces all local chats and blobs with an empty history.                                       |
 | `historyErrorText(error)`      | Localized failure reason for `BackupError`, or `null`.                                          |
 | `useDataSettings()`            | Controller hook for import/delete busy state and confirmation dialogs.                          |
@@ -30,31 +28,25 @@ serialization through `serializeToolBlock`.
 1. **Serialized queue.** Import, export, and clear execute sequentially on an instance-scoped queue
    so a concurrent clear never corrupts an in-flight export or import.
 2. **Pre-flight manifest check.** `importHistory` validates ZIP magic and `manifest.json` version
-   (`3` or `4`; `> 4` fails with `backupNewerVersion`, anything else with `backupInvalidVersion`)
-   before calling `sessions.replaceHistory`, so an invalid file never aborts active replies.
-3. **Lossless `v4` dual-layer export & round-trip fidelity.** Exporting produces a single ZIP with
-   `export_format_version: 4` containing both:
-   - the portable `v3` layer (`chat_sessions/{id}.json` via `serializeToolBlock`,
-     `chat_session_index.json`, and `chat_sessions/{id}_files/...` for user image originals), and
-   - the lossless `snapshot/` layer (`snapshot/sessions/{id}.json`, `snapshot/index.json`, and
-     `snapshot/blobs/...` for non-image user uploads and tool-delivered files, referencing existing
-     user image paths in `chat_sessions/{id}_files/...` with zero duplicate image bytes).
-     Re-importing a `v4` archive restores every chat's `title`, `titleLocked`, `pinned`, `archived`,
-     `archivedAt`, message tree
-     and branch selections, `checkpoints`, structured `tool_use` / `tool_result` blocks (including
-     delivered file versions, inline images/previewImages, `sources`, `frontStageNote`, `payload`,
-     `capabilityState`, `usage`, `model`, `provider`, and `[ref:N]` citations), optional
-     `customInstructions` (`{ text, enabled }`, stored in `snapshot/index.json` via the optional
-     `preferences` port; legacy `v3` and `v4` archives without `customInstructions` leave existing
-     preferences untouched, and `clearHistory()` never clears preferences), and all local image,
-     non-image upload, and delivered artifact blobs. Remote account-scoped file IDs (`serverId`,
-     `serverProvider`, `imageFileIds`) and transient `progress` are scrubbed and never exported.
-4. **Backward-compatible `v3` import & open tool serialization.** Importing a `v3` archive (such as
-   official `chat.deepseek.com` exports or Simple Syrup `<= 0.4.0` archives) preserves full v3
-   parsing: `TOOL_SEARCH` and `TOOL_OPEN` reconstruct as client `web_search` / `web_scrape` tool
-   blocks with `sources` intact, legacy `TOOL_FIND` and `READ_LINK` are ignored gracefully, and
-   images restore with byte-sniffed MIME types. Portable v3 entries in `v4` exports delegate to
-   `serializeToolBlock` (falling back to fenced Markdown for unrecognized tools).
+   (`4`; `> 4` fails with `backupNewerVersion`, anything else including legacy `v3` fails with
+   `backupInvalidVersion`) before calling `sessions.replaceHistory`, so an invalid file never
+   aborts active replies.
+3. **Lossless `v4` single-layer export & round-trip fidelity.** Exporting produces a single ZIP
+   with `export_format_version: 4` containing `manifest.json`, `snapshot/sessions/{id}.json`,
+   `snapshot/index.json`, and `snapshot/blobs/{id}_{name}` for every local image, non-image upload,
+   and tool-delivered file (with zero duplicate entries). Re-importing restores every chat's
+   `title`, `titleLocked`, `pinned`, `archived`, `archivedAt`, message tree and branch selections,
+   `checkpoints`, structured `tool_use` / `tool_result` blocks (including delivered file versions,
+   inline images/previewImages, `sources`, `frontStageNote`, `payload`, `capabilityState`, `usage`,
+   `model`, `provider`, and `[ref:N]` citations), optional `customInstructions` (`{ text, enabled }`
+   via the optional `preferences` port; archives without it leave existing preferences untouched,
+   and `clearHistory()` never clears preferences), and all local blobs. Remote account-scoped file
+   IDs (`serverId`, `serverProvider`, `imageFileIds`) and transient `progress` are scrubbed and
+   never exported.
+4. **Backward-compatible import of earlier dual-layer `v4` archives.** Older Simple Syrup `v4`
+   exports that included legacy `chat_sessions/{id}.json`, `chat_session_index.json`, or
+   `chat_sessions/{id}_files/...` image paths alongside `snapshot/` still import cleanly without
+   data loss.
 5. **Strict integrity & error surfacing.** Hostile paths, ZIP64, symlinks, oversized entries/JSON,
    corrupt `snapshot/index.json`, cyclic or dangling branch links, and missing declared blobs fail
    with `BackupError` without mutating existing chats. `DataSettings` displays the specific

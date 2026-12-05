@@ -13,7 +13,6 @@ import type {
   ArchiveUserMessage,
   ChatArchiveSessionsPort,
 } from '@simple-syrup/lib-chat-archive-contract'
-import type { ArchiveFragment, ToolCallRecord, ToolResultRecord } from '@simple-syrup/lib-tools'
 import type { BlobStore, NoticePort } from '@simple-syrup/spine/ports'
 
 export type BackupFileAttachment = ArchiveFileAttachment
@@ -30,11 +29,6 @@ export type BackupSession = ArchiveSession
 export type BackupSessionSummary = ArchiveSessionSummary
 export type HistorySessionsPort = ChatArchiveSessionsPort
 
-export type ToolBlockSerializer = (
-  call: ToolCallRecord,
-  result: ToolResultRecord | undefined
-) => readonly ArchiveFragment[] | null
-
 export type BackupCustomInstructions = {
   readonly text: string
   readonly enabled: boolean
@@ -49,7 +43,6 @@ export type HistoryBackupDeps = {
   readonly blobs: BlobStore
   readonly sessions: HistorySessionsPort
   readonly preferences?: HistoryPreferencesPort
-  readonly serializeToolBlock?: ToolBlockSerializer
   readonly notify?: NoticePort
   readonly saveFile?: (name: string, blob: Blob) => Promise<void>
   readonly now?: () => Date

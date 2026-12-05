@@ -55,8 +55,6 @@ export const createHistoryBackupSlice = (deps: HistoryBackupDeps) => {
         }
       }
       const blob = await exportArchive(readSessions(), (id) => deps.blobs.get(id), {
-        serializeToolBlock: deps.serializeToolBlock,
-        describeReplyNotice: deps.sessions.describeReplyNotice,
         customInstructions: deps.preferences?.snapshotForExport() ?? null,
       })
       return { name: backupFileName(now()), blob }

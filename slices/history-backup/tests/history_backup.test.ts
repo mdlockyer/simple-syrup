@@ -227,8 +227,8 @@ const visibleBranchOf = (session: BackupSession) => {
 
 // ---------- tests ----------
 
-describe('slice-history-backup: round-trip export, import, clear, custom & unknown tool serialization', () => {
-  it('exports, clears, re-imports images + custom tool blocks + unknown-tool fenced Markdown fallback, and guards pre-flight failures', async () => {
+describe('slice-history-backup: round-trip export, import, clear, and v4 archive compatibility', () => {
+  it('exports v4-only snapshots (no legacy chat_sessions layer), clears, re-imports images + tool blocks losslessly, and guards pre-flight failures', async () => {
     const blobs = memoryBlobStore([
       { id: 'img-1', blob: new Blob([pngHeader], { type: 'image/png' }) },
     ])
@@ -247,10 +247,6 @@ describe('slice-history-backup: round-trip export, import, clear, custom & unkno
       blobs,
       notify: memoryNoticePort(),
       now: () => new Date(2026, 10, 24),
-      serializeToolBlock: (call, result) =>
-        call.name === 'calc'
-          ? [{ type: 'MARKDOWN', content: `\`\`\`calc\n6*7 = ${result?.content ?? ''}\n\`\`\`` }]
-          : null,
       sessions: {
         snapshotForExport: () => ({
           summaries: sessions.map(({ id, title, createdAt, updatedAt }) => ({
@@ -309,14 +305,15 @@ describe('slice-history-backup: round-trip export, import, clear, custom & unkno
       )
     }
 
-    // Portable v3 layer inside the same v4 ZIP still delegates to serializeToolBlock & fallback.
+    // Single-layer v4 export emits only manifest.json + snapshot/* (zero legacy chat_sessions/*).
     const zipEntries = await readTestZipEntries(exported.blob)
-    const v3Json = zipEntries.get('chat_sessions/sess-1.json')
-    assert.ok(v3Json, 'v4 archive must include portable v3 chat_sessions entry')
-    const v3Text = new TextDecoder('utf-8').decode(v3Json)
-    assert.match(v3Text, /```calc\\n6\*7 = 42\\n```/)
-    assert.match(v3Text, /```\\nx = 1\\n```/)
-    assert.match(v3Text, /```text\\nmystery-out\\n```/)
+    const entryKeys = [...zipEntries.keys()]
+    assert.ok(entryKeys.includes('manifest.json'))
+    assert.ok(entryKeys.includes('snapshot/sessions/sess-1.json'))
+    assert.ok(entryKeys.includes('snapshot/index.json'))
+    assert.ok(entryKeys.some((k) => k.startsWith('snapshot/blobs/img-1_')))
+    assert.ok(!entryKeys.some((k) => k.startsWith('chat_sessions/')))
+    assert.ok(!entryKeys.includes('chat_session_index.json'))
 
     // Rejects invalid ZIP before invoking replaceHistory
     let replaceCalled = false
@@ -341,125 +338,74 @@ describe('slice-history-backup: round-trip export, import, clear, custom & unkno
     guardSlice.dispose()
   })
 
-  it('imports TOOL_SEARCH and TOOL_OPEN as client web-research blocks with sources and ignores legacy READ_LINK and TOOL_FIND', async () => {
+  it('rejects legacy v3 archives pre-flight and still imports earlier dual-layer v4 archives cleanly', async () => {
     const blobs = memoryBlobStore()
     let importedSessions: BackupSession[] = []
+    let replaceCalls = 0
     const slice = createHistoryBackupSlice({
       blobs,
       sessions: {
         snapshotForExport: () => ({ summaries: [], loadSession: async () => undefined }),
         replaceHistory: async (prepare) => {
+          replaceCalls += 1
           const next = await prepare()
           importedSessions = [...next.sessions]
+          await blobs.replaceAll(next.blobs as BlobEntry[])
           return importedSessions.length
         },
         useState: () => ({ replacing: false, empty: true }),
       },
     })
 
-    const legacySession = {
-      id: 'legacy-search-session',
-      title: 'Research Archive',
-      pinned: false,
-      current_message_id: 2,
-      inserted_at: '2026-04-01T00:00:00.000Z',
-      updated_at: '2026-04-01T00:01:00.000Z',
-      messages: [
-        {
-          id: 1,
-          parent_id: null,
-          role: 'USER',
-          status: 'FINISHED',
-          thinking_enabled: false,
-          search_enabled: true,
-          accumulated_token_usage: 0,
-          inserted_at: '2026-04-01T00:00:00.000Z',
-          fragments: [{ type: 'REQUEST', content: 'Find specs' }],
-        },
-        {
-          id: 2,
-          parent_id: 1,
-          role: 'ASSISTANT',
-          status: 'FINISHED',
-          thinking_enabled: false,
-          search_enabled: true,
-          accumulated_token_usage: 120,
-          inserted_at: '2026-04-01T00:00:10.000Z',
-          fragments: [
-            {
-              type: 'TOOL_SEARCH',
-              status: 'FINISHED',
-              queries: ['standard messages api'],
-              results: [
-                {
-                  url: 'https://docs.example/api',
-                  title: 'Messages API',
-                  snippet: 'Standard schema',
-                  published_at: null,
-                  site_name: 'docs.example',
-                  site_icon: null,
-                },
-              ],
-            },
-            {
-              type: 'TOOL_OPEN',
-              status: 'FINISHED',
-              url: 'https://docs.example/guide',
-              title: 'Guide',
-              snippet: '',
-              site_name: 'docs.example',
-              published_at: null,
-            },
-            { type: 'TOOL_FIND', status: 'FINISHED', pattern: 'ignored' },
-            {
-              type: 'READ_LINK',
-              results: [{ url: 'https://legacy.example', title: 'Legacy', signature: 'sig' }],
-            },
-            { type: 'RESPONSE', content: 'Done.' },
-          ],
-        },
-      ],
-    }
-
-    const zip = buildTestZip([
+    // Legacy v3 archive must be rejected pre-flight without touching existing state.
+    const legacyV3Zip = buildTestZip([
       { name: 'manifest.json', content: JSON.stringify({ export_format_version: 3 }) },
-      { name: 'chat_sessions/legacy-search-session.json', content: JSON.stringify(legacySession) },
+      { name: 'chat_sessions/legacy-1.json', content: JSON.stringify({ id: 'legacy-1' }) },
+      { name: 'chat_session_index.json', content: JSON.stringify([{ id: 'legacy-1' }]) },
+    ])
+    await assert.rejects(
+      () => slice.importHistory(legacyV3Zip),
+      (error: unknown) => error instanceof BackupError && error.key === 'backupInvalidVersion'
+    )
+    assert.equal(replaceCalls, 0)
+
+    // Earlier dual-layer Simple Syrup v4 archive (with chat_sessions/* + chat_sessions/{id}_files/*)
+    // still imports cleanly via its snapshot/ layer and resolves legacy image blob paths.
+    const session = makeSession('dual-v4', 'Dual Layer Backup', [
+      { type: 'text', text: 'Restored.' },
+    ])
+    const dualLayerV4Zip = buildTestZip([
+      { name: 'manifest.json', content: JSON.stringify({ export_format_version: 4 }) },
+      { name: 'user.json', content: JSON.stringify({ id: 'local' }) },
+      { name: 'chat_sessions/dual-v4.json', content: JSON.stringify({ ignored: true }) },
+      { name: 'chat_session_index.json', content: JSON.stringify([{ id: 'dual-v4' }]) },
+      { name: 'snapshot/sessions/dual-v4.json', content: JSON.stringify(session) },
       {
-        name: 'chat_session_index.json',
-        content: JSON.stringify([
-          {
-            id: 'legacy-search-session',
-            title: 'Research Archive',
-            pinned: false,
-            message_count: 2,
-            inserted_at: '2026-04-01T00:00:00.000Z',
-            updated_at: '2026-04-01T00:01:00.000Z',
-          },
-        ]),
+        name: 'snapshot/index.json',
+        content: JSON.stringify({
+          sessions: ['dual-v4'],
+          blobs: [
+            {
+              id: 'img-1',
+              path: 'chat_sessions/dual-v4_files/img-1_pic.png',
+              mimeType: 'image/png',
+              isImage: true,
+            },
+          ],
+        }),
+      },
+      {
+        name: 'chat_sessions/dual-v4_files/img-1_pic.png',
+        content: pngHeader,
       },
     ])
-    assert.equal(await slice.importHistory(zip), 1)
-
-    const assistantMsg = importedSessions[0]?.messages[1]
-    assert.equal(assistantMsg?.role, 'assistant')
-    if (assistantMsg?.role === 'assistant') {
-      assert.deepEqual(
-        assistantMsg.blocks.map((b) => (b.type === 'tool_use' ? `${b.type}:${b.name}` : b.type)),
-        ['tool_use:web_search', 'tool_result', 'tool_use:web_scrape', 'tool_result', 'text']
-      )
-      const searchResult = assistantMsg.blocks[1]
-      assert.equal(searchResult?.type, 'tool_result')
-      if (searchResult?.type === 'tool_result') {
-        assert.equal(searchResult.capability, 'web-research')
-        assert.equal(searchResult.sources?.[0]?.url, 'https://docs.example/api')
-      }
-      const openResult = assistantMsg.blocks[3]
-      assert.equal(openResult?.type, 'tool_result')
-      if (openResult?.type === 'tool_result') {
-        assert.equal(openResult.capability, 'web-research')
-        assert.equal(openResult.sources?.[0]?.url, 'https://docs.example/guide')
-      }
-    }
+    assert.equal(await slice.importHistory(dualLayerV4Zip), 1)
+    assert.equal(importedSessions[0]?.id, 'dual-v4')
+    assert.equal(importedSessions[0]?.title, 'Dual Layer Backup')
+    const restoredImg = await blobs.get('img-1')
+    assert.ok(restoredImg)
+    assert.equal(restoredImg.type, 'image/png')
+    assert.deepEqual(new Uint8Array(await restoredImg.arrayBuffer()), pngHeader)
     slice.dispose()
   })
 })
@@ -610,10 +556,6 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
         blobs,
         notify: memoryNoticePort(),
         now: () => new Date(2026, 10, 27),
-        serializeToolBlock: (call, result) =>
-          call.name === 'calc'
-            ? [{ type: 'MARKDOWN', content: `\`\`\`calc\n${result?.content ?? ''}\n\`\`\`` }]
-            : null,
         sessions: {
           snapshotForExport: () => ({
             summaries: currentSessions.map(({ id, title, createdAt, updatedAt }) => ({
@@ -762,7 +704,7 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
         )
         assert.equal(replaceCalls, beforeReplaceCalls, 'truncation must fail pre-flight')
       } else if (attack === 1) {
-        const badVersions = [0, 1, 2, 5, '4', null]
+        const badVersions = [0, 1, 2, 3, 5, '4', null]
         const badVer = badVersions[nextInt(badVersions.length)]
         const zip = buildTestZip(
           [{ name: 'manifest.json', content: JSON.stringify({ export_format_version: badVer }) }],
@@ -804,7 +746,7 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
         const hostile = hostilePaths[nextInt(hostilePaths.length)] ?? '../escape.txt'
         const zip = buildTestZip(
           [
-            { name: 'manifest.json', content: JSON.stringify({ export_format_version: 3 }) },
+            { name: 'manifest.json', content: JSON.stringify({ export_format_version: 4 }) },
             { name: hostile, content: 'evil' },
           ],
           `hostile-${seed}.zip`
@@ -839,7 +781,7 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
     slice.dispose()
   })
 
-  it('round-trips pinned chats in v3 ZIP archives and tolerates archives missing pinned', async () => {
+  it('round-trips pinned chats in v4 ZIP archives and tolerates snapshots omitting pinned', async () => {
     let sessions: BackupSession[] = [
       {
         ...makeSession('s-pinned', 'Pinned Chat', [{ type: 'text', text: 'Keep on top' }]),
@@ -869,9 +811,7 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
           return sessions.length
         },
         useState: () => ({ empty: sessions.length === 0, replacing: false }),
-        describeReplyNotice: () => null,
       },
-      serializeToolBlock: () => null,
       notify: memoryNoticePort(),
       saveFile: async () => {},
     })
@@ -883,46 +823,35 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
     assert.equal(sessions.find((s) => s.id === 's-pinned')?.pinned, true)
     assert.equal(Boolean(sessions.find((s) => s.id === 's-regular')?.pinned), false)
 
-    // Legacy v3 archive omitting `pinned` imports cleanly as unpinned
-    const legacyZip = buildTestZip([
-      { name: 'manifest.json', content: JSON.stringify({ export_format_version: 3 }) },
+    // v4 snapshot omitting `pinned` imports cleanly as unpinned
+    const unpinnedZip = buildTestZip([
+      { name: 'manifest.json', content: JSON.stringify({ export_format_version: 4 }) },
       {
-        name: 'chat_sessions/legacy-1.json',
+        name: 'snapshot/sessions/plain-1.json',
         content: JSON.stringify({
-          id: 'legacy-1',
-          title: 'Legacy',
-          current_message_id: 1,
-          inserted_at: '2026-01-01T00:00:00.000Z',
-          updated_at: '2026-01-01T00:00:00.000Z',
+          id: 'plain-1',
+          title: 'Plain',
+          createdAt: 1_700_000_000_000,
+          updatedAt: 1_700_000_000_000,
+          rootMessageId: 'u1',
           messages: [
             {
-              id: 1,
-              parent_id: null,
-              role: 'USER',
-              status: 'FINISHED',
-              thinking_enabled: false,
-              search_enabled: false,
-              accumulated_token_usage: 0,
-              inserted_at: '2026-01-01T00:00:00.000Z',
-              fragments: [{ type: 'REQUEST', content: 'hi' }],
+              id: 'u1',
+              parentId: null,
+              role: 'user',
+              content: 'hi',
+              files: [],
+              createdAt: 1_700_000_000_000,
             },
           ],
         }),
       },
       {
-        name: 'chat_session_index.json',
-        content: JSON.stringify([
-          {
-            id: 'legacy-1',
-            title: 'Legacy',
-            message_count: 1,
-            inserted_at: '2026-01-01T00:00:00.000Z',
-            updated_at: '2026-01-01T00:00:00.000Z',
-          },
-        ]),
+        name: 'snapshot/index.json',
+        content: JSON.stringify({ sessions: ['plain-1'], blobs: [] }),
       },
     ])
-    await slice.importHistory(legacyZip)
+    await slice.importHistory(unpinnedZip)
     assert.equal(sessions.length, 1)
     assert.equal(Boolean(sessions[0]?.pinned), false)
     slice.dispose()
@@ -1144,11 +1073,9 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
       new TextDecoder('utf-8').decode(zipEntries.get('manifest.json'))
     ) as { export_format_version: number }
     assert.equal(manifestRaw.export_format_version, 4)
-    // Image stored once under chat_sessions/{id}_files/, never duplicated into snapshot/blobs/.
-    assert.ok(
-      [...zipEntries.keys()].some((k) => k.startsWith('chat_sessions/sess-full_files/img-1_'))
-    )
-    assert.ok(![...zipEntries.keys()].some((k) => k.startsWith('snapshot/blobs/img-1_')))
+    // All blobs (images, uploads, artifacts) live once under snapshot/blobs/, with zero chat_sessions/* entries.
+    assert.ok([...zipEntries.keys()].some((k) => k.startsWith('snapshot/blobs/img-1_')))
+    assert.ok(![...zipEntries.keys()].some((k) => k.startsWith('chat_sessions/')))
     // Remote server file IDs must not appear in snapshot JSON.
     const snapText = new TextDecoder('utf-8').decode(
       zipEntries.get('snapshot/sessions/sess-full.json')
@@ -1314,7 +1241,7 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
     slice.dispose()
   })
 
-  it('round-trips archived chats (v4 lossless archivedAt and v3 portable archived flag) while tolerating legacy archives', async () => {
+  it('round-trips archived chats (v4 lossless archived and archivedAt) while tolerating snapshots omitting archived', async () => {
     const blobs = memoryBlobStore()
     let sessions: BackupSession[] = [
       {
@@ -1352,13 +1279,10 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
       },
     })
 
-    // v4 export + import preserves both archived and archivedAt losslessly.
+    // v4 export + import preserves both archived and archivedAt losslessly without emitting chat_sessions/.
     const exported = await slice.exportHistory()
     const zipEntries = await readTestZipEntries(exported.blob)
-    const v3Session = JSON.parse(
-      new TextDecoder('utf-8').decode(zipEntries.get('chat_sessions/s-archived.json'))
-    ) as { archived?: boolean }
-    assert.equal(v3Session.archived, true)
+    assert.ok(![...zipEntries.keys()].some((k) => k.startsWith('chat_sessions/')))
 
     await slice.clearHistory()
     const count = await slice.importHistory(
@@ -1370,84 +1294,6 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
     assert.equal(restoredArchived?.archived, true)
     assert.equal(restoredArchived?.archivedAt, 1_700_050_000_000)
     assert.equal(Boolean(restoredActive?.archived), false)
-
-    // v3 archive with archived: true and legacy v3 archive omitting archived both import cleanly.
-    const v3Zip = buildTestZip([
-      { name: 'manifest.json', content: JSON.stringify({ export_format_version: 3 }) },
-      {
-        name: 'chat_sessions/v3-arch.json',
-        content: JSON.stringify({
-          id: 'v3-arch',
-          title: 'V3 Archived',
-          pinned: false,
-          archived: true,
-          current_message_id: 1,
-          inserted_at: '2026-11-01T00:00:00.000Z',
-          updated_at: '2026-11-01T00:00:00.000Z',
-          messages: [
-            {
-              id: 1,
-              parent_id: null,
-              role: 'USER',
-              status: 'FINISHED',
-              thinking_enabled: false,
-              search_enabled: false,
-              accumulated_token_usage: 0,
-              inserted_at: '2026-11-01T00:00:00.000Z',
-              fragments: [{ type: 'REQUEST', content: 'hi' }],
-            },
-          ],
-        }),
-      },
-      {
-        name: 'chat_sessions/v3-legacy.json',
-        content: JSON.stringify({
-          id: 'v3-legacy',
-          title: 'Legacy',
-          current_message_id: 1,
-          inserted_at: '2026-11-01T00:00:00.000Z',
-          updated_at: '2026-11-01T00:00:00.000Z',
-          messages: [
-            {
-              id: 1,
-              parent_id: null,
-              role: 'USER',
-              status: 'FINISHED',
-              thinking_enabled: false,
-              search_enabled: false,
-              accumulated_token_usage: 0,
-              inserted_at: '2026-11-01T00:00:00.000Z',
-              fragments: [{ type: 'REQUEST', content: 'hello' }],
-            },
-          ],
-        }),
-      },
-      {
-        name: 'chat_session_index.json',
-        content: JSON.stringify([
-          {
-            id: 'v3-arch',
-            title: 'V3 Archived',
-            pinned: false,
-            archived: true,
-            message_count: 1,
-            inserted_at: '2026-11-01T00:00:00.000Z',
-            updated_at: '2026-11-01T00:00:00.000Z',
-          },
-          {
-            id: 'v3-legacy',
-            title: 'Legacy',
-            message_count: 1,
-            inserted_at: '2026-11-01T00:00:00.000Z',
-            updated_at: '2026-11-01T00:00:00.000Z',
-          },
-        ]),
-      },
-    ])
-    const v3Count = await slice.importHistory(v3Zip)
-    assert.equal(v3Count, 2)
-    assert.equal(sessions.find((s) => s.id === 'v3-arch')?.archived, true)
-    assert.equal(Boolean(sessions.find((s) => s.id === 'v3-legacy')?.archived), false)
 
     slice.dispose()
   })
