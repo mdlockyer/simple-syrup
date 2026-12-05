@@ -30,8 +30,9 @@
       background-color: var(--ui-interactive-active);
     }
 
+    /* Coral like the focus rings in the menu it opens. */
     &:focus-visible {
-      outline: 2px solid var(--ui-focus-ring);
+      outline: 2px solid var(--ui-brand-mark);
       outline-offset: 2px;
     }
 
@@ -70,6 +71,12 @@
      default 16px. */
   .menu {
     --morph-menu-radius: calc(var(--ui-radius-lg) + var(--ui-space-1));
+    /* On states (switch track, checked tool icon, slider fill) and focus rings use the brand
+       coral, not blue. The coral clears 3:1 on the menu in both themes. */
+    --ui-focus-ring: var(--ui-brand-mark);
+    --switch-on: var(--ui-brand-mark);
+    --switch-on-icon: var(--ui-brand-mark);
+    --detent-slider-fill: var(--ui-brand-mark);
 
     width: 296px;
     padding: var(--ui-space-1-5);

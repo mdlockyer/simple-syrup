@@ -51,8 +51,9 @@
     }
   }
 
+  /* A parent can recolour the filled track with --detent-slider-fill. */
   .segmentFilled {
-    background-color: var(--ui-accent-solid);
+    background-color: var(--detent-slider-fill, var(--ui-accent-solid));
   }
 
   /* Same knob as Switch: thumb colour, hairline edge and lift, so the two read as one family. */

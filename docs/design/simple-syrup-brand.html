@@ -16,8 +16,8 @@
     --n500:#888B91; --n600:#6A6D73; --n700:#53555B; --n750:#404247; --n850:#2A2B2F; --n900:#212326;
     --n950:#161719; --n975:#121315; --n1000:#0A0B0E;
     --b50:#F3F7FF; --b100:#E8EEFE; --b200:#C7D7FD; --b400:#8AABFD; --b700:#3964FE; --b800:#3054E3; --b950:#141F40;
-    --c50:#FEEEEA; --c200:#FACBC1; --c250:#FCB7A8; --c500:#E54F36;
-    --c400:#F47D67; /* proposed primitive --_p-coral-400 */
+    --c50:#FEEEEA; --c200:#FACBC1; --c250:#FCB7A8; --c500:#E26B4C;
+    --c400:#F39277; /* proposed primitive --_p-coral-400 */
     --r600:#D02B31; --g700:#3E7B35;
     --line:rgba(10,11,14,.11); --line-soft:rgba(10,11,14,.06);
     --sans:'Google Sans Flex Variable',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
@@ -251,7 +251,7 @@
   .icons{display:flex;gap:22px;align-items:flex-end;justify-content:center;background:var(--n0);border:1px solid var(--line);border-radius:16px;padding:28px}
   .icon{border-radius:22.5%;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(10,11,14,.22),inset 0 1px 0 rgba(255,255,255,.12)}
   .icon.graphite{background:linear-gradient(160deg,var(--n850),var(--n950));color:var(--c400)}
-  .icon.coral{background:linear-gradient(160deg,#F78A75,var(--c400));color:var(--n1000)}
+  .icon.coral{background:linear-gradient(160deg,#F99E85,var(--c400));color:var(--n1000)}
   .icon.white{background:linear-gradient(160deg,#fff,var(--n100));color:var(--c500)}
   .icon-col{display:flex;flex-direction:column;align-items:center;gap:12px;font:400 13px/20px var(--sans);color:var(--n600)}
   .sticker{width:150px;height:150px;border-radius:50%;background:var(--c400);color:var(--n1000);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 7px #fff,0 10px 22px rgba(10,11,14,.18)}
@@ -403,7 +403,7 @@
         <defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#ECEEF1" stroke-width=".5"/></pattern></defs>
         <rect width="120" height="120" fill="url(#grid)"/>
         <use href="#m-drop"/>
-        <g fill="none" stroke="#E54F36" stroke-width=".6" stroke-dasharray="2 1.5">
+        <g fill="none" stroke="#E26B4C" stroke-width=".6" stroke-dasharray="2 1.5">
           <circle cx="60" cy="77" r="36"/>
           <line x1="60" y1="2" x2="60" y2="118"/>
           <line x1="14" y1="77" x2="106" y2="77"/>
@@ -411,7 +411,7 @@
         <line x1="36" y1="90" x2="86" y2="90" stroke="#0A0B0E" stroke-width=".4"/>
         <polyline points="45,66 57,77 45,88" fill="none" stroke="#0A0B0E" stroke-width=".4"/>
         <line x1="63" y1="90" x2="77" y2="90" stroke="#0A0B0E" stroke-width=".4"/>
-        <circle cx="60" cy="77" r="1.2" fill="#E54F36"/><circle cx="60" cy="10" r="1.2" fill="#E54F36"/>
+        <circle cx="60" cy="77" r="1.2" fill="#E26B4C"/><circle cx="60" cy="10" r="1.2" fill="#E26B4C"/>
         <g font-family="system-ui,sans-serif" font-size="4.2" fill="#B8432C">
           <text x="98" y="72">r = 36</text>
           <text x="63" y="8">apex 60, 10</text>
@@ -440,7 +440,7 @@
     <div class="diagram">
       <svg class="big" viewBox="0 0 200 200" role="img" aria-label="Clear space" style="color:var(--c500)">
         <rect x="10" y="10" width="180" height="180" fill="rgba(229,79,54,.06)"/>
-        <rect x="10" y="10" width="180" height="180" fill="none" stroke="#E54F36" stroke-dasharray="4 3"/>
+        <rect x="10" y="10" width="180" height="180" fill="none" stroke="#E26B4C" stroke-dasharray="4 3"/>
         <rect x="40" y="40" width="120" height="120" fill="#fff" stroke="#ECEEF1"/>
         <svg x="40" y="40" width="120" height="120" viewBox="0 0 120 120"><use href="#m-drop"/></svg>
         <g font-family="system-ui,sans-serif" font-size="10" fill="#B8432C" text-anchor="middle">
@@ -472,9 +472,9 @@
   <!-- ============ 04 Colourways ============ -->
   <h2><span class="no">04</span>Mark colourways</h2>
   <div class="three">
-    <div><div class="tile" style="background:var(--n950);border-color:var(--n950);color:var(--c400)"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Primary</strong>Coral 400 (<code>--_p-coral-400</code>) on the dark canvas (<code>--_p-neutral-950</code>), 6.8:1</div></div>
-    <div><div class="tile" style="background:var(--n0);color:var(--c500)"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Light</strong>Coral 500 (<code>--_p-coral-500</code>) on white, 3.8:1. Coral 400 is too faint on white.</div></div>
-    <div><div class="tile" style="background:var(--c400);border-color:var(--c400);color:var(--n1000)"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Coral field</strong>Ink (<code>--_p-neutral-1000</code>) on Coral 400, 7.5:1</div></div>
+    <div><div class="tile" style="background:var(--n950);border-color:var(--n950);color:var(--c400)"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Primary</strong>Coral 400 (<code>--_p-coral-400</code>) on the dark canvas (<code>--_p-neutral-950</code>), 7.8:1</div></div>
+    <div><div class="tile" style="background:var(--n0);color:var(--c500)"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Light</strong>Coral 500 (<code>--_p-coral-500</code>) on white, 3.3:1. Coral 400 is too faint on white.</div></div>
+    <div><div class="tile" style="background:var(--c400);border-color:var(--c400);color:var(--n1000)"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Coral field</strong>Ink (<code>--_p-neutral-1000</code>) on Coral 400, 8.6:1</div></div>
     <div><div class="tile" style="background:var(--b200);border-color:var(--b200);color:var(--n1000)"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Prompt field</strong>Ink on Blue 200 (<code>--_p-blue-200</code>, the dark-mode prompt bubble), 13.7:1</div></div>
     <div><div class="tile" style="background:#fff;color:#000"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>One-colour black</strong>For engraving, stamps and single-colour print</div></div>
     <div><div class="tile" style="background:var(--n700);border-color:var(--n700);color:#fff"><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>One-colour white</strong>On photos or partner colours</div></div>
@@ -487,9 +487,9 @@
     <div><div class="tile" style="background:var(--n0);color:var(--c500)"><span class="mark-no">✕</span><svg style="transform:rotate(25deg)"><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Don't rotate</strong>The drop always falls straight down.</div></div>
     <div><div class="tile" style="background:var(--n0);color:var(--b700)"><span class="mark-no">✕</span><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Don't draw the logo in blue</strong>Blue is you. The mark is Simple Syrup, so it is coral, ink or white.</div></div>
     <div><div class="tile" style="background:var(--n0);color:var(--c500)"><span class="mark-no">✕</span><svg style="filter:drop-shadow(0 10px 6px rgba(184,67,44,.55)) blur(.6px)"><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>No goo or gloss</strong>No shadows, blurs, highlights or melting.</div></div>
-    <div><div class="tile" style="background:var(--n0)"><span class="mark-no">✕</span><svg viewBox="0 0 120 120"><path d="M60 10 C60 10 24 52 24 77 A36 36 0 0 0 96 77 C96 52 60 10 60 10 Z" fill="none" stroke="#E54F36" stroke-width="4"/><polyline points="45,66 57,77 45,88" fill="none" stroke="#E54F36" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><line x1="63" y1="90" x2="77" y2="90" stroke="#E54F36" stroke-width="4" stroke-linecap="round"/></svg></div><div class="tile-cap"><strong>Don't outline</strong>The drop is always a solid shape.</div></div>
+    <div><div class="tile" style="background:var(--n0)"><span class="mark-no">✕</span><svg viewBox="0 0 120 120"><path d="M60 10 C60 10 24 52 24 77 A36 36 0 0 0 96 77 C96 52 60 10 60 10 Z" fill="none" stroke="#E26B4C" stroke-width="4"/><polyline points="45,66 57,77 45,88" fill="none" stroke="#E26B4C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><line x1="63" y1="90" x2="77" y2="90" stroke="#E26B4C" stroke-width="4" stroke-linecap="round"/></svg></div><div class="tile-cap"><strong>Don't outline</strong>The drop is always a solid shape.</div></div>
     <div><div class="tile" style="background:var(--n0);color:var(--c500)"><span class="mark-no">✕</span><svg><use href="#m-filled"/></svg></div><div class="tile-cap"><strong>Don't fill the prompt</strong>The prompt and cursor always show the background.</div></div>
-    <div><div class="tile" style="background:var(--b200);border-color:var(--b200);color:var(--c400)"><span class="mark-no">✕</span><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Don't put coral on prompt blue</strong>Coral 400 on Blue 200 is 1.8:1 and disappears.</div></div>
+    <div><div class="tile" style="background:var(--b200);border-color:var(--b200);color:var(--c400)"><span class="mark-no">✕</span><svg><use href="#m-drop"/></svg></div><div class="tile-cap"><strong>Don't put coral on prompt blue</strong>Coral 400 on Blue 200 is 1.6:1 and disappears.</div></div>
     <div><div class="tile" style="background:var(--n0);color:var(--c500)"><span class="mark-no">✕</span><svg style="width:60px;height:60px"><use href="#m-drop"/></svg><span style="position:absolute;bottom:24px;right:20px;font:600 11px/16px var(--sans);background:var(--n1000);color:#fff;padding:2px 7px;border-radius:4px">New!</span></div><div class="tile-cap"><strong>Don't add elements</strong>No badges, sparkles, extra drips or a <code>$</code> in front of the prompt.</div></div>
   </div>
 
@@ -511,18 +511,18 @@
   <!-- ============ 07 Colour ============ -->
   <h2><span class="no">07</span>Colour</h2>
   <div class="palette">
-    <div class="sw" style="background:var(--c400)"><strong>Coral 400</strong>#F47D67<br>new primitive</div>
-    <div class="sw" style="background:var(--c500);color:var(--n1000)"><strong>Coral 500</strong>#E54F36<br>coral-500</div>
+    <div class="sw" style="background:var(--c400)"><strong>Coral 400</strong>#F39277<br>new primitive</div>
+    <div class="sw" style="background:var(--c500);color:var(--n1000)"><strong>Coral 500</strong>#E26B4C<br>coral-500</div>
     <div class="sw" style="background:var(--b200)"><strong>Blue 200</strong>#C7D7FD<br>new primitive</div>
     <div class="sw" style="background:var(--b700);color:#fff"><strong>Action blue</strong>#3964FE<br>blue-700</div>
     <div class="sw" style="background:var(--n950);color:var(--n50)"><strong>Canvas</strong>#161719<br>neutral-950</div>
     <div class="sw" style="background:var(--n25)"><strong>Sunken</strong>#F9FAFC<br>neutral-25</div>
     <div class="sw" style="background:#fff"><strong>White</strong>#FFFFFF<br>neutral-0</div>
   </div>
-  <div class="callout">Coral 400 and Blue 200 are new. Blue 200, <code>oklch(0.88 0.055 267)</code>, is the dark-mode prompt bubble; ink on it is 13.7:1 and links are 5.5:1. Version 2's hand-picked hex values land close to the real ramp: its Coral Deep <code>#E05A42</code> is effectively the existing <code>--_p-coral-500</code> (<code>#E54F36</code>), and its Coral <code>#F07A62</code> becomes <code>--_p-coral-400</code> at <code>oklch(0.72 0.15 32)</code>, which is inside the sRGB gamut. The neutrals carry a trace of the accent hue (267), so they read slightly cool, which helps the warm coral stand out.</div>
+  <div class="callout">Coral 400 and Blue 200 are new. Blue 200, <code>oklch(0.88 0.055 267)</code>, is the dark-mode prompt bubble; ink on it is 13.7:1 and links are 5.5:1. Version 2's hand-picked hex values land close to the real ramp: its Coral Deep <code>#E05A42</code> was effectively the old <code>--_p-coral-500</code> (<code>#E54F36</code>), and its Coral <code>#F07A62</code> became <code>--_p-coral-400</code> at <code>oklch(0.72 0.15 32)</code>. In December 2026 both steps moved to hue 36 and got lighter, a softer coral with less red: <code>--_p-coral-500</code> is <code>oklch(0.665 0.155 36)</code> (<code>#E26B4C</code>) and <code>--_p-coral-400</code> is <code>oklch(0.755 0.125 36)</code> (<code>#F39277</code>), both inside the sRGB gamut. The neutrals carry a trace of the accent hue (267), so they read slightly cool, which helps the warm coral stand out.</div>
   <table class="ct" style="margin-top:20px">
     <tr><th>Name</th><th>Token</th><th>Light mode</th><th>Dark mode</th><th>Role</th></tr>
-    <tr><td><strong>Brand mark</strong> (new)</td><td><code>--ui-brand-mark</code></td><td class="num">coral-500 #E54F36</td><td class="num">coral-400 #F47D67</td><td>Simple Syrup as a shape: the titlebar lockup, the About window, the drop in each activity row and the Activity panel's live dot</td></tr>
+    <tr><td><strong>Brand mark</strong> (new)</td><td><code>--ui-brand-mark</code></td><td class="num">coral-500 #E26B4C</td><td class="num">coral-400 #F39277</td><td>Simple Syrup as a shape: the titlebar lockup, the About window, the drop in each activity row and the Activity panel's live dot</td></tr>
     <tr><td><strong>Marker</strong></td><td><code>--ui-marker-solid</code></td><td class="num">blue-700 #3964FE</td><td class="num">blue-400 #8AABFD</td><td>Your prompts on the minimap and in landing rings</td></tr>
     <tr><td><strong>Prompt blue</strong></td><td><code>--ui-marker-subtle</code></td><td class="num">blue-100 #E8EEFE</td><td class="num">blue-200 #C7D7FD</td><td>Your prompt bubbles; ink on them uses <code>--ui-marker-on-subtle</code> in both modes</td></tr>
     <tr><td><strong>Canvas</strong></td><td><code>--ui-surface-canvas</code></td><td class="num">neutral-0 #FFFFFF</td><td class="num">neutral-950 #161719</td><td>Main surfaces</td></tr>
@@ -534,7 +534,7 @@
   <h3>Token change</h3>
   <div class="even">
 <pre class="code"><span class="c">/* spine/design/tokens.css, Layer 1 */</span>
-<span class="k">--_p-coral-400</span>: oklch(0.72 0.15 32); <span class="c">/* #F47D67 */</span>
+<span class="k">--_p-coral-400</span>: oklch(0.755 0.125 36); <span class="c">/* #F39277 */</span>
 
 <span class="k">--_p-blue-200</span>: oklch(0.88 0.055 267); <span class="c">/* #C7D7FD */</span>
 
@@ -552,31 +552,31 @@
 [<span class="k">'--ui-brand-mark'</span>, '--ui-surface-sunken'],
 
 <span class="c">// Computed with the script's own OKLCH math:</span>
-<span class="c">// light: 3.82 on canvas, 3.66 on sunken</span>
-<span class="c">// dark:  6.79 on canvas, 7.07 on sunken</span></pre>
+<span class="c">// light: 3.25 on canvas, 3.12 on sunken</span>
+<span class="c">// dark:  7.82 on canvas, 8.14 on sunken</span></pre>
   </div>
 
   <!-- ============ 08 Accessible pairings ============ -->
   <h2><span class="no">08</span>Accessible pairings</h2>
   <table class="ct">
     <tr><th>Pairing</th><th>Contrast</th><th>Text (4.5:1)</th><th>Large text and graphics (3:1)</th></tr>
-    <tr><td><span class="chip" style="background:var(--n950);color:var(--c400)">Coral 400 on dark canvas</span></td><td class="num">6.79:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
-    <tr><td><span class="chip" style="background:var(--c400);color:var(--n1000)">Ink on Coral 400</span></td><td class="num">7.46:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
-    <tr><td><span class="chip" style="background:var(--c500);color:var(--n1000)">Ink on Coral 500</span></td><td class="num">5.15:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
+    <tr><td><span class="chip" style="background:var(--n950);color:var(--c400)">Coral 400 on dark canvas</span></td><td class="num">7.82:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
+    <tr><td><span class="chip" style="background:var(--c400);color:var(--n1000)">Ink on Coral 400</span></td><td class="num">8.59:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
+    <tr><td><span class="chip" style="background:var(--c500);color:var(--n1000)">Ink on Coral 500</span></td><td class="num">6.05:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
     <tr><td><span class="chip" style="background:var(--b100);color:var(--n1000)">Ink on Blue 100 (light-mode bubble)</span></td><td class="num">16.99:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
     <tr><td><span class="chip" style="background:var(--b200);color:var(--n1000)">Ink on Blue 200 (dark-mode bubble)</span></td><td class="num">13.67:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
-    <tr><td><span class="chip" style="background:#fff;color:var(--c500);box-shadow:inset 0 0 0 1px var(--line)">Coral 500 on white</span></td><td class="num">3.82:1</td><td class="fail">Fail</td><td class="pass">Pass</td></tr>
-    <tr><td><span class="chip" style="background:var(--c500);color:#fff">White on Coral 500</span></td><td class="num">3.82:1</td><td class="fail">Fail</td><td class="pass">Pass</td></tr>
-    <tr><td><span class="chip" style="background:var(--b50);color:var(--c500)">Coral 500 on an open row</span> (light)</td><td class="num">3.55:1</td><td class="fail">Fail</td><td class="pass">Pass</td></tr>
-    <tr><td><span class="chip" style="background:var(--b950);color:var(--c400)">Coral 400 on an open row</span> (dark)</td><td class="num">6.11:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
-    <tr><td><span class="chip" style="background:var(--b200);color:var(--c400)">Coral 400 on Blue 200</span></td><td class="num">1.83:1</td><td class="fail">Fail</td><td class="fail">Fail</td></tr>
+    <tr><td><span class="chip" style="background:#fff;color:var(--c500);box-shadow:inset 0 0 0 1px var(--line)">Coral 500 on white</span></td><td class="num">3.25:1</td><td class="fail">Fail</td><td class="pass">Pass</td></tr>
+    <tr><td><span class="chip" style="background:var(--c500);color:#fff">White on Coral 500</span></td><td class="num">3.25:1</td><td class="fail">Fail</td><td class="pass">Pass</td></tr>
+    <tr><td><span class="chip" style="background:var(--b50);color:var(--c500)">Coral 500 on an open row</span> (light)</td><td class="num">3.04:1</td><td class="fail">Fail</td><td class="pass">Pass</td></tr>
+    <tr><td><span class="chip" style="background:var(--b950);color:var(--c400)">Coral 400 on an open row</span> (dark)</td><td class="num">7.07:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
+    <tr><td><span class="chip" style="background:var(--b200);color:var(--c400)">Coral 400 on Blue 200</span></td><td class="num">1.59:1</td><td class="fail">Fail</td><td class="fail">Fail</td></tr>
     <tr><td><span class="chip" style="background:var(--b700);color:#fff">White on action blue</span> (app)</td><td class="num">4.75:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
     <tr><td><span class="chip" style="background:#fff;color:var(--b800);box-shadow:inset 0 0 0 1px var(--line)">Accent text on white</span> (app)</td><td class="num">6.00:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
     <tr><td><span class="chip" style="background:var(--n950);color:var(--b400)">Accent text on dark canvas</span> (app)</td><td class="num">7.95:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
     <tr><td><span class="chip" style="background:#fff;color:var(--n600);box-shadow:inset 0 0 0 1px var(--line)">Muted on white</span> (stopped glyph)</td><td class="num">5.17:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
     <tr><td><span class="chip" style="background:var(--n950);color:var(--n500)">Muted on dark canvas</span> (stopped glyph)</td><td class="num">5.22:1</td><td class="pass">Pass</td><td class="pass">Pass</td></tr>
   </table>
-  <div class="callout"><strong>Coral is never text on light backgrounds, and white text never sits on coral.</strong> On white the mark uses Coral 500, which clears the 3:1 bar for graphics. Coral and the danger red are only 7° apart in hue (<code>--_p-coral-*</code> at 32, <code>--_p-red-*</code> at 25; <code>#E54F36</code> next to <code>#D02B31</code>), so coral must never mark a problem, and every error keeps its icon and words. <code>--ui-glyph-pdf</code> also uses <code>--_p-coral-500</code>; it is a file-type colour shown next to a file name, so it can stay. The action blue is fine for small white text: 4.75:1 clears 4.5:1. Version 2's "borderline" warning came from a colour sampled off a screenshot.</div>
+  <div class="callout"><strong>Coral is never text on light backgrounds, and white text never sits on coral.</strong> On white the mark uses Coral 500, which clears the 3:1 bar for graphics. Coral and the danger red are only 11° apart in hue (<code>--_p-coral-*</code> at 36, <code>--_p-red-*</code> at 25; <code>#E26B4C</code> next to <code>#D02B31</code>), so coral must never mark a problem, and every error keeps its icon and words. <code>--ui-glyph-pdf</code> also uses <code>--_p-coral-500</code>; it is a file-type colour shown next to a file name, so it can stay. The action blue is fine for small white text: 4.75:1 clears 4.5:1. Version 2's "borderline" warning came from a colour sampled off a screenshot.</div>
 
   <!-- ============ 09 Typography ============ -->
   <h2><span class="no">09</span>Typography</h2>

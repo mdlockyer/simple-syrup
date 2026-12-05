@@ -55,7 +55,7 @@ export function createKiteCursor(doc: Document, win: Window & typeof globalThis)
   const SPRING = 170
   const SIZE = 22
   const HOT = 2
-  const CORAL = 'oklch(0.63 0.19 32)'
+  const CORAL = 'oklch(0.665 0.155 36)'
   const SVG = 'http://www.w3.org/2000/svg'
 
   const host = doc.createElement('syrup-agent-cursor')
@@ -87,7 +87,7 @@ export function createKiteCursor(doc: Document, win: Window & typeof globalThis)
   kite.setAttribute('stroke', '#ffffff')
   kite.setAttribute('stroke-width', '1.5')
   kite.setAttribute('stroke-linejoin', 'round')
-  kite.style.fill = '#e54f36'
+  kite.style.fill = '#e26b4c'
   kite.style.fill = CORAL
   svg.appendChild(kite)
   wrap.appendChild(svg)
@@ -182,7 +182,7 @@ export function createKiteCursor(doc: Document, win: Window & typeof globalThis)
       glow > 0.01
         ? 'drop-shadow(0 0 ' +
           radius.toFixed(1) +
-          'px oklch(0.63 0.19 32 / ' +
+          'px oklch(0.665 0.155 36 / ' +
           glow.toFixed(3) +
           '))'
         : 'none'

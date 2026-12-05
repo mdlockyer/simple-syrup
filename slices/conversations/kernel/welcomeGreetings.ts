@@ -210,16 +210,22 @@ const pickFrom = (keys: readonly WelcomeGreetingKey[], rng: () => number): Welco
   return keys[index] ?? TIMELESS_WELCOME_KEYS[0]
 }
 
+/** The app's own line, shown the first time the new-chat screen appears (right after setup). */
+export const FIRST_WELCOME_KEY: WelcomeGreetingKey = 'welcomeGreeting06'
+
 /**
  * Picks the next welcome greeting for `now`, blending ~30% eligible time/date prompts with ~70%
  * timeless prompts, never placing two contextual prompts back-to-back, and avoiding recently shown
- * entries.
+ * entries. With no history yet, it is always the app's own first line.
  */
 export const pickWelcomeGreeting = (
   now: Date,
   recentKeys: readonly WelcomeGreetingKey[],
   rng: () => number = Math.random
 ): WelcomeGreetingKey => {
+  if (recentKeys.length === 0) {
+    return FIRST_WELCOME_KEY
+  }
   const recentSet = new Set<WelcomeGreetingKey>(recentKeys)
   const lastKey = recentKeys[recentKeys.length - 1]
   const lastWasContextual = lastKey !== undefined && isContextualGreetingKey(lastKey)

@@ -261,6 +261,9 @@ const UI_CONTRAST_PAIRS = [
   ['--ui-marker-solid', '--ui-surface-canvas'],
   ['--ui-brand-mark', '--ui-surface-canvas'],
   ['--ui-brand-mark', '--ui-surface-sunken'],
+  ['--ui-brand-mark', '--ui-surface-overlay'],
+  // The activity-row drop on an open (pale blue) row.
+  ['--ui-brand-mark', '--ui-accent-subtle'],
 ]
 
 // D7: Explicit cascade layer order and color-scheme declarations for light-dark() resolution

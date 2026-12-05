@@ -68,8 +68,8 @@
     --_p-green-900: oklch(0.3 0.07 140);
 
     --_p-azure-500: oklch(0.62 0.16 252);
-    --_p-coral-400: oklch(0.72 0.15 32);
-    --_p-coral-500: oklch(0.63 0.19 32);
+    --_p-coral-400: oklch(0.755 0.125 36);
+    --_p-coral-500: oklch(0.665 0.155 36);
     --_p-teal-500: oklch(0.66 0.123 175);
     --_p-orange-500: oklch(0.72 0.16 58);
     --_p-purple-500: oklch(0.6 0.19 295);
@@ -173,9 +173,24 @@
     --ui-marker-on-subtle-code: oklch(0.15 0.006 267 / 0.08);
     --ui-marker-on-subtle-rule: oklch(0.15 0.006 267 / 0.2);
 
-    /* Brand mark: Simple Syrup's coral, for the mark and the activity-row drop. A shape, never
-       text: 3:1+ on light and dark surfaces, but too light for 4.5:1 text on white. */
+    /* Brand mark: Simple Syrup's coral, for the mark, the activity-row drop and the run menu's on
+       states. A shape, never text: 3:1+ on light and dark surfaces, but too light for 4.5:1 text
+       on white. */
     --ui-brand-mark: light-dark(var(--_p-coral-500), var(--_p-coral-400));
+
+    /* Brand glow: a faint coral pool under the first-run key field instead of a ring. The strong
+       step is the focused field: deeper and a little wider. Dark surfaces absorb more of the
+       colour, so dark mode mixes in more of it. One layer each, so the two ease into each other. */
+    --ui-glow-brand: 0 8px 24px -10px
+      light-dark(
+        color-mix(in oklch, var(--ui-brand-mark) 20%, transparent),
+        color-mix(in oklch, var(--ui-brand-mark) 30%, transparent)
+      );
+    --ui-glow-brand-strong: 0 12px 32px -10px
+      light-dark(
+        color-mix(in oklch, var(--ui-brand-mark) 34%, transparent),
+        color-mix(in oklch, var(--ui-brand-mark) 46%, transparent)
+      );
 
     /* Search & in-transcript find highlights (WCAG 2.2 AA verified in light and dark) */
     --ui-highlight-match: light-dark(var(--_p-amber-400), var(--_p-amber-900));

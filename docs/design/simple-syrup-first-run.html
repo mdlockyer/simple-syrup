@@ -10,6 +10,24 @@
 <style>
 @layer reset, tokens, base, components, slice;
 
+@property --keyfield-glow {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --keyfield-glow-y {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 8px;
+}
+
+@property --keyfield-glow-blur {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 24px;
+}
+
 @layer tokens {
   :root {
     color-scheme: light;
@@ -78,8 +96,8 @@
     --_p-green-900: oklch(0.3 0.07 140);
 
     --_p-azure-500: oklch(0.62 0.16 252);
-    --_p-coral-400: oklch(0.72 0.15 32);
-    --_p-coral-500: oklch(0.63 0.19 32);
+    --_p-coral-400: oklch(0.755 0.125 36);
+    --_p-coral-500: oklch(0.665 0.155 36);
     --_p-teal-500: oklch(0.66 0.123 175);
     --_p-orange-500: oklch(0.72 0.16 58);
     --_p-purple-500: oklch(0.6 0.19 295);
@@ -1293,24 +1311,6 @@
     }
   }
 
-  /* Calm horizontal divider between Ready section and API key form */
-  .or-divider {
-    display: flex;
-    align-items: center;
-    gap: var(--ui-space-3);
-    margin: var(--ui-space-6) 0;
-    font: var(--ui-type-caption);
-    color: var(--ui-text-muted);
-  }
-
-  .or-divider::before,
-  .or-divider::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--ui-border-subtle);
-  }
-
   /* Label-row detected provider badge */
   .detected-meta {
     display: inline-flex;
@@ -1361,9 +1361,9 @@
     justify-content: center;
     min-height: var(--ui-control-md);
     padding: 0 var(--ui-space-3-5);
-    border-radius: var(--ui-radius-sm);
-    border: 1px solid var(--ui-border-default);
-    background: var(--ui-surface-canvas);
+    border-radius: var(--ui-radius-pill);
+    border: none;
+    background: var(--ui-interactive-hover);
     color: var(--ui-text-primary);
     font: var(--ui-type-caption-strong);
     cursor: pointer;
@@ -1376,7 +1376,6 @@
 
   .choice-item input:checked + .choice-chip,
   .choice-chip[aria-checked='true'] {
-    border-color: var(--ui-accent-border);
     background: var(--ui-accent-subtle);
     color: var(--ui-accent-text);
   }
@@ -1390,8 +1389,7 @@
   @media (hover: hover) and (pointer: fine) {
     .choice-item input:not(:checked) + .choice-chip:hover,
     .choice-chip:not([aria-checked='true']):hover {
-      background: var(--ui-surface-raised-1);
-      border-color: var(--ui-border-strong);
+      background: var(--ui-interactive-active);
     }
   }
 
@@ -1437,6 +1435,861 @@
     font: var(--ui-type-micro);
     font-weight: 400;
     color: var(--ui-text-muted);
+  }
+
+  /* ==========================================================================
+   * First-run main view: the stacked lockup, the key field, one way to other options.
+   * The mark at the brand guidelines' stacked-lockup size (72px), without the wordmark.
+   * ========================================================================== */
+  /* Centre the resting screen (mark, field, options link) in the window, a little above
+     true centre. The offset is computed from that resting height rather than from the
+     live content, so an error or the provider choice grows downward and the mark and
+     field stay put. Resting height: mark, gap, label, gap, field, gap, options link. */
+  #stage-root {
+    container-type: size;
+  }
+
+  .setup-stage:has(.setup-column.is-centered) {
+    --setup-rest-height: calc(
+      var(--logo-size) + var(--ui-space-8) + var(--ui-leading-xl) + var(--ui-space-4) +
+        var(--ui-control-xl) + var(--ui-space-8) + var(--ui-control-sm)
+    );
+    padding-top: max(
+      var(--ui-space-10),
+      calc((100cqh - var(--setup-rest-height)) / 2 - var(--ui-space-6))
+    );
+  }
+
+  .setup-column.is-centered {
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .setup-logo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 var(--ui-space-8);
+  }
+
+  .setup-logo:focus {
+    outline: none;
+  }
+
+  .app-main {
+    --logo-size: 72px;
+  }
+
+  .app-window[data-viewport='mobile'] .app-main {
+    --logo-size: 64px;
+  }
+
+  .logo-drop {
+    width: var(--logo-size);
+    height: var(--logo-size);
+    color: var(--ui-brand-mark);
+  }
+
+
+  /* ==========================================================================
+   * Key field, in the material of the app's newer surfaces (composer, find bar, menus):
+   * an input-coloured surface lifted by --ui-elevation-2, whose hairline ring is the
+   * edge, so there is no control border. Focus firms that edge to --ui-border-strong
+   * and the accent caret does the rest, as in ChatInput.module.css. The 12px radius
+   * (the find bar's) keeps it a field; only the composer is a pill.
+   *
+   * Empty: the mark's underscore cursor, pulsing, with the label above. A key goes in: the arrow button and the show/hide
+   * toggle slide in from the right edge. The prefix names a provider: its mark opens in
+   * at the left edge. The field never changes size.
+   * ========================================================================== */
+  .keyfield {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    box-sizing: border-box;
+    min-height: var(--ui-control-xl);
+    padding-inline-start: var(--ui-space-3-5);
+    border-radius: var(--ui-radius-md);
+    background-color: var(--ui-surface-input);
+    /* A faint coral glow always pools under the field. Focus deepens it and lets it
+       spread a little further; the label above darkens with it. No ring. */
+    --keyfield-glow: light-dark(
+      color-mix(in oklch, var(--ui-brand-mark) 20%, transparent),
+      color-mix(in oklch, var(--ui-brand-mark) 30%, transparent)
+    );
+    --keyfield-glow-y: 8px;
+    --keyfield-glow-blur: 24px;
+    box-shadow:
+      var(--ui-elevation-2),
+      0 var(--keyfield-glow-y) var(--keyfield-glow-blur) -10px var(--keyfield-glow);
+    cursor: text;
+    transition:
+      --keyfield-glow var(--ui-duration-slow) var(--ui-ease-fade),
+      --keyfield-glow-y var(--ui-duration-slow) var(--ui-ease-fade),
+      --keyfield-glow-blur var(--ui-duration-slow) var(--ui-ease-fade);
+  }
+
+  .keyfield:focus-within {
+    --keyfield-glow: light-dark(
+      color-mix(in oklch, var(--ui-brand-mark) 34%, transparent),
+      color-mix(in oklch, var(--ui-brand-mark) 46%, transparent)
+    );
+    --keyfield-glow-y: 12px;
+    --keyfield-glow-blur: 32px;
+  }
+
+
+
+  .keyfield[data-error='true'],
+  .keyfield[data-error='true']:focus-within {
+    --keyfield-glow: transparent;
+    box-shadow:
+      0 0 0 1px var(--ui-danger-border),
+      var(--ui-elevation-2),
+      0 10px 28px -10px transparent;
+  }
+
+  /* Empty until a provider is known: the slot opens to make room for its mark, so the
+     placeholder sits at the field's edge and the text moves over once, with the mark. */
+  .keyfield-lead {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 0;
+    height: 18px;
+    margin-inline-end: 0;
+    transition:
+      width var(--ui-duration-panel) var(--ui-ease-panel),
+      margin-inline-end var(--ui-duration-panel) var(--ui-ease-panel);
+  }
+
+  .keyfield[data-provider] .keyfield-lead {
+    width: 18px;
+    margin-inline-end: var(--ui-space-2-5);
+  }
+
+  .keyfield-glyph {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+  }
+
+  .keyfield-glyph svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .keyfield-logos {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  .keyfield-logo {
+    color: var(--ui-text-primary);
+  }
+
+  .keyfield-input {
+    min-height: var(--ui-control-xl);
+    padding-inline-end: var(--ui-space-3-5);
+    font: var(--ui-type-body);
+    line-height: var(--ui-leading-md);
+    caret-color: var(--ui-accent-text);
+    transition: padding-inline-end var(--ui-duration-panel) var(--ui-ease-panel);
+  }
+
+  .keyfield-input.is-mono {
+    font-family: var(--ui-font-mono);
+    font-size: var(--ui-font-size-md);
+  }
+
+  /* The empty field shows the mark's cursor: a rounded bar in the drop's proportions
+     (7-unit stroke, 14-unit run plus round caps, so 3:1), sitting on the text baseline.
+     It pulses on a steady 1060ms beat whether or not the field has focus, with quick
+     fades so the blink has no hard edge. It replaces the native caret until a key goes in. */
+  .keyfield-cursor {
+    position: absolute;
+    top: 50%;
+    inset-inline-start: var(--ui-space-3-5);
+    width: 9px;
+    height: 3px;
+    border-radius: var(--ui-radius-pill);
+    background-color: var(--ui-brand-mark);
+    transform: translateY(5px);
+    pointer-events: none;
+    animation: keyfield-cursor-blink 1060ms linear infinite;
+  }
+
+  @keyframes keyfield-cursor-blink {
+    0%, 40% { opacity: 1; }
+    50%, 90% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+
+  .keyfield[data-has-key='true'] .keyfield-cursor {
+    visibility: hidden;
+    animation: none;
+  }
+
+  .keyfield[data-has-key='false'] .keyfield-input {
+    caret-color: transparent;
+  }
+
+  /* The label sits above the field, lined up with the text inside it. The empty field
+     holds only the caret: it is focused when the screen opens. */
+  /* The label is the screen's one line of copy, so it is set as the heading: the same
+     24px display style as the greeting that replaces it once a key connects. */
+  .keyfield-label-top {
+    margin-bottom: var(--ui-space-2);
+    font: var(--ui-type-display);
+    letter-spacing: var(--ui-tracking-tight);
+    text-align: center;
+    text-wrap: balance;
+    color: var(--ui-text-primary);
+    cursor: default;
+  }
+
+  .app-window[data-viewport='mobile'] .keyfield-label-top {
+    font: var(--ui-type-h2);
+  }
+
+  .keyfield[data-has-key='true'] .keyfield-input {
+    padding-inline-end: calc(var(--keyfield-trail, 72px) + var(--ui-space-2));
+  }
+
+  /* The trail sits 6px in from the right edge, so the 32px button is centred in the 44px
+     field; its 8px corners follow the field's 12px corners less a little. */
+  .keyfield-trail {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-1);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(8px, -50%);
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-fade),
+      transform var(--ui-duration-fast) var(--ui-ease-fade),
+      visibility 0s linear var(--ui-duration-fast);
+  }
+
+  .keyfield[data-has-key='true'] .keyfield-trail {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+    transition:
+      opacity var(--ui-duration-normal) var(--ui-ease-fade),
+      transform var(--ui-duration-panel) var(--ui-ease-panel),
+      visibility 0s;
+  }
+
+  .keyfield-eye {
+    width: var(--ui-control-xs);
+    height: var(--ui-control-xs);
+  }
+
+  /* The arrow: the composer send button's colours and press, in a field's corners. */
+  .keyfield-submit {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: var(--ui-control-sm);
+    height: var(--ui-control-sm);
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-sm);
+    background-color: var(--ui-accent-solid);
+    color: var(--ui-accent-on-solid);
+    cursor: pointer;
+    transition:
+      background-color var(--ui-duration-normal) var(--ui-ease-standard),
+      color var(--ui-duration-normal) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
+  }
+
+  .keyfield-submit:active {
+    transform: scale(0.94);
+  }
+
+  .keyfield-submit:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .keyfield[data-phase='idle'] .keyfield-submit:hover {
+      background-color: var(--ui-accent-solid-hover);
+    }
+  }
+
+  /* Arrow, spinner and check share one cell: the arrow leaves to the right, the next
+     icon settles in from the left, so the button reads as moving forward. */
+  .keyfield-label {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: translateX(-4px);
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-fade),
+      transform var(--ui-duration-normal) var(--ui-ease-panel);
+  }
+
+  .keyfield-label svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .keyfield[data-phase='busy'] .keyfield-label[data-for='idle'],
+  .keyfield[data-phase='done'] .keyfield-label[data-for='idle'] {
+    transform: translateX(6px);
+  }
+
+  .keyfield[data-phase='idle'] .keyfield-label[data-for='idle'],
+  .keyfield[data-phase='busy'] .keyfield-label[data-for='busy'],
+  .keyfield[data-phase='done'] .keyfield-label[data-for='done'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .keyfield[data-phase='busy'] .keyfield-submit {
+    cursor: progress;
+  }
+
+  .keyfield[data-phase='done'] .keyfield-submit {
+    background-color: var(--ui-success-subtle);
+    color: var(--ui-success-text);
+    cursor: default;
+  }
+
+  /* Under the field, lined up with the leading glyph: who the key is for. */
+  .keyfield-note {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    margin: 0;
+    padding-inline-start: var(--ui-space-3-5);
+    font: var(--ui-type-caption);
+    color: var(--ui-text-secondary);
+  }
+
+  .key-form .field-error {
+    padding-inline-start: var(--ui-space-3-5);
+  }
+
+  .slot:empty {
+    display: none;
+  }
+
+  .key-form .choice-fieldset {
+    margin-top: var(--ui-space-2);
+  }
+
+  .key-form .choice-legend {
+    padding-inline-start: var(--ui-space-3-5);
+  }
+
+  .key-form .field {
+    gap: var(--ui-space-2);
+  }
+
+  /* Provider rail along the bottom of the first-run window. It sits outside the
+     scrolling stage so it stays put, fades out at both ends, and never takes input. */
+  #stage-root {
+    position: relative;
+  }
+
+  .logo-rail {
+    position: absolute;
+    inset-inline: 0;
+    bottom: var(--ui-space-8);
+    height: var(--ui-control-lg);
+    overflow: hidden;
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  }
+
+  .logo-track {
+    display: flex;
+    align-items: center;
+    width: max-content;
+    height: 100%;
+    will-change: transform;
+  }
+
+  .rail-logo {
+    display: inline-flex;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-inline-end: var(--ui-space-12);
+    color: var(--ui-text-muted);
+    opacity: 0.6;
+    transform-origin: center;
+    transition:
+      opacity var(--ui-duration-slow) var(--ui-ease-fade),
+      color var(--ui-duration-slow) var(--ui-ease-fade),
+      transform var(--ui-duration-spring) var(--ui-ease-panel);
+  }
+
+  .rail-logo svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Presenting: the others fall away and fade, nearest first, while the chosen mark
+     hands off to .rail-present, which flies up out of the rail. */
+  .logo-rail[data-drop] .rail-logo:not(.is-chosen) {
+    opacity: 0;
+    transform: translateY(14px) scale(0.9);
+    transition:
+      opacity var(--ui-duration-slow) var(--ui-ease-fade),
+      color var(--ui-duration-slow) var(--ui-ease-fade),
+      transform var(--ui-duration-slow) var(--ui-ease-standard);
+  }
+
+  .rail-logo.is-handed {
+    visibility: hidden;
+    transition: none;
+  }
+
+  .rail-present {
+    position: absolute;
+    z-index: 1;
+    display: flex;
+    color: var(--ui-text-muted);
+    pointer-events: none;
+    transform-origin: center;
+    transition:
+      color 420ms var(--ui-ease-fade),
+      top var(--ui-duration-slow) var(--ui-ease-panel),
+      left var(--ui-duration-slow) var(--ui-ease-panel),
+      width var(--ui-duration-slow) var(--ui-ease-panel),
+      height var(--ui-duration-slow) var(--ui-ease-panel);
+  }
+
+  .rail-present.is-in {
+    color: var(--ui-text-primary);
+  }
+
+  .rail-present svg {
+    width: 100%;
+    height: 100%;
+    transform-origin: center;
+  }
+
+  .app-window[data-viewport='mobile'] .logo-rail {
+    bottom: var(--ui-space-5);
+  }
+
+  /* ==========================================================================
+   * Provider picker: the key as a chip at the top (also the way back), one question,
+   * and the provider marks in a grid. It lies over the setup column, which fades away
+   * underneath. Flights between the two screens are copies in .flight-layer.
+   * ========================================================================== */
+  .setup-column {
+    transition: opacity var(--ui-duration-normal) var(--ui-ease-fade);
+  }
+
+  .setup-column.is-away {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .logo-rail {
+    transition: opacity 360ms var(--ui-ease-fade);
+  }
+
+  #stage-root[data-picking] .logo-rail {
+    opacity: 0;
+    transition-duration: var(--ui-duration-normal);
+  }
+
+  .pick-page {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--ui-space-10) var(--ui-space-6);
+    overflow-y: auto;
+  }
+
+  .pick-page[hidden] {
+    display: none;
+  }
+
+  .pick-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 520px;
+  }
+
+  /* The key, folded down: the field's surface and glow at chip size. */
+  .key-chip,
+  .flight-key {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    border-radius: var(--ui-radius-md);
+    background-color: var(--ui-surface-input);
+    box-shadow:
+      var(--ui-elevation-2),
+      0 8px 24px -10px light-dark(
+        color-mix(in oklch, var(--ui-brand-mark) 20%, transparent),
+        color-mix(in oklch, var(--ui-brand-mark) 30%, transparent)
+      );
+    overflow: hidden;
+  }
+
+  .key-chip {
+    width: 240px;
+    height: var(--ui-control-md);
+    padding-inline: 10px var(--ui-space-3-5);
+    color: var(--ui-text-secondary);
+    cursor: pointer;
+    transition: color var(--ui-duration-fast) var(--ui-ease-standard);
+  }
+
+  .key-chip:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .key-chip:hover {
+      color: var(--ui-text-primary);
+    }
+  }
+
+  .key-chip-back,
+  .flight-key-back {
+    display: inline-flex;
+    flex: none;
+    width: 16px;
+    margin-inline-end: var(--ui-space-2);
+    overflow: hidden;
+    color: inherit;
+  }
+
+  .flight-key {
+    position: absolute;
+    padding-inline: var(--ui-space-3-5);
+    color: var(--ui-text-secondary);
+  }
+
+  .key-chip input,
+  .flight-key input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ui-text-primary);
+    font: var(--ui-type-label);
+    font-family: var(--ui-font-mono);
+    pointer-events: none;
+  }
+
+  .pick-title {
+    margin: var(--ui-space-8) 0 var(--ui-space-6);
+    font: var(--ui-type-display);
+    letter-spacing: var(--ui-tracking-tight);
+    text-align: center;
+    text-wrap: balance;
+    color: var(--ui-text-primary);
+  }
+
+  .pick-title:focus {
+    outline: none;
+  }
+
+  .app-window[data-viewport='mobile'] .pick-title {
+    font: var(--ui-type-h2);
+  }
+
+  .pick-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--ui-space-2);
+  }
+
+  .pick-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ui-space-2-5);
+    width: 96px;
+    height: 88px;
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-lg);
+    background: transparent;
+    color: var(--ui-text-primary);
+    cursor: pointer;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel);
+  }
+
+  .pick-tile:active {
+    transform: scale(0.97);
+  }
+
+  /* Hover is one shared surface that glides from tile to tile, as in libs/ui HoverGlide:
+     the first tile you reach it appears under at once, moving on it glides, and after a
+     short pause off the tiles it goes cold so the next arrival appears in place again.
+     Tuned slower than the menus' 120ms because these tiles sit 104px apart. */
+  .pick-grid {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .pick-tile {
+    position: relative;
+    z-index: 1;
+  }
+
+  .pick-glide {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    width: 0;
+    height: 0;
+    border-radius: var(--ui-radius-lg);
+    background-color: var(--ui-interactive-hover);
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+    transition: opacity 100ms var(--ui-ease-fade);
+  }
+
+  .pick-glide[data-visible='true'] {
+    opacity: 1;
+    transition: opacity 75ms var(--ui-ease-fade);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pick-glide[data-moving='true'] {
+      transition:
+        transform var(--ui-duration-normal) cubic-bezier(0.2, 0.9, 0.25, 1),
+        opacity 100ms var(--ui-ease-fade);
+    }
+
+    .pick-glide[data-moving='true'][data-visible='true'] {
+      transition:
+        transform var(--ui-duration-normal) cubic-bezier(0.2, 0.9, 0.25, 1),
+        opacity 75ms var(--ui-ease-fade);
+    }
+  }
+
+  .pick-grid:has(.pick-tile:active) .pick-glide {
+    background-color: var(--ui-interactive-active);
+  }
+
+  @media (hover: none) {
+    .pick-glide {
+      display: none;
+    }
+  }
+
+  .pick-tile:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .pick-logo {
+    display: inline-flex;
+    width: 32px;
+    height: 32px;
+  }
+
+  .pick-logo svg,
+  .flight-logo svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .pick-name {
+    font: var(--ui-type-caption);
+    color: var(--ui-text-secondary);
+  }
+
+  /* While copies are in flight, the real marks and chip wait hidden in place. */
+  .pick-page.is-arriving .pick-logo,
+  .pick-page.is-arriving .key-chip {
+    visibility: hidden;
+  }
+
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .flight-logo {
+    position: absolute;
+    display: flex;
+    color: var(--ui-text-primary);
+    transition: color 420ms var(--ui-ease-fade);
+  }
+
+  .flight-logo.is-muted {
+    color: var(--ui-text-muted);
+  }
+
+  /* A region's new content fades in once; unchanged content re-renders silently. */
+  .slot-enter {
+    animation: view-enter var(--ui-duration-normal) var(--ui-ease-fade) both;
+  }
+
+  .options-slot {
+    display: flex;
+    justify-content: center;
+    min-height: var(--ui-control-sm);
+    margin-top: var(--ui-space-8);
+  }
+
+  .options-anchor {
+    position: relative;
+    display: flex;
+    justify-content: center;
+  }
+
+  .options-trigger {
+    min-height: var(--ui-control-sm);
+    padding: 0 var(--ui-space-1);
+  }
+
+  .options-trigger svg {
+    width: 14px;
+    height: 14px;
+    transition: transform var(--ui-duration-fast) var(--ui-ease-standard);
+  }
+
+  .options-trigger[aria-expanded='true'] {
+    color: var(--ui-text-primary);
+  }
+
+  .options-trigger[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+
+  .options-menu {
+    position: absolute;
+    top: calc(100% + var(--ui-space-1-5));
+    left: 50%;
+    z-index: var(--ui-z-popover);
+    width: 320px;
+    max-width: calc(100vw - 48px);
+    padding: 6px;
+    border-radius: 20px;
+    background: var(--ui-surface-overlay);
+    box-shadow: var(--ui-elevation-2);
+    transform: translateX(-50%);
+    transform-origin: top center;
+    animation: options-in var(--ui-duration-normal) var(--ui-ease-panel) both;
+  }
+
+  @keyframes options-in {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-4px) scale(0.98);
+    }
+  }
+
+  /* Not enough room below the link: open upward, over the form. */
+  .options-menu[data-side='top'] {
+    top: auto;
+    bottom: calc(100% + var(--ui-space-1-5));
+    transform-origin: bottom center;
+    animation-name: options-in-up;
+  }
+
+  @keyframes options-in-up {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) translateY(4px) scale(0.98);
+    }
+  }
+
+  .options-row {
+    justify-content: flex-start;
+    gap: var(--ui-space-3);
+    min-height: 48px;
+  }
+
+  .options-row:focus-visible {
+    background: var(--ui-interactive-hover);
+  }
+
+  .options-row-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--ui-text-secondary);
+  }
+
+  .options-row-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .options-row-text code {
+    font-family: var(--ui-font-mono);
+    font-size: var(--ui-font-size-xs);
+  }
+
+  .options-row-trail {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--ui-text-muted);
+  }
+
+  .options-row-trail svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .options-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-3);
+    min-height: var(--ui-control-sm);
+    font: var(--ui-type-caption);
+    color: var(--ui-text-secondary);
+  }
+
+  .options-status.is-success {
+    gap: var(--ui-space-1-5);
+    color: var(--ui-success-text);
+  }
+
+  .options-status.is-success svg {
+    width: 14px;
+    height: 14px;
   }
 
   /* Subtle one-shot view entrance */
@@ -2109,11 +2962,22 @@
     .activity-drop.is-pulsing {
       animation-duration: 1800ms !important;
     }
+    /* The cursor holds solid under reduced motion. */
+    .keyfield-cursor {
+      animation: none !important;
+    }
   }
 }
 </style>
 </head>
 <body>
+
+<!-- Brand artwork from simple-syrup-brand.html: the standard-cut mark. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="ss-drop" viewBox="0 0 120 120">
+      <path fill="currentColor" fill-rule="evenodd" d="M60 10C60 10 24 52 24 77A36 36 0 0 0 96 77C96 52 60 10 60 10ZM47.37 63.42L59.37 74.42A3.5 3.5 0 0 1 59.37 79.58L47.37 90.58A3.5 3.5 0 0 1 42.63 85.42L51.82 77L42.63 68.58A3.5 3.5 0 0 1 47.37 63.42ZM63 86.5H77A3.5 3.5 0 0 1 77 93.5H63A3.5 3.5 0 0 1 63 86.5Z"/>
+    </symbol>
+</svg>
 
 <div class="app-window" id="app-window" data-viewport="desktop" data-has-sider="false">
   <div class="traffic-lights" aria-hidden="true">
@@ -2208,10 +3072,25 @@
 
   // Unified 16x16 / 1.6px-stroke icon set
   const ICON_COMPUTER = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="8.5" rx="1.75"/><path d="M5.5 13.5h5"/></svg>`;
+  // Provider marks from models.dev (https://models.dev/logos/<id>.svg), drawn in currentColor.
+  const PROVIDER_LOGOS = {
+    "anthropic": "<svg viewBox=\"0 0 40 40\" fill=\"none\" aria-hidden=\"true\"><path d=\"M26.9568 9.88184H22.1265L30.7753 31.7848H35.4917L26.9568 9.88184ZM13.028 9.88184L4.4917 31.7848H9.32203L11.2305 27.1793H20.2166L22.0126 31.6724H26.8444L18.0832 9.88184H13.028ZM12.5783 23.1361L15.4987 15.3853L18.5315 23.1361H12.5783Z\" fill=\"currentColor\"/></svg>",
+    "openai": "<svg viewBox=\"0 0 40 40\" fill=\"none\" aria-hidden=\"true\"><path d=\"M32.8377 17.282C33.2127 16.25 33.3072 15.218 33.2127 14.1875C33.1197 13.1571 32.7447 12.1251 32.2752 11.1876C31.4322 9.78209 30.2127 8.6571 28.8072 8.0001C27.3072 7.34461 25.7127 7.15711 24.1197 7.53211C23.3698 6.78212 22.5253 6.12512 21.5878 5.65713C20.6503 5.18913 19.5253 5.00013 18.4948 5.00013C16.8851 4.99074 15.3125 5.48246 13.9948 6.40712C12.6824 7.34311 11.7449 8.6571 11.2754 10.1571C10.1504 10.4376 9.21289 10.9071 8.27539 11.4696C7.4324 12.1251 6.77541 12.9696 6.21291 13.8126C5.36992 15.2195 5.08792 16.8125 5.27542 18.407C5.46399 19.9968 6.11605 21.496 7.1504 22.718C6.79608 23.7086 6.66795 24.7659 6.77541 25.8124C6.86991 26.8444 7.2449 27.8749 7.7129 28.8124C8.55739 30.2194 9.77538 31.3444 11.1824 31.9999C12.6824 32.6569 14.2753 32.8444 15.8698 32.4694C16.6198 33.2194 17.4628 33.8749 18.4003 34.3444C19.3378 34.8139 20.4628 34.9999 21.4948 34.9999C23.1043 35.0097 24.6769 34.5185 25.9947 33.5944C27.3072 32.6569 28.2447 31.3444 28.7127 29.8444C29.7719 29.6432 30.7682 29.1934 31.6197 28.5319C32.4627 27.8749 33.2127 27.1249 33.6822 26.1874C34.5251 24.7819 34.8071 23.1875 34.6196 21.5945C34.4322 20 33.8697 18.5015 32.8377 17.282ZM21.5878 33.0304C20.0878 33.0304 18.9628 32.5609 17.9323 31.7179C17.9323 31.7179 18.0253 31.6234 18.1198 31.6234L24.1197 28.1554C24.2862 28.0803 24.4196 27.9469 24.4947 27.7804C24.5698 27.636 24.6021 27.4731 24.5877 27.3109V18.875L27.1197 20.375V27.3124C27.1455 28.0547 27.0215 28.7945 26.755 29.4878C26.4885 30.181 26.085 30.8134 25.5687 31.3473C25.0523 31.8811 24.4337 32.3054 23.7497 32.5949C23.0658 32.8843 22.3305 33.0314 21.5878 33.0304ZM9.49488 27.8749C8.83789 26.7499 8.55739 25.4374 8.83789 24.125C8.83789 24.125 8.93239 24.2195 9.02539 24.2195L15.0253 27.6874C15.1693 27.7638 15.3325 27.7966 15.4948 27.7819C15.6823 27.7819 15.8698 27.7819 15.9628 27.6874L23.2753 23.4695V26.3749L17.1823 29.9374C16.5506 30.3042 15.8527 30.5427 15.1287 30.6393C14.4046 30.7358 13.6686 30.6884 12.9629 30.4999C11.4629 30.1249 10.2449 29.1874 9.49488 27.8749ZM7.9004 14.8445C8.56239 13.7234 9.58826 12.8627 10.8074 12.4056V19.532C10.8074 19.718 10.8074 19.907 10.9004 20C10.9755 20.1665 11.1089 20.2998 11.2754 20.375L18.5878 24.5944L16.0573 26.0944L10.0574 22.625C9.41842 22.2639 8.85742 21.7797 8.40684 21.2004C7.95627 20.6211 7.62506 19.9582 7.4324 19.25C7.05741 17.8445 7.1504 16.157 7.9004 14.8445ZM28.6197 19.625L21.3073 15.407L23.8377 13.9071L29.8377 17.375C30.7752 17.9375 31.5252 18.6875 31.9947 19.625C32.4642 20.5625 32.7447 21.5945 32.6502 22.7195C32.5603 23.7755 32.1699 24.7837 31.5252 25.6249C30.8697 26.4694 30.0252 27.1249 28.9947 27.4999V20.375C28.9947 20.1875 28.9947 20 28.9002 19.907C28.9002 19.907 28.8072 19.718 28.6197 19.625ZM31.1502 15.875C31.1502 15.875 31.0572 15.782 30.9627 15.782L24.9627 12.3126C24.7752 12.2196 24.6822 12.2196 24.4947 12.2196C24.3072 12.2196 24.1197 12.2196 24.0252 12.3126L16.7128 16.532V13.6251L22.8073 10.0626C23.7448 9.50009 24.7752 9.31259 25.9002 9.31259C26.9322 9.31259 27.9627 9.68759 28.9002 10.3446C29.7447 11.0001 30.4947 11.8446 30.8697 12.7821C31.2447 13.7196 31.3377 14.8445 31.1502 15.875ZM15.4003 21.125L12.8699 19.625V12.5946C12.8699 11.5626 13.1503 10.4376 13.7128 9.59459C14.2753 8.6571 15.1198 8.0001 16.0573 7.53211C17.0127 7.05249 18.0956 6.88812 19.1503 7.06261C20.1823 7.15711 21.2128 7.62511 22.0573 8.2821C22.0573 8.2821 21.9628 8.3751 21.8698 8.3751L15.8698 11.8446C15.7033 11.9197 15.57 12.0531 15.4948 12.2196C15.4003 12.4071 15.4003 12.5001 15.4003 12.6876V21.125ZM16.7128 18.125L19.9948 16.25L23.2753 18.125V21.875L19.9948 23.75L16.7128 21.875V18.125Z\" fill=\"currentColor\"/></svg>",
+    "google": "<svg viewBox=\"0 0 40 40\" fill=\"none\" aria-hidden=\"true\"><path d=\"M37 20.034C27.8809 20.5837 20.5808 27.8809 20.0326 37H19.966C19.4163 27.8809 12.1177 20.5837 3 20.034V19.9674C12.1191 19.4163 19.4163 12.1191 19.966 3H20.0326C20.5822 12.1191 27.8809 19.4163 37 19.9674V20.034Z\" fill=\"currentColor\"/></svg>",
+    "deepseek": "<svg viewBox=\"0 0 40 40\" fill=\"none\" aria-hidden=\"true\"><path d=\"M35.6638 9.91965C35.3251 9.75432 35.1785 10.0703 34.9811 10.2316C34.9131 10.2836 34.8558 10.3516 34.7985 10.413C34.3025 10.9423 33.7238 11.289 32.9678 11.2476C31.8625 11.1863 30.9186 11.533 30.0839 12.3783C29.9066 11.3356 29.3173 10.7143 28.4213 10.3143C27.9519 10.1063 27.4773 9.89965 27.148 9.44766C26.9186 9.12633 26.856 8.76767 26.7413 8.41568C26.668 8.20235 26.5946 7.98502 26.3506 7.94902C26.084 7.90769 25.98 8.13035 25.876 8.31702C25.4587 9.07967 25.2973 9.91965 25.3133 10.7703C25.3493 12.6849 26.1573 14.2102 27.764 15.2942C27.9466 15.4182 27.9933 15.5435 27.9359 15.7249C27.8266 16.0982 27.696 16.4609 27.5813 16.8355C27.508 17.0742 27.3986 17.1248 27.1426 17.0222C26.2777 16.6504 25.4919 16.1164 24.828 15.4489C23.6854 14.3449 22.6534 13.1263 21.3654 12.1716C21.067 11.9511 20.7606 11.7416 20.4468 11.5436C19.1335 10.2676 20.6201 9.21967 20.9641 9.09567C21.3241 8.965 21.0881 8.51968 19.9254 8.52501C18.7628 8.53035 17.6988 8.91834 16.3428 9.43699C16.1413 9.51421 15.934 9.57529 15.7229 9.61966C14.4557 9.38091 13.1598 9.33506 11.8789 9.48366C9.36565 9.76365 7.35902 10.953 5.88305 12.9809C4.10975 15.4182 3.69243 18.1888 4.20308 21.0768C4.74041 24.122 6.29504 26.6433 8.683 28.6139C11.1603 30.6579 14.0122 31.6592 17.2668 31.4672C19.2428 31.3539 21.4441 31.0886 23.9254 28.9873C24.552 29.2993 25.208 29.4233 26.2986 29.5166C27.1386 29.5953 27.9466 29.4766 28.5719 29.3459C29.5519 29.1379 29.4839 28.23 29.1306 28.0646C26.2573 26.726 26.888 27.2713 26.3133 26.83C27.7746 25.102 29.9746 23.3074 30.8359 17.4928C30.9026 17.0302 30.8452 16.7395 30.8359 16.3662C30.8306 16.1395 30.8826 16.0502 31.1426 16.0249C31.8639 15.95 32.5637 15.7349 33.2025 15.3915C35.0638 14.3742 35.8158 12.7049 35.9931 10.7023C36.0198 10.3956 35.9878 10.081 35.6638 9.91965ZM19.4414 27.9433C16.6562 25.754 15.3055 25.0327 14.7482 25.0634C14.2256 25.0954 14.3202 25.6913 14.4349 26.0807C14.5549 26.4647 14.7109 26.7286 14.9295 27.066C15.0815 27.2886 15.1855 27.6206 14.7789 27.87C13.8816 28.4246 12.3229 27.6833 12.2496 27.6473C10.435 26.578 8.91632 25.1673 7.84834 23.2381C6.81637 21.3808 6.21638 19.3888 6.11771 17.2622C6.09105 16.7475 6.24171 16.5662 6.7537 16.4729C7.42583 16.3442 8.11451 16.3267 8.79233 16.4209C11.6349 16.8368 14.0536 18.1075 16.0828 20.1194C17.2402 21.2661 18.1161 22.6354 19.0188 23.974C19.9788 25.3953 21.0108 26.75 22.3254 27.8593C22.7894 28.2486 23.1587 28.5446 23.5134 28.7619C22.4441 28.8819 20.6601 28.9086 19.4414 27.9433ZM20.7748 19.3568C20.7745 19.2906 20.7904 19.2253 20.8211 19.1666C20.8517 19.1078 20.8962 19.0575 20.9507 19.0198C21.0052 18.9821 21.068 18.9583 21.1337 18.9503C21.1995 18.9424 21.2662 18.9505 21.3281 18.9741C21.407 19.0024 21.475 19.0546 21.5228 19.1235C21.5706 19.1923 21.5958 19.2743 21.5947 19.3581C21.5949 19.4123 21.5843 19.4659 21.5636 19.5159C21.5428 19.5659 21.5123 19.6113 21.4738 19.6494C21.4354 19.6875 21.3897 19.7176 21.3395 19.7378C21.2893 19.7581 21.2356 19.7682 21.1814 19.7675C21.1277 19.7676 21.0745 19.7571 21.0248 19.7365C20.9752 19.7158 20.9302 19.6855 20.8925 19.6473C20.8548 19.609 20.825 19.5636 20.805 19.5138C20.785 19.4639 20.7739 19.4105 20.7748 19.3568ZM24.9213 21.4848C24.6547 21.5928 24.3893 21.6861 24.1347 21.6981C23.7516 21.7114 23.3756 21.5918 23.0707 21.3594C22.7054 21.0528 22.4441 20.8821 22.3347 20.3488C22.297 20.0881 22.3042 19.823 22.3561 19.5648C22.4494 19.1288 22.3454 18.8488 22.0374 18.5955C21.7881 18.3875 21.4694 18.3302 21.1201 18.3302C21.0005 18.3232 20.8843 18.2875 20.7814 18.2262C20.6348 18.1542 20.5148 17.9728 20.6294 17.7488C20.6668 17.6768 20.8428 17.5008 20.8854 17.4688C21.3601 17.1995 21.9081 17.2875 22.4134 17.4902C22.8827 17.6822 23.2374 18.0342 23.748 18.5328C24.2694 19.1341 24.364 19.3008 24.6613 19.7515C24.896 20.1048 25.1093 20.4674 25.2547 20.8821C25.344 21.1421 25.2293 21.3541 24.9213 21.4848Z\" fill=\"currentColor\"/></svg>",
+    "openrouter": "<svg viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"M728.039 234C819.325 234 893.323 308.62 893.323 400.668C893.323 492.716 819.325 567.336 728.039 567.336L891.984 732.656C912.81 753.655 898.061 789.56 868.613 789.56H397.472C245.333 789.56 122 665.193 122 511.78C122 358.367 245.333 234 397.472 234H728.039ZM397.472 345.112C306.189 345.112 232.189 419.732 232.189 511.78C232.189 603.828 306.189 678.448 397.472 678.448C488.756 678.448 562.756 603.828 562.756 511.78C562.756 419.732 488.756 345.112 397.472 345.112Z\" fill=\"currentColor\" transform=\"scale(0.0234375)\"/></svg>",
+    "xai": "<svg viewBox=\"0 0 40 40\" fill=\"none\" aria-hidden=\"true\"><path d=\"M12.4579 15.6036L26.1529 35H20.0656L6.37059 15.6036H12.4579ZM12.4524 26.3764L15.4974 30.6909L12.4551 35H6.36377L12.4524 26.3764ZM33.6365 7.15727V35H28.647V14.2236L33.6365 7.15727ZM33.6365 5L20.0656 24.2205L17.0206 19.9073L27.5451 5H33.6365Z\" fill=\"currentColor\"/></svg>",
+    "groq": "<svg viewBox=\"0 0 40 40\" fill=\"none\" aria-hidden=\"true\"><path d=\"M20.056 4.50022C14.0839 4.44597 9.20616 9.15015 9.15036 15.0106C9.09611 20.8726 13.8855 25.6621 19.8576 25.7163H23.6085V21.7391H20.056C16.3252 21.7825 13.2671 18.8468 13.2237 15.1827C13.1787 11.5216 16.1702 8.52086 19.901 8.47746H20.056C23.7868 8.47746 26.8108 11.4457 26.8216 15.1083V24.8809C26.8216 28.5109 23.8085 31.4683 20.1211 31.5132C18.3617 31.5007 16.6759 30.8049 15.42 29.5726L12.551 32.3905C14.5529 34.3571 17.239 35.4715 20.0451 35.4998H20.1877C26.0823 35.413 30.8175 30.7212 30.85 24.9351V14.8603C30.7059 9.0928 25.9165 4.50022 20.056 4.50022Z\" fill=\"currentColor\"/></svg>",
+    "mistral": "<svg viewBox=\"0 0 40 40\" fill=\"none\" aria-hidden=\"true\"><path d=\"M8.92783 8.88101H13.357V13.3088H17.7861V17.738H17.7835H22.2152V13.3088H26.6418V8.88101H31.0722V26.5949H35.5V31.0241H22.2139V26.5962H17.7861V22.1671H13.3557V26.5949L17.7861 26.5962V31.0241H4.5V26.5949H8.92783V8.88101ZM22.2139 26.5962H26.6418V22.1671H22.2152V26.5962H22.2139Z\" fill=\"currentColor\"/></svg>",
+    "togetherai": "<svg viewBox=\"0 0 40 40\" fill=\"none\" aria-hidden=\"true\"><path opacity=\"0.25\" d=\"M27.539 18.922C29.2526 18.922 30.8959 18.2413 32.1076 17.0296C33.3193 15.8179 34 14.1746 34 12.461C34 10.7474 33.3193 9.10406 32.1076 7.89238C30.8959 6.68071 29.2526 6 27.539 6C25.8254 6 24.1821 6.68071 22.9704 7.89238C21.7587 9.10406 21.078 10.7474 21.078 12.461C21.078 14.1746 21.7587 15.8179 22.9704 17.0296C24.1821 18.2413 25.8254 18.922 27.539 18.922ZM27.539 34C29.2526 34 30.8959 33.3193 32.1076 32.1076C33.3193 30.8959 34 29.2526 34 27.539C34 25.8254 33.3193 24.1821 32.1076 22.9704C30.8959 21.7587 29.2526 21.078 27.539 21.078C25.8254 21.078 24.1821 21.7587 22.9704 22.9704C21.7587 24.1821 21.078 25.8254 21.078 27.539C21.078 29.2526 21.7587 30.8959 22.9704 32.1076C24.1821 33.3193 25.8254 34 27.539 34ZM12.461 34C14.1746 34 15.8179 33.3193 17.0296 32.1076C18.2413 30.8959 18.922 29.2526 18.922 27.539C18.922 25.8254 18.2413 24.1821 17.0296 22.9704C15.8179 21.7587 14.1746 21.078 12.461 21.078C10.7474 21.078 9.10406 21.7587 7.89238 22.9704C6.68071 24.1821 6 25.8254 6 27.539C6 29.2526 6.68071 30.8959 7.89238 32.1076C9.10406 33.3193 10.7474 34 12.461 34Z\" fill=\"currentColor\"/> <path d=\"M12.461 18.922C16.0293 18.922 18.922 16.0293 18.922 12.461C18.922 8.89269 16.0293 6 12.461 6C8.89269 6 6 8.89269 6 12.461C6 16.0293 8.89269 18.922 12.461 18.922Z\" fill=\"currentColor\"/></svg>",
+    "fireworks-ai": "<svg viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"M14.45 5.74999L11.9991 11.6956L9.54562 5.74999H7.97237L10.6604 12.2495C10.7678 12.5138 10.9515 12.7402 11.1882 12.8996C11.4248 13.059 11.7036 13.1442 11.9889 13.1444C12.2742 13.1446 12.5531 13.0597 12.79 12.9006C13.0268 12.7415 13.2109 12.5154 13.3186 12.2512L16.0232 5.74999H14.45ZM15.4965 14.808L19.98 10.2195L19.3684 8.75911L14.4719 13.7807C14.272 13.9856 14.1369 14.2448 14.0835 14.5261C14.0301 14.8073 14.0608 15.098 14.1718 15.3619C14.2807 15.624 14.4648 15.848 14.7008 16.0056C14.9369 16.1632 15.2144 16.2473 15.4983 16.2474L15.5 16.25L22.5 16.2325L21.8884 14.7721L15.4983 14.808H15.4965ZM4.02 10.216L4.63162 8.75561L9.52813 13.7772C9.93763 14.1964 10.0557 14.8176 9.82825 15.3584C9.71925 15.6204 9.53511 15.8443 9.29905 16.0019C9.06299 16.1595 8.78557 16.2437 8.50175 16.2439L1.50175 16.2281L1.5 16.2299L2.11163 14.7695L8.50175 14.8062L4.02 10.216Z\" fill=\"currentColor\"/></svg>",
+  };
+
   const ICON_KEY = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.25" cy="10.25" r="2.75"/><path d="M7.3 8.2L13 2.5M10.75 4.75l2 2"/></svg>`;
   const ICON_EYE = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.75 8S4 3.75 8 3.75 14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8Z"/><circle cx="8" cy="8" r="1.75"/></svg>`;
   const ICON_EYE_OFF = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.25 2.25l11.5 11.5"/><path d="M6.8 6.8a1.75 1.75 0 0 0 2.4 2.4"/><path d="M6.4 4a6.4 6.4 0 0 1 1.6-.25C12 3.75 14.25 8 14.25 8a11.4 11.4 0 0 1-2.1 2.65M4.4 4.4A11.4 11.4 0 0 0 1.75 8S4 12.25 8 12.25c1 0 1.95-.25 2.75-.65"/></svg>`;
   const ICON_ARROW_LEFT = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.25 8H3.75M7.25 4.5L3.75 8l3.5 3.5"/></svg>`;
+  const ICON_ARROW_RIGHT = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h9M9 4.5L12.5 8 9 11.5"/></svg>`;
   const ICON_ARROW_UP = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V3.5M4.5 7L8 3.5 11.5 7"/></svg>`;
   const ICON_EXT = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.25 3.75h7v7M12.25 3.75L4 12"/></svg>`;
   const ICON_ALERT = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5.25v3.25M8 11h.01"/></svg>`;
@@ -2323,6 +3202,9 @@
     dockOpen: false,
 
     setupView: 'main', // 'main' | 'get-key' | 'local' | 'baseurl'
+    verifyViaKey: false,
+    optionsOpen: false,
+    picking: false,
     lastSubTrigger: null,
 
     activeChat: null,
@@ -2471,21 +3353,20 @@
     if (state.phase === 'verifying' || state.phase === 'verified') return;
     const raw = state.keyInput.trim();
     if (!raw) {
-      state.error = { kind: 'empty', text: 'Paste an API key to connect.' };
+      state.error = { kind: 'empty', text: 'Add your API key to connect.' };
       render();
       $('api-key-input')?.focus();
       return;
     }
     const targetId = effectiveProviderId();
     if (!targetId) {
-      state.error = { kind: 'pick', text: 'Choose which provider this key belongs to.' };
-      render();
-      ($('provider-select') || document.querySelector('input[name="ambig-provider"]'))?.focus();
+      startPick();
       return;
     }
     state.error = null;
     state.phase = 'verifying';
     state.verifyingTarget = targetId;
+    state.verifyViaKey = true;
     render();
 
     verifyTimer = setTimeout(() => {
@@ -2530,6 +3411,7 @@
     state.error = null;
     state.phase = 'verifying';
     state.verifyingTarget = kind;
+    state.verifyViaKey = false;
     render();
 
     verifyTimer = setTimeout(() => {
@@ -2567,6 +3449,7 @@
     state.error = null;
     state.phase = 'verifying';
     state.verifyingTarget = 'local';
+    state.verifyViaKey = false;
     render();
 
     verifyTimer = setTimeout(() => {
@@ -2612,6 +3495,7 @@
 
   function resetAll() {
     cancelVerify();
+    pickReset();
     if (settingsDialogEl.open) settingsDialogEl.close();
     state.connectedProviders = [];
     state.activeProviderId = null;
@@ -2619,6 +3503,7 @@
     state.activeChat = null;
     state.setupView = 'main';
     state.lastSubTrigger = null;
+    state.optionsOpen = false;
     state.keyInput = '';
     state.showKey = false;
     state.selectedProviderId = null;
@@ -2645,234 +3530,934 @@
   /* ==========================================================================
    * Setup Views (Single 420px Left-Aligned Column, In-Place Swaps)
    * ========================================================================== */
-  function renderSetupMain(entering) {
+  /* ==========================================================================
+   * First-run main view
+   *
+   * The key field is built once per visit to this view and then updated in place, so its
+   * transitions (the button arriving, the provider mark swapping in) run on the same
+   * elements instead of restarting on every keystroke. The regions around it (the
+   * provider name, the error, the provider choice, the options slot) are re-rendered,
+   * and only animate when their content actually changes.
+   * ========================================================================== */
+  function setupMainModel() {
     const det = detectKey(state.keyInput);
-    const effId = effectiveProviderId();
-    const detectedItems = getDetectedItems();
     const hasKey = state.keyInput.trim().length > 0;
     const isBusy = state.phase === 'verifying';
     const isVerified = state.phase === 'verified';
-    const busyOnKey = isBusy && Boolean(PROVIDERS[state.verifyingTarget]);
-    const verifiedProv = isVerified ? getActiveProvider() : null;
-    const verifiedOnDetected = isVerified && ['ollama', 'lmstudio', 'env-anthropic'].includes(state.verifyingTarget);
-    const verifiedOnKey = isVerified && !verifiedOnDetected;
+    const busyOnKey = isBusy && state.verifyViaKey;
+    const verifiedOnKey = isVerified && state.verifyViaKey;
+    const exactId = hasKey && det.kind === 'exact' && !state.overrideDetected ? det.providerId : null;
+    // Don't ask "which provider?" while someone is still typing a prefix. Real keys are 30+
+    // characters, so ask once the key is long enough or they tried to connect without one.
+    const settled = state.keyInput.trim().length >= 20 || state.error?.kind === 'pick';
+    return {
+      det,
+      hasKey,
+      isBusy,
+      isVerified,
+      busyOnKey,
+      verifiedOnKey,
+      locked: isBusy || isVerified,
+      exactId,
+      // The mark shows for whichever provider the key will go to: detected, or chosen below.
+      providerId: hasKey ? effectiveProviderId() || null : null,
+      showAmbiguous: hasKey && det.kind === 'ambiguous' && !state.overrideDetected && settled,
+      showAllSelect: hasKey && (state.overrideDetected || (det.kind === 'unknown' && settled)),
+      hasKeyError: Boolean(state.error && state.error.kind !== 'local'),
+    };
+  }
 
-    // Single-primary rule:
-    // - 1 detected item & empty key -> detected row holds primary blue; key form submit is secondary.
-    // - 0 detected items OR key entered -> key form submit holds primary blue; detected rows are secondary.
-    // - 2+ detected items & empty key -> all sibling choices stay equal secondary until one is acted on or key is typed.
-    const soleDetectedPrimary = detectedItems.length === 1 && !hasKey;
-    const keyBtnPrimary = detectedItems.length === 0 || hasKey;
+  function renderSetupMain(entering) {
+    return `
+      <div class="setup-stage">
+        <div class="setup-column is-centered ${entering && state.painted ? 'is-entering' : ''}">
+          <h1 class="setup-logo" id="setup-view-heading" tabindex="-1">
+            <span class="visually-hidden">Simple Syrup</span>
+            <svg class="logo-drop" viewBox="0 0 120 120" aria-hidden="true">
+              <use href="#ss-drop"/>
+            </svg>
+          </h1>
 
-    const chosen = state.selectedProviderId ? PROVIDERS[state.selectedProviderId] : null;
-    const exactDetected = hasKey && det.kind === 'exact' && !state.overrideDetected ? PROVIDERS[det.providerId] : null;
-    const showAmbiguous = hasKey && det.kind === 'ambiguous' && !state.overrideDetected;
-    const showAllSelect = hasKey && (state.overrideDetected || det.kind === 'unknown');
-
-    const keyLabel = chosen && !hasKey ? `${chosen.fullName} API key` : 'API key';
-    const keyBtnLabel = effId && hasKey ? `Connect ${PROVIDERS[effId].name}` : 'Connect';
-    const hasKeyError = Boolean(state.error && state.error.kind !== 'local');
-
-    let labelRowRight = '';
-    if (exactDetected) {
-      labelRowRight = `
-        <span class="detected-meta">
-          <span class="detected-badge">${escapeHtml(exactDetected.name)}</span>
-          <button type="button" class="inline-link" id="btn-override" ${isBusy || isVerified ? 'disabled' : ''}>Change</button>
-        </span>`;
-    } else if (chosen && !hasKey) {
-      labelRowRight = `<button type="button" class="inline-link" id="btn-clear-chosen">Any provider</button>`;
-    }
-
-    const readyHtml = detectedItems.length > 0 ? `
-      <div>
-        <h2 class="section-label">Ready on ${deviceNoun()}</h2>
-        <div class="grouped-list">
-          ${detectedItems.map((item) => {
-            const busyHere = isBusy && state.verifyingTarget === item.kind;
-            const verifiedHere = isVerified && state.verifyingTarget === item.kind;
-            const btnClass = verifiedHere
-              ? 'btn btn-s btn-success'
-              : soleDetectedPrimary
-                ? 'btn btn-s btn-primary'
-                : 'btn btn-s btn-secondary';
-            return `
-              <div class="grouped-row">
-                <div class="grouped-row-main">
-                  <span class="row-icon-well">${item.icon}</span>
-                  <div class="row-text">
-                    <span class="row-title">${escapeHtml(item.title)}</span>
-                    <span class="row-meta">${item.meta}</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  class="${btnClass} ${busyHere ? 'is-loading' : ''}"
-                  data-connect-detected="${item.kind}"
-                  ${(isBusy && !busyHere) || (isVerified && !verifiedHere) ? 'disabled' : ''}
-                  ${busyHere ? 'aria-busy="true"' : ''}
+          <form id="api-key-form" class="key-form" novalidate>
+            <div class="field">
+              <label class="keyfield-label-top" for="api-key-input">Add your API key</label>
+              <div class="keyfield" id="keyfield">
+                <span class="keyfield-lead" aria-hidden="true">
+                  <span class="keyfield-logos" id="keyfield-logos"></span>
+                </span>
+                <span class="keyfield-cursor" aria-hidden="true"></span>
+                <input
+                  id="api-key-input"
+                  name="apiKey"
+                  class="field-input keyfield-input"
+                  type="password"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  enterkeyhint="go"
                 >
-                  <span class="btn-content">${verifiedHere ? `${ICON_CHECK}<span>Connected</span>` : 'Connect'}</span>
-                  ${busyHere ? '<span class="btn-spinner-overlay"><span class="spinner" aria-hidden="true"></span></span>' : ''}
-                </button>
-              </div>`;
-          }).join('')}
+                <span class="keyfield-trail" id="keyfield-trail">
+                  <button type="button" class="icon-btn keyfield-eye" id="btn-toggle-eye"></button>
+                  <button type="submit" class="keyfield-submit" id="btn-submit-key">
+                    <span class="keyfield-label" data-for="idle">${ICON_ARROW_RIGHT}</span>
+                    <span class="keyfield-label" data-for="busy"><span class="spinner" aria-hidden="true"></span></span>
+                    <span class="keyfield-label" data-for="done">${ICON_CHECK}</span>
+                  </button>
+                </span>
+              </div>
+
+              <div class="slot" id="slot-detected"></div>
+              <div class="slot" id="slot-below"></div>
+            </div>
+            <div class="slot" id="slot-choice"></div>
+          </form>
+
+          <div class="options-slot slot" id="slot-options"></div>
         </div>
       </div>
-      <div class="or-divider" aria-hidden="true">or</div>
-    ` : '';
-
-    let disambigHtml = '';
-    if (showAmbiguous) {
-      disambigHtml = `
-        <fieldset class="choice-fieldset">
-          <legend class="choice-legend">Which provider is this key for?</legend>
-          <div class="choice-grid">
-            ${det.candidates.map((id) => `
-              <span class="choice-item">
-                <input
-                  class="visually-hidden"
-                  type="radio"
-                  name="ambig-provider"
-                  id="ambig-${id}"
-                  value="${id}"
-                  ${state.selectedProviderId === id ? 'checked' : ''}
-                  ${isBusy || isVerified ? 'disabled' : ''}
-                >
-                <label class="choice-chip" for="ambig-${id}">${escapeHtml(PROVIDERS[id].name)}</label>
-              </span>
+      <div class="pick-page" id="pick-page" hidden>
+        <div class="pick-inner">
+          <div class="key-chip" id="btn-pick-back" role="button" tabindex="0" aria-label="Back to your key">
+            <span class="key-chip-back">${ICON_ARROW_LEFT}</span>
+            <input id="pick-key" type="password" tabindex="-1" readonly aria-hidden="true">
+          </div>
+          <h2 class="pick-title" id="pick-title" tabindex="-1">Which provider is this key for?</h2>
+          <div class="pick-grid" id="pick-grid">
+            <div class="pick-glide" id="pick-glide" aria-hidden="true"></div>
+            ${RAIL_IDS.map((id) => `
+              <button type="button" class="pick-tile" data-pick="${id}">
+                <span class="pick-logo" aria-hidden="true">${PROVIDER_LOGOS[id]}</span>
+                <span class="pick-name">${escapeHtml(PROVIDERS[id].name)}</span>
+              </button>
             `).join('')}
           </div>
-        </fieldset>`;
-    } else if (showAllSelect) {
-      disambigHtml = `
-        <div class="field" style="margin-top: var(--ui-space-3);">
-          <label class="field-label" for="provider-select">Provider</label>
-          <div class="select-wrap">
-            <select id="provider-select" class="field-select" ${isBusy || isVerified ? 'disabled' : ''}>
-              <option value="" ${!state.selectedProviderId ? 'selected' : ''}>Choose a provider</option>
-              ${ALL_PROVIDER_IDS.map((id) => `
-                <option value="${id}" ${state.selectedProviderId === id ? 'selected' : ''}>${escapeHtml(PROVIDERS[id].fullName)}</option>
-              `).join('')}
-            </select>
-            <span class="select-chevron" aria-hidden="true">${ICON_CHEV_DOWN}</span>
-          </div>
-        </div>`;
+        </div>
+      </div>
+      <div class="logo-rail" id="logo-rail" aria-hidden="true">
+        <div class="logo-track" id="logo-track">
+          ${Array.from({ length: RAIL_COPIES }, () => RAIL_IDS.map((id) => `
+            <span class="rail-logo" data-id="${id}">${PROVIDER_LOGOS[id]}</span>
+          `).join('')).join('')}
+        </div>
+      </div>`;
+  }
+
+  /* ==========================================================================
+   * Provider rail: every provider's mark drifting slowly along the bottom of the
+   * window. When the key names a provider, the rail takes the shorter way to that
+   * provider's mark and eases to a stop with it in the middle. A quarter of the way in,
+   * while the rail is still moving, the others drop away and the mark rises out of the
+   * rail to the size of the Simple Syrup mark. Clear the key and the drift resumes at
+   * once while the mark flies back down into its moving spot.
+   * ========================================================================== */
+  const RAIL_IDS = ['anthropic', 'openai', 'google', 'deepseek', 'openrouter', 'xai', 'mistral', 'groq', 'togetherai', 'fireworks-ai'];
+  const RAIL_COPIES = 4;
+  const RAIL_SPEED = 24; // px per second
+  const rail = { x: 0, v: RAIL_SPEED, focusId: null, glide: null, chosen: null, present: null, returning: [], resumeAt: 0, raf: 0, last: 0 };
+
+  function railSetFocus(providerId) {
+    rail.focusId = !state.picking && RAIL_IDS.includes(providerId) ? providerId : null;
+    if (!rail.raf && $('logo-track')) {
+      rail.last = 0;
+      rail.raf = requestAnimationFrame(railTick);
+    }
+  }
+
+  // Smooth start and smooth landing, so the glide has no visible seam at either end.
+  const easeInOutCubic = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+
+  // Sets each mark's transition delay by its distance from a point, nearest first.
+  function railStagger(logos, fromX, slot) {
+    for (const el of logos) {
+      const c = el.offsetLeft + el.offsetWidth / 2;
+      el.style.transitionDelay = `${Math.min(210, Math.round((Math.abs(c - fromX) / slot) * 30))}ms`;
+    }
+  }
+
+
+  /* The presented mark leaves the rail: a copy lifts out of the chosen mark's exact spot
+     and flies to the middle of the space between "Other ways to connect" and the bottom
+     of the window, growing to the size of the Simple Syrup mark as it goes. */
+  // Centred optically, not by boxes: from the bottom of the link's text (not its taller
+  // button box) to the bottom of the window, and by the logo's own ink rather than its
+  // square artboard, since most marks sit a little off-centre in their viewBox.
+  function railPresentGeometry(host) {
+    const root = $('stage-root');
+    const opts = $('slot-options');
+    if (!root || !opts) return null;
+    const rr = root.getBoundingClientRect();
+    // Once connected the line under the field empties; hold the mark where it is.
+    const textEl = opts.querySelector('span');
+    if (!textEl) return null;
+    const ob = textEl.getBoundingClientRect().bottom - rr.top;
+    const gap = rr.height - ob;
+    const markSize = parseFloat(getComputedStyle(document.querySelector('.app-main')).getPropertyValue('--logo-size')) || 72;
+    const size = Math.max(32, Math.min(markSize, gap - 32));
+    let fx = 0;
+    let fy = 0;
+    const svg = host?.querySelector('svg');
+    if (svg) {
+      if (host.dataset.inkFx === undefined) {
+        const vb = svg.viewBox.baseVal;
+        let bb = null;
+        for (const shape of svg.querySelectorAll('path')) {
+          const b = shape.getBBox();
+          bb = bb
+            ? { x1: Math.min(bb.x1, b.x), y1: Math.min(bb.y1, b.y), x2: Math.max(bb.x2, b.x + b.width), y2: Math.max(bb.y2, b.y + b.height) }
+            : { x1: b.x, y1: b.y, x2: b.x + b.width, y2: b.y + b.height };
+        }
+        // Paths drawn with their own transform (OpenRouter's is scaled) report untransformed boxes.
+        const t = svg.querySelector('path')?.transform.baseVal.consolidate()?.matrix;
+        if (bb && t) bb = { x1: bb.x1 * t.a + t.e, y1: bb.y1 * t.d + t.f, x2: bb.x2 * t.a + t.e, y2: bb.y2 * t.d + t.f };
+        host.dataset.inkFx = bb ? String(((bb.x1 + bb.x2) / 2 - (vb.x + vb.width / 2)) / vb.width) : '0';
+        host.dataset.inkFy = bb ? String(((bb.y1 + bb.y2) / 2 - (vb.y + vb.height / 2)) / vb.height) : '0';
+      }
+      fx = parseFloat(host.dataset.inkFx);
+      fy = parseFloat(host.dataset.inkFy);
+    }
+    // Whole pixels, so the mark doesn't snap to the pixel grid when its animation ends.
+    return {
+      left: Math.round(rr.width / 2 - size / 2 - fx * size),
+      top: Math.round(ob + gap / 2 - size / 2 - fy * size),
+      size,
+      rr,
+    };
+  }
+
+  function railPresent(el) {
+    if (!$('stage-root') || !$('slot-options')) return;
+    const host = document.createElement('div');
+    host.className = 'rail-present';
+    host.setAttribute('aria-hidden', 'true');
+    host.innerHTML = PROVIDER_LOGOS[el.dataset.id];
+    $('stage-root').append(host);
+    const geo = railPresentGeometry(host) || { left: 0, top: 0, size: 72, rr: $('stage-root').getBoundingClientRect() };
+    Object.assign(host.style, { left: `${geo.left}px`, top: `${geo.top}px`, width: `${geo.size}px`, height: `${geo.size}px` });
+
+    const er = el.getBoundingClientRect();
+    const dx = er.left + er.width / 2 - geo.rr.left - (geo.left + geo.size / 2);
+    const dy = er.top + er.height / 2 - geo.rr.top - (geo.top + geo.size / 2);
+    const k = er.width / geo.size;
+    el.classList.add('is-handed');
+    rail.present = { host, from: el, geo };
+
+    // Travel and growth run as two animations. The flight has no overshoot, so the mark
+    // lands exactly where it rests instead of sinking back the last pixel or two; only
+    // the growth uses the soft spring, which settles around the mark's own centre.
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const spring = getComputedStyle(document.documentElement).getPropertyValue('--ui-ease-spring').trim() || 'cubic-bezier(0.32, 0.72, 0, 1)';
+    const svg = host.querySelector('svg');
+    if (reduced) {
+      host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease' });
+    } else {
+      host.animate(
+        [{ transform: `translate(${dx}px, ${dy}px)`, opacity: 0.6 }, { transform: 'none', opacity: 1 }],
+        { duration: 620, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' }
+      );
+      svg.animate([{ transform: `scale(${k})` }, { transform: 'none' }], { duration: 680, easing: spring, fill: 'backwards' });
+    }
+    requestAnimationFrame(() => host.classList.add('is-in'));
+  }
+
+  // Sends the presented mark back down into its spot in the rail. The rail is already
+  // moving again, so the flight is steered each frame (railTick) toward wherever that
+  // spot is now, starting from wherever the mark is now, even mid-flight.
+  function railDismiss() {
+    const pr = rail.present;
+    if (!pr) return;
+    rail.present = null;
+    const { host, from } = pr;
+    if (!host.isConnected || !from.isConnected) {
+      host.remove();
+      from.classList.remove('is-handed');
+      return;
+    }
+    // Pick up from wherever the mark is now (it may still be rising), then steer it home.
+    const svg = host.querySelector('svg');
+    const cs = getComputedStyle(host);
+    const ss = getComputedStyle(svg);
+    const m = new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform);
+    const sm = new DOMMatrix(ss.transform === 'none' ? undefined : ss.transform);
+    const o0 = parseFloat(cs.opacity);
+    host.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    host.classList.remove('is-in');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rail.returning.push({ host, from, t0: performance.now(), dur: reduced ? 1 : 460, tx: m.e, ty: m.f, s0: sm.a, o0 });
+  }
+
+  function railStepReturns(now) {
+    rail.returning = rail.returning.filter((r) => {
+      if (!r.host.isConnected || !r.from.isConnected) {
+        r.host.remove();
+        return false;
+      }
+      const p = Math.min(1, (now - r.t0) / r.dur);
+      const e = easeInOutCubic(p);
+      const hr = { left: parseFloat(r.host.style.left), top: parseFloat(r.host.style.top), size: parseFloat(r.host.style.width) };
+      const rr = $('stage-root').getBoundingClientRect();
+      const er = r.from.getBoundingClientRect();
+      const dx = er.left + er.width / 2 - (rr.left + hr.left + hr.size / 2);
+      const dy = er.top + er.height / 2 - (rr.top + hr.top + hr.size / 2);
+      const k = er.width / hr.size;
+      const tx = r.tx + (dx - r.tx) * e;
+      const ty = r.ty + (dy - r.ty) * e;
+      const sc = r.s0 + (k - r.s0) * e;
+      r.host.style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${sc.toFixed(4)})`;
+      r.host.style.opacity = String(r.o0 + (0.6 - r.o0) * e);
+      if (p >= 1) {
+        r.from.classList.remove('is-handed');
+        r.host.remove();
+        return false;
+      }
+      return true;
+    });
+  }
+
+  function railTick(now) {
+    const strip = $('logo-rail');
+    const track = $('logo-track');
+    if (!strip || !track) {
+      rail.raf = 0;
+      return;
+    }
+    const dt = rail.last ? Math.min(0.05, (now - rail.last) / 1000) : 0;
+    rail.last = now;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const logos = track.children;
+    const W = logos[RAIL_IDS.length].offsetLeft - logos[0].offsetLeft;
+    const slot = W / RAIL_IDS.length;
+    const mid = strip.clientWidth / 2;
+
+    // The view was rebuilt (back from a sub-page): forget nodes that no longer exist.
+    if (rail.chosen && !rail.chosen.isConnected) {
+      rail.chosen = null;
+      rail.glide = null;
+      rail.present?.host.remove();
+      rail.present = null;
+      rail.returning.forEach((r) => r.host.remove());
+      rail.returning = [];
     }
 
-    let errorHtml = '';
-    if (hasKeyError) {
-      const prov = state.error.providerId ? PROVIDERS[state.error.providerId] : null;
-      errorHtml = `
+    const wanted = rail.focusId;
+    const current = rail.chosen?.dataset.id || null;
+
+    if (wanted && wanted !== current) {
+      // A new provider: bring back anything that fell, then glide the shorter way to
+      // the nearest copy of its mark. Shifting the track by one set width looks the
+      // same, so x starts mid-range and the target is never more than half a set away.
+      railDismiss();
+      if (rail.chosen) rail.chosen.classList.remove('is-chosen', 'is-lit');
+      delete strip.dataset.drop;
+      while (rail.x < -1.5 * W) rail.x += W;
+      while (rail.x >= -0.5 * W) rail.x -= W;
+      const first = logos[RAIL_IDS.indexOf(wanted)];
+      const base = mid - (first.offsetLeft + first.offsetWidth / 2);
+      const to = base - Math.round((base - rail.x) / W) * W;
+      const dist = Math.abs(to - rail.x);
+      rail.glide = { from: rail.x, to, t0: now, dur: reduced ? 0 : Math.min(820, Math.max(520, 420 + dist * 1.2)) };
+      // The copy that will land in the middle.
+      let best = null;
+      for (const el of logos) {
+        if (el.dataset.id !== wanted) continue;
+        if (!best || Math.abs(el.offsetLeft + el.offsetWidth / 2 + to - mid) < Math.abs(best.offsetLeft + best.offsetWidth / 2 + to - mid)) best = el;
+      }
+      rail.chosen = best;
+      best.classList.add('is-chosen');
+      rail.v = 0;
+    } else if (!wanted && current) {
+      // Key cleared: the mark shrinks back, the others rise in nearest first, and the
+      // drift picks up once they are home.
+      railDismiss();
+      railStagger(logos, rail.chosen.offsetLeft + rail.chosen.offsetWidth / 2, slot);
+      rail.chosen.style.transitionDelay = '0ms';
+      rail.chosen.classList.remove('is-chosen', 'is-lit');
+      delete strip.dataset.drop;
+      rail.chosen = null;
+      rail.glide = null;
+      rail.resumeAt = now;
+    }
+
+    if (rail.glide) {
+      const g = rail.glide;
+      const p = g.dur ? Math.min(1, (now - g.t0) / g.dur) : 1;
+      rail.x = g.from + (g.to - g.from) * easeInOutCubic(p);
+      // One continuous sequence: the mark lifts out a quarter of the way into the glide
+      // and the others start to fall at the same time, so the rail is still travelling
+      // while the mark rises; nothing waits for the rail to stop.
+      if (p >= 0.25 && !strip.dataset.drop) {
+        railStagger(logos, rail.chosen.offsetLeft + rail.chosen.offsetWidth / 2, slot);
+        strip.dataset.drop = '1';
+      }
+      if (p >= 0.25 && !rail.chosen.classList.contains('is-lit')) {
+        rail.chosen.classList.add('is-lit');
+        railPresent(rail.chosen);
+      }
+      if (p >= 1) rail.glide = null;
+    } else if (!rail.chosen) {
+      if (!reduced && now >= rail.resumeAt) {
+        rail.v += (RAIL_SPEED - rail.v) * (1 - Math.exp(-dt / 0.7));
+        rail.x -= rail.v * dt;
+      }
+      // Keep the track within its copies while drifting, but not while a mark is flying
+      // back to its spot: shifting the track would move the spot it is heading for.
+      if (!rail.returning.length) {
+        while (rail.x < -2 * W) rail.x += W;
+        while (rail.x > 0) rail.x -= W;
+      }
+    }
+
+    // Keep the presented mark centred in its space if the content above grows or shrinks.
+    if (rail.present) {
+      const h = rail.present.host;
+      const geo = railPresentGeometry(h);
+      if (geo && Math.abs(parseFloat(h.style.top) - geo.top) > 0.5) {
+        Object.assign(h.style, { left: `${geo.left}px`, top: `${geo.top}px`, width: `${geo.size}px`, height: `${geo.size}px` });
+      }
+    }
+
+    track.style.transform = `translate3d(${rail.x.toFixed(2)}px, 0, 0)`;
+    if (rail.returning.length) railStepReturns(now);
+    rail.raf = requestAnimationFrame(railTick);
+  }
+
+  /* ==========================================================================
+   * Provider picker
+   *
+   * When the key doesn't say who it's for, the arrow carries you to one question:
+   * "Which provider is this key for?" Nothing new appears from nowhere. The key you
+   * pasted flies up and settles as a small chip at the top (it's also the way back),
+   * and the provider marks lift out of the rail and arrange themselves into the grid.
+   * Choosing one reverses the journey: the key flies home, the chosen mark flies to
+   * the presentation spot, the rest fall away, and checking starts.
+   *
+   * Every flight is a temporary copy in #flight-layer moving from where the thing is
+   * to where it will be; the real elements wait hidden in their new places and take
+   * over when the copies land, so nothing in the layout itself is animated.
+   * ========================================================================== */
+  const FLIGHT_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+  const FADE_EASE = 'cubic-bezier(0.2, 0, 0, 1)';
+  const FLIGHT_MS = 720;
+  const FLIGHT_STAGGER = 24;
+  const pick = { busy: false };
+
+  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function boxOf(el) {
+    const r = el.getBoundingClientRect();
+    const s = $('stage-root').getBoundingClientRect();
+    return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height };
+  }
+
+  function flightLayer() {
+    let layer = $('flight-layer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'flight-layer';
+      layer.className = 'flight-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      $('stage-root').append(layer);
+    }
+    return layer;
+  }
+
+  // A provider mark flying from one box to another. With no start box it rises a
+  // little into place instead; with fadeOut it fades as it goes.
+  function flyLogo(id, from, to, { delay = 0, dur = FLIGHT_MS, mutedFrom = true, mutedTo = false, fadeOut = false } = {}) {
+    const el = document.createElement('div');
+    el.className = `flight-logo${mutedFrom ? ' is-muted' : ''}`;
+    el.innerHTML = PROVIDER_LOGOS[id];
+    Object.assign(el.style, { left: `${to.x}px`, top: `${to.y}px`, width: `${to.w}px`, height: `${to.h}px` });
+    flightLayer().append(el);
+    const start = from || { x: to.x + to.w * 0.1, y: to.y + 14, w: to.w * 0.8, h: to.h * 0.8 };
+    const dx = start.x + start.w / 2 - (to.x + to.w / 2);
+    const dy = start.y + start.h / 2 - (to.y + to.h / 2);
+    const k = start.w / to.w;
+    el.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: from ? (mutedFrom ? 0.6 : 1) : 0 },
+        { transform: 'none', opacity: fadeOut ? 0 : mutedTo ? 0.6 : 1 },
+      ],
+      { duration: dur, delay, easing: FLIGHT_EASE, fill: 'both' }
+    );
+    if (mutedFrom !== mutedTo) {
+      setTimeout(() => el.classList.toggle('is-muted', mutedTo), delay + dur * 0.15);
+    }
+    return el;
+  }
+
+  // The key flying between the field and the chip. It is drawn the same way as both
+  // (same surface, glow, password dots), and grows or folds away the chip's back arrow.
+  function flyKey(from, to, toChip, dur) {
+    const el = document.createElement('div');
+    el.className = 'flight-key';
+    el.innerHTML = `<span class="flight-key-back">${ICON_ARROW_LEFT}</span><input type="password" tabindex="-1" readonly>`;
+    el.querySelector('input').value = state.keyInput;
+    flightLayer().append(el);
+    const box = (b) => ({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
+    el.animate([box(from), box(to)], { duration: dur, easing: FLIGHT_EASE, fill: 'both' });
+    const chip = { paddingInlineStart: '10px' };
+    const field = { paddingInlineStart: 'var(--ui-space-3-5)' };
+    el.animate(toChip ? [field, chip] : [chip, field], { duration: dur, easing: FLIGHT_EASE, fill: 'both' });
+    const shown = { width: '16px', marginInlineEnd: '8px', opacity: 1 };
+    const folded = { width: '0px', marginInlineEnd: '0px', opacity: 0 };
+    el.querySelector('.flight-key-back').animate(toChip ? [folded, shown] : [shown, folded], {
+      duration: dur,
+      easing: FLIGHT_EASE,
+      fill: 'both',
+    });
+    return el;
+  }
+
+  // Where each provider's mark is on screen right now, if anywhere: the presented mark,
+  // or the copy in the rail nearest the middle (only while the rail is showing marks).
+  function railSources() {
+    const out = {};
+    const strip = $('logo-rail');
+    if (!strip) return out;
+    const sr = strip.getBoundingClientRect();
+    const mid = sr.left + sr.width / 2;
+    const visible = !strip.dataset.drop && !$('stage-root').dataset.picking;
+    for (const id of RAIL_IDS) {
+      if (rail.present?.host.isConnected && rail.present.from.dataset.id === id) {
+        out[id] = { box: boxOf(rail.present.host.querySelector('svg')), muted: false };
+        continue;
+      }
+      if (!visible) continue;
+      let best = null;
+      let bestD = Infinity;
+      for (const el of strip.querySelectorAll(`.rail-logo[data-id="${id}"]`)) {
+        const r = el.getBoundingClientRect();
+        const c = r.left + r.width / 2;
+        // Only copies inside the rail's clear middle, not the faded ends.
+        if (c < sr.left + sr.width * 0.22 || c > sr.right - sr.width * 0.22) continue;
+        const d = Math.abs(c - mid);
+        if (d < bestD) {
+          best = el;
+          bestD = d;
+        }
+      }
+      if (best) out[id] = { box: boxOf(best), el: best, muted: true };
+    }
+    return out;
+  }
+
+  // Puts the rail back to plain drifting: no chosen mark, nothing presented, nothing dropped.
+  function railRelease() {
+    rail.present?.host.remove();
+    rail.present = null;
+    rail.returning.forEach((r) => r.host.remove());
+    rail.returning = [];
+    rail.glide = null;
+    rail.chosen = null;
+    rail.focusId = null;
+    const strip = $('logo-rail');
+    if (strip) delete strip.dataset.drop;
+    document.querySelectorAll('.rail-logo').forEach((el) => {
+      el.classList.remove('is-chosen', 'is-lit', 'is-handed');
+      el.style.transitionDelay = '0ms';
+    });
+  }
+
+  // Sets the rail up as if it had presented this provider itself: the nearest copy is
+  // chosen and hidden, the others dropped, the rail gliding to centre it, and an empty
+  // presentation spot waiting (hidden) for the flying mark to land in.
+  function railAdopt(id) {
+    const strip = $('logo-rail');
+    const track = $('logo-track');
+    const logos = track.children;
+    const W = logos[RAIL_IDS.length].offsetLeft - logos[0].offsetLeft;
+    const mid = strip.clientWidth / 2;
+    while (rail.x < -1.5 * W) rail.x += W;
+    while (rail.x >= -0.5 * W) rail.x -= W;
+    const first = logos[RAIL_IDS.indexOf(id)];
+    const base = mid - (first.offsetLeft + first.offsetWidth / 2);
+    const to = base - Math.round((base - rail.x) / W) * W;
+    let best = null;
+    for (const el of logos) {
+      if (el.dataset.id !== id) continue;
+      if (!best || Math.abs(el.offsetLeft + el.offsetWidth / 2 + to - mid) < Math.abs(best.offsetLeft + best.offsetWidth / 2 + to - mid)) best = el;
+    }
+    rail.glide = { from: rail.x, to, t0: performance.now(), dur: reducedMotion() ? 0 : 700 };
+    rail.chosen = best;
+    rail.focusId = id;
+    rail.v = 0;
+    best.classList.add('is-chosen', 'is-lit', 'is-handed');
+    for (const el of logos) el.style.transitionDelay = '0ms';
+    strip.dataset.drop = '1';
+
+    const host = document.createElement('div');
+    host.className = 'rail-present is-in';
+    host.setAttribute('aria-hidden', 'true');
+    host.innerHTML = PROVIDER_LOGOS[id];
+    host.style.visibility = 'hidden';
+    $('stage-root').append(host);
+    const geo = railPresentGeometry(host) || { left: 0, top: 0, size: 72, rr: $('stage-root').getBoundingClientRect() };
+    Object.assign(host.style, { left: `${geo.left}px`, top: `${geo.top}px`, width: `${geo.size}px`, height: `${geo.size}px` });
+    rail.present = { host, from: best, geo };
+    return host;
+  }
+
+  function fadeIn(el, delay, dur = 360, rise = 8) {
+    el.getAnimations().forEach((a) => a.cancel());
+    el.animate(
+      [{ opacity: 0, transform: `translateY(${rise}px)` }, { opacity: 1, transform: 'none' }],
+      { duration: dur, delay, easing: FADE_EASE, fill: 'both' }
+    );
+  }
+
+  function fadeOut(el, dur = 180) {
+    el.getAnimations().forEach((a) => a.cancel());
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, easing: FADE_EASE, fill: 'both' });
+  }
+
+  function startPick() {
+    if (pick.busy || state.picking || state.setupView !== 'main') return;
+    const root = $('stage-root');
+    const field = $('keyfield');
+    const page = $('pick-page');
+    if (!field || !page) return;
+    pick.busy = true;
+    const reduced = reducedMotion();
+    const dur = reduced ? 0 : FLIGHT_MS;
+
+    state.optionsOpen = false;
+    state.error = null;
+    pick.resetGlide?.();
+    const fromField = boxOf(field);
+    const sources = railSources();
+    railRelease();
+
+    state.picking = true;
+    root.dataset.picking = '1';
+    $('pick-key').value = state.keyInput;
+    page.hidden = false;
+    page.classList.add('is-arriving');
+    field.style.visibility = 'hidden';
+    document.querySelector('.setup-column')?.classList.add('is-away');
+    render();
+
+    const title = $('pick-title');
+    const chip = $('btn-pick-back');
+    const names = [...page.querySelectorAll('.pick-name')];
+    title.style.opacity = '0';
+    names.forEach((n) => (n.style.opacity = '0'));
+
+    flyKey(fromField, boxOf(chip), true, dur);
+    RAIL_IDS.forEach((id, i) => {
+      const src = sources[id];
+      flyLogo(id, src?.box || null, boxOf(page.querySelector(`[data-pick="${id}"] .pick-logo`)), {
+        delay: reduced ? 0 : i * FLIGHT_STAGGER,
+        dur,
+        mutedFrom: src ? src.muted : false,
+        mutedTo: false,
+      });
+    });
+    title.style.opacity = '';
+    names.forEach((n) => (n.style.opacity = ''));
+    fadeIn(title, reduced ? 0 : 200, reduced ? 1 : 420);
+    names.forEach((n, i) => fadeIn(n, reduced ? 0 : 340 + i * 18, reduced ? 1 : 320, 4));
+
+    setTimeout(() => {
+      page.classList.remove('is-arriving');
+      flightLayer().replaceChildren();
+      pick.busy = false;
+      title.focus({ preventScroll: true });
+      announce('Which provider is this key for?');
+    }, reduced ? 0 : dur + (RAIL_IDS.length - 1) * FLIGHT_STAGGER + 20);
+  }
+
+  // Leaves the picker. With a provider, that provider is the answer and checking starts
+  // when everything lands. Without one, everything simply goes back where it came from.
+  function endPick(chosenId) {
+    if (pick.busy || !state.picking) return;
+    const root = $('stage-root');
+    const field = $('keyfield');
+    const page = $('pick-page');
+    pick.busy = true;
+    const reduced = reducedMotion();
+    const dur = reduced ? 0 : FLIGHT_MS;
+
+    pick.resetGlide?.();
+    const chip = $('btn-pick-back');
+    const fromChip = boxOf(chip);
+    const fromTiles = {};
+    for (const id of RAIL_IDS) fromTiles[id] = boxOf(page.querySelector(`[data-pick="${id}"] .pick-logo`));
+    page.classList.add('is-arriving');
+    chip.style.visibility = 'hidden';
+    fadeOut($('pick-title'));
+    page.querySelectorAll('.pick-name').forEach((n) => fadeOut(n, 140));
+
+    if (chosenId) {
+      // A chosen provider stands in for the detected one: the key now goes to it.
+      state.selectedProviderId = chosenId;
+      if (detectKey(state.keyInput).kind === 'exact') state.overrideDetected = detectKey(state.keyInput).providerId !== chosenId;
+    } else {
+      state.overrideDetected = false;
+    }
+    state.picking = false;
+    delete root.dataset.picking;
+    const column = document.querySelector('.setup-column');
+    column?.classList.remove('is-away');
+
+    const target = chosenId || effectiveProviderId();
+    const host = target && RAIL_IDS.includes(target) ? railAdopt(target) : null;
+    render();
+
+    // Without an answer the rail holds still while the marks fly home to it.
+    const sources = host ? {} : railSources();
+    if (!host) {
+      rail.v = 0;
+      rail.resumeAt = performance.now() + dur;
+    }
+    for (const id of RAIL_IDS) sources[id]?.el?.classList.add('is-handed');
+
+    flyKey(fromChip, boxOf(field), false, dur);
+    RAIL_IDS.forEach((id, i) => {
+      const from = fromTiles[id];
+      if (host && id === target) {
+        flyLogo(id, from, boxOf(host), { dur: reduced ? 0 : FLIGHT_MS + 80, mutedFrom: false, mutedTo: false });
+        return;
+      }
+      const home = sources[id]?.box;
+      // Marks with a place in the rail fly back into it; the rest fall toward it and fade.
+      const fallTo = home || { x: from.x + from.w * 0.25, y: boxOf($('logo-rail')).y, w: from.w * 0.5, h: from.h * 0.5 };
+      flyLogo(id, from, fallTo, {
+        delay: reduced ? 0 : i * (FLIGHT_STAGGER / 2),
+        dur,
+        mutedFrom: false,
+        mutedTo: true,
+        fadeOut: !home,
+      });
+    });
+
+    setTimeout(() => {
+      field.style.visibility = '';
+      chip.style.visibility = '';
+      if (host) host.style.visibility = '';
+      for (const id of RAIL_IDS) sources[id]?.el?.classList.remove('is-handed');
+      page.hidden = true;
+      flightLayer().replaceChildren();
+      pick.busy = false;
+      $('api-key-input')?.focus({ preventScroll: true });
+      if (chosenId) startKeyVerify();
+    }, reduced ? 0 : dur + 100 + (RAIL_IDS.length - 1) * (FLIGHT_STAGGER / 2));
+  }
+
+  // Clears the picker without animation (prototype Reset, simulated paste).
+  function pickReset() {
+    state.picking = false;
+    pick.busy = false;
+    const root = $('stage-root');
+    if (root) delete root.dataset.picking;
+    $('flight-layer')?.replaceChildren();
+    const page = $('pick-page');
+    if (page) {
+      page.hidden = true;
+      page.classList.remove('is-arriving');
+    }
+    document.querySelector('.setup-column')?.classList.remove('is-away');
+    const field = $('keyfield');
+    if (field) field.style.visibility = '';
+  }
+
+
+  // Replaces a region's markup. Its contents fade in only when they differ from last time.
+  function patchSlot(id, html, key = html) {
+    const el = $(id);
+    if (!el) return;
+    const changed = el.dataset.last !== key;
+    el.dataset.last = key;
+    el.innerHTML = html;
+    if (changed && html.trim()) el.firstElementChild?.classList.add('slot-enter');
+  }
+
+  function patchSetupMain() {
+    const m = setupMainModel();
+    const field = $('keyfield');
+    const input = $('api-key-input');
+    if (!field || !input) return;
+
+    // Field state drives every transition in CSS.
+    field.dataset.hasKey = String(m.hasKey);
+    field.dataset.phase = m.busyOnKey ? 'busy' : m.verifiedOnKey ? 'done' : 'idle';
+    field.dataset.error = String(m.hasKeyError);
+    field.toggleAttribute('data-provider', Boolean(m.providerId));
+
+    if (input.value !== state.keyInput) input.value = state.keyInput;
+    input.type = state.showKey ? 'text' : 'password';
+    input.readOnly = m.locked;
+    input.classList.toggle('is-mono', m.hasKey);
+    if (m.hasKeyError) {
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', 'api-key-error');
+    } else {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    }
+
+    const eye = $('btn-toggle-eye');
+    eye.innerHTML = state.showKey ? ICON_EYE_OFF : ICON_EYE;
+    eye.setAttribute('aria-label', state.showKey ? 'Hide API key' : 'Show API key');
+    eye.setAttribute('aria-pressed', String(state.showKey));
+    eye.disabled = m.locked;
+    eye.tabIndex = m.hasKey ? 0 : -1;
+
+    const submit = $('btn-submit-key');
+    const prov = m.providerId ? PROVIDERS[m.providerId] : null;
+    submit.setAttribute(
+      'aria-label',
+      m.verifiedOnKey ? `Connected to ${prov?.fullName || ''}` : m.busyOnKey ? 'Checking key' : prov ? `Connect to ${prov.fullName}` : 'Connect'
+    );
+    submit.toggleAttribute('aria-busy', m.busyOnKey);
+    submit.tabIndex = m.hasKey ? 0 : -1;
+
+    // The trail's width reserves room at the end of the input once the button is showing.
+    const trail = $('keyfield-trail');
+    field.style.setProperty('--keyfield-trail', `${trail.offsetWidth}px`);
+
+    swapProviderMark(m.providerId);
+    railSetFocus(m.providerId);
+
+    // Label row: who the key is for, and a way to say otherwise.
+    let detectedHtml = '';
+    if (m.providerId) {
+      detectedHtml = `
+        <p class="keyfield-note">
+          <span>${escapeHtml(PROVIDERS[m.providerId].fullName)} key</span>
+          <button type="button" class="inline-link" id="btn-override" ${m.locked ? 'disabled' : ''}>Change</button>
+        </p>`;
+    }
+    patchSlot('slot-detected', detectedHtml);
+
+    let belowHtml = '';
+    if (m.hasKeyError) {
+      const ep = state.error.providerId ? PROVIDERS[state.error.providerId] : null;
+      belowHtml = `
         <div class="field-error" id="api-key-error" role="alert">
           <div class="field-error-line">
             <span class="field-error-icon">${ICON_ALERT}</span>
             <span>${escapeHtml(state.error.text)}</span>
           </div>
-          ${state.error.kind === 'auth' && prov ? `
+          ${state.error.kind === 'auth' && ep ? `
             <div class="field-error-actions">
-              <button type="button" class="inline-link is-accent" data-get-key="${prov.id}">
-                <span>Open ${escapeHtml(prov.name)} keys</span>${ICON_EXT}
+              <button type="button" class="inline-link is-accent" data-get-key="${ep.id}">
+                <span>Open ${escapeHtml(ep.name)} keys</span>${ICON_EXT}
               </button>
             </div>` : ''}
-          ${state.error.kind === 'offline' && prov ? `
+          ${state.error.kind === 'offline' && ep ? `
             <div class="field-error-actions">
               <button type="button" class="inline-link is-accent" id="btn-open-baseurl">Use a different URL</button>
             </div>` : ''}
         </div>`;
     }
+    patchSlot('slot-below', belowHtml);
 
-    const submitBtnClass = verifiedOnKey
-      ? 'btn btn-l btn-block btn-success'
-      : keyBtnPrimary
-        ? 'btn btn-l btn-block btn-primary'
-        : 'btn btn-l btn-block btn-secondary';
+    // Unrecognised keys go to the provider picker; nothing to choose inline.
+    patchSlot('slot-choice', '');
+    const pickKey = $('pick-key');
+    if (pickKey && pickKey.value !== state.keyInput) pickKey.value = state.keyInput;
 
-    const titleText = state.simHistory ? 'Connect a model' : 'Welcome to Simple Syrup';
-    const descText = state.simHistory
-      ? 'Add a provider to pick up where you left off.'
-      : 'Connect a model to start building.';
+    // One slot under the form: the way to other options, or what is happening right now.
+    let slotHtml = '';
+    const targetName = () => {
+      const t = state.verifyingTarget;
+      if (state.verifyViaKey) return PROVIDERS[t]?.fullName || 'your provider';
+      if (t === 'ollama') return 'Ollama';
+      if (t === 'lmstudio') return 'LM Studio';
+      if (t === 'env-anthropic') return 'Anthropic';
+      if (t === 'openrouter') return 'OpenRouter';
+      return state.localName.trim() || 'your server';
+    };
+    if (m.isBusy) {
+      slotHtml = `
+        <div class="options-status" role="status">
+          <span>${m.busyOnKey ? 'Checking with' : 'Connecting to'} ${escapeHtml(targetName())}…</span>
+          <button type="button" class="inline-link" id="btn-cancel-verify">Cancel</button>
+        </div>`;
+    } else if (m.isVerified && !m.verifiedOnKey) {
+      slotHtml = `
+        <div class="options-status is-success" role="status">
+          ${ICON_CHECK}<span>Connected to ${escapeHtml(getActiveProvider()?.name || '')}</span>
+        </div>`;
+    } else if (!m.isVerified) {
+      slotHtml = `
+        <div class="options-anchor">
+          <button type="button" class="inline-link options-trigger" id="btn-other-options"
+            aria-haspopup="menu" aria-expanded="${state.optionsOpen}" aria-controls="options-menu">
+            <span>Other ways to connect</span>${ICON_CHEV_DOWN}
+          </button>
+          ${state.optionsOpen ? renderOptionsMenu() : ''}
+        </div>`;
+    }
+    // Opening the menu isn't a new state for the slot; the menu has its own entrance.
+    patchSlot('slot-options', slotHtml, m.isBusy ? `busy:${state.verifyingTarget}` : m.isVerified ? 'done' : 'options');
+  }
 
+  // Crossfades the provider mark in the field: the old mark shrinks away, the new one settles in.
+  function swapProviderMark(providerId) {
+    const host = $('keyfield-logos');
+    if (!host) return;
+    const next = providerId && PROVIDER_LOGOS[providerId] ? providerId : '';
+    if ((host.dataset.provider || '') === next) return;
+    host.dataset.provider = next;
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const out = reduced
+      ? [{ opacity: 1 }, { opacity: 0 }]
+      : [
+          { opacity: 1, transform: 'scale(1)', filter: 'blur(0)' },
+          { opacity: 0, transform: 'scale(0.6)', filter: 'blur(2px)' },
+        ];
+    const inn = reduced
+      ? [{ opacity: 0 }, { opacity: 1 }]
+      : [
+          { opacity: 0, transform: 'scale(0.6)', filter: 'blur(2px)' },
+          { opacity: 1, transform: 'scale(1)', filter: 'blur(0)' },
+        ];
+
+    host.querySelectorAll('.keyfield-logo:not(.is-leaving)').forEach((old) => {
+      old.classList.add('is-leaving');
+      old.animate(out, { duration: 120, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' }).onfinish = () => old.remove();
+    });
+
+    if (next) {
+      const mark = document.createElement('span');
+      mark.className = 'keyfield-glyph keyfield-logo';
+      mark.innerHTML = PROVIDER_LOGOS[next];
+      host.append(mark);
+      mark.animate(inn, { duration: 240, delay: 40, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
+    }
+  }
+
+  // "Other ways to connect": what was found on this Mac first, then the paths that need a step.
+  function renderOptionsMenu() {
+    const found = getDetectedItems();
+    const row = (attrs, icon, title, sub, trail) => `
+      <button type="button" class="menu-row options-row" role="menuitem" ${attrs}>
+        <span class="options-row-icon">${icon}</span>
+        <span class="options-row-text">
+          <span>${title}</span>
+          ${sub ? `<span class="menu-row-sub">${sub}</span>` : ''}
+        </span>
+        <span class="options-row-trail">${trail || ''}</span>
+      </button>`;
     return `
-      <div class="setup-stage">
-        <div class="setup-column ${entering ? 'is-entering' : ''}">
-          <div class="setup-brand-mark" aria-hidden="true">${DROP_32_SVG}</div>
-          <div class="setup-header">
-            <h1 class="setup-title" id="setup-view-heading" tabindex="-1">${titleText}</h1>
-            <p class="setup-desc">${descText}</p>
-          </div>
-
-          ${readyHtml}
-
-          <form id="api-key-form" novalidate>
-            <div class="field">
-              <div class="field-label-row">
-                <label class="field-label" for="api-key-input">${escapeHtml(keyLabel)}</label>
-                ${labelRowRight}
-              </div>
-              <div class="field-box ${hasKeyError ? 'is-error' : ''}">
-                <input
-                  id="api-key-input"
-                  name="apiKey"
-                  class="field-input ${hasKey ? 'is-mono' : ''}"
-                  type="${state.showKey ? 'text' : 'password'}"
-                  value="${escapeHtml(state.keyInput)}"
-                  placeholder="sk-… or AIza…"
-                  autocomplete="off"
-                  autocorrect="off"
-                  autocapitalize="none"
-                  spellcheck="false"
-                  enterkeyhint="done"
-                  ${hasKeyError ? 'aria-invalid="true" aria-describedby="api-key-error"' : ''}
-                  ${isBusy || isVerified ? 'readonly' : ''}
-                >
-                ${hasKey ? `
-                  <button
-                    type="button"
-                    class="icon-btn"
-                    id="btn-toggle-eye"
-                    aria-label="${state.showKey ? 'Hide API key' : 'Show API key'}"
-                    aria-pressed="${state.showKey}"
-                    ${isBusy || isVerified ? 'disabled' : ''}
-                  >
-                    ${state.showKey ? ICON_EYE_OFF : ICON_EYE}
-                  </button>
-                ` : ''}
-              </div>
-              ${errorHtml}
-            </div>
-
-            ${disambigHtml}
-
-            <div class="setup-submit-stack">
-              <button
-                type="submit"
-                id="btn-submit-key"
-                class="${submitBtnClass} ${busyOnKey ? 'is-loading' : ''}"
-                ${(isBusy && !busyOnKey) || (isVerified && !verifiedOnKey) ? 'disabled' : ''}
-                ${busyOnKey ? 'aria-busy="true"' : ''}
-              >
-                <span class="btn-content">
-                  ${verifiedOnKey
-                    ? `${ICON_CHECK}<span>Connected to ${escapeHtml(verifiedProv?.name || '')}</span>`
-                    : escapeHtml(keyBtnLabel)}
-                </span>
-                ${busyOnKey ? '<span class="btn-spinner-overlay"><span class="spinner" aria-hidden="true"></span></span>' : ''}
-              </button>
-              ${isBusy ? `
-                <div class="verifying-cancel-row">
-                  <span>Checking connection…</span>
-                  <button type="button" class="inline-link" id="btn-cancel-verify">Cancel</button>
-                </div>` : ''}
-            </div>
-          </form>
-
-          <div class="setup-utility-row">
-            <button type="button" class="inline-link" id="btn-open-get-key" ${isBusy || isVerified ? 'disabled' : ''}>Get an API key</button>
-            <button type="button" class="inline-link" id="btn-open-local" ${isBusy || isVerified ? 'disabled' : ''}>Local or custom server</button>
-          </div>
-          <p class="setup-privacy-note">Keys stay on ${deviceNoun()} and are only sent to their provider.</p>
-        </div>
+      <div class="options-menu" id="options-menu" role="menu" aria-label="Other ways to connect">
+        ${found.length ? `
+          <div class="menu-sec" role="presentation">On ${deviceNoun()}</div>
+          ${found.map((item) => row(
+            `data-menu-detected="${item.kind}"`,
+            item.icon,
+            item.kind === 'env-anthropic' ? 'Use your <code>ANTHROPIC_API_KEY</code>' : `Use ${escapeHtml(item.title)}`,
+            item.kind === 'env-anthropic' ? 'Found in your environment' : escapeHtml(item.meta.replace(' local models available', ' models')),
+            ''
+          )).join('')}
+          <div class="menu-sep" role="separator"></div>
+        ` : ''}
+        ${row('data-menu-action="openrouter"', ICON_KEY, 'Sign in with OpenRouter', 'One account for many models', ICON_EXT)}
+        ${row('data-menu-action="get-key"', ICON_PLUS, 'Get an API key', 'Gemini has a free tier', ICON_CHEV_RIGHT)}
+        ${row('data-menu-action="local"', ICON_COMPUTER, 'Local or custom server', 'Ollama, LM Studio or a gateway', ICON_CHEV_RIGHT)}
       </div>`;
   }
 
@@ -3495,7 +5080,10 @@
     if (state.activeChat) {
       stageRoot.innerHTML = renderConversationView();
     } else if (inSetup) {
-      stageRoot.innerHTML = renderSetupStage(entering);
+      // The main view keeps its DOM between renders so the key field can animate in place.
+      const onMain = state.setupView === 'main';
+      if (!(onMain && !entering && $('keyfield'))) stageRoot.innerHTML = renderSetupStage(entering);
+      if (onMain) patchSetupMain();
     } else {
       stageRoot.innerHTML = renderWelcomeComposer(entering);
     }
@@ -3503,12 +5091,24 @@
     if (settingsDialogEl.open) renderSettingsDialogContents();
     renderBrowserSheet();
     wireStageEvents();
+
+    const optionsMenu = $('options-menu');
+    const stageBox = document.querySelector('.setup-stage')?.getBoundingClientRect();
+    if (optionsMenu && stageBox && optionsMenu.getBoundingClientRect().bottom > stageBox.bottom - 8) {
+      optionsMenu.dataset.side = 'top';
+    }
   }
 
   function wireStageEvents() {
     // View 1: API key form
     const keyForm = $('api-key-form');
-    if (keyForm) {
+    // The form, field and its buttons persist across renders on this view: wire them once.
+    const wireOnce = (el) => {
+      if (!el || el.dataset.wired) return false;
+      el.dataset.wired = '1';
+      return true;
+    };
+    if (wireOnce(keyForm)) {
       keyForm.addEventListener('submit', (e) => {
         e.preventDefault();
         startKeyVerify();
@@ -3516,10 +5116,11 @@
     }
 
     const keyInput = $('api-key-input');
-    if (keyInput) {
+    if (wireOnce(keyInput)) {
       keyInput.addEventListener('input', (e) => {
         const prevDet = detectKey(state.keyInput);
         const prevHas = state.keyInput.trim().length > 0;
+        const prevValue = state.keyInput;
         const hadError = Boolean(state.error);
         state.keyInput = e.target.value;
         state.error = null;
@@ -3527,14 +5128,9 @@
         const nextDet = detectKey(state.keyInput);
         const nextHas = state.keyInput.trim().length > 0;
 
-        if (hadError || prevDet.kind !== nextDet.kind || prevDet.providerId !== nextDet.providerId || prevHas !== nextHas) {
-          const pos = keyInput.selectionStart;
+        const crossedLength = (prev) => (prev.trim().length >= 20) !== (state.keyInput.trim().length >= 20);
+        if (hadError || prevDet.kind !== nextDet.kind || prevDet.providerId !== nextDet.providerId || prevHas !== nextHas || crossedLength(prevValue)) {
           render();
-          const nextEl = $('api-key-input');
-          if (nextEl) {
-            nextEl.focus({ preventScroll: true });
-            try { nextEl.setSelectionRange(pos, pos); } catch {}
-          }
         }
       });
 
@@ -3547,7 +5143,7 @@
       });
     }
 
-    $('btn-toggle-eye')?.addEventListener('click', () => {
+    if (wireOnce($('btn-toggle-eye'))) $('btn-toggle-eye').addEventListener('click', () => {
       state.showKey = !state.showKey;
       render();
       $('api-key-input')?.focus({ preventScroll: true });
@@ -3557,9 +5153,74 @@
       state.overrideDetected = true;
       state.selectedProviderId = null;
       state.error = null;
-      render();
-      $('provider-select')?.focus();
+      startPick();
     });
+
+    // Provider picker: the key chip goes back, a tile answers the question.
+    const backChip = $('btn-pick-back');
+    if (wireOnce(backChip)) {
+      backChip.addEventListener('click', () => endPick(null));
+      backChip.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          endPick(null);
+        }
+      });
+    }
+    document.querySelectorAll('[data-pick]').forEach((tile) => {
+      if (wireOnce(tile)) tile.addEventListener('click', () => endPick(tile.dataset.pick));
+    });
+
+    // Gliding hover across the provider grid: cold, active on a tile, or briefly cooling
+    // in the gap between tiles (so crossing a gap keeps gliding instead of re-appearing).
+    const grid = $('pick-grid');
+    if (wireOnce(grid)) {
+      const glide = $('pick-glide');
+      let mode = 'cold';
+      let current = null;
+      let cooldown = 0;
+      const place = (tile, animate) => {
+        const g = grid.getBoundingClientRect();
+        const r = tile.getBoundingClientRect();
+        glide.dataset.moving = animate ? 'true' : 'false';
+        glide.style.width = `${r.width}px`;
+        glide.style.height = `${r.height}px`;
+        glide.style.transform = `translate3d(${r.left - g.left}px, ${r.top - g.top}px, 0)`;
+        if (!animate) {
+          void glide.offsetWidth;
+          glide.dataset.moving = 'true';
+        }
+      };
+      const enter = (tile) => {
+        clearTimeout(cooldown);
+        if (mode === 'active' && current === tile) return;
+        place(tile, mode !== 'cold');
+        glide.dataset.visible = 'true';
+        mode = 'active';
+        current = tile;
+      };
+      const leave = () => {
+        if (mode !== 'active') return;
+        mode = 'cooling';
+        current = null;
+        glide.dataset.visible = 'false';
+        clearTimeout(cooldown);
+        cooldown = setTimeout(() => (mode = 'cold'), 120);
+      };
+      grid.addEventListener('pointerover', (e) => {
+        if (e.pointerType === 'touch') return;
+        const tile = e.target.closest('.pick-tile');
+        if (tile && grid.contains(tile)) enter(tile);
+        else leave();
+      });
+      grid.addEventListener('pointerleave', leave);
+      pick.resetGlide = () => {
+        clearTimeout(cooldown);
+        mode = 'cold';
+        current = null;
+        glide.dataset.visible = 'false';
+      };
+    }
 
     $('btn-clear-chosen')?.addEventListener('click', () => {
       state.selectedProviderId = null;
@@ -3596,6 +5257,70 @@
       state.error = null;
       render();
       $('setup-view-heading')?.focus({ preventScroll: true });
+    });
+
+    // "Other ways to connect" menu
+    const closeOptions = (focusTrigger) => {
+      state.optionsOpen = false;
+      render();
+      if (focusTrigger) $('btn-other-options')?.focus({ preventScroll: true });
+    };
+
+    $('btn-other-options')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.optionsOpen = !state.optionsOpen;
+      render();
+      if (state.optionsOpen) document.querySelector('#options-menu [role="menuitem"]')?.focus({ preventScroll: true });
+      else $('btn-other-options')?.focus({ preventScroll: true });
+    });
+
+    $('btn-other-options')?.addEventListener('keydown', (e) => {
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !state.optionsOpen) {
+        e.preventDefault();
+        state.optionsOpen = true;
+        render();
+        const items = [...document.querySelectorAll('#options-menu [role="menuitem"]')];
+        (e.key === 'ArrowDown' ? items[0] : items[items.length - 1])?.focus({ preventScroll: true });
+      }
+    });
+
+    $('options-menu')?.addEventListener('keydown', (e) => {
+      const items = [...document.querySelectorAll('#options-menu [role="menuitem"]')];
+      const i = items.indexOf(document.activeElement);
+      const go = (n) => { e.preventDefault(); items[(n + items.length) % items.length]?.focus(); };
+      if (e.key === 'ArrowDown') go(i + 1);
+      else if (e.key === 'ArrowUp') go(i - 1);
+      else if (e.key === 'Home') go(0);
+      else if (e.key === 'End') go(items.length - 1);
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeOptions(true); }
+      else if (e.key === 'Tab') { state.optionsOpen = false; render(); }
+    });
+
+    document.querySelectorAll('[data-menu-detected]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.optionsOpen = false;
+        connectDetected(btn.dataset.menuDetected);
+        $('btn-cancel-verify')?.focus({ preventScroll: true });
+      });
+    });
+
+    document.querySelectorAll('[data-menu-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.menuAction;
+        state.optionsOpen = false;
+        state.error = null;
+        if (action === 'openrouter') {
+          state.browserSheet = { kind: 'oauth' };
+          render();
+          $('btn-approve-oauth')?.focus();
+          return;
+        }
+        state.lastSubTrigger = 'btn-other-options';
+        state.setupView = action;
+        render();
+        if (action === 'local') $(state.localPreset === 'custom' ? 'local-name' : 'local-url')?.focus({ preventScroll: true });
+        else $('setup-view-heading')?.focus({ preventScroll: true });
+      });
     });
 
     $('btn-open-local')?.addEventListener('click', () => {
@@ -3855,6 +5580,7 @@
       state.browserSheet = null;
       state.phase = 'verifying';
       state.verifyingTarget = 'openrouter';
+      state.verifyViaKey = false;
       render();
       verifyTimer = setTimeout(() => {
         verifyTimer = null;
@@ -3923,8 +5649,10 @@
   document.querySelectorAll('[data-paste]').forEach((chip) => {
     chip.addEventListener('click', () => {
       if (isConfigured()) resetAll();
+      pickReset();
       state.activeChat = null;
       state.setupView = 'main';
+      state.optionsOpen = false;
       state.keyInput = chip.dataset.paste;
       state.overrideDetected = false;
       state.selectedProviderId = null;
@@ -3952,6 +5680,10 @@
   });
 
   document.addEventListener('click', (e) => {
+    if (state.optionsOpen && !e.target.closest('.options-anchor')) {
+      state.optionsOpen = false;
+      render();
+    }
     if (state.runMenuOpen && !e.target.closest('.toolbar-right')) {
       state.runMenuOpen = false;
       render();
@@ -3965,9 +5697,16 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (state.browserSheet) {
+      if (state.picking) {
+        e.preventDefault();
+        endPick(null);
+      } else if (state.browserSheet) {
         state.browserSheet = null;
         render();
+      } else if (state.optionsOpen) {
+        state.optionsOpen = false;
+        render();
+        $('btn-other-options')?.focus({ preventScroll: true });
       } else if (state.runMenuOpen) {
         state.runMenuOpen = false;
         render();
@@ -3988,6 +5727,9 @@
   });
 
   render();
+  state.painted = true;
+  // The key field is the screen's one job, so it starts focused (KeySettings does the same on desktop).
+  $('api-key-input')?.focus({ preventScroll: true });
 })();
 </script>
 </body>
