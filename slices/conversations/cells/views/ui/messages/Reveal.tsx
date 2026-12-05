@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { readDurationMs, readMotionToken, timeAtProgress } from './motion.js'
+import { readDurationMs, readMotionToken, timeAtProgress } from '@simple-syrup/lib-ui'
 import styles from './Reveal.module.css'
 
 /**

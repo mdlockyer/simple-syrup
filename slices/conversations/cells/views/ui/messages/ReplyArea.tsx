@@ -35,7 +35,7 @@ import {
 import { FileCard } from '../files/FileCard.js'
 import { ChatMarkdown as Markdown } from './ChatMarkdown.js'
 import { createDisclosureScroll } from './disclosureScroll.js'
-import { readDurationMs, readMotionToken } from './motion.js'
+import { readDurationMs, readMotionToken } from '@simple-syrup/lib-ui'
 import styles from './ReplyArea.module.css'
 import { Reveal } from './Reveal.js'
 import { useScrollFollow } from './scrollContext.js'

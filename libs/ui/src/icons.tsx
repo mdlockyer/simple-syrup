@@ -1417,3 +1417,110 @@ export const IconUnarchiveOutline16 = () => (
     />
   </svg>
 )
+
+export const IconArrowRightOutline16 = ({ className }: { className?: string } = {}) => (
+  <svg
+    className={className}
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path d="M3.5 8h9M9 4.5L12.5 8 9 11.5" />
+  </svg>
+)
+
+export const IconArrowLeftOutline16 = ({ className }: { className?: string } = {}) => (
+  <svg
+    className={className}
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path d="M12.25 8H3.75M7.25 4.5L3.75 8l3.5 3.5" />
+  </svg>
+)
+
+export const IconAlertCircleOutline16 = ({ className }: { className?: string } = {}) => (
+  <svg
+    className={className}
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <circle cx={8} cy={8} r={6} />
+    <path d="M8 5.25v3.25M8 11h.01" />
+  </svg>
+)
+
+export const IconKeyOutline24 = ({ className }: { className?: string } = {}) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <circle cx={8} cy={15.5} r={4} />
+    <path d="M10.9 12.6L19.5 4M16.5 7l2.5 2.5M14 9.5l2 2" />
+  </svg>
+)
+
+export const IconMonitorOutline24 = ({ className }: { className?: string } = {}) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <rect x={3.5} y={4.5} width={17} height={12} rx={2.25} />
+    <path d="M8.5 20h7M12 16.5V20" />
+  </svg>
+)
+
+export const IconServerOutline24 = ({ className }: { className?: string } = {}) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <rect x={4} y={4} width={16} height={7} rx={2} />
+    <rect x={4} y={13} width={16} height={7} rx={2} />
+    <path d="M8 7.5h.01M8 16.5h.01" />
+  </svg>
+)

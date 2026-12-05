@@ -417,70 +417,8 @@
     cursor: default;
   }
 
-  .spinner {
-    width: 14px;
-    height: 14px;
-    box-sizing: border-box;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: var(--ui-radius-pill);
-    animation: spin var(--ui-duration-spin) linear infinite;
-  }
-
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
   .slot:empty {
     display: none;
-  }
-
-  /* Quiet text button. */
-  .inlineLink {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ui-space-1);
-    margin: 0;
-    padding: 0;
-    border: none;
-    border-radius: var(--ui-radius-xs);
-    background: none;
-    color: var(--ui-text-secondary);
-    font: var(--ui-type-caption-strong);
-    cursor: pointer;
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-    transition:
-      color var(--ui-duration-fast) var(--ui-ease-standard),
-      text-decoration-color var(--ui-duration-fast) var(--ui-ease-standard);
-  }
-
-  .inlineLink:disabled {
-    color: var(--ui-text-disabled);
-    cursor: default;
-  }
-
-  .accentLink {
-    color: var(--ui-accent-text);
-  }
-
-  .inlineLink:focus-visible {
-    outline: 2px solid var(--ui-focus-ring);
-    outline-offset: 2px;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .inlineLink:hover:not(:disabled) {
-      color: var(--ui-text-primary);
-      text-decoration-color: currentColor;
-    }
-
-    .accentLink:hover:not(:disabled) {
-      color: var(--ui-accent-text);
-    }
   }
 
   /* What happened and what to do next, with the way to do it underneath. */
@@ -654,89 +592,13 @@
     mask-image: linear-gradient(90deg, black calc(100% - var(--ui-space-6)), transparent);
   }
 
-  /* One hover surface glides from tile to tile (libs/ui HoverGlide), tuned slower than the
-     menus' 120ms because these tiles sit 104px apart. */
   .pickGrid {
-    --hover-glide-duration: var(--ui-duration-normal);
-    --hover-glide-radius: var(--ui-radius-lg);
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--ui-space-2);
     margin-top: var(--ui-space-8);
   }
 
-  .pickGrid:has(.pickTile:active) {
-    --hover-glide-bg: var(--ui-interactive-active);
-  }
-
-  .pickTile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--ui-space-2-5);
-    width: 96px;
-    height: 88px;
-    padding: 0;
-    border: none;
-    border-radius: var(--ui-radius-lg);
-    background: transparent;
-    color: var(--ui-text-primary);
-    cursor: pointer;
-    transition: transform var(--ui-duration-fast) var(--ui-ease-panel);
-  }
-
-  .pickTile:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-
-  .pickTile:disabled {
-    cursor: default;
-  }
-
-  .pickTile:focus-visible {
-    outline: 2px solid var(--ui-focus-ring);
-    outline-offset: 2px;
-  }
-
-  .pickLogo {
-    display: inline-flex;
-    width: 32px;
-    height: 32px;
-  }
-
-  .pickLogo svg,
   .flightLogo svg {
     width: 100%;
     height: 100%;
-  }
-
-  /* Other ways tiles: wider, for two-line labels, with what was found on this machine marked.
-     Icons line up across the row however many lines a label takes. The narrow side padding
-     leaves 112px of text, room for "From environment" and "On this computer" on one line. */
-  .wayTile {
-    justify-content: flex-start;
-    width: 120px;
-    height: auto;
-    min-height: 104px;
-    padding: var(--ui-space-3) var(--ui-space-1);
-    box-sizing: border-box;
-  }
-
-  .wayText {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--ui-space-0-5);
-    text-align: center;
-    text-wrap: balance;
-  }
-
-  .wayDetail {
-    font: var(--ui-type-micro);
-    font-weight: 400;
-    color: var(--ui-text-muted);
   }
 
   /* The chip of an empty key: the mark's cursor, still. */
@@ -749,13 +611,8 @@
     transform: translateY(5px);
   }
 
-  .pickName {
-    font: var(--ui-type-caption);
-    color: var(--ui-text-secondary);
-  }
-
   /* While copies are in flight, the real marks and chip wait hidden in place. */
-  .pickPage[data-arriving] .pickLogo,
+  .pickPage[data-arriving] [data-tile-icon],
   .pickPage[data-arriving] .keyChip {
     visibility: hidden;
   }
@@ -951,27 +808,6 @@
     color: var(--ui-text-muted);
   }
 
-  /* ==========================================================================
-   * Sub-pages: get a key, a local or custom server, a different address.
-   * ========================================================================== */
-  .pageStage {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-    overflow-y: auto;
-    padding: calc(var(--ui-panel-header-height) + var(--ui-space-4)) var(--ui-space-6);
-    scrollbar-color: var(--ui-scrollbar-thumb) transparent;
-  }
-
-  .pageColumn {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    max-width: 420px;
-    margin: auto;
-  }
-
   .pageEnter {
     animation: page-enter var(--ui-duration-normal) var(--ui-ease-fade) both;
   }
@@ -983,129 +819,10 @@
     }
   }
 
-  .backRow {
-    margin-bottom: var(--ui-space-4);
-  }
-
-  .backButton {
-    margin-inline-start: -10px;
-  }
-
-  .pageHeader {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ui-space-1);
-    margin-bottom: var(--ui-space-6);
-  }
-
-  .pageTitle {
-    margin: 0;
-    font: var(--ui-type-h2);
-    letter-spacing: var(--ui-tracking-tight);
-    color: var(--ui-text-primary);
-  }
-
-  .pageTitle:focus {
-    outline: none;
-  }
-
-  .pageDesc {
-    margin: 0;
-    font: var(--ui-type-label);
-    color: var(--ui-text-secondary);
-  }
-
-  .groupedList {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border: 1px solid var(--ui-border-default);
-    border-radius: var(--ui-radius-md);
-    background-color: var(--ui-surface-sunken);
-  }
-
-  .groupedRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ui-space-3);
-    min-height: 58px;
-    padding: var(--ui-space-2-5) var(--ui-space-3) var(--ui-space-2-5) var(--ui-space-3-5);
-  }
-
-  .groupedRow + .groupedRow {
-    box-shadow: inset 0 1px 0 0 var(--ui-border-subtle);
-  }
-
-  .rowText {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ui-space-0-5);
-    min-width: 0;
-  }
-
-  .rowTitle {
-    font: var(--ui-type-label-strong);
-    color: var(--ui-text-primary);
-  }
-
-  .rowMeta {
-    overflow: hidden;
-    font: var(--ui-type-caption);
-    color: var(--ui-text-muted);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .rowAction {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: var(--ui-space-1);
-    min-height: var(--ui-control-sm);
-    padding: 0 var(--ui-space-2-5);
-    border: none;
-    border-radius: var(--ui-radius-pill);
-    background: transparent;
-    color: var(--ui-accent-text);
-    font: var(--ui-type-caption-strong);
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      background-color var(--ui-duration-fast) var(--ui-ease-standard),
-      transform var(--ui-duration-fast) var(--ui-ease-panel);
-  }
-
-  .rowAction:active:not(:disabled) {
-    background-color: var(--ui-interactive-active);
-    transform: scale(0.97);
-  }
-
-  .rowAction:disabled {
-    color: var(--ui-text-disabled);
-    cursor: default;
-  }
-
-  .rowAction:focus-visible {
-    outline: 2px solid var(--ui-focus-ring);
-    outline-offset: 2px;
-  }
-
   @media (hover: hover) and (pointer: fine) {
-    .rowAction:hover:not(:disabled) {
-      background-color: var(--ui-interactive-hover);
-    }
-
     .keyChip:hover {
       color: var(--ui-text-primary);
     }
-  }
-
-  .pageNote {
-    margin: var(--ui-space-4) 0 0;
-    font: var(--ui-type-micro);
-    font-weight: 400;
-    color: var(--ui-text-muted);
   }
 
   .pageForm {
@@ -1156,7 +873,6 @@
 
     /* The grid page matches the main column, so the key keeps its width as it moves. */
     .stage,
-    .pageStage,
     .pickPage {
       padding-inline: var(--ui-space-5);
     }

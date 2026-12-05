@@ -1,13 +1,17 @@
 import {
   Button,
+  DrillInPage,
+  GroupedList,
+  GroupedRow,
+  GroupedRowAction,
   IconCheckOutline16,
   IconOpenExternalOutline14,
+  InlineLink,
   PasswordField,
   SegmentedControl,
   Select,
   TextField,
 } from '@simple-syrup/lib-ui'
-import clsx from 'clsx'
 import { useEffect, useId, useRef } from 'react'
 import {
   effectiveProvider,
@@ -22,7 +26,6 @@ import {
   type WireFormat,
 } from '../../kernel/index.js'
 import type { FirstRunController } from './firstRunController.js'
-import { ArrowLeftIcon } from './firstRunIcons.js'
 import styles from './FirstRun.module.css'
 
 /** The providers worth starting with, with what sets each apart for a first-timer. */
@@ -51,57 +54,28 @@ type PageProps = {
   readonly host: SetupHost
 }
 
-const BackButton = ({
-  controller,
-  disabled,
-}: {
-  readonly controller: FirstRunController
-  readonly disabled: boolean
-}) => {
-  const t = firstRunMessages.useTranslate()
-  return (
-    <div className={styles.backRow}>
-      <Button
-        variant="ghost"
-        size="s"
-        className={styles.backButton}
-        icon={<ArrowLeftIcon />}
-        disabled={disabled}
-        onClick={controller.back}
-      >
-        {t('back')}
-      </Button>
-    </div>
-  )
-}
-
 const GetKeyPage = ({ state, controller, host }: PageProps) => {
   const t = firstRunMessages.useTranslate()
-  const headingRef = useRef<HTMLHeadingElement>(null)
   const busy = state.phase.kind !== 'idle'
 
-  useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true })
-  }, [])
-
   return (
-    <div className={styles.pageStage}>
-      <div className={clsx(styles.pageColumn, styles.pageEnter)}>
-        <BackButton controller={controller} disabled={busy} />
-        <header className={styles.pageHeader}>
-          <h1 ref={headingRef} className={styles.pageTitle} tabIndex={-1}>
-            {t('getKeyTitle')}
-          </h1>
-          <p className={styles.pageDesc}>{t('getKeyDesc')}</p>
-        </header>
-        <div className={styles.groupedList}>
-          {GET_KEY_ROWS.map(({ id, summary }) => (
-            <div key={id} className={styles.groupedRow}>
-              <div className={styles.rowText}>
-                <span className={styles.rowTitle}>{setupProviderName(id)}</span>
-                <span className={styles.rowMeta}>{t(summary)}</span>
-              </div>
-              {id === 'openrouter' && host.signInWithOpenRouter ? (
+    <DrillInPage
+      backLabel={t('back')}
+      onBack={controller.back}
+      backDisabled={busy}
+      title={t('getKeyTitle')}
+      description={t('getKeyDesc')}
+      note={t('moreLater')}
+      focusHeading
+    >
+      <GroupedList>
+        {GET_KEY_ROWS.map(({ id, summary }) => (
+          <GroupedRow
+            key={id}
+            title={setupProviderName(id)}
+            meta={t(summary)}
+            action={
+              id === 'openrouter' && host.signInWithOpenRouter ? (
                 <Button
                   variant="secondary"
                   size="s"
@@ -112,22 +86,19 @@ const GetKeyPage = ({ state, controller, host }: PageProps) => {
                   {t('signIn')}
                 </Button>
               ) : (
-                <button
-                  type="button"
-                  className={styles.rowAction}
+                <GroupedRowAction
+                  external
                   disabled={busy}
                   onClick={() => controller.openKeyPage(id)}
                 >
-                  <span>{t('getKeyAction')}</span>
-                  <IconOpenExternalOutline14 />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-        <p className={styles.pageNote}>{t('moreLater')}</p>
-      </div>
-    </div>
+                  {t('getKeyAction')}
+                </GroupedRowAction>
+              )
+            }
+          />
+        ))}
+      </GroupedList>
+    </DrillInPage>
   )
 }
 
@@ -175,114 +146,111 @@ const LocalPage = ({ state, controller }: PageProps) => {
   }, [controller])
 
   return (
-    <div className={styles.pageStage}>
-      <div className={clsx(styles.pageColumn, styles.pageEnter)}>
-        <BackButton controller={controller} disabled={locked} />
-        <header className={styles.pageHeader}>
-          <h1 className={styles.pageTitle}>{t('localTitle')}</h1>
-          <p className={styles.pageDesc}>{t('localDesc')}</p>
-        </header>
-        <form
-          className={styles.pageForm}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            controller.submitLocal(t('localDefaultName'))
-          }}
-        >
-          <SegmentedControl<LocalPreset>
-            ariaLabel={t('serverType')}
-            size="md"
-            value={local.preset}
-            options={[
-              { value: 'ollama', label: 'Ollama', disabled: locked },
-              { value: 'lmstudio', label: 'LM Studio', disabled: locked },
-              { value: 'custom', label: t('presetCustom'), disabled: locked },
-            ]}
-            onChange={(preset) => controller.setLocal({ preset })}
-          />
-          {custom ? (
-            <TextField
-              ref={nameRef}
-              label={t('serverName')}
-              placeholder={t('serverNamePlaceholder')}
-              value={local.name}
-              readOnly={locked}
-              autoComplete="off"
-              enterKeyHint="next"
-              onChange={(event) => controller.setLocal({ name: event.target.value })}
-            />
-          ) : null}
+    <DrillInPage
+      backLabel={t('back')}
+      onBack={controller.back}
+      backDisabled={locked}
+      title={t('localTitle')}
+      description={t('localDesc')}
+    >
+      <form
+        className={styles.pageForm}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          controller.submitLocal(t('localDefaultName'))
+        }}
+      >
+        <SegmentedControl<LocalPreset>
+          ariaLabel={t('serverType')}
+          size="md"
+          value={local.preset}
+          options={[
+            { value: 'ollama', label: 'Ollama', disabled: locked },
+            { value: 'lmstudio', label: 'LM Studio', disabled: locked },
+            { value: 'custom', label: t('presetCustom'), disabled: locked },
+          ]}
+          onChange={(preset) => controller.setLocal({ preset })}
+        />
+        {custom ? (
           <TextField
-            ref={urlRef}
-            label={t('baseUrl')}
-            type="url"
-            monospace
-            placeholder="https://gateway.example.com/v1"
-            value={local.url}
+            ref={nameRef}
+            label={t('serverName')}
+            placeholder={t('serverNamePlaceholder')}
+            value={local.name}
             readOnly={locked}
-            error={local.error ? localErrorText(t, local.error, displayName) : null}
             autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            enterKeyHint={custom ? 'next' : 'done'}
-            onChange={(event) => controller.setLocal({ url: event.target.value })}
+            enterKeyHint="next"
+            onChange={(event) => controller.setLocal({ name: event.target.value })}
           />
-          {custom ? (
-            <>
-              <PasswordField
-                label={t('apiKeyOptional')}
-                monospace={local.key.length > 0}
-                value={local.key}
-                readOnly={locked}
-                revealed={local.revealKey}
-                onRevealedChange={(revealKey) => controller.setLocal({ revealKey })}
-                autoCorrect="off"
-                autoCapitalize="none"
-                enterKeyHint="done"
-                onChange={(event) => controller.setLocal({ key: event.target.value })}
+        ) : null}
+        <TextField
+          ref={urlRef}
+          label={t('baseUrl')}
+          type="url"
+          monospace
+          placeholder="https://gateway.example.com/v1"
+          value={local.url}
+          readOnly={locked}
+          error={local.error ? localErrorText(t, local.error, displayName) : null}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint={custom ? 'next' : 'done'}
+          onChange={(event) => controller.setLocal({ url: event.target.value })}
+        />
+        {custom ? (
+          <>
+            <PasswordField
+              label={t('apiKeyOptional')}
+              monospace={local.key.length > 0}
+              value={local.key}
+              readOnly={locked}
+              revealed={local.revealKey}
+              onRevealedChange={(revealKey) => controller.setLocal({ revealKey })}
+              autoCorrect="off"
+              autoCapitalize="none"
+              enterKeyHint="done"
+              onChange={(event) => controller.setLocal({ key: event.target.value })}
+            />
+            <div className={styles.selectField}>
+              <span id={formatLabelId} className={styles.selectLabel}>
+                {t('apiFormat')}
+              </span>
+              <Select<WireFormat>
+                ariaLabel={t('apiFormat')}
+                value={local.wire}
+                disabled={locked}
+                options={WIRE_OPTIONS.map((option) => ({
+                  value: option.value,
+                  label: t(option.label),
+                }))}
+                onChange={(wire) => controller.setLocal({ wire })}
               />
-              <div className={styles.selectField}>
-                <span id={formatLabelId} className={styles.selectLabel}>
-                  {t('apiFormat')}
-                </span>
-                <Select<WireFormat>
-                  ariaLabel={t('apiFormat')}
-                  value={local.wire}
-                  disabled={locked}
-                  options={WIRE_OPTIONS.map((option) => ({
-                    value: option.value,
-                    label: t(option.label),
-                  }))}
-                  onChange={(wire) => controller.setLocal({ wire })}
-                />
-              </div>
-            </>
+            </div>
+          </>
+        ) : null}
+        <div className={styles.submitStack}>
+          <Button
+            type="submit"
+            size="l"
+            block
+            loading={here && busy}
+            icon={here && !busy ? <IconCheckOutline16 /> : undefined}
+            aria-disabled={locked || undefined}
+          >
+            {here && !busy ? t('connectedTo', { name: displayName }) : t('connect')}
+          </Button>
+          {here && busy ? (
+            <div className={styles.cancelRow} role="status">
+              <span>{t('connectingTo', { name: displayName })}</span>
+              <InlineLink onClick={controller.cancel}>{t('cancel')}</InlineLink>
+            </div>
           ) : null}
-          <div className={styles.submitStack}>
-            <Button
-              type="submit"
-              size="l"
-              block
-              loading={here && busy}
-              icon={here && !busy ? <IconCheckOutline16 /> : undefined}
-              aria-disabled={locked || undefined}
-            >
-              {here && !busy ? t('connectedTo', { name: displayName }) : t('connect')}
-            </Button>
-            {here && busy ? (
-              <div className={styles.cancelRow} role="status">
-                <span>{t('connectingTo', { name: displayName })}</span>
-                <button type="button" className={styles.inlineLink} onClick={controller.cancel}>
-                  {t('cancel')}
-                </button>
-              </div>
-            ) : null}
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
+      </form>
+    </DrillInPage>
   )
 }
 
@@ -297,44 +265,43 @@ const BaseUrlPage = ({ state, controller }: PageProps) => {
   }, [])
 
   return (
-    <div className={styles.pageStage}>
-      <div className={clsx(styles.pageColumn, styles.pageEnter)}>
-        <BackButton controller={controller} disabled={state.phase.kind !== 'idle'} />
-        <header className={styles.pageHeader}>
-          <h1 className={styles.pageTitle}>{t('baseUrlTitle', { provider })}</h1>
-          <p className={styles.pageDesc}>{t('baseUrlDesc')}</p>
-        </header>
-        <form
-          className={styles.pageForm}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            controller.submitBaseUrl()
-          }}
-        >
-          <TextField
-            ref={inputRef}
-            label={t('baseUrl')}
-            hint={t('baseUrlHint', { provider })}
-            type="url"
-            monospace
-            placeholder="https://proxy.example.com/v1"
-            value={state.baseUrlDraft}
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            enterKeyHint="done"
-            onChange={(event) => controller.setBaseUrlDraft(event.target.value)}
-          />
-          <div className={styles.submitStack}>
-            <Button type="submit" size="l" block>
-              {t('saveAndRetry')}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <DrillInPage
+      backLabel={t('back')}
+      onBack={controller.back}
+      backDisabled={state.phase.kind !== 'idle'}
+      title={t('baseUrlTitle', { provider })}
+      description={t('baseUrlDesc')}
+    >
+      <form
+        className={styles.pageForm}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          controller.submitBaseUrl()
+        }}
+      >
+        <TextField
+          ref={inputRef}
+          label={t('baseUrl')}
+          hint={t('baseUrlHint', { provider })}
+          type="url"
+          monospace
+          placeholder="https://proxy.example.com/v1"
+          value={state.baseUrlDraft}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint="done"
+          onChange={(event) => controller.setBaseUrlDraft(event.target.value)}
+        />
+        <div className={styles.submitStack}>
+          <Button type="submit" size="l" block>
+            {t('saveAndRetry')}
+          </Button>
+        </div>
+      </form>
+    </DrillInPage>
   )
 }
 

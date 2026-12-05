@@ -1,0 +1,46 @@
+@layer components {
+  .inlineLink {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-1);
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-xs);
+    background: none;
+    color: var(--ui-text-secondary);
+    font: var(--ui-type-caption-strong);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition:
+      color var(--ui-duration-fast) var(--ui-ease-standard),
+      text-decoration-color var(--ui-duration-fast) var(--ui-ease-standard);
+  }
+
+  .inlineLink:disabled {
+    color: var(--ui-text-disabled);
+    cursor: default;
+  }
+
+  .accent {
+    color: var(--ui-accent-text);
+  }
+
+  .inlineLink:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .inlineLink:hover:not(:disabled) {
+      color: var(--ui-text-primary);
+      text-decoration-color: currentColor;
+    }
+
+    .accent:hover:not(:disabled) {
+      color: var(--ui-accent-text);
+    }
+  }
+}

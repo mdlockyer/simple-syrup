@@ -1,4 +1,4 @@
-import { usePresence } from '@simple-syrup/lib-ui'
+import { prefersReducedMotion, usePresence } from '@simple-syrup/lib-ui'
 import { PANEL_DURATION_MS } from '@simple-syrup/spine/design'
 import clsx from 'clsx'
 import {
@@ -112,7 +112,7 @@ export const SidePanel = ({
     if (!panelAnimating && !opening) {
       return
     }
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = prefersReducedMotion()
     const timer = window.setTimeout(
       () => {
         setOpening(false)

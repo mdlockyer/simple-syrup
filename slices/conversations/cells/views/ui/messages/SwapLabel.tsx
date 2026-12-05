@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { readDurationMs, readMotionToken } from './motion.js'
+import { readDurationMs, readMotionToken } from '@simple-syrup/lib-ui'
 import styles from './SwapLabel.module.css'
 
 type Outgoing = { text: string; className: string; id: number }

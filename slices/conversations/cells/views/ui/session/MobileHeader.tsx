@@ -7,7 +7,7 @@ import {
 } from '@simple-syrup/lib-ui'
 import { useTranslate } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'
-import { SimpleSyrupMark } from '../brand/SimpleSyrupMark.js'
+import { SimpleSyrupMark } from '@simple-syrup/lib-ui'
 import styles from './MobileHeader.module.css'
 import { SettingsHeaderButton } from './SettingsHeaderButton.js'
 

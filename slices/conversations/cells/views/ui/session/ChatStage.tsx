@@ -1,9 +1,9 @@
+import { prefersReducedMotion, readDurationMs, readMotionToken } from '@simple-syrup/lib-ui'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslate, type Session } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'
 import type { SiderMode } from '../../views.js'
 import { ChatInput } from '../chatInput/ChatInput.js'
-import { readDurationMs, readMotionToken } from '../messages/motion.js'
 import { ArchivedChatBar } from './ArchivedChatBar.js'
 import styles from './ChatStage.module.css'
 import { SessionView } from './SessionView.js'
@@ -83,7 +83,7 @@ const captureFlight = (slot: HTMLElement | null): Flight | null => {
   }
 }
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const reducedMotion = () => prefersReducedMotion()
 
 /** Copies the elements that are about to leave, with where they are and how far they scrolled. */
 const captureExits = (stage: HTMLElement, names: readonly string[]): Ghost[] =>

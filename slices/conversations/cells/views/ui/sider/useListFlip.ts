@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { readDurationMs, readMotionToken } from '../messages/motion.js'
+import { readDurationMs, readMotionToken } from '@simple-syrup/lib-ui'
 
 const measure = (container: HTMLElement | null): Map<string, number> => {
   const tops = new Map<string, number>()

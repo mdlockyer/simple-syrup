@@ -1,12 +1,26 @@
 import {
+  IconAlertCircleOutline16,
+  IconArrowLeftOutline16,
+  IconArrowRightOutline16,
   IconCheckOutline16,
   IconEditOutline16,
   IconEyeOffOutline16,
   IconEyeOutline16,
-  IconOpenExternalOutline14,
+  IconKeyOutline24,
+  IconMonitorOutline24,
+  IconServerOutline24,
+  InlineLink,
+  SimpleSyrupMark,
+  Spinner,
+  TileButton,
+  TileGrid,
   Tooltip,
-  hoverGlideItem,
-  useHoverGlide,
+  boxOf,
+  fadeIn,
+  fadeOut,
+  prefersReducedMotion,
+  useEnterOnChange,
+  type ElementBox,
 } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import {
@@ -34,29 +48,9 @@ import {
   type WayError,
 } from '../../kernel/index.js'
 import type { FirstRunController } from './firstRunController.js'
-import {
-  FADE_EASE,
-  FLIGHT_MS,
-  FLIGHT_STAGGER_MS,
-  boxOf,
-  fadeIn,
-  fadeOut,
-  flyKey,
-  flyLogo,
-  reducedMotion,
-  type Box,
-} from './firstRunFlights.js'
+import { FLIGHT_MS, FLIGHT_STAGGER_MS, flyKey, flyLogo } from './firstRunFlights.js'
 import { FirstRunPages } from './FirstRunPages.js'
 import { createLogoRail, type LogoRail, type RailSource } from './firstRunRail.js'
-import {
-  AlertIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  DropMark,
-  KeyTileIcon,
-  MachineTileIcon,
-  ServerTileIcon,
-} from './firstRunIcons.js'
 import { ProviderMark } from './providerMarks.js'
 import styles from './FirstRun.module.css'
 
@@ -79,26 +73,6 @@ type WayTile = {
   readonly mark?: SetupProviderId
   readonly icon?: 'key' | 'machine' | 'server'
   readonly choice: WayChoice | { readonly kind: 'page'; readonly view: 'get-key' | 'local' }
-}
-
-/** Plays a short entrance on the slot's content whenever `key` changes after the first paint. */
-const useEnterOnChange = (ref: RefObject<HTMLElement>, key: string) => {
-  const previous = useRef<string | null>(null)
-  useLayoutEffect(() => {
-    const before = previous.current
-    previous.current = key
-    const content = ref.current?.firstElementChild
-    if (before === null || before === key || !content || reducedMotion()) {
-      return
-    }
-    content.animate(
-      [
-        { opacity: 0, transform: 'translateY(4px)' },
-        { opacity: 1, transform: 'none' },
-      ],
-      { duration: 180, easing: FADE_EASE }
-    )
-  }, [ref, key])
 }
 
 export const createFirstRunView = (controller: FirstRunController, host: SetupHost) => {
@@ -224,9 +198,7 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
       content = (
         <div className={styles.status} role="status">
           <span data-anchor="">{text}</span>
-          <button type="button" className={styles.inlineLink} onClick={controller.cancel}>
-            {t('cancel')}
-          </button>
+          <InlineLink onClick={controller.cancel}>{t('cancel')}</InlineLink>
         </div>
       )
     } else if (phase.kind === 'connected' || phase.kind === 'leaving') {
@@ -251,14 +223,13 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
               {wayErrorText(t, state.wayError)}
             </p>
           ) : null}
-          <button
+          <InlineLink
             ref={triggerRef}
-            type="button"
-            className={clsx(styles.inlineLink, styles.optionsTrigger)}
+            className={styles.optionsTrigger}
             onClick={controller.openWays}
           >
             <span data-anchor="">{t('otherWays')}</span>
-          </button>
+          </InlineLink>
         </div>
       )
     }
@@ -298,8 +269,6 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
     const railRef = useRef<LogoRail | null>(null)
     const errorRef = useRef<HTMLDivElement>(null)
     const columnRef = useRef<HTMLDivElement>(null)
-    const glide = useHoverGlide<HTMLDivElement>()
-    const resetGlide = glide.reset
 
     const hasKey = state.key.trim().length > 0
     const providerId = hasKey ? effectiveProvider(state) : null
@@ -387,12 +356,11 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
       if (kind !== 'opening' && kind !== 'closing') {
         return
       }
-      resetGlide()
-      const reduced = reducedMotion()
+      const reduced = prefersReducedMotion()
       const duration = reduced ? 0 : FLIGHT_MS
-      const names = [...page.querySelectorAll<HTMLElement>('[data-pick-name]')]
+      const names = [...page.querySelectorAll<HTMLElement>('[data-tile-label]')]
       const tileEls = [...page.querySelectorAll<HTMLElement>('[data-tile]')]
-      const logoOf = (tile: HTMLElement) => tile.querySelector<HTMLElement>('[data-pick-logo]')
+      const logoOf = (tile: HTMLElement) => tile.querySelector<HTMLElement>('[data-tile-icon]')
       const keyFlight = {
         className: styles.flightKey ?? '',
         backClassName: styles.flightKeyBack ?? '',
@@ -471,7 +439,7 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
       const closing = s.picker.kind === 'closing' ? s.picker : null
       const chosen = closing?.chosen ?? null
       const fromChip = boxOf(chip, root)
-      const fromTiles = new Map<HTMLElement, Box>()
+      const fromTiles = new Map<HTMLElement, ElementBox>()
       for (const tile of tileEls) {
         const logo = logoOf(tile)
         if (logo) {
@@ -561,7 +529,7 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
         reduced ? 0 : duration + 100 + Math.max(0, tileEls.length - 1) * (FLIGHT_STAGGER_MS / 2)
       )
       return () => window.clearTimeout(timer)
-    }, [picker, resetGlide, rootRef])
+    }, [picker, rootRef])
 
     // Under the grid the column is out of reach for the keyboard and assistive tech too.
     useLayoutEffect(() => {
@@ -673,25 +641,16 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
       if (keyError.kind === 'rejected') {
         const id = keyError.providerId
         return (
-          <button
-            type="button"
-            className={clsx(styles.inlineLink, styles.accentLink)}
-            onClick={() => controller.openKeyPage(id)}
-          >
+          <InlineLink tone="accent" external onClick={() => controller.openKeyPage(id)}>
             <span>{t('openKeys', { provider: setupProviderName(id) })}</span>
-            <IconOpenExternalOutline14 />
-          </button>
+          </InlineLink>
         )
       }
       if (keyError.kind === 'unreachable') {
         return (
-          <button
-            type="button"
-            className={clsx(styles.inlineLink, styles.accentLink)}
-            onClick={() => controller.openView('base-url', 'field')}
-          >
+          <InlineLink tone="accent" onClick={() => controller.openView('base-url', 'field')}>
             {t('useDifferentUrl')}
-          </button>
+          </InlineLink>
         )
       }
       return null
@@ -710,7 +669,7 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
           <div ref={columnRef} className={clsx(styles.column, away && styles.away)}>
             <h1 className={styles.logo}>
               <span className={styles.srOnly}>{t('appName')}</span>
-              <DropMark className={styles.drop} />
+              <SimpleSyrupMark className={styles.drop} />
             </h1>
             <form
               className={styles.keyForm}
@@ -797,10 +756,10 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
                       tabIndex={hasKey ? 0 : -1}
                     >
                       <span className={styles.submitIcon} data-for="idle">
-                        <ArrowRightIcon />
+                        <IconArrowRightOutline16 />
                       </span>
                       <span className={styles.submitIcon} data-for="busy">
-                        <span className={styles.spinner} />
+                        <Spinner size="sm" />
                       </span>
                       <span className={styles.submitIcon} data-for="done">
                         <IconCheckOutline16 />
@@ -818,7 +777,7 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
                     <div className={styles.error} id={errorId} role="alert">
                       <div className={styles.errorLine}>
                         <span className={styles.errorIcon}>
-                          <AlertIcon />
+                          <IconAlertCircleOutline16 />
                         </span>
                         <span>{keyErrorText(t, keyError)}</span>
                       </div>
@@ -851,7 +810,7 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
               onKeyDown={onPickerKey}
             >
               <span className={styles.keyChipBack}>
-                <ArrowLeftIcon />
+                <IconArrowLeftOutline16 />
               </span>
               {state.key ? (
                 <input
@@ -870,62 +829,43 @@ export const createFirstRunView = (controller: FirstRunController, host: SetupHo
             <h2 ref={titleRef} className={styles.srOnly} tabIndex={-1}>
               {mode === 'ways' ? t('otherWays') : t('pickTitle')}
             </h2>
-            <div
-              {...glide.containerProps}
-              className={clsx(glide.surfaceClassName, styles.pickGrid)}
-            >
-              <div {...glide.indicatorProps} />
+            <TileGrid resetKey={picker} className={styles.pickGrid}>
               {mode === 'ways'
                 ? tiles.map((tile) => (
-                    <button
+                    <TileButton
                       key={tile.id}
-                      type="button"
-                      className={clsx(styles.pickTile, styles.wayTile)}
+                      size="detailed"
                       data-tile={tile.id}
                       data-mark={tile.mark}
                       disabled={picker !== 'open'}
-                      onClick={() => controller.chooseWay(tile.choice)}
-                      {...hoverGlideItem()}
-                    >
-                      <span className={styles.pickLogo} data-pick-logo="">
-                        {tile.mark ? (
+                      icon={
+                        tile.mark ? (
                           <ProviderMark id={tile.mark} />
                         ) : tile.icon === 'key' ? (
-                          <KeyTileIcon />
+                          <IconKeyOutline24 />
                         ) : tile.icon === 'machine' ? (
-                          <MachineTileIcon />
+                          <IconMonitorOutline24 />
                         ) : (
-                          <ServerTileIcon />
-                        )}
-                      </span>
-                      <span className={styles.wayText} data-pick-name="">
-                        <span className={styles.pickName}>{tile.label}</span>
-                        {tile.detail ? (
-                          <span className={styles.wayDetail}>{tile.detail}</span>
-                        ) : null}
-                      </span>
-                    </button>
+                          <IconServerOutline24 />
+                        )
+                      }
+                      label={tile.label}
+                      detail={tile.detail}
+                      onClick={() => controller.chooseWay(tile.choice)}
+                    />
                   ))
                 : SETUP_PROVIDERS.map((id) => (
-                    <button
+                    <TileButton
                       key={id}
-                      type="button"
-                      className={styles.pickTile}
                       data-tile={id}
                       data-mark={id}
                       disabled={picker !== 'open'}
+                      icon={<ProviderMark id={id} />}
+                      label={setupProviderName(id)}
                       onClick={() => controller.choose(id)}
-                      {...hoverGlideItem()}
-                    >
-                      <span className={styles.pickLogo} data-pick-logo="">
-                        <ProviderMark id={id} />
-                      </span>
-                      <span className={styles.pickName} data-pick-name="">
-                        {setupProviderName(id)}
-                      </span>
-                    </button>
+                    />
                   ))}
-            </div>
+            </TileGrid>
           </div>
         </div>
 

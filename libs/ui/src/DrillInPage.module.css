@@ -1,0 +1,82 @@
+@layer components {
+  .centeredStage {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    padding: calc(var(--ui-panel-header-height) + var(--ui-space-4)) var(--ui-space-6);
+    scrollbar-color: var(--ui-scrollbar-thumb) transparent;
+  }
+
+  .centeredColumn {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 420px;
+    margin: auto;
+  }
+
+  .inlineColumn {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .enter {
+    animation: drill-in-enter var(--ui-duration-normal) var(--ui-ease-fade) both;
+  }
+
+  @keyframes drill-in-enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  .backRow {
+    margin-bottom: var(--ui-space-4);
+  }
+
+  .backButton {
+    margin-inline-start: -10px;
+  }
+
+  .header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1);
+    margin-bottom: var(--ui-space-6);
+  }
+
+  .title {
+    margin: 0;
+    font: var(--ui-type-h2);
+    letter-spacing: var(--ui-tracking-tight);
+    color: var(--ui-text-primary);
+  }
+
+  .title:focus {
+    outline: none;
+  }
+
+  .description {
+    margin: 0;
+    font: var(--ui-type-label);
+    color: var(--ui-text-secondary);
+  }
+
+  .note {
+    margin: var(--ui-space-4) 0 0;
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    color: var(--ui-text-muted);
+  }
+
+  @media (max-width: 439px) {
+    .centeredStage {
+      padding-inline: var(--ui-space-5);
+    }
+  }
+}

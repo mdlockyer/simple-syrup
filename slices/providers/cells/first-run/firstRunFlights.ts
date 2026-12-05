@@ -3,25 +3,12 @@
  * in the flight layer moving from where something is to where it will be; the real elements wait
  * hidden in their new places and take over when the copies land, so the layout never animates.
  */
+import { MOTION_FLIGHT_EASE, type ElementBox } from '@simple-syrup/lib-ui'
 
-export const FLIGHT_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
-export const FADE_EASE = 'cubic-bezier(0.2, 0, 0, 1)'
 export const FLIGHT_MS = 720
 export const FLIGHT_STAGGER_MS = 24
 
-export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
-
-export const reducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-/** An element's box relative to `root`. */
-export const boxOf = (el: Element, root: HTMLElement): Box => {
-  const r = el.getBoundingClientRect()
-  const s = root.getBoundingClientRect()
-  return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }
-}
-
-const placeBox = (b: Box) => ({
+const placeBox = (b: ElementBox) => ({
   left: `${b.x}px`,
   top: `${b.y}px`,
   width: `${b.w}px`,
@@ -35,8 +22,8 @@ const placeBox = (b: Box) => ({
 export const flyLogo = (
   layer: HTMLElement,
   svg: SVGElement,
-  from: Box | null,
-  to: Box,
+  from: ElementBox | null,
+  to: ElementBox,
   {
     delay = 0,
     duration = FLIGHT_MS,
@@ -75,7 +62,7 @@ export const flyLogo = (
       },
       { transform: 'none', opacity: fadeOut ? 0 : mutedTo ? 0.6 : 1 },
     ],
-    { duration, delay, easing: FLIGHT_EASE, fill: 'both' }
+    { duration, delay, easing: MOTION_FLIGHT_EASE, fill: 'both' }
   )
   if (mutedFrom !== mutedTo) {
     window.setTimeout(() => el.classList.toggle(mutedClassName, mutedTo), delay + duration * 0.15)
@@ -91,8 +78,8 @@ export const flyKey = (
   layer: HTMLElement,
   key: string,
   backIcon: Element | null,
-  from: Box,
-  to: Box,
+  from: ElementBox,
+  to: ElementBox,
   {
     toChip,
     duration,
@@ -132,7 +119,7 @@ export const flyKey = (
     el.append(back, cursor)
   }
   layer.append(el)
-  const timing = { duration, easing: FLIGHT_EASE, fill: 'both' as const }
+  const timing = { duration, easing: MOTION_FLIGHT_EASE, fill: 'both' as const }
   el.animate([placeBox(from), placeBox(to)], timing)
   const field = { paddingInlineStart: fieldInset }
   const chip = { paddingInlineStart: chipInset }
@@ -141,24 +128,4 @@ export const flyKey = (
   const folded = { width: '0px', marginInlineEnd: '0px', opacity: 0 }
   back.animate(toChip ? [folded, shown] : [shown, folded], timing)
   return el
-}
-
-export const fadeIn = (el: HTMLElement, delay: number, duration = 360, rise = 8) => {
-  for (const animation of el.getAnimations()) {
-    animation.cancel()
-  }
-  el.animate(
-    [
-      { opacity: 0, transform: `translateY(${rise}px)` },
-      { opacity: 1, transform: 'none' },
-    ],
-    { duration, delay, easing: FADE_EASE, fill: 'both' }
-  )
-}
-
-export const fadeOut = (el: HTMLElement, duration = 180) => {
-  for (const animation of el.getAnimations()) {
-    animation.cancel()
-  }
-  el.animate([{ opacity: 1 }, { opacity: 0 }], { duration, easing: FADE_EASE, fill: 'both' })
 }
