@@ -212,7 +212,6 @@ describe('conversations store: deferred tool loading, change-only manifest, stal
       blobs: memoryBlobStore(),
       sessions: memorySessionStore(),
       tools: registry,
-      platform: 'desktop',
       getLocationLabel: () => '',
       autoTitle: true,
     })
@@ -389,7 +388,6 @@ describe('conversations store: deferred tool loading, change-only manifest, stal
       blobs: memoryBlobStore(),
       sessions: memorySessionStore(),
       tools: wrappedRegistry,
-      platform: 'desktop',
       getLocationLabel: () => '',
       autoTitle: false,
     })
@@ -456,7 +454,6 @@ describe('conversations store: deferred tool loading, change-only manifest, stal
       blobs: memoryBlobStore(),
       sessions: memorySessionStore(),
       tools: registry,
-      platform: 'desktop',
       getLocationLabel: () => '',
       autoTitle: false,
     })
@@ -510,7 +507,6 @@ describe('conversations store: deferred tool loading, change-only manifest, stal
       blobs: memoryBlobStore(),
       sessions: memorySessionStore(),
       tools: registry,
-      platform: 'desktop',
       getLocationLabel: () => '',
       autoTitle: false,
     })

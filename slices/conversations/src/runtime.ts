@@ -138,7 +138,6 @@ export type ConversationsDeps = {
   readonly tools?: ToolRegistry
   /** Optional right-hand panel slot hosting the built-in Activity & Sources inspector cell. */
   readonly activityPanel?: PanelSlot
-  readonly platform?: 'desktop' | 'web'
   readonly getLocationLabel: (locale: Locale) => string
   readonly getCustomInstructions?: () => string
   readonly onStreamTrace?: (trace: StreamTrace) => void
@@ -185,7 +184,6 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
   const tools = deps.tools ?? createToolRegistry([])
   const sessionStore = deps.sessions ?? createIndexedDbSessionStore()
   const ownsSessionStore = deps.sessions === undefined
-  const platform = deps.platform ?? 'web'
   const newId = deps.newId ?? createId
   const notify = deps.notify ?? noopNoticePort
   const params: ConversationsParams = { ...DEFAULT_CONVERSATIONS_PARAMS, ...deps.params }
@@ -486,7 +484,6 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       estimateSessionContext,
       runCompaction,
     },
-    platform,
     params,
     getLocationLabel: deps.getLocationLabel,
     getCustomInstructions: deps.getCustomInstructions,

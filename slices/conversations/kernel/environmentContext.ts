@@ -10,15 +10,14 @@ export const createEnvironmentContext = (
   {
     locale,
     locationLabel,
-    platform = 'web',
-  }: { locale: Locale; locationLabel: string; platform?: 'desktop' | 'web' },
+  }: { locale: Locale; locationLabel: string },
   now = new Date()
 ): string => {
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(now)
   const trimmedLocation = locationLabel.trim()
   const lines = [
     `Date: ${formatDate(now)} (${weekday})`,
-    `Platform: ${platform === 'desktop' ? 'Desktop app' : 'Web browser'}`,
+    'Platform: Desktop app',
     ...(trimmedLocation ? [`Location: ${trimmedLocation}`] : []),
     `Language: ${translate(locale, 'environmentContextLanguage')}`,
   ]

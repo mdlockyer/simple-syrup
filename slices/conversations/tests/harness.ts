@@ -32,7 +32,6 @@ export const createTestSlice = (overrides: TestSliceOverrides = {}) => {
     blobs: memoryBlobStore(),
     sessions: memorySessionStore(),
     tools: createToolRegistry([]),
-    platform: 'web',
     getLocationLabel: () => '',
     ui: {
       voice: null,

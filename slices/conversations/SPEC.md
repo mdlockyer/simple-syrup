@@ -42,7 +42,7 @@ Also exported for `app/main.tsx` and `app/settings/SettingsWindow.tsx` wiring: `
 `log` (`EventLog`), `provider` (`ModelProvider`), `store` (`KeyValueStore` for
 `chat-demo:thinking`), `blobs` (`BlobStore`), optional `sessions` (`SessionStore`, defaults to
 IndexedDB `simple-syrup-sessions`), optional `tools` (`ToolRegistry`), optional `activityPanel`
-(`PanelSlot`), `platform` (`'desktop' | 'web'`), `getLocationLabel`, optional
+(`PanelSlot`), `getLocationLabel`, optional
 `getCustomInstructions`, optional `onStreamTrace`, `autoTitle` (default `true`), optional `notify`
 (`NoticePort`), and optional `ui` view slots.
 

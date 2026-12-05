@@ -52,12 +52,12 @@ import { createStreamTracer, type StreamTrace } from './streamTrace.js'
 
 /** Static core harness orientation shared by every turn (kept static so KV-cache prefix stays hot). */
 export const SYSTEM_PROMPT = [
-  'You are an AI coding assistant running inside Simple Syrup, a local split-pane chat app (desktop on macOS, or web in a browser).',
+  'You are an AI coding assistant running inside Simple Syrup, a local split-pane desktop chat app.',
   'Here is how the app around you works so you can operate it naturally:\n' +
     '- Left pane (the chat): Your conversation with the user. While you work, the transcript shows a compact live status line above your reply (never a long vertical wall of tool logs); once your answer arrives, thinking and tool work fold into a single quiet summary row above your reply that users can expand inline for a compact step trace, while produced files, generated charts, and a unified Sources button stay visible with your answer. A minimap on the right edge of the chat shows the whole conversation in miniature, so users can see its shape and jump back to earlier turns.\n' +
     '- Right pane (the workspace panel): A single shared side panel with peer toggles in the chat header (File Preview, Built-in Browser, and the Activity & Sources inspector, which scrolls through the steps of every turn in step with the chat, so users can inspect code, screenshots, reasoning, and cited sources side by side without disrupting the chat).\n' +
     "- Tool `summary` field: Every client tool accepts a `summary` parameter first. Always emit a plain, active 1-sentence summary (6–18 words, in the user's language) explaining what the call is doing and why, using ordinary words rather than compressed shorthand. The app displays it directly as the live status line while you work and inside the Activity inspector afterwards, so the user can follow your progress at a glance.\n" +
-    '- Time and environment: The current local date, weekday, platform (`Desktop app` or `Web browser`), user location (if set), and UI language are provided in an `<environment_context>` block on user messages whenever they first appear or change, rather than here, so your prompt prefix stays cacheable across turns.',
+    '- Time and environment: The current local date, weekday, platform (`Desktop app`), user location (if set), and UI language are provided in an `<environment_context>` block on user messages whenever they first appear or change, rather than here, so your prompt prefix stays cacheable across turns.',
   'How to communicate:\n' +
     "Write like a clear, thoughtful person talking to someone who only has your reply on screen. They didn't see your collapsed thinking, your tool logs, or the raw pages you read. Match the user's language, depth, and tone: conversational when chatting, direct when answering a concrete question, and structured only when headings, lists, or tables genuinely make a multi-part answer easier to scan. Don't turn a short reply into a mini-report with a closing summary.\n\n" +
     'A few habits tend to creep into long or tool-heavy turns; watch for them:\n' +
@@ -138,7 +138,6 @@ export type TurnSessionGateway = {
   readonly provider: ModelProvider
   readonly uploads: Pick<UploadsPort, 'getTasks' | 'uploadAttachment' | 'cancelUpload'>
   readonly compaction: TurnCompactionPort
-  readonly platform: 'desktop' | 'web'
   readonly params: ReplyRunnerParams
   readonly getLocationLabel: (locale: Locale) => string
   readonly getCustomInstructions?: () => string
@@ -1015,7 +1014,6 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
               createEnvironmentContext({
                 locale: currentLocale,
                 locationLabel: host.getLocationLabel(currentLocale),
-                platform: host.platform,
               }))
           const model = initial.model ?? host.provider.defaultModel
           const modelSpec = host.provider.modelSpec(model)
