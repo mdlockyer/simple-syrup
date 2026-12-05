@@ -423,7 +423,11 @@ fn read_staged_files(
 
 fn allocate_workspace_dir(manager: &PythonManager) -> PathBuf {
     let seq = manager.workspace_seq.fetch_add(1, Ordering::Relaxed);
-    std::env::temp_dir().join(format!("simple-syrup-python-{}-{}", std::process::id(), seq))
+    std::env::temp_dir().join(format!(
+        "simple-syrup-python-{}-{}",
+        std::process::id(),
+        seq
+    ))
 }
 
 fn allocate_uploads_dir(manager: &PythonManager) -> PathBuf {
@@ -917,9 +921,12 @@ mod tests {
     #[test]
     #[ignore = "downloads managed python-build-standalone and scientific wheels"]
     fn managed_runtime_end_to_end_matplotlib_and_sandbox() {
-        let app_data =
-            std::env::temp_dir().join(format!("simple-syrup-py-e2e-appdata-{}", std::process::id()));
-        let ws = std::env::temp_dir().join(format!("simple-syrup-py-e2e-ws-{}", std::process::id()));
+        let app_data = std::env::temp_dir().join(format!(
+            "simple-syrup-py-e2e-appdata-{}",
+            std::process::id()
+        ));
+        let ws =
+            std::env::temp_dir().join(format!("simple-syrup-py-e2e-ws-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&app_data);
         let _ = std::fs::remove_dir_all(&ws);
         std::fs::create_dir_all(&app_data).unwrap();

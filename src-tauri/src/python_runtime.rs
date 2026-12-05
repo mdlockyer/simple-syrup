@@ -353,8 +353,10 @@ mod tests {
 
     #[test]
     fn marker_validation_detects_incomplete_venv() {
-        let base =
-            std::env::temp_dir().join(format!("simple-syrup-py-runtime-test-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!(
+            "simple-syrup-py-runtime-test-{}",
+            std::process::id()
+        ));
         let _ = fs::remove_dir_all(&base);
         assert!(!is_managed_venv_ready(&base));
 

@@ -99,10 +99,10 @@ pub fn list_provider_key_ids(app_data_dir: &Path) -> Result<Vec<String>, String>
     };
     let mut ids = Vec::new();
     for entry in entries.flatten() {
-        if let Some(name) = entry.file_name().to_str() {
-            if sanitize_provider_id(name).is_ok() {
-                ids.push(name.to_string());
-            }
+        if let Some(name) = entry.file_name().to_str()
+            && sanitize_provider_id(name).is_ok()
+        {
+            ids.push(name.to_string());
         }
     }
     ids.sort();
@@ -125,7 +125,8 @@ mod tests {
 
     #[test]
     fn round_trips_and_deletes_provider_keys_with_0600_mode() {
-        let dir = std::env::temp_dir().join(format!("simple-syrup-provider-keys-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("simple-syrup-provider-keys-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
 
         assert_eq!(read_provider_key(&dir, "anthropic").unwrap(), None);
