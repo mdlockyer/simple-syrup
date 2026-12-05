@@ -90,7 +90,6 @@ export const makeRunContext = (overrides: Partial<ToolRunContext> = {}): ToolRun
 })
 
 export type FakeMcpHostOverrides = {
-  readonly supportsStdio?: boolean
   readonly connect?: (serverId: string, config: McpTransportConfig) => Promise<McpConnectResult>
   readonly listPrimitives?: (serverId: string) => Promise<McpPrimitivesSnapshot>
   readonly callTool?: (params: {
@@ -157,7 +156,6 @@ export const createFakeMcpHost = (
   }
 
   const host: McpHost = {
-    supportsStdio: overrides.supportsStdio ?? true,
     connect: async (serverId, config) =>
       overrides.connect
         ? overrides.connect(serverId, config)

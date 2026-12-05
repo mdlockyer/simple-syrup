@@ -1,6 +1,5 @@
 import { TOOL_SEARCH_TOOL_NAME, createToolRegistry } from '@simple-syrup/lib-tools'
 import { createMcpSlice, type McpConnectResult } from '@simple-syrup/slice-mcp'
-import type { HttpFetch } from '@simple-syrup/spine/ports'
 import { EventLog } from '@simple-syrup/spine/runtime'
 import { memoryStore } from '@simple-syrup/test-support'
 import assert from 'node:assert/strict'
@@ -13,289 +12,6 @@ import {
   flushMicrotasks,
   makeRunContext,
 } from './_helpers.js'
-
-const jsonResponse = (body: unknown, headers: Record<string, string> = {}, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json', ...headers },
-  })
-
-describe('MCP 2026-07-28 & legacy 2025-* dual-era HTTP protocol (web host)', () => {
-  it('negotiates 2026-07-28 stateless server/discover with routing headers and _meta', async () => {
-    const seen: {
-      readonly headers: Record<string, string>
-      readonly body: Record<string, unknown>
-    }[] = []
-    const mockFetch: HttpFetch = async (_url, init) => {
-      const headers = new Headers(init?.headers)
-      const headerMap: Record<string, string> = {}
-      headers.forEach((v, k) => {
-        headerMap[k.toLowerCase()] = v
-      })
-      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
-      seen.push({ headers: headerMap, body })
-
-      if (body.method === 'server/discover') {
-        return jsonResponse({
-          jsonrpc: '2.0',
-          id: body.id,
-          result: {
-            protocolVersion: '2026-07-28',
-            serverInfo: { name: 'demo-modern', version: '2.0.0' },
-            capabilities: {
-              tools: {},
-              resources: {},
-              extensions: { 'io.modelcontextprotocol/tasks': {}, 'io.modelcontextprotocol/ui': {} },
-            },
-            instructions: 'Use tools carefully — avoid loops.',
-            ttl: 30_000,
-          },
-        })
-      }
-      if (body.method === 'tools/list') {
-        return jsonResponse({
-          jsonrpc: '2.0',
-          id: body.id,
-          result: {
-            tools: [
-              {
-                name: 'get_issue',
-                description: 'Fetch issue details — read only',
-                annotations: { readOnlyHint: true },
-                inputSchema: {
-                  type: 'object',
-                  properties: { id: { type: 'string' } },
-                  required: ['id'],
-                },
-              },
-            ],
-          },
-        })
-      }
-      if (body.method === 'resources/list') {
-        return jsonResponse({ jsonrpc: '2.0', id: body.id, result: { resources: [] } })
-      }
-      if (body.method === 'resources/templates/list') {
-        return jsonResponse({ jsonrpc: '2.0', id: body.id, result: { resourceTemplates: [] } })
-      }
-      if (body.method === 'tools/call') {
-        return jsonResponse({
-          jsonrpc: '2.0',
-          id: body.id,
-          result: {
-            content: [{ type: 'text', text: 'Issue #42 is open' }],
-            isError: false,
-          },
-        })
-      }
-      return jsonResponse({ jsonrpc: '2.0', id: body.id, result: {} })
-    }
-
-    let idSeq = 0
-    const slice = createMcpSlice({
-      log: new EventLog(),
-      host: null,
-      fetch: mockFetch,
-      store: memoryStore(),
-      panel: createMemoryPanelSlot().slot,
-      openExternal: async () => undefined,
-      newId: () => `web-${++idSeq}`,
-    })
-
-    const server = await slice.addServer({
-      name: 'Demo Modern',
-      enabled: true,
-      approvalPolicy: 'ask-changes',
-      config: {
-        transport: 'http',
-        url: 'https://mcp.example.test/mcp',
-        headers: { 'X-Client': 'test' },
-      },
-      disabledTools: [],
-    })
-
-    const rt = slice.getRuntime(server.id)
-    assert.equal(rt.phase, 'ready')
-    if (rt.phase === 'ready') {
-      assert.equal(rt.era, '2026-07-28')
-      assert.equal(rt.capabilities.tasks, true)
-      assert.equal(rt.capabilities.uiApps, true)
-    }
-
-    assert.equal(seen[0]?.headers['mcp-protocol-version'], '2026-07-28')
-    assert.equal(seen[0]?.headers['mcp-method'], 'server/discover')
-    assert.equal(seen[0]?.headers['x-client'], 'test')
-    const meta = (seen[0]?.body.params as { _meta?: Record<string, unknown> })?._meta
-    assert.equal(meta?.['io.modelcontextprotocol/protocolVersion'], '2026-07-28')
-
-    const tool = slice.capability.declareTools({
-      enabledCapabilities: { mcp: true },
-      questionText: '',
-      declaredToolsSoFar: [],
-    })[0]
-    assert.ok(tool)
-    const res = await slice.capability.run(
-      { id: 'req-1', name: tool.name, input: { id: '42' } },
-      makeRunContext()
-    )
-    assert.equal(res.status, 'ok')
-    assert.ok(res.content.includes('Issue #42 is open'))
-
-    const toolCallReq = seen.find((r) => r.body.method === 'tools/call')
-    assert.equal(toolCallReq?.headers['mcp-method'], 'tools/call')
-    assert.equal(toolCallReq?.headers['mcp-name'], 'get_issue')
-
-    slice.dispose()
-  })
-
-  it('falls back cleanly from server/discover (-32601) to legacy 2025-11-25 initialize + Mcp-Session-Id', async () => {
-    const methods: string[] = []
-    let sawSessionHeaderOnToolsList = false
-    const mockFetch: HttpFetch = async (_url, init) => {
-      const headers = new Headers(init?.headers)
-      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
-      methods.push(String(body.method))
-
-      if (body.method === 'server/discover') {
-        return jsonResponse({
-          jsonrpc: '2.0',
-          id: body.id,
-          error: { code: -32601, message: 'Method not found' },
-        })
-      }
-      if (body.method === 'initialize') {
-        return jsonResponse(
-          {
-            jsonrpc: '2.0',
-            id: body.id,
-            result: {
-              protocolVersion: '2025-11-25',
-              serverInfo: { name: 'legacy-srv', version: '0.9.0' },
-              capabilities: { tools: {} },
-            },
-          },
-          { 'Mcp-Session-Id': 'sess-abc-123' }
-        )
-      }
-      if (body.method === 'notifications/initialized') {
-        return new Response(null, { status: 202 })
-      }
-      if (body.method === 'tools/list') {
-        sawSessionHeaderOnToolsList = headers.get('Mcp-Session-Id') === 'sess-abc-123'
-        return jsonResponse({ jsonrpc: '2.0', id: body.id, result: { tools: [] } })
-      }
-      return jsonResponse({ jsonrpc: '2.0', id: body.id, result: {} })
-    }
-
-    const slice = createMcpSlice({
-      log: new EventLog(),
-      host: null,
-      fetch: mockFetch,
-      store: memoryStore(),
-      panel: createMemoryPanelSlot().slot,
-      openExternal: async () => undefined,
-      newId: () => 'legacy-1',
-    })
-
-    const server = await slice.addServer({
-      name: 'Legacy Server',
-      enabled: true,
-      approvalPolicy: 'ask-changes',
-      config: { transport: 'http', url: 'https://legacy.example.test/mcp', headers: {} },
-      disabledTools: [],
-    })
-    const rt = slice.getRuntime(server.id)
-    assert.equal(rt.phase, 'ready')
-    if (rt.phase === 'ready') {
-      assert.equal(rt.era, '2025-11-25')
-    }
-    assert.deepEqual(methods.slice(0, 3), [
-      'server/discover',
-      'initialize',
-      'notifications/initialized',
-    ])
-    assert.equal(sawSessionHeaderOnToolsList, true)
-    slice.dispose()
-  })
-
-  it('falls back from -32002 pre-init rejection, omits protocol header on initialize, and keeps tools if resources/list fails', async () => {
-    let sawProtocolHeaderOnInit: boolean | null = null
-    const mockFetch: HttpFetch = async (_url, init) => {
-      const headers = new Headers(init?.headers)
-      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
-
-      if (body.method === 'server/discover') {
-        return jsonResponse({
-          jsonrpc: '2.0',
-          id: body.id,
-          error: { code: -32002, message: 'Server has not completed MCP initialization' },
-        })
-      }
-      if (body.method === 'initialize') {
-        sawProtocolHeaderOnInit = headers.has('MCP-Protocol-Version')
-        return jsonResponse(
-          {
-            jsonrpc: '2.0',
-            id: body.id,
-            result: {
-              protocolVersion: '2025-06-18',
-              serverInfo: { name: 'preinit-srv', version: '1.0.0' },
-              capabilities: { tools: {}, resources: {} },
-            },
-          },
-          { 'Mcp-Session-Id': 'sess-preinit' }
-        )
-      }
-      if (body.method === 'notifications/initialized') {
-        return new Response(null, { status: 202 })
-      }
-      if (body.method === 'tools/list') {
-        return jsonResponse({
-          jsonrpc: '2.0',
-          id: body.id,
-          result: {
-            tools: [{ name: 'ping', inputSchema: { type: 'object', properties: {} } }],
-          },
-        })
-      }
-      if (body.method === 'resources/list') {
-        return jsonResponse({
-          jsonrpc: '2.0',
-          id: body.id,
-          error: { code: -32603, message: 'resources backend unavailable' },
-        })
-      }
-      return jsonResponse({ jsonrpc: '2.0', id: body.id, result: {} })
-    }
-
-    const slice = createMcpSlice({
-      log: new EventLog(),
-      host: null,
-      fetch: mockFetch,
-      store: memoryStore(),
-      panel: createMemoryPanelSlot().slot,
-      openExternal: async () => undefined,
-      newId: () => 'preinit-1',
-    })
-
-    const server = await slice.addServer({
-      name: 'PreInit Server',
-      enabled: true,
-      approvalPolicy: 'ask-changes',
-      config: { transport: 'http', url: 'https://preinit.example.test/mcp', headers: {} },
-      disabledTools: [],
-    })
-    const rt = slice.getRuntime(server.id)
-    assert.equal(rt.phase, 'ready')
-    if (rt.phase === 'ready') {
-      assert.equal(rt.era, '2025-06-18')
-      assert.equal(rt.tools.length, 1)
-      assert.equal(rt.tools[0]?.name, 'ping')
-    }
-    assert.equal(sawProtocolHeaderOnInit, false)
-    slice.dispose()
-  })
-})
 
 describe('MCP wire naming, native summary preservation, and em-dash hygiene', () => {
   it('enforces <= 64-char collision-free wire names, stable KV-cache sort order, and native summary preservation', async () => {
@@ -363,7 +79,6 @@ describe('MCP wire naming, native summary preservation, and em-dash hygiene', ()
     const slice = createMcpSlice({
       log: new EventLog(),
       host: fake.host,
-      fetch: globalThis.fetch,
       store: memoryStore(),
       panel: slot,
       openExternal: async () => undefined,
@@ -495,7 +210,6 @@ describe('MCP config imports, argv parsing, URL validation, and secret separatio
     const slice = createMcpSlice({
       log: new EventLog(),
       host: fake.host,
-      fetch: globalThis.fetch,
       store: kv,
       panel: createMemoryPanelSlot().slot,
       openExternal: async () => undefined,
@@ -589,7 +303,6 @@ describe('MCP config imports, argv parsing, URL validation, and secret separatio
     const slice = createMcpSlice({
       log: new EventLog(),
       host: fake.host,
-      fetch: globalThis.fetch,
       store: memoryStore(),
       panel: createMemoryPanelSlot().slot,
       openExternal: async () => undefined,
@@ -687,7 +400,6 @@ describe('MCP config imports, argv parsing, URL validation, and secret separatio
     const slice = createMcpSlice({
       log: new EventLog(),
       host: fake.host,
-      fetch: globalThis.fetch,
       store: memoryStore(),
       panel: createMemoryPanelSlot().slot,
       openExternal: async () => undefined,

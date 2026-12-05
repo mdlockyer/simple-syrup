@@ -3,13 +3,7 @@ import type {
   SessionDeleted,
   SessionHistoryReplaced,
 } from '@simple-syrup/spine/facts/session'
-import type {
-  BlobStore,
-  HttpFetch,
-  KeyValueStore,
-  NoticePort,
-  PanelSlot,
-} from '@simple-syrup/spine/ports'
+import type { BlobStore, KeyValueStore, NoticePort, PanelSlot } from '@simple-syrup/spine/ports'
 import type { EventLog } from '@simple-syrup/spine/runtime'
 import { create } from 'zustand'
 import {
@@ -44,7 +38,6 @@ import {
   type McpServerRecord,
   type McpServerRuntimeState,
 } from '../../kernel/index.js'
-import { createWebMcpHost } from './webHttpHost.js'
 
 const SERVERS_STORAGE_KEY = 'chat-demo:mcp-servers'
 const ENABLED_STORAGE_KEY = 'chat-demo:mcp-enabled'
@@ -63,8 +56,7 @@ type McpStoreState = {
 
 export type CreateMcpClientDeps = {
   readonly log: EventLog
-  readonly host: McpHost | null
-  readonly fetch: HttpFetch
+  readonly host: McpHost
   readonly store: KeyValueStore
   readonly blobs?: BlobStore
   readonly panel: PanelSlot
@@ -134,7 +126,7 @@ const makeServerId = (name: string, newId: () => string): string => {
 }
 
 export const createMcpClient = (deps: CreateMcpClientDeps) => {
-  const host: McpHost = deps.host ?? createWebMcpHost(deps.fetch)
+  const host: McpHost = deps.host
   const initialServers = readStoredServers(deps.store)
   const initialGlobal = deps.store.get(ENABLED_STORAGE_KEY) !== 'false'
   const initialCimdUrl = deps.store.get(CIMD_URL_STORAGE_KEY) ?? ''
@@ -246,13 +238,6 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
       if (isCurrentConnectEpoch(id, epoch)) {
         setRuntime(id, { phase: 'disabled' })
       }
-      return
-    }
-    if (server.config.transport === 'stdio' && !host.supportsStdio) {
-      setRuntime(id, {
-        phase: 'error',
-        message: 'Local command MCP servers require the desktop app.',
-      })
       return
     }
     setRuntime(id, { phase: 'connecting' })
@@ -785,7 +770,6 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
   })
 
   const port: McpClientPort = {
-    supportsStdio: host.supportsStdio,
     isGlobalEnabled: () => useStore.getState().globalEnabled,
     setGlobalEnabled: (enabled) => {
       deps.store.set(ENABLED_STORAGE_KEY, String(enabled))
@@ -862,12 +846,6 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
       if (!parsed.ok) {
         return parsed
       }
-      if (
-        !host.supportsStdio &&
-        parsed.items.some((item) => item.server.config.transport === 'stdio')
-      ) {
-        return { ok: false, reason: 'stdioUnsupported' }
-      }
       const added: McpServerRecord[] = []
       for (const item of parsed.items) {
         added.push(await port.addServer(item.server, item.secrets, options))
@@ -875,9 +853,6 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
       return { ok: true, added }
     },
     addLocalCommandServer: async (input) => {
-      if (!host.supportsStdio) {
-        return { ok: false, reason: 'stdioUnsupported' }
-      }
       const parsedCmd = parseCommandLine(input.commandLine)
       if (!parsedCmd.ok) {
         return parsedCmd
@@ -1117,11 +1092,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
   }
 
   const hydrate = async (): Promise<void> => {
-    const enabledServers = useStore
-      .getState()
-      .servers.filter(
-        (srv) => srv.enabled && (srv.config.transport === 'http' || host.supportsStdio)
-      )
+    const enabledServers = useStore.getState().servers.filter((srv) => srv.enabled)
     await Promise.allSettled(enabledServers.map((srv) => connectServer(srv.id)))
   }
 

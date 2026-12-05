@@ -38,7 +38,7 @@ export type ServerFormViewProps = {
 
 const formatJsonError = (
   result: {
-    readonly reason: 'empty' | 'invalidJson' | 'noServers' | 'invalidEntry' | 'stdioUnsupported'
+    readonly reason: 'empty' | 'invalidJson' | 'noServers' | 'invalidEntry'
     readonly entryName?: string
     readonly entryReason?: 'notObject' | 'unsupportedUrl' | 'missingEndpoint'
   },
@@ -283,10 +283,6 @@ export const ServerFormView = ({
   }
 
   const saveLocal = async (rawCommand: string) => {
-    if (!client.supportsStdio) {
-      setSubmitError(t('mcpWebStdioNotice'))
-      return
-    }
     const nextErrors: Record<string, string> = {}
     const parsedCmd = parseCommandLine(rawCommand)
     if (!parsedCmd.ok) {
@@ -361,22 +357,11 @@ export const ServerFormView = ({
       setErrors({ smartInput: formatJsonError(parsed, t) })
       return
     }
-    if (
-      !client.supportsStdio &&
-      parsed.items.some((item) => item.server.config.transport === 'stdio')
-    ) {
-      setSubmitError(t('mcpWebStdioNotice'))
-      return
-    }
     setSaving(true)
     setSubmitError(null)
     try {
       const result = await client.importServersFromJson(smartInput, { waitForConnect: false })
       if (!result.ok) {
-        if (result.reason === 'stdioUnsupported') {
-          setSubmitError(t('mcpWebStdioNotice'))
-          return
-        }
         setErrors({ smartInput: formatJsonError(result, t) })
         return
       }
@@ -444,15 +429,6 @@ export const ServerFormView = ({
       ? (secretSummary?.headerKeys ?? [])
       : (secretSummary?.envKeys ?? [])
     : []
-
-  const showWebLocalNotice =
-    !client.supportsStdio &&
-    (detectedKind === 'local' ||
-      (detectedKind === 'json' &&
-        Boolean(
-          parsedJsonPreview?.ok &&
-          parsedJsonPreview.items.some((item) => item.server.config.transport === 'stdio')
-        )))
 
   const renderRemoteOptions = () => (
     <div className={styles.optionsBody}>
@@ -598,12 +574,6 @@ export const ServerFormView = ({
               <div className={styles.detectedRow} role="status" aria-live="polite">
                 <Badge tone="neutral">{detectedBadgeText}</Badge>
               </div>
-            ) : null}
-
-            {showWebLocalNotice ? (
-              <Banner tone="info" compact>
-                {t('mcpWebStdioNotice')}
-              </Banner>
             ) : null}
 
             {detectedKind === 'json' && parsedJsonPreview?.ok ? (
@@ -779,11 +749,9 @@ export const ServerFormView = ({
           <Button variant="outlined" size="m" disabled={saving} onClick={handleRequestBack}>
             {t('mcpCancel')}
           </Button>
-          {!showWebLocalNotice ? (
-            <Button variant="primary" size="m" type="submit" loading={saving}>
-              {primarySubmitLabel}
-            </Button>
-          ) : null}
+          <Button variant="primary" size="m" type="submit" loading={saving}>
+            {primarySubmitLabel}
+          </Button>
         </div>
       </form>
     </div>

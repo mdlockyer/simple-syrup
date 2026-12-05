@@ -280,9 +280,8 @@ export type McpLegacyElicitationPayload = {
   readonly elicitationId?: string | null
 }
 
-/** Transport host port implemented by desktop Tauri IPC (`desktopMcpHost`) or web `HttpFetch`. */
+/** Transport host port implemented by desktop Tauri IPC (`desktopMcpHost`). */
 export type McpHost = {
-  readonly supportsStdio: boolean
   connect(serverId: string, config: McpTransportConfig): Promise<McpConnectResult>
   disconnect(serverId: string): Promise<void>
   listPrimitives(
@@ -458,7 +457,6 @@ export type McpMutationOptions = {
 }
 
 export type McpClientPort = {
-  readonly supportsStdio: boolean
   readonly isGlobalEnabled: () => boolean
   readonly setGlobalEnabled: (enabled: boolean) => void
   readonly getCimdUrl: () => string
@@ -487,7 +485,7 @@ export type McpClientPort = {
     | { readonly ok: true; readonly added: readonly McpServerRecord[] }
     | {
         readonly ok: false
-        readonly reason: 'empty' | 'invalidJson' | 'noServers' | 'invalidEntry' | 'stdioUnsupported'
+        readonly reason: 'empty' | 'invalidJson' | 'noServers' | 'invalidEntry'
         readonly detail?: string
         readonly entryName?: string
         readonly entryReason?: 'notObject' | 'unsupportedUrl' | 'missingEndpoint'
@@ -500,7 +498,7 @@ export type McpClientPort = {
     readonly env?: Readonly<Record<string, string>>
   }) => Promise<
     | { readonly ok: true; readonly server: McpServerRecord }
-    | { readonly ok: false; readonly reason: 'empty' | 'unterminatedQuote' | 'stdioUnsupported' }
+    | { readonly ok: false; readonly reason: 'empty' | 'unterminatedQuote' }
   >
   readonly updateServer: (
     id: string,
@@ -585,7 +583,6 @@ export type McpClientPort = {
 
 export type McpSettingsPort = Pick<
   McpClientPort,
-  | 'supportsStdio'
   | 'subscribe'
   | 'getCimdUrl'
   | 'setCimdUrl'

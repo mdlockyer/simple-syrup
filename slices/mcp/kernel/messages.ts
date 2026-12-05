@@ -118,8 +118,6 @@ export const mcpMessages = defineMessages({
     mcpFieldScopesHint: '以空格分隔的权限名称，例如：read write',
     mcpCimdLabel: 'OAuth 客户端元数据 URL（可选）',
     mcpCimdHint: '仅当远程 OAuth 服务器要求客户端提供 HTTPS 元数据文档时填写。',
-    mcpWebStdioNotice:
-      '本地命令行 MCP 服务器仅在桌面版应用中可用。网页版可连接支持跨域访问的远程 HTTPS 服务器。',
     mcpErrorInputRequired: '请输入服务器地址、本地命令或 JSON 配置',
     mcpErrorUrlRequired: '请输入服务器地址',
     mcpErrorUrlFormat: '请输入完整的 https:// 网址，或本地 localhost / 127.0.0.1 地址',
@@ -293,8 +291,6 @@ export const mcpMessages = defineMessages({
     mcpFieldScopesHint: 'Space-separated scope names, for example: read write',
     mcpCimdLabel: 'OAuth client metadata URL (optional)',
     mcpCimdHint: 'Only needed for OAuth servers that require an HTTPS Client ID Metadata Document.',
-    mcpWebStdioNotice:
-      'Local command servers require the desktop app. On the web you can connect remote HTTPS servers.',
     mcpErrorInputRequired: 'Enter a server URL, a local command, or a JSON configuration',
     mcpErrorUrlRequired: 'Enter a server URL',
     mcpErrorUrlFormat: 'Enter a full https:// address or a local localhost / 127.0.0.1 URL',

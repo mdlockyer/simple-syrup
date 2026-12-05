@@ -16,18 +16,15 @@ export type ManagedRuntime = {
 }
 
 /** 桌面端托管 Python 运行环境状态查看与重置 */
-export const createRuntimeSetting = (managed: ManagedRuntime | null) => {
+export const createRuntimeSetting = (managed: ManagedRuntime) => {
   const RuntimeSetting = () => {
     const t = pythonMessages.useTranslate()
     const [runtime, setRuntime] = useState<NativeRuntimeStatus | null>(null)
-    const [loading, setLoading] = useState(managed !== null)
+    const [loading, setLoading] = useState(true)
     const [resetting, setResetting] = useState(false)
     const [status, setStatus] = useState<Status>(null)
 
     useEffect(() => {
-      if (!managed) {
-        return
-      }
       let active = true
       void managed
         .status()
@@ -54,10 +51,6 @@ export const createRuntimeSetting = (managed: ManagedRuntime | null) => {
         active = false
       }
     }, [])
-
-    if (!managed) {
-      return null
-    }
 
     const onReset = async () => {
       setResetting(true)

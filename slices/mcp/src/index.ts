@@ -1,12 +1,6 @@
 import type { ToolCapability } from '@simple-syrup/lib-tools'
 import type { Locale } from '@simple-syrup/spine/i18n'
-import type {
-  BlobStore,
-  HttpFetch,
-  KeyValueStore,
-  NoticePort,
-  PanelSlot,
-} from '@simple-syrup/spine/ports'
+import type { BlobStore, KeyValueStore, NoticePort, PanelSlot } from '@simple-syrup/spine/ports'
 import type { EventLog } from '@simple-syrup/spine/runtime'
 import type { ComponentType, ReactNode } from 'react'
 import {
@@ -75,8 +69,7 @@ export type McpSlashCommandSource = {
 
 export type CreateMcpSliceDeps = {
   readonly log: EventLog
-  readonly host: McpHost | null
-  readonly fetch: HttpFetch
+  readonly host: McpHost
   readonly store: KeyValueStore
   readonly blobs?: BlobStore
   readonly panel: PanelSlot

@@ -2,10 +2,10 @@
 
 ## Purpose
 
-Connects external local (`stdio`, desktop) and remote (`Streamable HTTP`, desktop and web) MCP
-servers into chat without coupling to sibling slices. Targets MCP `2026-07-28` (stateless core,
-`server/discover`, MRTR `input_required`, OAuth 2.1 with PKCE + RFC 9207 + CIMD/DCR, Tasks, and
-MCP Apps `ui://`) with automatic dual-era fallback to `2025-11-25` / `2025-06-18` / `2025-03-26`.
+Connects external local (`stdio`) and remote (`Streamable HTTP`) MCP servers into chat without
+coupling to sibling slices through the desktop `McpHost` port. Targets MCP `2026-07-28` (stateless
+core, `server/discover`, MRTR `input_required`, OAuth 2.1 with PKCE + RFC 9207 + CIMD/DCR, Tasks,
+and MCP Apps `ui://`) with automatic dual-era fallback to `2025-11-25` / `2025-06-18` / `2025-03-26`.
 
 Depth-2 layout: pure `kernel/` (types, deterministic wire naming, forgiving config/JSON parser,
 approval policy, CSP sanitizer, output framing, i18n messages) ← four isolated cells
@@ -13,7 +13,7 @@ approval policy, CSP sanitizer, output framing, i18n messages) ← four isolated
 
 ## Public entrypoint
 
-`createMcpSlice({ log, host, fetch, store, blobs, panel, openExternal, sendFollowUp?, notify?, newId? })`
+`createMcpSlice({ log, host, store, blobs, panel, openExternal, sendFollowUp?, notify?, newId? })`
 returns:
 
 | Member                              | Meaning                                                                                                                                                                                                                                                       |
@@ -61,12 +61,10 @@ Owns storage keys: `chat-demo:mcp-servers`, `chat-demo:mcp-enabled`, `chat-demo:
    origins. Guest `tools/call` and `resources/read` are scoped strictly to the owning server and pass
    through the approval policy; `ui/open-link` allows only `http:`/`https:`.
 7. **Secrets & untrusted content.** Secret env vars, secret headers, and OAuth tokens are never
-   persisted in `KeyValueStore`; desktop routes them to Rust `0600` files. All external text outputs
-   are wrapped in `<mcp_tool_output>` with truncation strictly inside the closing tag.
-8. **Web fallback & multi-instance isolation.** On web (`host === null`), remote CORS-enabled
-   Streamable HTTP servers operate via injected `HttpFetch`, while `stdio` servers report desktop-only
-   unavailability cleanly. All Zustand stores and subscriptions are factory-scoped and cleared on
-   `dispose()`.
+   persisted in `KeyValueStore`; they route to Rust `0600` files via `McpHost`. All external text
+   outputs are wrapped in `<mcp_tool_output>` with truncation strictly inside the closing tag.
+8. **Multi-instance isolation.** All Zustand stores and subscriptions are factory-scoped and
+   cleared on `dispose()`.
 
 ## Facts
 

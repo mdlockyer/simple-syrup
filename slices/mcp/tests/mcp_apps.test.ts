@@ -68,7 +68,6 @@ describe('MCP Apps (io.modelcontextprotocol/ui) CSP & postMessage sandbox bridge
     const slice = createMcpSlice({
       log: new EventLog(),
       host: fake.host,
-      fetch: globalThis.fetch,
       store: memoryStore(),
       panel: slot,
       openExternal: async (url) => {
