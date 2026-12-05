@@ -96,7 +96,7 @@ describe('slice-ask-user: input validation & caps through capability.run (SPEC 1
 })
 
 describe('slice-ask-user: interactive lifecycle, dispose, & isolation (SPEC 2-4)', () => {
-  it('handles submit, skip content, abort, SessionDeleted, SessionHistoryReplaced, archive serialization, and dispose', async () => {
+  it('handles submit, skip content, abort, SessionDeleted, SessionHistoryReplaced, and dispose', async () => {
     const log = new EventLog()
     const slice = createAskUserSlice({ log })
     const toolName = slice.toolName
@@ -162,15 +162,6 @@ describe('slice-ask-user: interactive lifecycle, dispose, & isolation (SPEC 2-4)
     )
     log.publish<SessionHistoryReplaced>({ type: 'SessionHistoryReplaced' })
     assert.equal((await pS3).status, 'aborted')
-
-    // Archive serialization via capability
-    const archived = slice.capability.serializeForArchive?.(
-      { id: 'c1', name: toolName, input: sampleQuestion },
-      { tool_use_id: 'c1', content: r1.content, status: 'ok', payload: r1.payload }
-    )
-    assert.ok(
-      archived && archived[0]?.type === 'MARKDOWN' && archived[0].content.includes('Theme: Dark')
-    )
 
     // dispose() aborts any pending prompts
     const pDispose = slice.capability.run(

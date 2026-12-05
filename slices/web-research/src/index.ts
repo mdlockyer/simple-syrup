@@ -24,7 +24,7 @@ import { createKeyStore, type FirecrawlKeyState } from './key.js'
 import { KeySettings, createUseKeyEditor, type KeyEditor } from './KeySettings.js'
 import { createConcurrencyGate, createFirecrawlLimiter, searchCredits } from './limiter.js'
 import { webResearchMessages } from './messages.js'
-import { serializeWebResearchForArchive, webResearchPresenter } from './presenter.js'
+import { webResearchPresenter } from './presenter.js'
 
 const WEB_SEARCH_TOOL_NAME = 'web_search'
 const WEB_SCRAPE_TOOL_NAME = 'web_scrape'
@@ -620,7 +620,6 @@ export const createWebResearchSlice = (deps: WebResearchDeps): WebResearchSlice 
       return { content: outcome.content, status: outcome.status, durationMs }
     },
     presenter: webResearchPresenter,
-    serializeForArchive: serializeWebResearchForArchive,
     buildCompactionLedger: (
       entries: readonly ActivityStepEntry[]
     ): CompactionLedgerSection | null => {

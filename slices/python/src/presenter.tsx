@@ -2,7 +2,6 @@ import { useLocale, type Locale } from '@simple-syrup/spine/i18n'
 import { Banner, IconCodeOutline14 } from '@simple-syrup/lib-ui'
 import type {
   ActivityStepDetailProps,
-  ArchiveFragment,
   ToolCallRecord,
   ToolResultRecord,
   ToolStepPresenter,
@@ -38,21 +37,6 @@ const visualsOf = (
   }
   const label = summaryOf(call) ?? pythonMessages.translate(locale, 'pythonActivityTitle')
   return images.map((src) => ({ src, alt: label, caption: label }))
-}
-
-export const serializePythonForArchive = (
-  call: ToolCallRecord,
-  result: ToolResultRecord | undefined
-): readonly ArchiveFragment[] => {
-  const fragments: ArchiveFragment[] = []
-  const code = codeOf(call)
-  if (code.trim()) {
-    fragments.push({ type: 'MARKDOWN', content: fence('python', code), separate: true })
-  }
-  if (result && result.status !== 'running' && result.content.trim()) {
-    fragments.push({ type: 'MARKDOWN', content: fence('text', result.content), separate: true })
-  }
-  return fragments
 }
 
 const PythonStepDetail = ({ entry, openVisual, renderMarkdown }: ActivityStepDetailProps) => {

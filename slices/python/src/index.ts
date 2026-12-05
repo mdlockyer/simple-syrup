@@ -29,7 +29,7 @@ import {
   type RunOptions,
 } from './kernel.js'
 import { pythonMessages } from './messages.js'
-import { pythonPresenter, serializePythonForArchive } from './presenter.js'
+import { pythonPresenter } from './presenter.js'
 import { createRuntimeSetting, type ManagedRuntime } from './RuntimeSetting.js'
 import {
   PYTHON_INSTRUCTIONS,
@@ -278,7 +278,6 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
       }
     },
     presenter: pythonPresenter,
-    serializeForArchive: serializePythonForArchive,
     buildCompactionLedger: (
       entries: readonly ActivityStepEntry[]
     ): CompactionLedgerSection | null => {

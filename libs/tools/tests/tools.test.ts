@@ -42,7 +42,6 @@ const makeEchoCapability = (id: string, toolName: string): ToolCapability => ({
     status: 'ok',
     content: `echo:${JSON.stringify(call.input)}`,
   }),
-  serializeForArchive: (call) => [{ type: 'MARKDOWN', content: `archived:${call.name}` }],
 })
 
 describe('lib-tools: withSummaryParam', () => {
@@ -120,7 +119,7 @@ describe('lib-tools: createToolRegistry', () => {
     ])
   })
 
-  it('routes calls, resolves unknown tools as errors, and delegates archive serialization', async () => {
+  it('routes calls and resolves unknown tools as errors', async () => {
     const reg = createToolRegistry([makeEchoCapability('alpha', 'alpha_run')])
     assert.equal(reg.capabilityIdOf('alpha_run'), 'alpha')
     assert.equal(reg.capabilityIdOf('missing'), null)
@@ -135,12 +134,6 @@ describe('lib-tools: createToolRegistry', () => {
     const err = await reg.run({ id: '2', name: 'missing', input: {} }, runCtx())
     assert.equal(err.status, 'error')
     assert.match(err.content, /Unknown tool: missing/)
-
-    assert.deepEqual(
-      reg.serializeForArchive({ id: '1', name: 'alpha_run', input: {} }, undefined),
-      [{ type: 'MARKDOWN', content: 'archived:alpha_run' }]
-    )
-    assert.equal(reg.serializeForArchive({ id: '2', name: 'missing', input: {} }, undefined), null)
   })
 
   it('aggregates capability compaction ledger sections in registration order and skips empty ones', () => {

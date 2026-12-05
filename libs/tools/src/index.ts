@@ -26,7 +26,6 @@ export type {
   AgentSourceSpec,
   AgentTaskResolution,
   AgentToolResultEvidence,
-  ArchiveFragment,
   CitedSourceMeta,
   CompactionLedgerSection,
   ComposerToggleDescriptor,

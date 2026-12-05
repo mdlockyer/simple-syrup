@@ -24,7 +24,7 @@ import { create } from 'zustand'
 import type { PreviewHost, WorkspaceViews } from './context.js'
 import headerToggleStyles from './HeaderToggle.module.css'
 import { workspaceMessages } from './messages.js'
-import { serializeWorkspaceFileForArchive, workspaceFilesPresenter } from './presenter.js'
+import { workspaceFilesPresenter } from './presenter.js'
 import { createPreviewPanel } from './PreviewPanel.js'
 import { createPreviewState, type PreviewViewMode, type SessionPreviewState } from './state.js'
 import {
@@ -294,7 +294,6 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
       }
     },
     presenter: workspaceFilesPresenter,
-    serializeForArchive: serializeWorkspaceFileForArchive,
     buildCompactionLedger: (
       entries: readonly ActivityStepEntry[]
     ): CompactionLedgerSection | null => {

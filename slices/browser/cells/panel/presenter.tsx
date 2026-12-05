@@ -1,7 +1,6 @@
 import { useLocale, type Locale } from '@simple-syrup/spine/i18n'
 import type {
   ActivityStepDetailProps,
-  ArchiveFragment,
   ToolCallRecord,
   ToolResultRecord,
   ToolStepPresenter,
@@ -136,36 +135,6 @@ const buildVisuals = (
     caption,
     ...(actionUrl ? { href: actionUrl } : {}),
   }))
-}
-
-export const serializeBrowserForArchive = (
-  call: ToolCallRecord,
-  result: ToolResultRecord | undefined
-): readonly ArchiveFragment[] => {
-  const meta = readMeta(call, result)
-  const status: 'WIP' | 'FINISHED' | 'FAILED' =
-    !result || result.status === 'running' ? 'WIP' : result.status === 'ok' ? 'FINISHED' : 'FAILED'
-  if (call.name === BROWSER_NAVIGATE_TOOL_NAME && meta.url && isHttpUrl(meta.url)) {
-    return [
-      {
-        type: 'TOOL_OPEN',
-        status,
-        url: meta.url,
-        title: meta.title ?? null,
-        snippet: status === 'FINISHED' ? '' : null,
-        site_name: getSiteName(meta.url),
-        published_at: null,
-      },
-    ]
-  }
-  const summaryLine = meta.url
-    ? `[Browser: ${meta.summary} (${meta.url})]`
-    : `[Browser: ${meta.summary}]`
-  const body =
-    result && result.status !== 'running' && result.status !== 'ok' && result.content.trim()
-      ? `${summaryLine}\n${result.content.trim()}`
-      : summaryLine
-  return [{ type: 'MARKDOWN', content: fence('text', body), separate: true }]
 }
 
 const BrowserStepDetail = ({

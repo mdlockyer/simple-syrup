@@ -617,7 +617,7 @@ describe('workspace-files: preview panel state, Spine facts, compaction ledger, 
     assert.equal(panel.slot.isOpen('s3'), false)
   })
 
-  it('builds compaction ledgers with saved versions and unresolved failures, and supports presenter + archive serialization', () => {
+  it('builds compaction ledgers with saved versions and unresolved failures, and supports presenter summaries', () => {
     const { files } = setup('s1')
     const ledger = files.capability.buildCompactionLedger?.(
       [
@@ -684,17 +684,6 @@ describe('workspace-files: preview panel state, Spine facts, compaction ledger, 
     )
     assert.equal(summary?.lane, 'files')
     assert.equal(summary?.detail, 'Q4 Report')
-
-    const archive = files.capability.serializeForArchive?.(
-      {
-        id: 'c2',
-        name: 'present_file',
-        input: { path: 'report.md', content: '# Hi', title: 'Q4 Report' },
-      },
-      { tool_use_id: 'c2', content: 'saved', status: 'ok' }
-    )
-    assert.equal(archive?.[0]?.type, 'MARKDOWN')
-    assert.match(archive?.[0]?.type === 'MARKDOWN' ? archive[0].content : '', /\*\*Q4 Report\*\*/)
     files.dispose()
   })
 

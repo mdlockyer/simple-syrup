@@ -13,7 +13,6 @@ import {
 } from '../../../../kernel/index.js'
 import { useConversations, type ConversationsViewRuntime } from '../../context.js'
 import type { SiderMode } from '../../views.js'
-import { ChatSearchDialog } from '../search/ChatSearchDialog.js'
 import styles from './ChatMain.module.css'
 import { ChatStage } from './ChatStage.js'
 import { MobileHeader } from './MobileHeader.js'
@@ -105,19 +104,15 @@ export const ChatMain = ({ siderMode }: { siderMode: SiderMode }) => {
             ) : null}
           </div>
         </div>
-        <ChatSearchDialog />
       </>
     )
   }
   return (
-    <>
-      <ChatStage
-        session={session}
-        streaming={streaming}
-        compacting={compacting}
-        siderMode={siderMode}
-      />
-      <ChatSearchDialog />
-    </>
+    <ChatStage
+      session={session}
+      streaming={streaming}
+      compacting={compacting}
+      siderMode={siderMode}
+    />
   )
 }

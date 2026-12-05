@@ -507,16 +507,6 @@ describe('python slice: managed runtime and tool', () => {
     const bad = await python.capability.run({ id: 'c2', name: 'python', input: { src: '1' } }, ctx)
     assert.equal(bad.status, 'error')
     assert.match(bad.content, /Invalid input/)
-
-    const archive = python.capability.serializeForArchive?.(
-      { id: 'c1', name: 'python', input: { code: 'print("ok")' } },
-      { tool_use_id: 'c1', content: res.content, status: 'ok' }
-    )
-    assert.equal(archive?.length, 2)
-    assert.equal(archive?.[0]?.type, 'MARKDOWN')
-    assert.match(archive?.[0]?.type === 'MARKDOWN' ? archive[0].content : '', /print\("ok"\)/)
-    assert.equal(archive?.[1]?.type, 'MARKDOWN')
-    assert.match(archive?.[1]?.type === 'MARKDOWN' ? archive[1].content : '', /ok/)
     python.dispose()
   })
 })

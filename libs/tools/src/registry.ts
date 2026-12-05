@@ -11,7 +11,6 @@ import {
 import type {
   ActivityStepEntry,
   AgentProfileSpec,
-  ArchiveFragment,
   CompactionLedgerSection,
   ComposerToggleDescriptor,
   CompositionPromptNote,
@@ -24,7 +23,6 @@ import type {
   ToolEffect,
   ToolProgress,
   ToolRegistry,
-  ToolResultRecord,
   ToolRunContext,
   ToolRunResult,
   ToolStepPresenter,
@@ -314,18 +312,6 @@ export const createToolRegistry = (
     return ownerFor(toolName)?.presenter ?? profileOwnerFor(toolName)?.cap.presenter ?? null
   }
 
-  const serializeForArchive = (
-    call: ToolCallRecord,
-    result: ToolResultRecord | undefined
-  ): readonly ArchiveFragment[] | null => {
-    const owner =
-      (result?.capability ? byId.get(result.capability) : undefined) ?? ownerFor(call.name)
-    if (!owner?.serializeForArchive) {
-      return null
-    }
-    return owner.serializeForArchive(call, result)
-  }
-
   const buildCompactionLedger = (
     entriesByCapability: ReadonlyMap<string, readonly ActivityStepEntry[]>,
     statesByCapability: ReadonlyMap<string, readonly unknown[]>
@@ -371,7 +357,6 @@ export const createToolRegistry = (
     agentProfile,
     run,
     presenterFor,
-    serializeForArchive,
     buildCompactionLedger,
     turnHooks,
   }

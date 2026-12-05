@@ -1,26 +1,17 @@
 import type { BlobEntry } from '@simple-syrup/spine/ports'
 import { BackupError, fail } from './errors.js'
+import { EXPORT_FORMAT_VERSION, type SnapshotBlobEntry, type SnapshotIndex } from './format.js'
 import {
-  EXPORT_FORMAT_VERSION,
-  LEGACY_EXPORT_FORMAT_VERSION,
-  type SessionIndexEntry,
-  type SnapshotBlobEntry,
-  type SnapshotIndex,
-  type SupportedExportFormatVersion,
-} from './format.js'
-import {
-  INDEX_PATH,
+  LEGACY_INDEX_PATH,
+  LEGACY_USER_PATH,
   MANIFEST_PATH,
   SNAPSHOT_BLOBS_DIR,
   SNAPSHOT_INDEX_PATH,
-  USER_PATH,
-  parseSessionPath,
+  parseLegacySessionFileOwner,
+  parseLegacySessionPath,
   parseSnapshotSessionPath,
-  sessionFilesDir,
 } from './paths.js'
-import { checkManifest, readSessionFile, readSessionIndex } from './schema.js'
-import { readSnapshotIndex, readSnapshotSession } from './snapshotSchema.js'
-import { toLocalSession } from './toLocal.js'
+import { checkManifest, readSnapshotIndex, readSnapshotSession } from './snapshotSchema.js'
 import type { BackupCustomInstructions, BackupSession } from './types.js'
 import {
   ArchiveError,
@@ -72,7 +63,7 @@ const readJson = async (entry: ArchiveEntry): Promise<unknown> => {
   }
 }
 
-export const checkArchiveFormat = async (file: File): Promise<SupportedExportFormatVersion> => {
+export const checkArchiveFormat = async (file: File): Promise<typeof EXPORT_FORMAT_VERSION> => {
   if (!(await isZipFile(file))) {
     fail('backupUnrecognized')
   }
@@ -99,36 +90,18 @@ export const importArchive = async (
   if (!(await isZipFile(file))) {
     fail('backupUnrecognized')
   }
-  let version: SupportedExportFormatVersion | null = null
+  let version: typeof EXPORT_FORMAT_VERSION | null = null
 
-  // Shared state
   const imported = new Set<string>()
   const sessions: BackupSession[] = []
   const blobs: BlobEntry[] = []
   const storedTypes = new Map<string, string>()
 
-  // v3 state
-  const images = new Map<string, string>()
-  let index: SessionIndexEntry[] | undefined
-  let currentSessionId: string | undefined
-
-  // v4 state
   let snapshotIndex: SnapshotIndex | undefined
   const expectedBlobsByPath = new Map<string, SnapshotBlobEntry>()
   const loadedBlobIds = new Set<string>()
 
-  const saveV3Image = async (entry: ArchiveEntry, id: string) => {
-    if (storedTypes.has(id)) {
-      await skipEntry(entry)
-      return
-    }
-    const data = await readEntry(entry)
-    const type = imageType(new Uint8Array(await data.slice(0, 16).arrayBuffer()))
-    blobs.push({ id, blob: new Blob([data], { type }) })
-    storedTypes.set(id, type)
-  }
-
-  const saveV4Blob = async (entry: ArchiveEntry, meta: SnapshotBlobEntry) => {
+  const saveBlob = async (entry: ArchiveEntry, meta: SnapshotBlobEntry) => {
     if (loadedBlobIds.has(meta.id)) {
       await skipEntry(entry)
       return
@@ -154,67 +127,37 @@ export const importArchive = async (
         continue
       }
 
-      if (version === LEGACY_EXPORT_FORMAT_VERSION) {
-        const sessionId = parseSessionPath(path)
-        if (path === USER_PATH && !index && imported.size === 0) {
-          await skipEntry(entry)
-        } else if (sessionId !== null && !index) {
-          const local = toLocalSession(readSessionFile(await readJson(entry)))
-          if (local.session.id !== sessionId || imported.has(sessionId)) {
-            fail('backupIncomplete')
-          }
-          imported.add(sessionId)
-          currentSessionId = sessionId
-          for (const [imgPath, id] of local.images) {
-            images.set(imgPath, id)
-          }
-          sessions.push(local.session)
-        } else if (path === INDEX_PATH && !index) {
-          index = readSessionIndex(await readJson(entry))
-        } else if (
-          index
-            ? imported.has(/^chat_sessions\/([^/]+)_files\//.exec(path)?.[1] ?? '')
-            : currentSessionId && path.startsWith(sessionFilesDir(currentSessionId))
-        ) {
-          const id = images.get(path)
-          await (id === undefined ? skipEntry(entry) : saveV3Image(entry, id))
-        } else {
-          fail('backupIncomplete')
-        }
-        continue
-      }
+      const snapSessionId = parseSnapshotSessionPath(path)
+      const legacySessionId = parseLegacySessionPath(path)
+      const legacyBlobOwner = parseLegacySessionFileOwner(path)
 
-      if (version === EXPORT_FORMAT_VERSION) {
-        const v3SessionId = parseSessionPath(path)
-        const snapSessionId = parseSnapshotSessionPath(path)
-        if (path === USER_PATH && !snapshotIndex) {
-          await skipEntry(entry)
-        } else if (v3SessionId !== null && !snapshotIndex) {
-          await skipEntry(entry)
-        } else if (path === INDEX_PATH && !snapshotIndex) {
-          await skipEntry(entry)
-        } else if (snapSessionId !== null && !snapshotIndex) {
-          const session = readSnapshotSession(await readJson(entry))
-          if (session.id !== snapSessionId || imported.has(snapSessionId)) {
-            fail('backupIncomplete')
-          }
-          imported.add(snapSessionId)
-          sessions.push(session)
-        } else if (path === SNAPSHOT_INDEX_PATH && !snapshotIndex) {
-          snapshotIndex = readSnapshotIndex(await readJson(entry))
-          for (const blobEntry of snapshotIndex.blobs) {
-            expectedBlobsByPath.set(blobEntry.path, blobEntry)
-          }
-        } else if (
-          snapshotIndex &&
-          (path.startsWith(SNAPSHOT_BLOBS_DIR) ||
-            imported.has(/^chat_sessions\/([^/]+)_files\//.exec(path)?.[1] ?? ''))
-        ) {
-          const meta = expectedBlobsByPath.get(path)
-          await (meta === undefined ? skipEntry(entry) : saveV4Blob(entry, meta))
-        } else {
+      if (
+        !snapshotIndex &&
+        (path === LEGACY_USER_PATH || path === LEGACY_INDEX_PATH || legacySessionId !== null)
+      ) {
+        // Older Simple Syrup v4 archives included a duplicate portable layer before `snapshot/`.
+        await skipEntry(entry)
+      } else if (snapSessionId !== null && !snapshotIndex) {
+        const session = readSnapshotSession(await readJson(entry))
+        if (session.id !== snapSessionId || imported.has(snapSessionId)) {
           fail('backupIncomplete')
         }
+        imported.add(snapSessionId)
+        sessions.push(session)
+      } else if (path === SNAPSHOT_INDEX_PATH && !snapshotIndex) {
+        snapshotIndex = readSnapshotIndex(await readJson(entry))
+        for (const blobEntry of snapshotIndex.blobs) {
+          expectedBlobsByPath.set(blobEntry.path, blobEntry)
+        }
+      } else if (
+        snapshotIndex &&
+        (path.startsWith(SNAPSHOT_BLOBS_DIR) ||
+          (legacyBlobOwner !== null && imported.has(legacyBlobOwner)))
+      ) {
+        const meta = expectedBlobsByPath.get(path)
+        await (meta === undefined ? skipEntry(entry) : saveBlob(entry, meta))
+      } else {
+        fail('backupIncomplete')
       }
     }
   } catch (error) {
@@ -224,30 +167,6 @@ export const importArchive = async (
   if (version === null) {
     fail('backupUnrecognized')
   }
-
-  if (version === LEGACY_EXPORT_FORMAT_VERSION) {
-    const listed = new Set(index?.map((entry) => entry.id))
-    if (
-      !index ||
-      listed.size !== index.length ||
-      listed.size !== imported.size ||
-      [...imported].some((id) => !listed.has(id))
-    ) {
-      fail('backupIncomplete')
-    }
-    for (const session of sessions) {
-      for (const message of session.messages) {
-        if (message.role !== 'user') {
-          continue
-        }
-        for (const attachment of message.files) {
-          attachment.mimeType = storedTypes.get(attachment.id) ?? ''
-        }
-      }
-    }
-    return { sessions, blobs }
-  }
-
   if (!snapshotIndex) {
     return fail('backupIncomplete')
   }
@@ -262,6 +181,7 @@ export const importArchive = async (
   if (loadedBlobIds.size !== snapshotIndex.blobs.length) {
     fail('backupIncomplete')
   }
+
   for (const session of sessions) {
     for (const message of session.messages) {
       if (message.role === 'user') {
@@ -284,6 +204,7 @@ export const importArchive = async (
       }
     }
   }
+
   return {
     sessions,
     blobs,

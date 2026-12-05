@@ -20,7 +20,12 @@ import type {
   FrontStageNoteItem,
 } from '@simple-syrup/lib-tools'
 import { fail } from './errors.js'
-import type { SnapshotBlobEntry, SnapshotCustomInstructions, SnapshotIndex } from './format.js'
+import {
+  EXPORT_FORMAT_VERSION,
+  type SnapshotBlobEntry,
+  type SnapshotCustomInstructions,
+  type SnapshotIndex,
+} from './format.js'
 import { SNAPSHOT_BLOBS_DIR } from './paths.js'
 import type { BackupSession } from './types.js'
 
@@ -74,6 +79,18 @@ const sessionId: Read<string> = (value) => {
 }
 
 /** Rejects control characters and overlong values in persisted MIME types. */
+/** Validates `manifest.json` and rejects unsupported or newer archive versions. */
+export const checkManifest = (value: unknown): typeof EXPORT_FORMAT_VERSION => {
+  const version = record(value).export_format_version
+  if (typeof version === 'number' && version > EXPORT_FORMAT_VERSION) {
+    fail('backupNewerVersion')
+  }
+  if (version === EXPORT_FORMAT_VERSION) {
+    return version
+  }
+  return fail('backupInvalidVersion')
+}
+
 export const sanitizeMimeType = (raw: string): string => {
   const trimmed = raw.trim()
   if (trimmed.length === 0 || trimmed.length > 256) {

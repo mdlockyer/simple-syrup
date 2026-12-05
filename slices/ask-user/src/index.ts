@@ -9,7 +9,7 @@ import {
   createAskUserState,
   type AskActionMeta,
 } from './askUser.js'
-import { askUserPresenter, serializeAskForArchive } from './presenter.js'
+import { askUserPresenter } from './presenter.js'
 
 export type { AskActionMeta }
 
@@ -41,7 +41,6 @@ export const createAskUserSlice = (deps: AskUserSliceDeps) => {
     effectOf: () => 'interactive',
     run: (call, ctx) => state.run(call.input, { sessionId: ctx.sessionId, signal: ctx.signal }),
     presenter: askUserPresenter,
-    serializeForArchive: serializeAskForArchive,
   }
 
   return {

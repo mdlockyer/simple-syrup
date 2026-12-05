@@ -10,14 +10,14 @@ conversation can hand back to the model. Interrupt (`SIGINT`) preserves variable
 
 `createPythonSlice(deps)` returns:
 
-| Member                                                  | Meaning                                                                                                                                                                                 |
-| :------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `capability`                                            | Open `ToolCapability` (`id: 'python'`, owns `chat-demo:python` toggle, `presenter`, `serializeForArchive`, mounts `SessionFilesChanged` files and persists generated files to `blobs`). |
-| `toolName`, `tool`, `instructions`                      | Model-visible tool definition and instructions for the local sandboxed Python 3 REPL.                                                                                                   |
-| `run(code, { signal, sessionId?, uploads?, onPhase? })` | Run code; always resolves to a `PythonRunResult`, never rejects.                                                                                                                        |
-| `runtime`                                               | Managed desktop Python installation: `status()` and `reset()`.                                                                                                                          |
-| `RuntimeSetting`                                        | Settings row for runtime status and reset.                                                                                                                                              |
-| `dispose()`                                             | Unsubscribe from the Spine and clear listeners.                                                                                                                                         |
+| Member                                                  | Meaning                                                                                                                                                                                   |
+| :------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `capability`                                            | Open `ToolCapability` (`id: 'python'`, owns `chat-demo:python` toggle, `presenter`, `buildCompactionLedger`, mounts `SessionFilesChanged` files and persists generated files to `blobs`). |
+| `toolName`, `tool`, `instructions`                      | Model-visible tool definition and instructions for the local sandboxed Python 3 REPL.                                                                                                     |
+| `run(code, { signal, sessionId?, uploads?, onPhase? })` | Run code; always resolves to a `PythonRunResult`, never rejects.                                                                                                                          |
+| `runtime`                                               | Managed desktop Python installation: `status()` and `reset()`.                                                                                                                            |
+| `RuntimeSetting`                                        | Settings row for runtime status and reset.                                                                                                                                                |
+| `dispose()`                                             | Unsubscribe from the Spine and clear listeners.                                                                                                                                           |
 
 Also exports `createRuntimeSetting(managed)` for mounting the runtime status/reset row in the
 native Settings window without instantiating a full kernel.

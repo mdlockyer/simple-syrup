@@ -532,7 +532,7 @@ describe('web-research: private desktop key storage', () => {
   })
 })
 
-describe('web-research: ToolCapability, toggle, citation renumbering, and archive serialization', () => {
+describe('web-research: ToolCapability, toggle, and citation renumbering', () => {
   it('owns chat-demo:search toggle, formats race-free citations, and serializes search/scrape', async () => {
     const store = memoryStore()
     const { web } = setup(
@@ -603,32 +603,11 @@ describe('web-research: ToolCapability, toggle, citation renumbering, and archiv
     assert.match(renumbered, /^\[5\] Alpha/m)
     assert.match(renumbered, /^\[6\] Beta/m)
 
-    const searchArchive = web.capability.serializeForArchive?.(
-      { id: 'c1', name: 'web_search', input: { query: 'test query' } },
-      {
-        tool_use_id: 'c1',
-        content: searchRes.content,
-        status: 'ok',
-        sources: searchRes.sources,
-        payload: searchRes.payload,
-      }
-    )
-    assert.equal(searchArchive?.[0]?.type, 'TOOL_SEARCH')
-    if (searchArchive?.[0]?.type === 'TOOL_SEARCH') {
-      assert.deepEqual(searchArchive[0].queries, ['test query'])
-      assert.equal(searchArchive[0].results.length, 2)
-    }
-
     const scrapeRes = await web.capability.run(
       { id: 'c2', name: 'web_scrape', input: { url: 'https://a.example/' } },
       ctx
     )
     assert.equal(scrapeRes.status, 'ok')
-    const scrapeArchive = web.capability.serializeForArchive?.(
-      { id: 'c2', name: 'web_scrape', input: { url: 'https://a.example/' } },
-      { tool_use_id: 'c2', content: scrapeRes.content, status: 'ok', payload: scrapeRes.payload }
-    )
-    assert.equal(scrapeArchive?.[0]?.type, 'TOOL_OPEN')
     web.dispose()
   })
 
