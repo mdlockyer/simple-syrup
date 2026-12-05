@@ -36,7 +36,6 @@ import { useHeldAnswer } from './useHeldAnswer.js'
 import { useReplyView } from './useReplyView.js'
 import { DropLoader } from './DropLoader.js'
 
-const TOP_UP_URL = 'https://platform.deepseek.com/top_up'
 const STALL_DELAY_MS = 1500
 const useNoInspection = () => null
 const useStalled = (message: object, streaming: boolean, delay: number) => {
@@ -79,6 +78,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   const contextMenu = useContextMenu()
   const {
     deps,
+    provider,
     tools,
     activity,
     requestTurnInspection,
@@ -86,7 +86,6 @@ export const AssistantMessage = memo(function AssistantMessage({
     continueReply,
     showNotice,
   } = useConversations()
-  const ReadAloudButton = deps.ui.voice?.ReadAloudButton ?? null
   const view = useReplyView(message, streaming)
   const useActiveInspection = activity?.useActiveTarget ?? useNoInspection
   const panelTarget = useActiveInspection()
@@ -335,12 +334,12 @@ export const AssistantMessage = memo(function AssistantMessage({
                 </button>
               </>
             ) : null}
-            {notice.action === 'topUp' ? (
+            {notice.action === 'topUp' && provider.billingUrl ? (
               <>
                 {' '}
                 <a
                   className={styles.noticeAction}
-                  href={TOP_UP_URL}
+                  href={provider.billingUrl}
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -370,9 +369,6 @@ export const AssistantMessage = memo(function AssistantMessage({
           <BranchSwitcher versions={versions} disabled={busy} onSelect={onSelectVersion} />
           <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
             {copyText ? <CopyButton text={copyText} /> : null}
-            {responseText && !refused && ReadAloudButton ? (
-              <ReadAloudButton messageId={message.id} text={responseText} />
-            ) : null}
             {archived ? null : (
               <IconButton
                 icon={<IconRefreshOutline16 />}

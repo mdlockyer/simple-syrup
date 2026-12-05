@@ -44,7 +44,6 @@ export type {
   SiderMode,
   SlashCommandItem,
   SlashCommandSource,
-  VoiceViews,
 } from './views.js'
 export {
   INLINE_TRACE_PREVIEW_LIMIT,

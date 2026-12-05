@@ -6,6 +6,7 @@ import {
   type ToolCapability,
 } from '@simple-syrup/lib-tools'
 import type { SessionDeleted, SessionHistoryReplaced } from '@simple-syrup/spine/facts/session'
+import type { KeyValueStore } from '@simple-syrup/spine/ports'
 import { createSubagentsPresenter, serializeSubagentForArchive } from './presenter.js'
 import {
   createReplySubagentRuntime,
@@ -101,51 +102,71 @@ const buildSubagentsCompactionLedger = (
   }
 }
 
-export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
-  const params: SubagentsParams = { ...DEFAULT_SUBAGENTS_PARAMS, ...deps.params }
-  const newId = deps.newId ?? (() => crypto.randomUUID())
-  const activeRuntimes = new Map<string, { sessionId: string; runtime: ReplySubagentRuntime }>()
-
-  const readEnabled = () => (deps.store ? deps.store.get(SUBAGENTS_STORAGE_KEY) !== 'false' : true)
+const createSubagentsPreference = (store?: KeyValueStore) => {
+  const readEnabled = () => (store ? store.get(SUBAGENTS_STORAGE_KEY) !== 'false' : true)
   let enabled = readEnabled()
-  const prefListeners = new Set<() => void>()
-  const notifyPref = () => {
-    for (const listener of [...prefListeners]) {
+  const listeners = new Set<() => void>()
+  const notify = () => {
+    for (const listener of [...listeners]) {
       listener()
     }
   }
-  const isEnabled = () => enabled
-  const setEnabled = (next: boolean) => {
+  const get = () => enabled
+  const set = (next: boolean) => {
     if (enabled === next) {
       return
     }
     enabled = next
-    deps.store?.set(SUBAGENTS_STORAGE_KEY, String(next))
-    notifyPref()
+    store?.set(SUBAGENTS_STORAGE_KEY, String(next))
+    notify()
   }
   const unsubscribeStore =
-    deps.store?.subscribe?.((key) => {
+    store?.subscribe?.((key) => {
       if (key !== SUBAGENTS_STORAGE_KEY) {
         return
       }
       const next = readEnabled()
       if (next !== enabled) {
         enabled = next
-        notifyPref()
+        notify()
       }
     }) ?? (() => {})
   const subscribe = (listener: () => void) => {
-    prefListeners.add(listener)
+    listeners.add(listener)
     return () => {
-      prefListeners.delete(listener)
+      listeners.delete(listener)
     }
   }
-
-  const SubagentsSetting = createSubagentsSetting({
-    get: isEnabled,
-    set: setEnabled,
+  return {
+    get,
+    set,
     subscribe,
-  })
+    dispose: () => {
+      unsubscribeStore()
+      listeners.clear()
+    },
+  }
+}
+
+/** Standalone Settings > General subagents toggle (for dedicated settings windows). */
+export const createSubagentsSettingRow = (store: KeyValueStore) => {
+  const preference = createSubagentsPreference(store)
+  return {
+    SubagentsSetting: createSubagentsSetting(preference),
+    dispose: preference.dispose,
+  }
+}
+
+export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
+  const params: SubagentsParams = { ...DEFAULT_SUBAGENTS_PARAMS, ...deps.params }
+  const newId = deps.newId ?? (() => crypto.randomUUID())
+  const activeRuntimes = new Map<string, { sessionId: string; runtime: ReplySubagentRuntime }>()
+
+  const preference = createSubagentsPreference(deps.store)
+  const isEnabled = preference.get
+  const setEnabled = preference.set
+  const subscribe = preference.subscribe
+  const SubagentsSetting = createSubagentsSetting(preference)
 
   const runtimeKey = (sessionId: string, replyId: string) => `${sessionId}:${replyId}`
 
@@ -235,7 +256,7 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
     id: 'subagents',
     declareTools: ({ declaredToolsSoFar, declaredProfilesSoFar }) => {
       const hasLegacySpawn = declaredToolsSoFar.some((tool) => isLegacySpawnTool(tool.name))
-      if (!enabled && !hasLegacySpawn) {
+      if (!isEnabled() && !hasLegacySpawn) {
         return []
       }
       const hasDeferredReadTools = declaredToolsSoFar.some(
@@ -257,7 +278,7 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
         .map((tool) => tool.name)
       const profiles = declaredProfilesSoFar ?? []
       return [
-        ...(enabled
+        ...(isEnabled()
           ? [createSubagentTool(profiles, availableReadTools, hasDeferredReadTools)]
           : []),
         createWaitTool(params),
@@ -356,8 +377,7 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
     subscribe,
     dispose: () => {
       stopAllSessions()
-      unsubscribeStore()
-      prefListeners.clear()
+      preference.dispose()
       for (const unsubscribe of unsubscribers) {
         unsubscribe()
       }

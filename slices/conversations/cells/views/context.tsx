@@ -39,8 +39,8 @@ export type ConversationsViewRuntime = {
   readonly deps: { readonly ui: ConversationsViewDeps }
   readonly tools: ToolRegistry
   readonly blobs: BlobStore
-  /** The model that answers next; `label` names its provider. */
-  readonly provider: Pick<ModelProvider, 'defaultModel' | 'modelSpec' | 'label'>
+  /** The model that answers next; `label` names its provider, `billingUrl` links 402 notices. */
+  readonly provider: Pick<ModelProvider, 'defaultModel' | 'modelSpec' | 'label' | 'billingUrl'>
   /** The stored reasoning effort preset (`0..`), clamped per model only for display. */
   readonly useReasoningEffort: <T>(selector: (state: { effort: number }) => T) => T
   readonly setReasoningEffort: (effort: number) => void

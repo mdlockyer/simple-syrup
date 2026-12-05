@@ -2,33 +2,6 @@ import type { DeliveredFileRef } from '@simple-syrup/lib-tools'
 import type { Locale } from '@simple-syrup/spine/i18n'
 import type { ComponentType, ReactNode } from 'react'
 
-export type VoiceAnalyser = {
-  readonly frequencyBinCount: number
-  readonly fftSize: number
-  readonly context: { readonly sampleRate: number }
-  getFloatFrequencyData(array: Float32Array<ArrayBuffer>): void
-}
-
-/** Voice input in the composer and read-aloud on replies (optional: null when voice slice is unmounted). */
-export type VoiceViews = {
-  readonly useVoiceInput: (onTranscript: (text: string) => void) => {
-    readonly status: 'idle' | 'recording' | 'transcribing'
-    readonly seconds: number
-    readonly available: boolean
-    readonly getAnalyser: () => VoiceAnalyser | null
-    readonly toggle: () => Promise<void> | void
-    readonly cancel: () => void
-  }
-  readonly VoiceButton: ComponentType<{
-    status: 'idle' | 'recording' | 'transcribing'
-    disabled?: boolean
-    seconds: number
-    onClick: () => void
-  }>
-  readonly Spectrum: ComponentType<{ getAnalyser: () => VoiceAnalyser | null }>
-  readonly ReadAloudButton: ComponentType<{ messageId: string; text: string }>
-}
-
 /** A file shown in a chat: one a tool delivered, or one the user attached. */
 export type ChatFile =
   | { readonly kind: 'delivered'; readonly file: DeliveredFileRef }
@@ -104,7 +77,6 @@ export type SlashCommandSource = {
 
 /** What the chat UI needs from the app shell around it. Optional ports degrade cleanly when omitted. */
 export type ConversationsViewDeps = {
-  readonly voice: VoiceViews | null
   /** Optional header toggle buttons contributed by mounted slices (e.g. files, browser). */
   readonly headerActions?: readonly ComponentType<{ readonly sessionId: string }>[]
   /** Optional interactive dock rendered in place of the composer when active (e.g. ask-user). */
@@ -112,7 +84,7 @@ export type ConversationsViewDeps = {
     readonly sessionId: string
     readonly onStopReply: () => void
   }>
-  /** Optional model choice shown on the run menu's model page (BYOK). */
+  /** Optional model choice shown on the run menu's model page. */
   readonly composerModelChooser?: ComposerModelChooserSlot
   readonly useHasComposerDock?: (sessionId: string) => boolean
   /** Optional extra items rendered inside the composer's `+` menu. */
