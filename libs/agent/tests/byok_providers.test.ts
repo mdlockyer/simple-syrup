@@ -2064,13 +2064,13 @@ describe('OpenAIResponsesProvider', () => {
 })
 
 describe('ProviderRouter', () => {
-  it('delegates directly to primary when BYOK is inactive and rewrites wireModelId when active', async () => {
-    let byokActive = false
+  it('exposes explicit unconfigured state when no route is active and routes peers equally', async () => {
+    let active: 'none' | 'deepseek' | 'openai' = 'none'
     let openaiWireModel = ''
 
-    const primary = createDeepSeekProvider({
+    const deepseek = createDeepSeekProvider({
       fetch: async () => new Response(''),
-      apiOrigin: 'https://api.deepseek.com',
+      baseUrl: 'https://api.deepseek.com',
       getApiKey: () => 'sk-ds',
     })
 
@@ -2078,6 +2078,7 @@ describe('ProviderRouter', () => {
       id: 'openai',
       label: 'OpenAI',
       baseUrl: 'https://api.openai.com/v1',
+      billingUrl: 'https://platform.openai.com/settings/organization/billing/overview',
       fetch: async (_input, init) => {
         const parsed = JSON.parse(String(init?.body ?? '{}')) as { model?: string }
         openaiWireModel = parsed.model ?? ''
@@ -2091,24 +2092,61 @@ describe('ProviderRouter', () => {
     })
 
     const router = createProviderRouter({
-      primary,
       resolveActive: () =>
-        byokActive
-          ? { provider: openai, wireModelId: 'gpt-4.1', publicModelId: 'openai/gpt-4.1' }
-          : null,
+        active === 'deepseek'
+          ? {
+              provider: deepseek,
+              wireModelId: 'deepseek-flash',
+              publicModelId: 'deepseek/deepseek-flash',
+            }
+          : active === 'openai'
+            ? { provider: openai, wireModelId: 'gpt-4.1', publicModelId: 'openai/gpt-4.1' }
+            : null,
       resolveModel: (id) =>
         id === 'openai/gpt-4.1'
           ? { provider: openai, wireModelId: 'gpt-4.1', publicModelId: 'openai/gpt-4.1' }
-          : null,
+          : id === 'deepseek/deepseek-flash'
+            ? {
+                provider: deepseek,
+                wireModelId: 'deepseek-flash',
+                publicModelId: 'deepseek/deepseek-flash',
+              }
+            : null,
     })
 
+    assert.equal(router.id, 'unconfigured')
+    assert.equal(router.defaultModel, '')
+    assert.equal(router.isConfigured(), false)
+    assert.equal(router.billingUrl, undefined)
+    assert.equal(router.attachments, undefined)
+    await assert.rejects(async () => {
+      for await (const _ev of router.streamMessage(
+        {
+          model: 'unknown/model',
+          system: '',
+          messages: [{ role: 'user', content: 'hi' }],
+          tools: [],
+        },
+        new AbortController().signal
+      )) {
+        // unreachable
+      }
+    }, /No model provider configured/)
+
+    active = 'deepseek'
     assert.equal(router.id, 'deepseek')
-    assert.equal(router.defaultModel, 'deepseek-flash')
+    assert.equal(router.defaultModel, 'deepseek/deepseek-flash')
+    assert.equal(router.isConfigured(), true)
+    assert.equal(router.billingUrl, 'https://platform.deepseek.com/top_up')
     assert.ok(router.attachments)
 
-    byokActive = true
+    active = 'openai'
     assert.equal(router.id, 'openai')
     assert.equal(router.defaultModel, 'openai/gpt-4.1')
+    assert.equal(
+      router.billingUrl,
+      'https://platform.openai.com/settings/organization/billing/overview'
+    )
     assert.equal(router.attachments, undefined)
     assert.equal(router.modelSpec('openai/gpt-4.1').id, 'openai/gpt-4.1')
     assert.equal(router.modelSpec('openai/gpt-4.1').contextWindow, 1_047_576)

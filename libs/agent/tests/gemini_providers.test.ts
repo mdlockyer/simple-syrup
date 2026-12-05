@@ -753,7 +753,7 @@ describe('GeminiInteractionsProvider', () => {
 
     let dsBody: Record<string, unknown> = {}
     const ds = createDeepSeekProvider({
-      apiOrigin: 'https://api.deepseek.test',
+      baseUrl: 'https://api.deepseek.test',
       fetch: async (_u, init) => {
         dsBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
         return sseResponse([

@@ -24,6 +24,7 @@ export type OpenAICompatProviderDeps = {
   /** True for local endpoints (Ollama / LM Studio) where an API key is optional. */
   readonly allowEmptyKey?: boolean
   readonly extraHeaders?: Readonly<Record<string, string>>
+  readonly billingUrl?: string
 }
 
 /**
@@ -46,6 +47,7 @@ export const createOpenAICompatProvider = (deps: OpenAICompatProviderDeps): Mode
     isConfigured: () => Boolean(deps.allowEmptyKey || deps.getApiKey()?.trim()),
     modelSpec,
     classifyError: classifyApiError,
+    ...(deps.billingUrl ? { billingUrl: deps.billingUrl } : {}),
     streamMessage: async function* (
       body: CreateMessageRequest,
       signal: AbortSignal

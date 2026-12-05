@@ -24,6 +24,7 @@ export const createGeminiProvider = (deps: GeminiProviderDeps): ModelProvider =>
     isConfigured: () => Boolean(deps.allowEmptyKey || deps.getApiKey()?.trim()),
     modelSpec,
     classifyError: classifyApiError,
+    ...(deps.billingUrl ? { billingUrl: deps.billingUrl } : {}),
     streamMessage: async function* (
       body: CreateMessageRequest,
       signal: AbortSignal

@@ -33,6 +33,8 @@ import type {
 } from './types.js'
 
 const FILES_BETA = 'files-api-2025-04-14'
+const DEFAULT_DEEPSEEK_BASE_URL = 'https://api.deepseek.com'
+const DEFAULT_DEEPSEEK_BILLING_URL = 'https://platform.deepseek.com/top_up'
 const DELETE_FILE_DOCS_URL = 'https://api-docs.deepseek.com/api/delete-file'
 const MAX_LAYOUT_SIZE_MB = 64
 const MAX_USER_DATA_SIZE_MB = 32
@@ -174,9 +176,10 @@ const serializeDeepSeekTools = (
 
 export type DeepSeekProviderDeps = {
   readonly fetch: HttpFetch
-  readonly apiOrigin: string
+  readonly baseUrl?: string
   readonly getApiKey: () => string | null
   readonly models?: readonly ModelSpec[]
+  readonly billingUrl?: string
   /**
    * Optional DeepSeek-only safety check payload. Omitted by default to stay on standard Messages
    * fields; set only if a DeepSeek endpoint requires it.
@@ -190,7 +193,8 @@ export type DeepSeekProviderDeps = {
  */
 export const createDeepSeekProvider = (deps: DeepSeekProviderDeps): ModelProvider => {
   const models = deps.models ?? DEEPSEEK_MODELS
-  const baseUrl = `${deps.apiOrigin}/anthropic/v1`
+  const origin = (deps.baseUrl ?? DEFAULT_DEEPSEEK_BASE_URL).replace(/\/+$/, '')
+  const baseUrl = origin.endsWith('/anthropic/v1') ? origin : `${origin}/anthropic/v1`
 
   const headers = (beta: boolean): Record<string, string> => ({
     'x-api-key': deps.getApiKey() ?? '',
@@ -254,6 +258,7 @@ export const createDeepSeekProvider = (deps: DeepSeekProviderDeps): ModelProvide
     isConfigured: () => Boolean(deps.getApiKey()?.trim()),
     modelSpec,
     classifyError: classifyApiError,
+    billingUrl: deps.billingUrl ?? DEFAULT_DEEPSEEK_BILLING_URL,
     attachments,
     streamMessage: async function* (body: CreateMessageRequest, signal: AbortSignal) {
       const supportsDeferred = Boolean(modelSpec(body.model).capabilities.deferredTools)

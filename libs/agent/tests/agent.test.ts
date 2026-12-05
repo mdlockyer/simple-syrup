@@ -41,7 +41,7 @@ const sampleRequest = (overrides: Partial<CreateMessageRequest> = {}): CreateMes
 const makeProvider = (fetchFn: HttpFetch) =>
   createDeepSeekProvider({
     fetch: fetchFn,
-    apiOrigin: 'https://api.test',
+    baseUrl: 'https://api.test',
     getApiKey: () => 'sk-test',
   })
 
@@ -746,7 +746,7 @@ describe('libs/agent deferred tool loading wire serialization', () => {
       })
     }
     const provider = createDeepSeekProvider({
-      apiOrigin: 'https://api.test',
+      baseUrl: 'https://api.test',
       fetch,
       getApiKey: () => 'sk-test',
     })
