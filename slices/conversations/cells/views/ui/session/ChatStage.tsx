@@ -233,8 +233,8 @@ export const ChatStage = ({
         const travel = slot.animate(
           [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
           {
-            duration: readDurationMs(slot, '--ui-duration-spring'),
-            easing: readMotionToken(slot, '--ui-ease-spring'),
+            duration: readDurationMs(slot, '--ui-duration-slow'),
+            easing: readMotionToken(slot, '--ui-ease-panel'),
             // On launch the greeting starts leaving first; the composer follows a beat later.
             delay: captured.transition === 'launch' ? 40 : 0,
             fill: 'backwards',

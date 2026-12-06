@@ -64,17 +64,17 @@
     );
   }
 
-  /* The width change rides the composer's travel: same spring, same 40 ms launch delay. */
+  /* The width change rides the composer's travel: same panel ease, same 40 ms launch delay. */
   .stage[data-transition='launch'] .composerSlot:not(.ghost) {
     transition:
-      width var(--ui-duration-spring) var(--ui-ease-spring) 40ms,
-      max-width var(--ui-duration-spring) var(--ui-ease-spring) 40ms;
+      width var(--ui-duration-slow) var(--ui-ease-panel) 40ms,
+      max-width var(--ui-duration-slow) var(--ui-ease-panel) 40ms;
   }
 
   .stage[data-transition='home'] .composerSlot:not(.ghost) {
     transition:
-      width var(--ui-duration-spring) var(--ui-ease-spring),
-      max-width var(--ui-duration-spring) var(--ui-ease-spring);
+      width var(--ui-duration-slow) var(--ui-ease-panel),
+      max-width var(--ui-duration-slow) var(--ui-ease-panel);
   }
 
   .stage[data-mode='chat'] .composerSlot:not(.ghost)::before {
@@ -178,7 +178,7 @@
 
   /* The caveat appears once the composer has landed. */
   .stage[data-transition='launch'] [data-stage-enter='caveat'] {
-    animation: stage-fade-in var(--ui-duration-normal) var(--ui-ease-fade) var(--ui-duration-spring)
+    animation: stage-fade-in var(--ui-duration-normal) var(--ui-ease-fade) var(--ui-duration-slow)
       both;
   }
 
