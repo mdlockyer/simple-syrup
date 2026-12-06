@@ -290,7 +290,9 @@ export const useHoverGlide = <T extends HTMLElement = HTMLElement>({
         target === container ||
         target === document ||
         target === window ||
-        (typeof Node !== 'undefined' && target instanceof Node && target.contains(container))
+        (typeof Node !== 'undefined' &&
+          target instanceof Node &&
+          (target.contains(container) || container.contains(target)))
       if (!affectsContainer) {
         return
       }

@@ -88,6 +88,11 @@
     margin: var(--ui-space-1) var(--ui-space-1) var(--ui-space-1-5);
   }
 
+  .glideSurface {
+    display: flex;
+    flex-direction: column;
+  }
+
   .list {
     display: flex;
     flex-direction: column;
@@ -105,10 +110,15 @@
     position: relative;
     display: flex;
     align-items: center;
+    border-radius: calc(var(--morph-menu-radius) - var(--ui-space-1-5));
 
     @media (hover: hover) {
       &:hover .row {
         background-color: var(--ui-interactive-hover);
+      }
+
+      [data-hover-glide-surface='active'] &:hover .row:not(:active) {
+        background-color: transparent;
       }
 
       &:hover .removeButton {

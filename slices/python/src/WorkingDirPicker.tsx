@@ -6,6 +6,8 @@ import {
   MorphMenu,
   TextField,
   handleMenuRowKey,
+  hoverGlideItem,
+  useHoverGlide,
 } from '@simple-syrup/lib-ui'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { pythonMessages } from './messages.js'
@@ -74,6 +76,8 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
     const [picking, setPicking] = useState(false)
     const anchorRef = useRef<HTMLButtonElement>(null)
     const contentRef = useRef<HTMLDivElement>(null)
+    const glide = useHoverGlide<HTMLDivElement>({ disabled: !open })
+    const resetGlide = glide.reset
     const visible = port.isVisible()
 
     useEffect(() => {
@@ -82,6 +86,12 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
         setSearch('')
       }
     }, [visible, open])
+
+    useEffect(() => {
+      if (!open) {
+        resetGlide()
+      }
+    }, [open, resetGlide])
 
     if (!visible) {
       return null
@@ -222,92 +232,106 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
               containerClassName={styles.filter}
             />
           ) : null}
-          <div className={styles.list}>
-            {filteredProjects.length > 0 ? (
-              <>
-                <div className={styles.sectionLabel}>{t('workingDirProjectsTitle')}</div>
-                <div role="group" aria-label={t('workingDirProjectsTitle')}>
-                  {filteredProjects.map((project) => {
-                    const selected =
-                      workspace.kind === 'project' && workspace.projectId === project.id
-                    return (
-                      <MenuRow
-                        key={project.id}
-                        label={project.name}
-                        description={formatProjectSubtitle(project.dirs, t)}
-                        selected={selected}
-                        className={styles.row}
-                        onClick={() => selectProject(project.id)}
-                      />
-                    )
-                  })}
-                </div>
-                {filteredFolders.length > 0 ? (
-                  <div className={styles.separator} role="separator" />
-                ) : null}
-              </>
-            ) : null}
-            {filteredFolders.length > 0 ? (
-              <>
-                <div className={styles.sectionLabel}>{foldersTitle}</div>
-                <div role="group" aria-label={foldersTitle}>
-                  {filteredFolders.map((entry) => {
-                    const selected = workspace.kind === 'dir' && entry.path === workspace.dir
-                    const isCustomDefault =
-                      !entry.isHome && defaultDir !== '' && entry.path === defaultDir
-                    const removable = !entry.isHome && !selected && !isCustomDefault
-                    const trailing = entry.isHome
-                      ? '~'
-                      : isCustomDefault && !selected
-                        ? defaultBadge
-                        : undefined
+          <div
+            {...glide.containerProps}
+            className={`${glide.surfaceClassName} ${styles.glideSurface}`}
+          >
+            <div {...glide.indicatorProps} />
+            <div className={styles.list}>
+              {filteredProjects.length > 0 ? (
+                <>
+                  <div className={styles.sectionLabel}>{t('workingDirProjectsTitle')}</div>
+                  <div role="group" aria-label={t('workingDirProjectsTitle')}>
+                    {filteredProjects.map((project) => {
+                      const selected =
+                        workspace.kind === 'project' && workspace.projectId === project.id
+                      return (
+                        <MenuRow
+                          key={project.id}
+                          label={project.name}
+                          description={formatProjectSubtitle(project.dirs, t)}
+                          selected={selected}
+                          className={styles.row}
+                          {...hoverGlideItem()}
+                          onClick={() => selectProject(project.id)}
+                        />
+                      )
+                    })}
+                  </div>
+                  {filteredFolders.length > 0 ? (
+                    <div className={styles.separator} role="separator" />
+                  ) : null}
+                </>
+              ) : null}
+              {filteredFolders.length > 0 ? (
+                <>
+                  <div className={styles.sectionLabel}>{foldersTitle}</div>
+                  <div role="group" aria-label={foldersTitle}>
+                    {filteredFolders.map((entry) => {
+                      const selected = workspace.kind === 'dir' && entry.path === workspace.dir
+                      const isCustomDefault =
+                        !entry.isHome && defaultDir !== '' && entry.path === defaultDir
+                      const removable = !entry.isHome && !selected && !isCustomDefault
+                      const trailing = entry.isHome
+                        ? '~'
+                        : isCustomDefault && !selected
+                          ? defaultBadge
+                          : undefined
 
-                    const row = (
-                      <MenuRow
-                        key={entry.path || '~'}
-                        label={entry.label}
-                        description={entry.description}
-                        trailing={trailing}
-                        selected={selected}
-                        className={removable ? `${styles.row} ${styles.removableRow}` : styles.row}
-                        onClick={() => selectDir(entry.path)}
-                      />
-                    )
+                      if (!removable) {
+                        return (
+                          <MenuRow
+                            key={entry.path || '~'}
+                            label={entry.label}
+                            description={entry.description}
+                            trailing={trailing}
+                            selected={selected}
+                            className={styles.row}
+                            {...hoverGlideItem()}
+                            onClick={() => selectDir(entry.path)}
+                          />
+                        )
+                      }
 
-                    if (!removable) {
-                      return row
-                    }
-
-                    return (
-                      <div key={entry.path} className={styles.rowWrap}>
-                        {row}
-                        <button
-                          type="button"
-                          className={styles.removeButton}
-                          aria-label={t('workingDirRemove', { folder: entry.label })}
-                          onClick={() => port.removeRecentDir(entry.path)}
-                        >
-                          <IconCloseFill14 />
-                        </button>
-                      </div>
-                    )
-                  })}
-                </div>
-              </>
-            ) : null}
-            {filteredProjects.length === 0 && filteredFolders.length === 0 ? (
-              <p className={styles.empty} role="status">
-                {t('workingDirPickerNoMatch', { query: search.trim() })}
-              </p>
-            ) : null}
+                      return (
+                        <div key={entry.path} className={styles.rowWrap} {...hoverGlideItem()}>
+                          <MenuRow
+                            label={entry.label}
+                            description={entry.description}
+                            trailing={trailing}
+                            selected={selected}
+                            className={`${styles.row} ${styles.removableRow}`}
+                            onClick={() => selectDir(entry.path)}
+                          />
+                          <button
+                            type="button"
+                            className={styles.removeButton}
+                            aria-label={t('workingDirRemove', { folder: entry.label })}
+                            onClick={() => port.removeRecentDir(entry.path)}
+                          >
+                            <IconCloseFill14 />
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </>
+              ) : null}
+              {filteredProjects.length === 0 && filteredFolders.length === 0 ? (
+                <p className={styles.empty} role="status">
+                  {t('workingDirPickerNoMatch', { query: search.trim() })}
+                </p>
+              ) : null}
+            </div>
+            <div className={styles.separator} role="separator" />
+            <MenuRow
+              label={t('workingDirPickerChoose')}
+              className={styles.row}
+              disabled={picking}
+              {...hoverGlideItem()}
+              onClick={() => void chooseFolder()}
+            />
           </div>
-          <div className={styles.separator} role="separator" />
-          <MenuRow
-            label={t('workingDirPickerChoose')}
-            className={styles.row}
-            disabled={picking}
-            onClick={() => void chooseFolder()}
-          />
         </MorphMenu>
       </>
     )
