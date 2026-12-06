@@ -4,6 +4,9 @@ import {
   IconKeyOutline16,
   IconPlugOutline16,
   IconSettingsOutline16,
+  SettingSection,
+  SettingsPageHeader,
+  SimpleSyrupMark,
   Tab,
   TabList,
   TabPanel,
@@ -294,40 +297,76 @@ const SettingsWindowBody = ({
             ))}
           </TabList>
           <div className={styles.sidebarDragFiller} data-tauri-drag-region="" />
+          <div className={styles.sidebarFooter} data-tauri-drag-region="">
+            <span className={styles.sidebarBrandMark} aria-hidden="true">
+              <SimpleSyrupMark height={16} />
+            </span>
+            <span>{t('appName')}</span>
+          </div>
         </aside>
 
         <TabPanel value="general" className={styles.content}>
           <div className={styles.contentTopDrag} data-tauri-drag-region="" />
-          <preferences.ThemeSetting />
-          <preferences.LocaleSetting />
-          <preferences.LocationSetting />
-          <preferences.CustomInstructionsSetting />
-          <subagents.SubagentsSetting />
-          <browser.LocalhostSetting />
-          <PythonRuntimeSetting />
+          <div className={styles.contentInner}>
+            <SettingsPageHeader
+              title={t('settingDialogAsideGeneralOptionLabel')}
+              description={t('settingsGeneralDescription')}
+            />
+            <div className={styles.sectionsStack}>
+              <SettingSection title={t('settingsSectionAppearance')}>
+                <preferences.ThemeSetting />
+                <preferences.LocaleSetting />
+                <preferences.LocationSetting />
+              </SettingSection>
+              <SettingSection title={t('settingsSectionAssistant')}>
+                <preferences.CustomInstructionsSetting />
+                <subagents.SubagentsSetting />
+              </SettingSection>
+              <SettingSection title={t('settingsSectionLocalTools')}>
+                <browser.LocalhostSetting />
+                <PythonRuntimeSetting />
+              </SettingSection>
+            </div>
+          </div>
         </TabPanel>
 
         <TabPanel value="apiKey" className={styles.content}>
           <div className={styles.contentTopDrag} data-tauri-drag-region="" />
-          <ProvidersSettings />
-          <webResearch.KeySettings editor={firecrawlEditor} />
+          <div className={styles.contentInner}>
+            <ProvidersSettings />
+            <webResearch.KeySettings editor={firecrawlEditor} />
+          </div>
         </TabPanel>
 
         <TabPanel value="mcp" className={styles.content}>
           <div className={styles.contentTopDrag} data-tauri-drag-region="" />
-          <McpSettings />
+          <div className={styles.contentInner}>
+            <McpSettings />
+          </div>
         </TabPanel>
 
         <TabPanel value="data" className={styles.content}>
           <div className={styles.contentTopDrag} data-tauri-drag-region="" />
-          {archivedSettings.manageState.opened ? (
-            <runtime.archivedChatsViews.ArchivedChatsView controller={archivedSettings} />
-          ) : (
-            <>
-              <runtime.archivedChatsViews.ArchivedChatsSettings controller={archivedSettings} />
-              <runtime.dataViews.DataSettings controller={dataSettings} />
-            </>
-          )}
+          <div className={styles.contentInner}>
+            {archivedSettings.manageState.opened ? (
+              <runtime.archivedChatsViews.ArchivedChatsView controller={archivedSettings} />
+            ) : (
+              <>
+                <SettingsPageHeader
+                  title={t('settingDialogAsideDataOptionLabel')}
+                  description={t('settingsDataDescription')}
+                />
+                <div className={styles.sectionsStack}>
+                  <SettingSection title={t('settingsSectionArchives')}>
+                    <runtime.archivedChatsViews.ArchivedChatsSettings
+                      controller={archivedSettings}
+                    />
+                  </SettingSection>
+                  <runtime.dataViews.DataSettings controller={dataSettings} />
+                </div>
+              </>
+            )}
+          </div>
         </TabPanel>
       </Tabs>
       <runtime.archivedChatsViews.ArchivedChatsModals controller={archivedSettings} />

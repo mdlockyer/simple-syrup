@@ -21,7 +21,7 @@
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    width: 204px;
+    width: 192px;
     height: 100%;
     background-color: var(--ui-surface-sunken);
     user-select: none;
@@ -44,20 +44,47 @@
   }
 
   .navigation {
-    gap: var(--ui-space-1);
+    gap: var(--ui-space-0-5);
     padding: var(--ui-space-1) var(--ui-space-3);
+    --hover-glide-bg: var(--ui-interactive-hover);
   }
 
   .navItem {
     width: 100%;
-    min-height: var(--ui-control-lg);
-    padding: var(--ui-space-2) var(--ui-space-2-5) var(--ui-space-2) var(--ui-space-2);
-    border-radius: var(--ui-radius-md);
+    min-height: var(--ui-control-sm);
+    padding: var(--ui-space-1-5) var(--ui-space-2-5);
+    border-radius: var(--ui-radius-sm);
+    font: var(--ui-type-label);
+    color: var(--ui-text-secondary);
+  }
+
+  .navItem[aria-selected='true'] {
+    background-color: var(--ui-surface-canvas);
+    box-shadow: var(--ui-elevation-1);
+    color: var(--ui-text-primary);
+    font-weight: 500;
   }
 
   .sidebarDragFiller {
     flex: 1 1 auto;
     min-height: var(--ui-space-6);
+  }
+
+  .sidebarFooter {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    padding: var(--ui-space-3-5) var(--ui-space-4);
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    color: var(--ui-text-muted);
+    opacity: 0.8;
+  }
+
+  .sidebarBrandMark {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--ui-brand-mark);
   }
 
   .content {
@@ -66,14 +93,32 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    padding: 0 var(--ui-space-8) var(--ui-space-6);
+    padding: 0 var(--ui-space-8) var(--ui-space-8);
     overflow-y: auto;
     overscroll-behavior: contain;
     background-color: var(--ui-surface-canvas);
+    scrollbar-color: var(--ui-scrollbar-thumb) transparent;
   }
 
   .contentTopDrag {
     flex-shrink: 0;
-    height: var(--ui-space-5);
+    height: var(--ui-space-6);
+  }
+
+  .contentInner {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    min-width: 0;
+  }
+
+  .sectionsStack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-5);
+    min-width: 0;
   }
 }

@@ -91,7 +91,8 @@ export const createRuntimeSetting = (managed: ManagedRuntime) => {
         action={
           <Button
             variant="outlined"
-            size="m"
+            size="s"
+            shape="rounded"
             loading={resetting}
             disabled={loading || resetting || !runtime?.ready}
             onClick={() => void onReset()}

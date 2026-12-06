@@ -3,7 +3,7 @@ import {
   IconEditOutline16,
   IconFollowsystemOutline16,
   IconLightOutline16,
-  RadioCardGroup,
+  SegmentedControl,
   Select,
   SettingInlineConfirm,
   SettingRow,
@@ -86,20 +86,28 @@ export const createViews = (preferences: Preferences) => {
     const themePreference = useThemePreference()
     const label = t('themeLabel')
     return (
-      <div className={styles.theme}>
-        <div className={styles.themeLabel}>{label}</div>
-        <RadioCardGroup
-          ariaLabel={label}
-          className={styles.themeOptions}
-          value={themePreference}
-          options={themeOptions.map((option) => ({
-            value: option.value,
-            label: t(option.label),
-            icon: option.icon,
-          }))}
-          onChange={preferences.setThemePreference}
-        />
-      </div>
+      <SettingRow
+        label={label}
+        action={
+          <SegmentedControl
+            ariaLabel={label}
+            size="md"
+            value={themePreference}
+            options={themeOptions.map((option) => ({
+              value: option.value,
+              label: (
+                <span className={styles.themeSegmentLabel}>
+                  <span className={styles.themeSegmentIcon} aria-hidden="true">
+                    {option.icon}
+                  </span>
+                  <span>{t(option.label)}</span>
+                </span>
+              ),
+            }))}
+            onChange={preferences.setThemePreference}
+          />
+        }
+      />
     )
   }
 
