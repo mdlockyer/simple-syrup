@@ -45,7 +45,7 @@
     gap: var(--ui-space-2-5);
     width: 100%;
     min-width: 0;
-    min-height: 58px;
+    min-height: 56px;
     padding: var(--ui-space-2-5) var(--ui-space-4);
     border: none;
     background: transparent;
@@ -69,14 +69,6 @@
       outline: 2px solid var(--ui-focus-ring);
       outline-offset: -2px;
     }
-  }
-
-  .projectRowLeading {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    color: var(--ui-text-secondary);
   }
 
   .projectRowText {

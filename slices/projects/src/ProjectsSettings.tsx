@@ -6,7 +6,6 @@ import {
   IconCloseFill14,
   IconFolderOutline14,
   IconPlusOutline14,
-  IconProjectOutline14,
   SettingInlineConfirm,
   SettingRow,
   SettingSection,
@@ -449,17 +448,6 @@ export const createProjectsSettings = (deps: {
         <SettingsPageHeader
           title={t('projectsPageTitle')}
           description={t('projectsPageDescription')}
-          action={
-            <Button
-              variant="primary"
-              size="s"
-              shape="rounded"
-              icon={<IconPlusOutline14 />}
-              onClick={() => setRoute({ kind: 'add' })}
-            >
-              {t('projectsAddButton')}
-            </Button>
-          }
         />
         <div className={styles.sectionsStack}>
           <SettingSection
@@ -467,6 +455,17 @@ export const createProjectsSettings = (deps: {
               projects.length === 1
                 ? t('projectsCountOne')
                 : t('projectsCountMany', { count: projects.length })
+            }
+            action={
+              <Button
+                variant="outlined"
+                size="s"
+                shape="rounded"
+                icon={<IconPlusOutline14 />}
+                onClick={() => setRoute({ kind: 'add' })}
+              >
+                {t('projectsAddButton')}
+              </Button>
             }
           >
             {projects.map((project) => (
@@ -476,9 +475,6 @@ export const createProjectsSettings = (deps: {
                   className={styles.projectRowTrigger}
                   onClick={() => setRoute({ kind: 'edit', projectId: project.id })}
                 >
-                  <span className={styles.projectRowLeading} aria-hidden="true">
-                    <IconProjectOutline14 />
-                  </span>
                   <span className={styles.projectRowText}>
                     <span className={styles.projectName}>{project.name}</span>
                     <span className={styles.projectSecondary}>
