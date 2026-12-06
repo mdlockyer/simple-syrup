@@ -380,6 +380,6 @@
   }
 
   .dangerSection {
-    margin-top: var(--ui-space-2);
+    margin-top: var(--ui-space-5);
   }
 }

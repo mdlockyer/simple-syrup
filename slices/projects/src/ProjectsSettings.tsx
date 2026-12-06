@@ -44,9 +44,6 @@ const formatProjectSubtitle = (
   return t('projectsDirsMore', { first: folderNameOf(first), count: dirs.length - 1 })
 }
 
-const sameDirs = (a: readonly string[], b: readonly string[]): boolean =>
-  a.length === b.length && a.every((dir, idx) => dir === b[idx])
-
 export const createProjectsSettings = (deps: {
   readonly store: ProjectsStore
   readonly pickFolder?: (defaultDir?: string) => Promise<string | null>
@@ -77,9 +74,18 @@ export const createProjectsSettings = (deps: {
     const [confirmingDiscard, setConfirmingDiscard] = useState(false)
     const [confirmingDelete, setConfirmingDelete] = useState(false)
 
-    const isDirty = editing
-      ? name.trim() !== editing.name || !sameDirs(dirs, editing.dirs)
-      : name.trim().length > 0 || dirs.length > 0
+    const isDirty = !editing && (name.trim().length > 0 || dirs.length > 0)
+
+    const persistEdit = (nextName: string, nextDirs: readonly string[]) => {
+      if (!editing) {
+        return
+      }
+      const trimmed = nextName.trim()
+      if (!trimmed || nextDirs.length === 0) {
+        return
+      }
+      store.update(editing.id, { name: trimmed, dirs: nextDirs })
+    }
 
     const handleRequestBack = () => {
       if (isDirty) {
@@ -110,11 +116,14 @@ export const createProjectsSettings = (deps: {
         setDuplicateNotice(null)
         setDirsError(null)
         setConfirmingDiscard(false)
-        setDirs((prev) => [...prev, normalized])
+        const nextDirs = [...dirs, normalized]
+        const nextName = !name.trim() ? folderNameOf(normalized) : name
+        setDirs(nextDirs)
         if (!name.trim()) {
-          setName(folderNameOf(normalized))
+          setName(nextName)
           setNameError(null)
         }
+        persistEdit(nextName, nextDirs)
       } finally {
         setPicking(false)
       }
@@ -124,25 +133,33 @@ export const createProjectsSettings = (deps: {
       if (index <= 0 || index >= dirs.length) {
         return
       }
+      const chosen = dirs[index]
+      if (!chosen) {
+        return
+      }
+      const nextDirs = [chosen, ...dirs.filter((_, i) => i !== index)]
       setDuplicateNotice(null)
       setConfirmingDiscard(false)
-      setDirs((prev) => {
-        const chosen = prev[index]
-        if (!chosen) {
-          return prev
-        }
-        return [chosen, ...prev.filter((_, i) => i !== index)]
-      })
+      setDirs(nextDirs)
+      persistEdit(name, nextDirs)
     }
 
     const handleRemoveDir = (dir: string) => {
+      if (editing && dirs.length <= 1) {
+        return
+      }
+      const nextDirs = dirs.filter((item) => item !== dir)
       setDuplicateNotice(null)
       setConfirmingDiscard(false)
-      setDirs((prev) => prev.filter((item) => item !== dir))
+      setDirs(nextDirs)
+      persistEdit(name, nextDirs)
     }
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault()
+      if (editing) {
+        return
+      }
       const trimmedName = name.trim()
       const missingName = !trimmedName
       const missingDirs = dirs.length === 0
@@ -156,9 +173,7 @@ export const createProjectsSettings = (deps: {
         addFolderRef.current?.focus()
         return
       }
-      const result = editing
-        ? store.update(editing.id, { name: trimmedName, dirs })
-        : store.create({ name: trimmedName, dirs })
+      const result = store.create({ name: trimmedName, dirs })
       if (!result.ok) {
         if (result.error === 'emptyName') {
           setNameError(t('projectsNameRequired'))
@@ -205,9 +220,17 @@ export const createProjectsSettings = (deps: {
             value={name}
             error={nameError}
             onChange={(event) => {
-              setName(event.target.value)
+              const nextName = event.target.value
+              setName(nextName)
               setConfirmingDiscard(false)
-              if (nameError) {
+              if (nameError && nextName.trim()) {
+                setNameError(null)
+              }
+              persistEdit(nextName, dirs)
+            }}
+            onBlur={() => {
+              if (editing && !name.trim()) {
+                setName(editing.name)
                 setNameError(null)
               }
             }}
@@ -263,14 +286,16 @@ export const createProjectsSettings = (deps: {
                           {t('projectsFolderSetPrimary')}
                         </Button>
                       ) : null}
-                      <button
-                        type="button"
-                        className={styles.removeButton}
-                        aria-label={t('projectsFolderRemove', { folder: label })}
-                        onClick={() => handleRemoveDir(dir)}
-                      >
-                        <IconCloseFill14 />
-                      </button>
+                      {!editing || dirs.length > 1 ? (
+                        <button
+                          type="button"
+                          className={styles.removeButton}
+                          aria-label={t('projectsFolderRemove', { folder: label })}
+                          onClick={() => handleRemoveDir(dir)}
+                        >
+                          <IconCloseFill14 />
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 )
@@ -329,11 +354,13 @@ export const createProjectsSettings = (deps: {
             </div>
           ) : null}
 
-          <div className={styles.formActions}>
-            <Button type="submit" variant="primary" size="s" shape="rounded">
-              {editing ? t('projectsSaveUpdate') : t('projectsSaveCreate')}
-            </Button>
-          </div>
+          {!editing ? (
+            <div className={styles.formActions}>
+              <Button type="submit" variant="primary" size="s" shape="rounded">
+                {t('projectsSaveCreate')}
+              </Button>
+            </div>
+          ) : null}
         </form>
 
         {editing ? (
