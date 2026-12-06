@@ -467,6 +467,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         List: providers.ModelList,
       },
       composerActions: mcp?.composerActions,
+      composerLeading: python ? [python.WorkingDirPicker] : undefined,
       composerSwitches: preferences ? [preferences.sandboxSwitch] : undefined,
       slashCommands: mcp?.slashCommands,
       openFile: workspaceFiles

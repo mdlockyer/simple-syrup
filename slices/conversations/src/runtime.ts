@@ -7,6 +7,7 @@ import { createToolRegistry, type ToolRegistry } from '@simple-syrup/lib-tools'
 import type { BrowserControlTakenOver } from '@simple-syrup/spine/facts/browser'
 import type {
   ActiveSessionChanged,
+  SessionCreated,
   SessionDeleted,
   SessionFilesChanged,
   SessionHistoryReplaced,
@@ -1414,6 +1415,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       }
       sessionId = session.id
       dispatch({ type: 'createSession', session })
+      deps.log.publish<SessionCreated>({ type: 'SessionCreated', sessionId: session.id })
       publishActiveSession(session.id)
     }
     const current = getSession(sessionId)

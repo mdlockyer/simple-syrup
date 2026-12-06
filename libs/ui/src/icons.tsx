@@ -650,6 +650,26 @@ export const IconCodeOutline14 = () => (
   </svg>
 )
 
+export const IconFolderOutline14 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M1.75 4.25C1.75 3.42157 2.42157 2.75 3.25 2.75H5.18934C5.58716 2.75 5.9687 2.90804 6.25 3.18934L6.81066 3.75C7.09196 4.0313 7.4735 4.18934 7.87132 4.18934H10.75C11.5784 4.18934 12.25 4.86091 12.25 5.68934V9.75C12.25 10.5784 11.5784 11.25 10.75 11.25H3.25C2.42157 11.25 1.75 10.5784 1.75 9.75V4.25Z"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
 export const IconLinkOutline16 = () => (
   <svg
     aria-hidden="true"

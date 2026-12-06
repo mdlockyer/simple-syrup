@@ -20,6 +20,12 @@ export type SessionFileDescriptor = {
   readonly createdAt: number
 }
 
+/** A new chat session was created from the new-chat composer. Discrete. */
+export type SessionCreated = {
+  readonly type: 'SessionCreated'
+  readonly sessionId: string
+}
+
 /** A chat session and everything it owns were deleted by the user. Discrete. */
 export type SessionDeleted = {
   readonly type: 'SessionDeleted'

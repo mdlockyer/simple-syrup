@@ -1,0 +1,111 @@
+@layer slice {
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-1-5);
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+    height: var(--ui-control-md);
+    padding: 0 var(--ui-space-2-5);
+    border: none;
+    border-radius: var(--ui-radius-pill);
+    background-color: transparent;
+    color: var(--ui-text-secondary);
+    font: var(--ui-type-label-strong);
+    cursor: pointer;
+    outline: none;
+    transition:
+      background-color var(--ui-duration-normal) var(--ui-ease-standard),
+      color var(--ui-duration-normal) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background-color: var(--ui-interactive-hover);
+        color: var(--ui-text-primary);
+      }
+    }
+
+    &:active:not(:disabled) {
+      background-color: var(--ui-interactive-active);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      color: var(--ui-text-disabled);
+      cursor: not-allowed;
+    }
+
+    @media (pointer: coarse) {
+      height: var(--ui-control-xl);
+    }
+  }
+
+  .pillOpen {
+    background-color: var(--ui-interactive-active);
+    color: var(--ui-text-primary);
+  }
+
+  .pillIcon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .folderName {
+    min-width: 0;
+    max-width: 168px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @container (max-width: 440px) {
+    .folderName {
+      max-width: 104px;
+    }
+  }
+
+  /* Matches RunMenu + ModelList geometry and typography. */
+  .menu {
+    --morph-menu-radius: calc(var(--ui-radius-lg) + var(--ui-space-1));
+    width: 296px;
+    padding: var(--ui-space-1-5);
+  }
+
+  .sectionLabel {
+    padding: var(--ui-space-2) var(--ui-space-2-5) var(--ui-space-1);
+    font: var(--ui-type-caption-strong);
+    color: var(--ui-text-muted);
+  }
+
+  .filter {
+    margin: 0 var(--ui-space-1) var(--ui-space-1-5);
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    max-height: min(360px, 50vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .empty {
+    margin: 0;
+    padding: var(--ui-space-2) var(--ui-space-2-5);
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+  }
+
+  .separator {
+    height: 1px;
+    margin: var(--ui-space-1-5) var(--ui-space-2-5);
+    background-color: var(--ui-border-subtle);
+  }
+}

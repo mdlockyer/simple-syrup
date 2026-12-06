@@ -114,6 +114,8 @@ export type PythonToolSettingPort = {
   readonly subscribe: (listener: () => void) => () => void
   readonly getHostWorkingDir: () => string
   readonly setHostWorkingDir: (dir: string) => void
+  readonly getRememberLastDir: () => boolean
+  readonly setRememberLastDir: (next: boolean) => void
   readonly pickHostWorkingDir?: () => Promise<string | null>
   readonly managed: ManagedRuntime
 }
@@ -129,6 +131,11 @@ export const createToolSetting = (port: PythonToolSettingPort) => {
       port.subscribe,
       port.getHostWorkingDir,
       port.getHostWorkingDir
+    )
+    const rememberLastDir = useSyncExternalStore(
+      port.subscribe,
+      port.getRememberLastDir,
+      port.getRememberLastDir
     )
     const [picking, setPicking] = useState(false)
 
@@ -163,35 +170,48 @@ export const createToolSetting = (port: PythonToolSettingPort) => {
         {enabled ? (
           <>
             {port.pickHostWorkingDir ? (
-              <SettingRow
-                label={t('settingsPythonHostDirLabel')}
-                description={hostDir || t('settingsPythonHostDirDefault')}
-                action={
-                  <div className={styles.hostDirActions}>
-                    {hostDir ? (
+              <>
+                <SettingRow
+                  label={t('settingsPythonHostDirLabel')}
+                  description={hostDir || t('settingsPythonHostDirDefault')}
+                  action={
+                    <div className={styles.hostDirActions}>
+                      {hostDir ? (
+                        <Button
+                          variant="outlined"
+                          size="s"
+                          shape="rounded"
+                          disabled={picking}
+                          onClick={() => port.setHostWorkingDir('')}
+                        >
+                          {t('settingsPythonHostDirReset')}
+                        </Button>
+                      ) : null}
                       <Button
                         variant="outlined"
                         size="s"
                         shape="rounded"
+                        loading={picking}
                         disabled={picking}
-                        onClick={() => port.setHostWorkingDir('')}
+                        onClick={() => void onPickFolder()}
                       >
-                        {t('settingsPythonHostDirReset')}
+                        {t('settingsPythonHostDirChoose')}
                       </Button>
-                    ) : null}
-                    <Button
-                      variant="outlined"
-                      size="s"
-                      shape="rounded"
-                      loading={picking}
-                      disabled={picking}
-                      onClick={() => void onPickFolder()}
-                    >
-                      {t('settingsPythonHostDirChoose')}
-                    </Button>
-                  </div>
-                }
-              />
+                    </div>
+                  }
+                />
+                <SettingRow
+                  label={t('settingsPythonRememberLastDirLabel')}
+                  description={t('settingsPythonRememberLastDirDescription')}
+                  action={
+                    <Switch
+                      checked={rememberLastDir}
+                      aria-label={t('settingsPythonRememberLastDirLabel')}
+                      onChange={port.setRememberLastDir}
+                    />
+                  }
+                />
+              </>
             ) : null}
             <RuntimeSetting />
           </>

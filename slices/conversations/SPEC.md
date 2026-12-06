@@ -49,7 +49,7 @@ IndexedDB `simple-syrup-sessions`), optional `tools` (`ToolRegistry`), optional 
 ## Spine facts
 
 - **Publishes (sticky):** `ActiveSessionChanged` (key `'unit'`), `SessionFilesChanged` (key `sessionId`, tombstoned on delete/replace).
-- **Publishes (discrete):** `ReplyLifecycleChanged`, `ToolFileDelivered`, `SessionDeleted`, `SessionHistoryReplaced`.
+- **Publishes (discrete):** `SessionCreated`, `ReplyLifecycleChanged`, `ToolFileDelivered`, `SessionDeleted`, `SessionHistoryReplaced`.
 - **Subscribes:** `BrowserControlTakenOver` (aborts active reply for that session).
 
 ## Behavioural invariants

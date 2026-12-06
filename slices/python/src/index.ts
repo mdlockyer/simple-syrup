@@ -6,7 +6,9 @@ import type {
 } from '@simple-syrup/lib-tools'
 import { IconCodeOutline14 } from '@simple-syrup/lib-ui'
 import type {
+  ActiveSessionChanged,
   ReplyLifecycleChanged,
+  SessionCreated,
   SessionDeleted,
   SessionFileDescriptor,
   SessionFilesChanged,
@@ -19,7 +21,7 @@ import {
   type NoticePort,
 } from '@simple-syrup/spine/ports'
 import type { EventLog } from '@simple-syrup/spine/runtime'
-import { createElement, type ReactElement } from 'react'
+import { createElement, type ComponentType, type ReactElement } from 'react'
 import {
   DEFAULT_PYTHON_PARAMS,
   createKernel,
@@ -39,6 +41,8 @@ import {
   buildPythonInstructions,
   type PythonToolDefinition,
 } from './tool.js'
+import { createWorkingDirPicker } from './WorkingDirPicker.js'
+import { createWorkingDirStore } from './workingDirs.js'
 
 export type { ManagedRuntime }
 export type {
@@ -51,7 +55,6 @@ export type {
 } from './kernel.js'
 
 const PYTHON_TOGGLE_KEY = 'simple-syrup:python'
-const PYTHON_HOST_CWD_KEY = 'simple-syrup:python-host-cwd'
 const MAX_LEDGER_GLOBALS = 24
 
 const normalizePath = (raw: string): string =>
@@ -143,6 +146,22 @@ export type PythonSlice = {
   RuntimeSetting(): ReactElement
   /** Settings section row for the unified Tools tab (enable switch + host folder + runtime). */
   ToolSetting(): ReactElement
+  /** Composer toolbar folder pill (visible only when Sandbox is off and Python is enabled). */
+  readonly WorkingDirPicker: ComponentType<{ readonly sessionId: string | null }>
+  /** Effective host working directory for a chat (`null` = new-chat draft; `''` = Home). */
+  workingDir(sessionId: string | null): string
+  /** Sets the host working directory for a chat (`null` = new-chat draft; `''` = Home). */
+  setWorkingDir(sessionId: string | null, dir: string): void
+  /** Recent non-empty directories shown in the composer picker. */
+  recentWorkingDirs(sessionId?: string | null): readonly string[]
+  /** Global default host working directory (`''` = Home). */
+  defaultWorkingDir(): string
+  /** Updates the global default host working directory (`''` = Home). */
+  setDefaultWorkingDir(dir: string): void
+  /** Whether new chats pre-select the most recently used working directory. */
+  rememberLastWorkingDir(): boolean
+  /** Toggles whether new chats pre-select the most recently used working directory. */
+  setRememberLastWorkingDir(next: boolean): void
   dispose(): void
 }
 
@@ -155,9 +174,10 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
   const isSandboxEnabled = () => sandbox?.get() ?? true
 
   let enabled = store.get(PYTHON_TOGGLE_KEY) !== 'false'
-  let hostWorkingDir = store.get(PYTHON_HOST_CWD_KEY)?.trim() ?? ''
+  let stateVersion = 0
   const toggleListeners = new Set<() => void>()
   const emitSettings = () => {
+    stateVersion += 1
     for (const listener of [...toggleListeners]) {
       listener()
     }
@@ -168,16 +188,6 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
     }
     enabled = next
     store.set(PYTHON_TOGGLE_KEY, String(next))
-    emitSettings()
-  }
-  const getHostWorkingDir = () => hostWorkingDir
-  const setHostWorkingDir = (next: string) => {
-    const trimmed = next.trim()
-    if (hostWorkingDir === trimmed) {
-      return
-    }
-    hostWorkingDir = trimmed
-    store.set(PYTHON_HOST_CWD_KEY, trimmed || null)
     emitSettings()
   }
 
@@ -199,6 +209,14 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
     },
   })
 
+  const workingDirs = createWorkingDirStore({
+    store,
+    onChange: emitSettings,
+    onSessionDirChanged: (sessionId) => {
+      void kernel.clearSession(sessionId).catch(() => {})
+    },
+  })
+
   const cleanupAgentWorkers = (sessionId: string) => {
     const workers = agentWorkersBySession.get(sessionId)
     if (!workers || workers.size === 0) {
@@ -216,12 +234,23 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
       const next = isSandboxEnabled()
       if (next !== lastSandbox) {
         lastSandbox = next
+        emitSettings()
         void kernel.reset(true).catch(() => {})
       }
     }) ?? (() => {})
 
   const unsubscribers = [
     unsubSandbox,
+    log.subscribe<ActiveSessionChanged>(
+      'ActiveSessionChanged',
+      ({ fact }) => {
+        workingDirs.onActiveSessionChanged(fact.sessionId)
+      },
+      { replaySticky: true }
+    ),
+    log.subscribe<SessionCreated>('SessionCreated', ({ fact }) => {
+      workingDirs.onSessionCreated(fact.sessionId, isSandboxEnabled())
+    }),
     log.subscribe<SessionFilesChanged>(
       'SessionFilesChanged',
       ({ fact }) => {
@@ -236,11 +265,13 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
     }),
     log.subscribe<SessionDeleted>('SessionDeleted', ({ fact }) => {
       filesBySession.delete(fact.sessionId)
+      workingDirs.onSessionDeleted(fact.sessionId)
       cleanupAgentWorkers(fact.sessionId)
       void kernel.clearSession(fact.sessionId).catch(() => {})
     }),
     log.subscribe<SessionHistoryReplaced>('SessionHistoryReplaced', () => {
       filesBySession.clear()
+      workingDirs.onHistoryReplaced()
       for (const sid of [...agentWorkersBySession.keys()]) {
         cleanupAgentWorkers(sid)
       }
@@ -314,12 +345,13 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
       const uploads = blobs
         ? buildSessionUploads(sessionFiles, (id) => blobs.get(id))
         : buildSessionUploads(sessionFiles, async () => undefined)
+      const sessionWorkingDir = workingDirs.getWorkingDir(ctx.sessionId)
       const outcome = await kernel.run(code, {
         signal: ctx.signal,
         sessionId: ctx.sessionId,
         ...(workerId ? { workerId } : {}),
         sandboxed: effectiveSandboxed,
-        ...(!effectiveSandboxed && hostWorkingDir ? { workingDir: hostWorkingDir } : {}),
+        ...(!effectiveSandboxed && sessionWorkingDir ? { workingDir: sessionWorkingDir } : {}),
         uploads,
         onPhase: (phase) => ctx.onProgress({ phase }),
       })
@@ -410,20 +442,36 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
 
   const RuntimeSetting = createRuntimeSetting(runtime)
   const pickFolder = native.pickFolder
+  const subscribeSettings = (listener: () => void) => {
+    toggleListeners.add(listener)
+    return () => {
+      toggleListeners.delete(listener)
+    }
+  }
   const ToolSetting = createToolSetting({
     isEnabled: () => enabled,
     setEnabled,
-    subscribe: (listener) => {
-      toggleListeners.add(listener)
-      return () => {
-        toggleListeners.delete(listener)
-      }
-    },
-    getHostWorkingDir,
-    setHostWorkingDir,
-    ...(pickFolder ? { pickHostWorkingDir: () => pickFolder(hostWorkingDir || undefined) } : {}),
+    subscribe: subscribeSettings,
+    getHostWorkingDir: workingDirs.getDefaultDir,
+    setHostWorkingDir: workingDirs.setDefaultDir,
+    getRememberLastDir: workingDirs.getRememberLastDir,
+    setRememberLastDir: workingDirs.setRememberLastDir,
+    ...(pickFolder
+      ? { pickHostWorkingDir: () => pickFolder(workingDirs.getDefaultDir() || undefined) }
+      : {}),
     managed: runtime,
   })
+  const WorkingDirPicker = pickFolder
+    ? createWorkingDirPicker({
+        getVersion: () => stateVersion,
+        subscribe: subscribeSettings,
+        isVisible: () => enabled && !isSandboxEnabled(),
+        getWorkingDir: workingDirs.getWorkingDir,
+        getRecentDirs: workingDirs.getRecentDirs,
+        setWorkingDir: workingDirs.setWorkingDir,
+        pickFolder,
+      })
+    : () => null
 
   return {
     toolName: PYTHON_TOOL_NAME,
@@ -434,6 +482,14 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
     runtime,
     RuntimeSetting,
     ToolSetting,
+    WorkingDirPicker,
+    workingDir: workingDirs.getWorkingDir,
+    setWorkingDir: workingDirs.setWorkingDir,
+    recentWorkingDirs: (sessionId = null) => workingDirs.getRecentDirs(sessionId),
+    defaultWorkingDir: workingDirs.getDefaultDir,
+    setDefaultWorkingDir: workingDirs.setDefaultDir,
+    rememberLastWorkingDir: workingDirs.getRememberLastDir,
+    setRememberLastWorkingDir: workingDirs.setRememberLastDir,
     dispose: () => {
       filesBySession.clear()
       agentWorkersBySession.clear()

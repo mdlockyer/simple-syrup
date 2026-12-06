@@ -92,6 +92,8 @@ export type ConversationsViewDeps = {
   readonly useHasComposerDock?: (sessionId: string) => boolean
   /** Optional extra items rendered inside the composer's `+` menu. */
   readonly composerActions?: readonly ComposerActionSlot[]
+  /** Optional leading controls rendered beside `+` under the composer. */
+  readonly composerLeading?: readonly ComponentType<{ readonly sessionId: string | null }>[]
   /** Optional extra switches rendered inside the composer's Tools menu. */
   readonly composerSwitches?: readonly ComposerSwitchSlot[]
   /** Optional slash-command provider queried when a draft starts with `/`. */

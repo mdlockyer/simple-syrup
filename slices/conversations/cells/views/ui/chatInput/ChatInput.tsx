@@ -474,6 +474,9 @@ const Input = ({
             onUploadFiles={openFilePicker}
             onCompact={sessionId ? () => void compactSession(sessionId) : undefined}
           />
+          {deps.ui.composerLeading?.map((Leading, index) => (
+            <Leading key={index} sessionId={sessionId} />
+          ))}
           {compacting && !streaming ? (
             <span className={styles.compactingStatus} role="status" aria-live="polite">
               {t('compactingConversation')}

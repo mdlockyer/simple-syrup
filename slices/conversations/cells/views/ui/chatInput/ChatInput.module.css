@@ -297,7 +297,7 @@
   .left {
     display: flex;
     align-items: center;
-    gap: var(--ui-space-0-5);
+    gap: var(--ui-space-1);
     min-width: 0;
   }
 

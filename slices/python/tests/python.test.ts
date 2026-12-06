@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type {
+  ActiveSessionChanged,
   ReplyLifecycleChanged,
+  SessionCreated,
   SessionDeleted,
   SessionFilesChanged,
   SessionHistoryReplaced,
@@ -1239,5 +1241,151 @@ describe('python slice: sandbox/host modes, parallel agent workers, repl-state l
     assert.ok(!sandboxInst.includes('—'))
 
     python.dispose()
+  })
+
+  it('tracks per-chat working folders, recent folders, and new-chat last-folder inheritance', async () => {
+    const events = new EventLog()
+    const store = memoryStore()
+    const seenRuns: Array<{ sessionId?: string; workingDir?: string; sandboxed?: boolean }> = []
+    const resetCalls: Array<{ sessionId?: string; workerId?: string } | undefined> = []
+
+    const native: NativePythonHost = {
+      run: async (_code, sessionId, _timeoutMs, opts) => {
+        seenRuns.push({
+          sessionId,
+          workingDir: opts?.workingDir,
+          sandboxed: opts?.sandboxed,
+        })
+        return response({ stdout: 'ok\n' })
+      },
+      interrupt: async () => {},
+      reset: async (opts) => {
+        resetCalls.push(opts)
+      },
+      stageUpload: async () => {},
+      onPhase: () => () => {},
+      runtimeStatus: async () => ({ ready: true, version: '3.13', venvPython: null, packages: [] }),
+      resetRuntime: async () => {},
+      pickFolder: async () => null,
+    }
+
+    const python = createPythonSlice({
+      log: events,
+      native,
+      store,
+      sandbox: { get: () => false, subscribe: () => () => {} },
+    })
+
+    const runIn = (sessionId: string) =>
+      python.capability.run(
+        { id: `c-${sessionId}`, name: 'python', input: { code: '1+1' } },
+        {
+          sessionId,
+          replyId: 'r1',
+          signal: new AbortController().signal,
+          caller: { kind: 'reply' },
+          citedUrls: new Map(),
+          isActive: () => true,
+          onProgress: () => {},
+          readReplyState: () => undefined,
+          writeReplyState: () => {},
+        }
+      )
+
+    // Default starts at Home (''); setting default adds to recent list.
+    assert.equal(python.defaultWorkingDir(), '')
+    python.setDefaultWorkingDir('/Users/test/Default///')
+    assert.equal(python.defaultWorkingDir(), '/Users/test/Default')
+    assert.equal(python.workingDir('s1'), '/Users/test/Default')
+    assert.deepEqual(python.recentWorkingDirs(), ['/Users/test/Default'])
+
+    // Per-chat folders isolate sessions and allow explicit Home ('') override.
+    python.setWorkingDir('s1', '/Users/test/Projects/')
+    python.setWorkingDir('s2', '')
+    assert.equal(python.workingDir('s1'), '/Users/test/Projects')
+    assert.equal(python.workingDir('s2'), '')
+    assert.deepEqual(python.recentWorkingDirs('s1'), [
+      '/Users/test/Projects',
+      '/Users/test/Default',
+    ])
+
+    await runIn('s1')
+    await runIn('s2')
+    assert.equal(seenRuns[0]?.workingDir, '/Users/test/Projects')
+    assert.equal(seenRuns[1]?.workingDir, undefined, 'explicit Home omits workingDir override')
+
+    // Changing an active chat's folder clears its worker so the next run respawns in the new dir.
+    resetCalls.length = 0
+    python.setWorkingDir('s1', '/Users/test/Other')
+    await Promise.resolve()
+    assert.deepEqual(resetCalls, [{ sessionId: 's1' }])
+
+    // With rememberLastWorkingDir OFF, clicking New Chat from s1 uses the default folder.
+    assert.equal(python.rememberLastWorkingDir(), false)
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: 's1',
+    })
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: null,
+    })
+    assert.equal(python.workingDir(null), '/Users/test/Default')
+
+    // With rememberLastWorkingDir ON, clicking New Chat from s1 pre-sets s1's folder.
+    python.setRememberLastWorkingDir(true)
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: 's1',
+    })
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: null,
+    })
+    assert.equal(python.workingDir(null), '/Users/test/Other')
+
+    // Sending on New Chat snapshots the pre-set folder onto the created session.
+    events.publish<SessionCreated>({ type: 'SessionCreated', sessionId: 's3' })
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: 's3',
+    })
+    assert.equal(python.workingDir('s3'), '/Users/test/Other')
+    await runIn('s3')
+    assert.equal(seenRuns[2]?.workingDir, '/Users/test/Other')
+
+    // Deleting active session s3 clears its override without losing last-used dir.
+    events.publish<SessionDeleted>({ type: 'SessionDeleted', sessionId: 's3' })
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: null,
+    })
+    assert.equal(python.workingDir(null), '/Users/test/Other')
+
+    // Explicitly changing the new-chat draft folder overrides before SessionCreated.
+    python.setWorkingDir(null, '/Users/test/Fresh')
+    assert.equal(python.workingDir(null), '/Users/test/Fresh')
+    events.publish<SessionCreated>({ type: 'SessionCreated', sessionId: 's4' })
+    assert.equal(python.workingDir('s4'), '/Users/test/Fresh')
+
+    // Persistence survives slice recreation.
+    python.dispose()
+    const reloaded = createPythonSlice({
+      log: new EventLog(),
+      native,
+      store,
+      sandbox: { get: () => false, subscribe: () => () => {} },
+    })
+    assert.equal(reloaded.defaultWorkingDir(), '/Users/test/Default')
+    assert.equal(reloaded.rememberLastWorkingDir(), true)
+    assert.equal(reloaded.workingDir('s4'), '/Users/test/Fresh')
+    assert.equal(reloaded.workingDir(null), '/Users/test/Fresh')
+    assert.deepEqual(reloaded.recentWorkingDirs(), [
+      '/Users/test/Fresh',
+      '/Users/test/Other',
+      '/Users/test/Projects',
+      '/Users/test/Default',
+    ])
+    reloaded.dispose()
   })
 })
