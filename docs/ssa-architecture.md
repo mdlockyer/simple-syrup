@@ -10,7 +10,7 @@ mechanical CI verification.
 ```mermaid
 flowchart TD
   App["app/ (Thin Factory Composition Root + Shell)"]
-  Slices["slices/* (13 Sealed Feature Slices — zero lateral imports)"]
+  Slices["slices/* (12 Sealed Feature Slices — zero lateral imports)"]
   Contracts["libs/chat-archive-contract (Tier-1c Opt-In Contract: conversations + history-backup)"]
   Libs["libs/* (5 Domain-Free Libraries: agent, markdown, stage, tools, ui)"]
   Spine["spine/ (EventLog Runtime, Ports, Semantic Design Tokens, Instance-Scoped i18n, 7 Active Facts)"]
@@ -36,11 +36,11 @@ flowchart TD
 | `web-research`    | `@simple-syrup/slice-web-research`     | Everyday Firecrawl `web_search` and local/Firecrawl `web_scrape`                                    | Yes       | `simple-syrup:search`, Firecrawl key                                        |
 | `deep-research`   | `@simple-syrup/slice-deep-research`   | Always-available 5-step Deep Research workflow & quote-verified `'research'` profile               | Yes       | `simple-syrup:deep-research`                                                |
 | `python`          | `@simple-syrup/slice-python`          | Native desktop sandboxed Python runner                                                             | Yes       | `simple-syrup:python`, uploads mounting                                     |
-| `workspace-files` | `@simple-syrup/slice-workspace-files` | Depth-1: `present_file`, `edit_file`, `read_file`, `list_files`, File Preview panel                | Yes       | Artifact versions, `HeaderToggle`, `PreviewPanel`                        |
+| `workspace-files` | `@simple-syrup/slice-workspace-files` | Depth-2 (`kernel/` + 3 cells: `tools`, `preview`, `activity`): file tools & Preview panel          | Yes       | Artifact versions, `HeaderToggle`, `PreviewPanel`                        |
 | `browser`         | `@simple-syrup/slice-browser`         | Depth-2 (`kernel/` + 3 cells: `runtime`, `tools`, `panel`): desktop multi-tab browser & tools      | Yes       | `simple-syrup:browser`, `simple-syrup:browser-allow-localhost`, `HeaderToggle` |
 | `ask-user`        | `@simple-syrup/slice-ask-user`        | `ask_user` clarifying question tool & composer dock                                                | Yes       | `ComposerDock`, Front Stage summary notes                                |
 | `mcp`             | `@simple-syrup/slice-mcp`             | Depth-2 (`kernel/` + 4 cells: `client`, `tools`, `apps`, `views`): MCP `2026-07-28` + legacy host  | Yes       | `simple-syrup:mcp-*`, Settings MCP tab, `ComposerDock`, `AppPanel`          |
-| `subagents`       | `@simple-syrup/slice-subagents`       | General-purpose read-only `subagent`, shared board, `wait`, `post`, `stop_subagent`                | Yes       | `simple-syrup:subagents`, `SubagentsSetting`, `TurnLifecycleHooks`          |
+| `subagents`       | `@simple-syrup/slice-subagents`       | Depth-2 (`kernel/` + 3 cells: `runtime`, `activity`, `settings`): read-only `subagent` & board     | Yes       | `simple-syrup:subagents`, `SubagentsSetting`, `TurnLifecycleHooks`          |
 | `history-backup`  | `@simple-syrup/slice-history-backup`  | Export/import lossless v4 snapshot ZIP archives & Settings Data tab                                | Yes       | Backward-compatible import of older dual-layer v4 ZIPs                   |
 
 ## Collaboration Without Coupling
@@ -79,7 +79,7 @@ and `history-backup` are domain-blind:
 - **Add a brand-new slice:** implement `createMySlice(deps)` exporting `capability: ToolCapability`
   and `dispose()`, then pass it in `extraCapabilities` (or append it to `baseCapabilities` in
   `app/runtime.ts`). Composer toggle, tool execution, `summary` schema prepending, Work Strip tally,
-  Activity Inspector lane, subagent profile discovery, and v3 ZIP archive serialization work
+  Activity Inspector lane, subagent profile discovery, and v4 ZIP snapshot export/import work
   immediately without modifying any existing slice.
 
 ## Depth-2 Graduation Discipline
@@ -98,8 +98,15 @@ complexity justify shrinking the per-task Working Set Radius:
   approval & MRTR form validation, deny-by-default MCP Apps CSP builder, and forgiving `mcpServers`
   JSON/argv config parsers in `kernel/`; zero secret values in `KeyValueStore`; `PanelSlot` owns
   MCP Apps side-panel visibility.
-- **`slices/workspace-files`** deliberately stays flat at Depth-1 (~3.2K LOC, compact `state.ts`,
-  already uses `PanelSlot` as sole owner with zero state duplication).
+- **`slices/providers`** (`kernel/` + `cells/{runtime,first-run,settings,model-picker}`): pure
+  catalog snapshot, key detection, provider marks, and unified first-run/settings state in
+  `kernel/`; DeepSeek runs as an equal peer with zero mandatory primary fallback.
+- **`slices/subagents`** (`kernel/` + `cells/{runtime,activity,settings}`): pure shared-board,
+  citation verification, and tool-name types in `kernel/`; standalone `SubagentsSetting` cell
+  keeps the Settings window free of dummy runtime instantiation.
+- **`slices/workspace-files`** (`kernel/` + `cells/{tools,preview,activity}`): pure artifact
+  versioning, file-kind classification, and formatting in `kernel/`; `PanelSlot` is sole owner of
+  preview panel visibility with zero shadow state.
 
 ## Mechanical Verification (CI Gates)
 
@@ -115,8 +122,8 @@ boundaries mechanically:
 | **Strict `CELL-ISOLATION`**       | `scripts/check-dag.mjs`     | Cells never cross-import siblings or import `src/`; external code imports only `cells/<name>/index.js`        |
 | **Zero Orphan Spine Facts**       | `scripts/check-dag.mjs`     | Every fact in `spine/facts/` is referenced by >= 2 distinct production packages (`[ORPHAN-FACT]`)             |
 | **S1–S5 Lifecycle & Ownership**   | `scripts/check-dag.mjs`     | Factory-scoped stores/IDB (S1), `dispose()` (S2), no `lateBindings` (S3), domain-blind conversations (S4), S5 |
-| **Rust ↔ TS IPC & Policy Parity** | `scripts/check-ipc.mjs`     | 1-to-1 parity across 33 Tauri commands, 6 events, centralized bridge, and 4 cross-language policy invariants  |
-| **Design Tokens & AA Contrast**   | `scripts/check-design.mjs`  | `@layer` isolation, semantic `--ui-*` tokens only, 40 WCAG 2.2 AA contrast pairs (light & dark)               |
+| **Rust ↔ TS IPC & Policy Parity** | `scripts/check-ipc.mjs`     | 1-to-1 parity across 60 Tauri commands, 12 events, centralized bridge, and 7 cross-language policy invariants |
+| **Design Tokens & AA Contrast**   | `scripts/check-design.mjs`  | `@layer` isolation, 156 semantic `--ui-*` tokens, 54 WCAG 2.2 AA contrast pairs (light & dark)                |
 
 ## Proving CSA / SSA Live
 
@@ -127,6 +134,6 @@ boundaries mechanically:
   ```
 
   Proves (1) multi-instance isolation in one process, (2) bare 2-slice boot and the full N-1
-  optional slice omission matrix (9 optional slices), (3) zero-touch drop-in synthetic `calculator`
+  optional slice omission matrix (10 optional slices), (3) zero-touch drop-in synthetic `calculator`
   slice across all surfaces, and (4) Spine `EventLog` sticky replay, causal envelopes, and tombstone
   eviction.
