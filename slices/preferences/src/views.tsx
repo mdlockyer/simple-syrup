@@ -92,10 +92,6 @@ export const createViews = (preferences: Preferences) => {
     id: 'sandbox',
     icon: <IconLockOutline12 />,
     label: (locale: Locale) => preferencesMessages.translate(locale, 'sandboxLabel'),
-    description: (locale: Locale) =>
-      preferences.getSandboxEnabled()
-        ? null
-        : preferencesMessages.translate(locale, 'sandboxHostDescription'),
     pillBadge: (locale: Locale) =>
       preferences.getSandboxEnabled()
         ? null

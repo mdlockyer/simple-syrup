@@ -115,7 +115,6 @@ const useComposerExtraSwitches = (
       key: slot.id,
       icon: slot.icon,
       label: slot.label(locale),
-      description: slot.description?.(locale) ?? null,
       pillBadge: slot.pillBadge?.(locale) ?? null,
       checked: slot.isChecked(),
       onToggle: slot.onToggle,

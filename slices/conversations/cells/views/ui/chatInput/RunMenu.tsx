@@ -9,7 +9,7 @@ import {
   handleMenuRowKey,
 } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { describeReasoning, formatTokenCount, useTranslate } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'
 import type { ComposerToolSwitch } from './ComposerMenu.js'
@@ -129,17 +129,15 @@ export const RunMenu = ({
         <>
           <div className={styles.separator} role="separator" />
           {tools.map((tool) => (
-            <Fragment key={tool.key}>
-              <Switch
-                block
-                data-menu-row=""
-                icon={tool.icon}
-                label={tool.label}
-                checked={tool.checked}
-                onChange={tool.onToggle}
-              />
-              {tool.description ? <p className={styles.switchNote}>{tool.description}</p> : null}
-            </Fragment>
+            <Switch
+              key={tool.key}
+              block
+              data-menu-row=""
+              icon={tool.icon}
+              label={tool.label}
+              checked={tool.checked}
+              onChange={tool.onToggle}
+            />
           ))}
         </>
       ) : null}
@@ -193,7 +191,7 @@ export const RunMenu = ({
         anchorRef={anchorRef}
         side="top"
         align="end"
-        measureKey={`${tools.length}:${tools.map((tool) => (tool.description ? '1' : '0')).join('')}:${reasoning ? 1 : 0}`}
+        measureKey={`${tools.length}:${reasoning ? 1 : 0}`}
         page={{ key: shownPage, depth: PAGE_DEPTH[shownPage] }}
         autoFocusSurface
         role="dialog"

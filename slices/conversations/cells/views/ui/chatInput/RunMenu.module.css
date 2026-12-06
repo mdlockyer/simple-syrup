@@ -130,13 +130,6 @@
     color: var(--ui-text-muted);
   }
 
-  .switchNote {
-    margin: 0;
-    padding: 0 var(--ui-space-2-5) var(--ui-space-1-5);
-    font: var(--ui-type-caption);
-    color: var(--ui-text-muted);
-  }
-
   .pageHeader {
     display: flex;
     align-items: center;

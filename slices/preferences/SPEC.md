@@ -21,7 +21,7 @@ and the app applies the theme to the page.
 | `getEffectiveCustomInstructions()`                                                                       | Active instructions for the model (`''` when paused or unset).                |
 | `customInstructionsSwitch`                                                                               | Domain-blind composer switch slot (visible only when instructions exist).     |
 | `getSandboxEnabled()` / `setSandboxEnabled(on)` / `useSandboxEnabled()`                                  | Global execution sandbox preference (`simple-syrup:sandbox`, default `true`). |
-| `sandboxSwitch`                                                                                          | Domain-blind composer switch slot with quiet `Host` badge/note when off.      |
+| `sandboxSwitch`                                                                                          | Domain-blind composer switch slot with quiet `Host` badge when off.           |
 | `getLocationLabel(locale)`                                                                               | The location as words for the model, `''` when unset.                         |
 | `usesProvinceLocation`                                                                                   | Whether location is picked as a Chinese province/city (else a country).       |
 | `ThemeSetting`, `LocaleSetting`, `LocationSetting`, `CustomInstructionsSetting`                          | Settings rows.                                                                |
@@ -54,8 +54,8 @@ and the app applies the theme to the page.
    enabled; unset defaults to `true`). `getEffectiveCustomInstructions()` returns `''` while
    paused without altering the stored text. Changes notify subscribers.
 9. **Sandbox mode.** Saved under `simple-syrup:sandbox` (`'false'` when off, removed when on; unset
-   defaults to `true`). `sandboxSwitch` emits `pillBadge` (`Host`) and a 1-line `description` only
-   when off (quiet normal day when on).
+   defaults to `true`). `sandboxSwitch` emits `pillBadge` (`Host`) only when off (quiet normal day
+   when on).
 10. **Storage unavailable** (the store drops writes): values still change for this session.
 
 ## Facts

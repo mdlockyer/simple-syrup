@@ -279,14 +279,13 @@ describe('preferences: storage unavailable', () => {
     assert.equal(calls, 1, 'subscribers must not fire after dispose()')
   })
 
-  it('persists simple-syrup:sandbox (default on) and exposes quiet Host badge/note only when off', () => {
+  it('persists simple-syrup:sandbox (default on) and exposes quiet Host badge only when off', () => {
     const { prefs, store } = slice()
 
     assert.equal(prefs.getSandboxEnabled(), true)
     assert.equal(prefs.sandboxSwitch.isVisible(), true)
     assert.equal(prefs.sandboxSwitch.isChecked(), true)
     assert.equal(prefs.sandboxSwitch.pillBadge('en-US'), null)
-    assert.equal(prefs.sandboxSwitch.description('en-US'), null)
 
     let notifications = 0
     const unsub = prefs.sandboxSwitch.subscribe(() => {
@@ -299,7 +298,6 @@ describe('preferences: storage unavailable', () => {
     assert.equal(store.get('simple-syrup:sandbox'), 'false')
     assert.equal(prefs.sandboxSwitch.isChecked(), false)
     assert.equal(prefs.sandboxSwitch.pillBadge('en-US'), 'Host')
-    assert.ok(prefs.sandboxSwitch.description('en-US'))
 
     const reloaded = slice({ 'simple-syrup:sandbox': 'false' }).prefs
     assert.equal(reloaded.getSandboxEnabled(), false)
@@ -310,7 +308,6 @@ describe('preferences: storage unavailable', () => {
     assert.equal(prefs.getSandboxEnabled(), true)
     assert.equal(store.get('simple-syrup:sandbox'), null)
     assert.equal(prefs.sandboxSwitch.pillBadge('en-US'), null)
-    assert.equal(prefs.sandboxSwitch.description('en-US'), null)
 
     unsub()
     prefs.dispose()

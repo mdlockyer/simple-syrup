@@ -40,7 +40,6 @@ export type ComposerSwitchSlot = {
   readonly id: string
   readonly icon: ReactNode
   readonly label: (locale: Locale) => string
-  readonly description?: (locale: Locale) => string | null
   /** Optional quiet ambient cue shown on the closed run-menu pill when active (e.g. "Host"). */
   readonly pillBadge?: (locale: Locale) => string | null
   readonly isVisible: () => boolean

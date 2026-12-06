@@ -26,7 +26,6 @@ export const preferencesMessages = defineMessages({
     customInstructionsCount: '{count} / {limit}',
     sandboxLabel: '沙箱隔离',
     sandboxHostBadge: '宿主机',
-    sandboxHostDescription: '工具直接运行在本机，无需审批确认',
   },
   'en-US': {
     themeLabel: 'Theme',
@@ -55,6 +54,5 @@ export const preferencesMessages = defineMessages({
     customInstructionsCount: '{count} / {limit}',
     sandboxLabel: 'Sandbox',
     sandboxHostBadge: 'Host',
-    sandboxHostDescription: 'Tools run directly on this machine without prompts',
   },
 })
