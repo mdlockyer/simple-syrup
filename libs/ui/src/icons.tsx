@@ -1140,29 +1140,61 @@ export const IconLockOutline12 = () => (
   </svg>
 )
 
-export const IconUnlockOutline12 = () => (
+export const IconShieldOutline14 = () => (
   <svg
     aria-hidden="true"
     focusable="false"
-    width={12}
-    height={12}
-    viewBox="0 0 12 12"
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
   >
-    <rect
-      x="2.2"
-      y="5.3"
-      width="7.6"
-      height="5.2"
-      rx="1.4"
+    <path
+      d="M7 1.5L2.25 3.25V6.75C2.25 9.65 4.25 11.75 7 12.5C9.75 11.75 11.75 9.65 11.75 6.75V3.25L7 1.5Z"
       stroke="currentColor"
-      strokeWidth="1.15"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
     <path
-      d="M3.8 5.3V3.8C3.8 2.58 4.78 1.6 6 1.6C6.95 1.6 7.75 2.19 8.06 3.02"
+      d="M5 7.1L6.4 8.5L9.1 5.6"
       stroke="currentColor"
-      strokeWidth="1.15"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+export const IconShieldOffOutline14 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M4.45 2.44L7 1.5L11.75 3.25V6.75C11.75 7.56 11.54 8.3 11.15 8.95"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M2.25 4.4V6.75C2.25 9.65 4.25 11.75 7 12.5C7.95 12.24 8.8 11.78 9.48 11.18"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M1.75 1.75L12.25 12.25"
+      stroke="currentColor"
+      strokeWidth={1.25}
       strokeLinecap="round"
     />
   </svg>

@@ -3,8 +3,8 @@ import {
   IconEditOutline16,
   IconFollowsystemOutline16,
   IconLightOutline16,
-  IconLockOutline12,
-  IconUnlockOutline12,
+  IconShieldOffOutline14,
+  IconShieldOutline14,
   SegmentedControl,
   Select,
   SettingInlineConfirm,
@@ -91,17 +91,17 @@ export const createViews = (preferences: Preferences) => {
 
   const sandboxSwitch = {
     id: 'sandbox',
-    icon: <IconLockOutline12 />,
+    icon: <IconShieldOutline14 />,
     label: (locale: Locale) => preferencesMessages.translate(locale, 'sandboxLabel'),
     pillIndicator: (locale: Locale) =>
       preferences.getSandboxEnabled()
         ? {
-            icon: <IconLockOutline12 />,
+            icon: <IconShieldOutline14 />,
             label: preferencesMessages.translate(locale, 'sandboxOnStatus'),
             tone: 'success' as const,
           }
         : {
-            icon: <IconUnlockOutline12 />,
+            icon: <IconShieldOffOutline14 />,
             label: preferencesMessages.translate(locale, 'sandboxOffStatus'),
             tone: 'muted' as const,
           },
