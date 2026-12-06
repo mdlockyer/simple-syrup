@@ -21,22 +21,11 @@ import {
   TextField,
   TileButton,
   TileGrid,
-  boxOf,
-  flyNode,
   useEnterOnChange,
-  type ElementBox,
   type KeyFieldPhase,
 } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
-import {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type MouseEvent,
-  type ReactNode,
-} from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   FEATURED_PROVIDER_ORDER,
   KNOWN_PROVIDERS,
@@ -56,12 +45,6 @@ type DrillView =
   | { readonly kind: 'list' }
   | { readonly kind: 'provider'; readonly providerId: string }
   | { readonly kind: 'custom'; readonly endpointId: string | null }
-
-type PendingMarkFlight = {
-  readonly targetSelector: string
-  readonly svg: SVGElement
-  readonly from: ElementBox
-}
 
 const SettingsProviderMark = ({ id }: { readonly id: string }) => {
   const mark = getProviderMark(id)
@@ -87,10 +70,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
   const ProvidersSettings = ({ footer }: { readonly footer?: ReactNode } = {}) => {
     const t = providersMessages.useTranslate()
     const state = useSyncExternalStore(port.subscribe, port.getState, port.getState)
-    const rootRef = useRef<HTMLDivElement>(null)
-    const flightLayerRef = useRef<HTMLDivElement>(null)
     const feedbackRef = useRef<HTMLDivElement>(null)
-    const pendingFlightRef = useRef<PendingMarkFlight | null>(null)
 
     const [view, setView] = useState<DrillView>({ kind: 'list' })
     const [quickKey, setQuickKey] = useState('')
@@ -135,54 +115,6 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
 
     useEnterOnChange(feedbackRef, feedback ? `${feedback.error}:${feedback.text}` : '')
 
-    // Runs any queued shared-element mark flight after the destination view paints.
-    useLayoutEffect(() => {
-      const pending = pendingFlightRef.current
-      const root = rootRef.current
-      const layer = flightLayerRef.current
-      if (!pending || !root || !layer) {
-        return
-      }
-      pendingFlightRef.current = null
-      const target = root.querySelector<HTMLElement>(pending.targetSelector)
-      if (!target) {
-        return
-      }
-      const to = boxOf(target, root)
-      target.style.visibility = 'hidden'
-      const { animation } = flyNode(layer, pending.svg, pending.from, to, {
-        duration: 360,
-        className: styles.flightMark,
-        autoRemove: true,
-      })
-      if (!animation) {
-        target.style.visibility = ''
-        return
-      }
-      const reveal = () => {
-        target.style.visibility = ''
-      }
-      animation.addEventListener('finish', reveal, { once: true })
-      animation.addEventListener('cancel', reveal, { once: true })
-      return () => {
-        animation.cancel()
-        target.style.visibility = ''
-      }
-    }, [view, state.connectedProviderIds.length])
-
-    const queueFlightFromElement = (sourceEl: Element | null, targetSelector: string) => {
-      const root = rootRef.current
-      const svg = sourceEl?.querySelector('svg')
-      if (!root || !svg) {
-        return
-      }
-      pendingFlightRef.current = {
-        targetSelector,
-        svg,
-        from: boxOf(svg, root),
-      }
-    }
-
     const describeVerifyError = (result: ProviderVerifyResult): string => {
       if (result.kind === 'invalid') {
         return t('quickAddInvalid')
@@ -209,8 +141,6 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
           const updated = port.getState()
           const count = updated.providers[effectiveProviderId]?.enabledModels.length ?? 0
           const providerName = KNOWN_PROVIDERS[effectiveProviderId]?.name ?? effectiveProviderId
-          const leadingMark = rootRef.current?.querySelector('[data-quick-mark]') ?? null
-          queueFlightFromElement(leadingMark, `[data-connected-mark="${effectiveProviderId}"]`)
           setQuickPhase('done')
           setFeedback({
             text: t('quickAddConnected', { provider: providerName, count }),
@@ -230,10 +160,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
       }
     }
 
-    const openProviderDrill = (providerId: string, event?: MouseEvent<HTMLElement>) => {
-      if (event) {
-        queueFlightFromElement(event.currentTarget, '[data-drill-mark]')
-      }
+    const openProviderDrill = (providerId: string) => {
       setModelSearch('')
       setReplaceKeyInput('')
       setReplacePhase('idle')
@@ -280,14 +207,14 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
       )
 
       return (
-        <div ref={rootRef} className={styles.root}>
+        <div className={styles.root}>
           <DrillInPage
             variant="inline"
             backLabel={t('providersHeading')}
             onBack={() => setView({ kind: 'list' })}
             title={
               <span className={styles.drillTitle}>
-                <span className={styles.drillMark} data-drill-mark="">
+                <span className={styles.drillMark}>
                   <SettingsProviderMark id={providerId} />
                 </span>
                 <span>{providerName}</span>
@@ -470,7 +397,6 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
               ) : null}
             </div>
           </DrillInPage>
-          <div ref={flightLayerRef} className={styles.flightLayer} aria-hidden="true" />
         </div>
       )
     }
@@ -483,7 +409,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
       const isCustomPreset = Boolean(existing) || customPreset === 'custom'
 
       return (
-        <div ref={rootRef} className={styles.root}>
+        <div className={styles.root}>
           <DrillInPage
             variant="inline"
             backLabel={t('providersHeading')}
@@ -645,7 +571,6 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
               </SettingSection>
             </div>
           </DrillInPage>
-          <div ref={flightLayerRef} className={styles.flightLayer} aria-hidden="true" />
         </div>
       )
     }
@@ -654,7 +579,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
     const availableFeatured = FEATURED_PROVIDER_ORDER.filter((id) => !connectedSet.has(id))
 
     return (
-      <div ref={rootRef} className={styles.root}>
+      <div className={styles.root}>
         <SettingsPageHeader
           title={t('providersHeading')}
           description={t('providersDescription')}
@@ -705,7 +630,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
               placeholder={t('quickAddPlaceholder')}
               leading={
                 quickKey.trim() && effectiveProviderId ? (
-                  <span className={styles.leadingMark} data-quick-mark="">
+                  <span className={styles.leadingMark}>
                     <SettingsProviderMark id={effectiveProviderId} />
                   </span>
                 ) : (
@@ -763,10 +688,10 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
                     key={id}
                     type="button"
                     className={styles.providerRowButton}
-                    onClick={(event) => openProviderDrill(id, event)}
+                    onClick={() => openProviderDrill(id)}
                   >
                     <span className={styles.providerRowMain}>
-                      <span className={styles.rowMark} data-connected-mark={id}>
+                      <span className={styles.rowMark}>
                         <SettingsProviderMark id={id} />
                       </span>
                       <span className={styles.providerMeta}>
@@ -794,7 +719,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
                       key={id}
                       icon={<SettingsProviderMark id={id} />}
                       label={KNOWN_PROVIDERS[id]?.name ?? id}
-                      onClick={(event) => openProviderDrill(id, event)}
+                      onClick={() => openProviderDrill(id)}
                     />
                   ))}
                 </TileGrid>
@@ -844,8 +769,6 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
 
           {footer}
         </div>
-
-        <div ref={flightLayerRef} className={styles.flightLayer} aria-hidden="true" />
       </div>
     )
   }

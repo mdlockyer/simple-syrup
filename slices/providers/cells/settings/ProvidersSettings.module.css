@@ -13,22 +13,6 @@
     min-width: 0;
   }
 
-  .flightLayer {
-    position: absolute;
-    inset: 0;
-    z-index: var(--ui-z-chrome);
-    pointer-events: none;
-  }
-
-  .flightMark {
-    color: var(--ui-text-primary);
-  }
-
-  .flightMark svg {
-    width: 100%;
-    height: 100%;
-  }
-
   .quickAddForm {
     display: flex;
     flex-direction: column;
