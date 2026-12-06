@@ -1,7 +1,6 @@
 import {
   IconCloseFill14,
   IconFolderOutline14,
-  IconPlusOutline14,
   IconProjectOutline14,
   MenuRow,
   MorphMenu,
@@ -234,7 +233,6 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
                     return (
                       <MenuRow
                         key={project.id}
-                        icon={<IconProjectOutline14 />}
                         label={project.name}
                         description={formatProjectSubtitle(project.dirs, t)}
                         selected={selected}
@@ -267,7 +265,6 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
                     const row = (
                       <MenuRow
                         key={entry.path || '~'}
-                        icon={<IconFolderOutline14 />}
                         label={entry.label}
                         description={entry.description}
                         trailing={trailing}
@@ -306,7 +303,6 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
           </div>
           <div className={styles.separator} role="separator" />
           <MenuRow
-            icon={<IconPlusOutline14 />}
             label={t('workingDirPickerChoose')}
             className={styles.row}
             disabled={picking}
