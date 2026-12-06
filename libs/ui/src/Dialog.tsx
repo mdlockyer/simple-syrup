@@ -22,6 +22,8 @@ export type DialogProps = {
   dismissible?: boolean
   /** Renders as a bottom sheet on narrow mobile viewports. */
   sheetOnMobile?: boolean
+  /** Focuses the dialog surface on open instead of the first control (avoids a stray focus ring on tabs). */
+  autoFocusSurface?: boolean
   className?: string
   headerClassName?: string
   mainClassName?: string
@@ -79,6 +81,7 @@ export const Dialog = ({
   closable = false,
   dismissible = true,
   sheetOnMobile = false,
+  autoFocusSurface = false,
   className,
   headerClassName,
   mainClassName,
@@ -132,6 +135,9 @@ export const Dialog = ({
       if (!dialog.open && typeof dialog.showModal === 'function') {
         dialog.showModal()
       }
+      if (autoFocusSurface) {
+        panelRef.current?.focus({ preventScroll: true })
+      }
     } else {
       void closeDialog()
     }
@@ -139,7 +145,7 @@ export const Dialog = ({
     return () => {
       cancelled = true
     }
-  }, [open])
+  }, [open, autoFocusSurface])
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -204,7 +210,11 @@ export const Dialog = ({
       className={clsx(styles.dialog, sheetOnMobile && styles.sheetOnMobile)}
     >
       {mounted ? (
-        <div ref={panelRef} className={clsx(styles.panel, styles[size], className)}>
+        <div
+          ref={panelRef}
+          tabIndex={autoFocusSurface ? -1 : undefined}
+          className={clsx(styles.panel, styles[size], className)}
+        >
           <div className={clsx(styles.header, headerClassName)}>
             <h1 id={titleId} className={styles.title}>
               {title}

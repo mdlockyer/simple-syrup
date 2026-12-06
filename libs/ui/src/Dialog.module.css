@@ -83,6 +83,7 @@
     color: var(--ui-text-primary);
     background-color: var(--ui-surface-overlay);
     box-shadow: var(--ui-elevation-3);
+    outline: none;
     transition: transform var(--ui-duration-normal) var(--ui-ease-panel);
 
     @media (prefers-reduced-motion: no-preference) {

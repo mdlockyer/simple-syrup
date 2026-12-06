@@ -250,6 +250,7 @@ const SettingsDialogFrame = ({
       title={t('settings')}
       dismissible={!busy}
       sheetOnMobile
+      autoFocusSurface
       className={styles.dialog}
       headerClassName={styles.srOnly}
       mainClassName={styles.dialogMain}
