@@ -51,6 +51,8 @@ pub struct SandboxConfig {
     pub staging_dir: Option<PathBuf>,
     /// Optional per-session read-only uploads directory.
     pub uploads_dir: Option<PathBuf>,
+    /// Optional project directories exposed to host-mode Python via `SYRUP_PROJECT_DIRS`.
+    pub project_dirs: Vec<PathBuf>,
     /// Maximum single file size writable inside the sandbox (`RLIMIT_FSIZE`).
     pub max_file_size_bytes: u64,
     /// Maximum number of open file descriptors (`RLIMIT_NOFILE`).
@@ -70,6 +72,7 @@ impl SandboxConfig {
             workspace_dir,
             staging_dir: None,
             uploads_dir: None,
+            project_dirs: Vec::new(),
             max_file_size_bytes: 100 * 1024 * 1024,
             max_open_files: 256,
             max_rss_bytes: 2 * 1024 * 1024 * 1024,
@@ -311,6 +314,16 @@ impl SandboxedWorker {
             }
             if let Some(ref uploads) = canon_uploads {
                 cmd.env("SYRUP_UPLOADS_DIR", uploads);
+            }
+            if mode == ExecutionMode::Host && !config.project_dirs.is_empty() {
+                let dir_strings: Vec<String> = config
+                    .project_dirs
+                    .iter()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .collect();
+                if let Ok(encoded) = serde_json::to_string(&dir_strings) {
+                    cmd.env("SYRUP_PROJECT_DIRS", encoded);
+                }
             }
 
             let apply_rlimits = mode == ExecutionMode::Sandboxed;
@@ -1814,5 +1827,50 @@ present_file('existing.txt')
         let _ = std::fs::remove_dir_all(host_dir);
         let _ = std::fs::remove_dir_all(staging_dir);
         let _ = std::fs::remove_dir_all(uploads_dir);
+    }
+
+    #[test]
+    fn host_mode_exposes_project_dirs_helper_without_leaking_into_globals() {
+        let (exe, ro) = resolve_test_python();
+        let dir_a = temp_workspace("proj-a");
+        let dir_b = temp_workspace("proj-b");
+        let staging_dir = temp_workspace("proj-staging");
+        std::fs::create_dir_all(&dir_a).unwrap();
+        std::fs::create_dir_all(&dir_b).unwrap();
+        let canon_a = std::fs::canonicalize(&dir_a).unwrap();
+        let canon_b = std::fs::canonicalize(&dir_b).unwrap();
+
+        let mut cfg = SandboxConfig::new(exe, canon_a.clone());
+        cfg.mode = ExecutionMode::Host;
+        cfg.read_only_paths = ro;
+        cfg.staging_dir = Some(staging_dir.clone());
+        cfg.project_dirs = vec![canon_a.clone(), canon_b.clone()];
+
+        let mut worker = SandboxedWorker::spawn(cfg).expect("host worker should start");
+        let r = worker
+            .run_cell(
+                "import os\n(os.getcwd(), project_dirs())",
+                Duration::from_secs(10),
+            )
+            .unwrap();
+        assert_eq!(r.error, None, "unexpected error: {:?}", r.error);
+        let expected = format!(
+            "({:?}, [{:?}, {:?}])",
+            canon_a.to_string_lossy(),
+            canon_a.to_string_lossy(),
+            canon_b.to_string_lossy()
+        )
+        .replace('"', "'");
+        assert_eq!(r.result.as_deref(), Some(expected.as_str()));
+        let names: Vec<&str> = r.globals.iter().map(|g| g.name.as_str()).collect();
+        assert!(
+            !names.contains(&"project_dirs"),
+            "prebound helper project_dirs must not appear in globals summary: {names:?}"
+        );
+
+        drop(worker);
+        let _ = std::fs::remove_dir_all(dir_a);
+        let _ = std::fs::remove_dir_all(dir_b);
+        let _ = std::fs::remove_dir_all(staging_dir);
     }
 }

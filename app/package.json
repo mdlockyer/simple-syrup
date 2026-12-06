@@ -16,6 +16,7 @@
     "@simple-syrup/slice-history-backup": "workspace:*",
     "@simple-syrup/slice-mcp": "workspace:*",
     "@simple-syrup/slice-preferences": "workspace:*",
+    "@simple-syrup/slice-projects": "workspace:*",
     "@simple-syrup/slice-providers": "workspace:*",
     "@simple-syrup/slice-python": "workspace:*",
     "@simple-syrup/slice-subagents": "workspace:*",

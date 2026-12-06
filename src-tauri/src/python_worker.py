@@ -147,14 +147,29 @@ def uploads_dir():
     return os.environ.get("SYRUP_UPLOADS_DIR") or os.path.join(os.getcwd(), "uploads")
 
 
+def project_dirs():
+    """Return the active project directories (or [cwd] when no project is selected)."""
+    raw = os.environ.get("SYRUP_PROJECT_DIRS")
+    if raw:
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, list) and parsed:
+                return [str(p) for p in parsed]
+        except Exception:
+            pass
+    return [os.getcwd()]
+
+
 __main_ns["show"] = show
 __main_ns["present_file"] = present_file
 __main_ns["uploads_dir"] = uploads_dir
+__main_ns["project_dirs"] = project_dirs
 
 __PREBOUND_HELPERS = {
     "show": show,
     "present_file": present_file,
     "uploads_dir": uploads_dir,
+    "project_dirs": project_dirs,
 }
 
 

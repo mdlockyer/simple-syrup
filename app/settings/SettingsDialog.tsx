@@ -5,6 +5,7 @@ import {
   IconDataOutline16,
   IconKeyOutline16,
   IconPlugOutline16,
+  IconProjectsOutline16,
   IconSettingsOutline16,
   SettingSection,
   SettingsPageHeader,
@@ -156,8 +157,17 @@ const SettingsDialogFrame = ({
   const isMobile = useIsMobile()
   const runtime = useAppRuntime()
   const { settings, slices } = runtime
-  const { browser, conversations, mcp, preferences, providers, python, subagents, webResearch } =
-    slices
+  const {
+    browser,
+    conversations,
+    mcp,
+    preferences,
+    projects,
+    providers,
+    python,
+    subagents,
+    webResearch,
+  } = slices
 
   const open = settings.useStore((state) => state.open)
   const initialSection = settings.useStore((state) => state.section)
@@ -197,6 +207,15 @@ const SettingsDialogFrame = ({
             value: 'general' as const,
             label: 'settingDialogAsideGeneralOptionLabel' as const,
             icon: <IconSettingsOutline16 />,
+          },
+        ]
+      : []),
+    ...(projects
+      ? [
+          {
+            value: 'projects' as const,
+            label: 'settingDialogAsideProjectsOptionLabel' as const,
+            icon: <IconProjectsOutline16 />,
           },
         ]
       : []),
@@ -280,6 +299,14 @@ const SettingsDialogFrame = ({
                   </SettingSection>
                 ) : null}
               </div>
+            </div>
+          </TabPanel>
+        ) : null}
+
+        {projects ? (
+          <TabPanel value="projects" className={styles.content}>
+            <div className={styles.contentInner}>
+              <projects.Settings />
             </div>
           </TabPanel>
         ) : null}

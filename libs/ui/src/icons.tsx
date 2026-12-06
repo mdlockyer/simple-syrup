@@ -670,6 +670,76 @@ export const IconFolderOutline14 = () => (
   </svg>
 )
 
+/** Layered workspace glyph (14px) for named multi-folder projects in the composer picker. */
+export const IconProjectOutline14 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M7 1.75L1.75 4.5L7 7.25L12.25 4.5L7 1.75Z"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M1.75 7.25L7 10L12.25 7.25"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M1.75 9.75L7 12.5L12.25 9.75"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+/** Layered workspace glyph (16px) for the Settings Projects navigation tab. */
+export const IconProjectsOutline16 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M8 2L2 5.25L8 8.5L14 5.25L8 2Z"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M2 8.25L8 11.5L14 8.25"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M2 11.25L8 14.5L14 11.25"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
 export const IconLinkOutline16 = () => (
   <svg
     aria-hidden="true"

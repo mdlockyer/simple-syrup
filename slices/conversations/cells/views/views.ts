@@ -7,7 +7,7 @@ export type ChatFile =
   | { readonly kind: 'delivered'; readonly file: DeliveredFileRef }
   | { readonly kind: 'upload'; readonly fileId: string }
 
-export type SettingsSection = 'general' | 'apiKey' | 'tools' | 'data'
+export type SettingsSection = 'general' | 'projects' | 'apiKey' | 'tools' | 'data'
 
 /**
  * Visual presence of the desktop session rail: absent when no sessions exist (no toolbar), or

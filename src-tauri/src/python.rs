@@ -47,6 +47,7 @@ const INTERRUPT_ESCALATION_MS: u64 = 600;
 struct ActiveWorker {
     mode: ExecutionMode,
     working_dir: PathBuf,
+    project_dirs: Vec<PathBuf>,
     staging_dir: PathBuf,
     worker: SandboxedWorker,
 }
@@ -747,6 +748,25 @@ pub async fn python_stage_upload<R: tauri::Runtime>(
     .map_err(|e| format!("python stage upload panicked: {e}"))?
 }
 
+fn resolve_host_project_dirs(raw_dirs: Option<&[String]>) -> Result<Vec<PathBuf>, String> {
+    let Some(dirs) = raw_dirs else {
+        return Ok(Vec::new());
+    };
+    let mut resolved = Vec::new();
+    let mut seen = HashSet::new();
+    for raw in dirs {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let canonical = resolve_host_working_dir(Some(trimmed))?;
+        if seen.insert(canonical.clone()) {
+            resolved.push(canonical);
+        }
+    }
+    Ok(resolved)
+}
+
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn python_run<R: tauri::Runtime>(
@@ -759,6 +779,7 @@ pub async fn python_run<R: tauri::Runtime>(
     worker_id: Option<String>,
     sandboxed: Option<bool>,
     working_dir: Option<String>,
+    project_dirs: Option<Vec<String>>,
 ) -> Result<PythonRunResponse, String> {
     ensure_main_webview(&webview)?;
     let timeout = Duration::from_millis(
@@ -791,12 +812,18 @@ pub async fn python_run<R: tauri::Runtime>(
         } else {
             None
         };
+        let requested_project_dirs = if mode == ExecutionMode::Host {
+            resolve_host_project_dirs(project_dirs.as_deref())?
+        } else {
+            Vec::new()
+        };
 
         let needs_respawn = match &*guard {
             Some(active) => {
                 active.mode != mode
                     || (mode == ExecutionMode::Host
-                        && requested_host_cwd.as_ref() != Some(&active.working_dir))
+                        && (requested_host_cwd.as_ref() != Some(&active.working_dir)
+                            || requested_project_dirs != active.project_dirs))
             }
             None => false,
         };
@@ -837,12 +864,14 @@ pub async fn python_run<R: tauri::Runtime>(
             config.read_only_paths = runtime.read_only_paths;
             config.staging_dir = Some(staging_dir);
             config.uploads_dir = Some(uploads_dir);
+            config.project_dirs = requested_project_dirs.clone();
             let worker = SandboxedWorker::spawn(config)?;
             let canonical_ws = worker.workspace_dir().to_path_buf();
             let canonical_stage = worker.staging_dir().to_path_buf();
             *guard = Some(ActiveWorker {
                 mode,
                 working_dir: canonical_ws,
+                project_dirs: requested_project_dirs,
                 staging_dir: canonical_stage,
                 worker,
             });

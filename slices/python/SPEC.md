@@ -57,7 +57,12 @@ native Settings window without instantiating a full kernel.
    `outputLimit` with `… [output truncated: N more characters]`. Live top-level variable summaries
    (`globals`) returned by the worker are surfaced in `buildCompactionLedger`.
 7. **Presented files** arrive as bytes (`Uint8Array`) with name and MIME type via a dedicated temp
-   staging directory (never deleting host `working_dir` on worker teardown).
+   staging directory (never deleting host `working_dir` on worker teardown). When an optional
+   read-only `projects` port is supplied, chats may bind to a saved project ID (`dirs[0]` becomes
+   `workingDir` and all project directories are passed as `projectDirs` / `SYRUP_PROJECT_DIRS` and
+   reported through `environmentDetails(sessionId)` when Sandbox is off). Editing a project's
+   directories resets bound session workers; deleting a project falls back bound chats to its
+   primary folder.
 8. **Lifecycle facts & reset serialization.** On `SessionDeleted` for an active session, or on
    `SessionHistoryReplaced`, the affected kernel resets silently; untouched sessions do not trigger
    a reset. On `ReplyLifecycleChanged` (`phase: 'settled'`), ephemeral `agent:*` workers started for

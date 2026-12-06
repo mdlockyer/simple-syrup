@@ -408,6 +408,7 @@ export const pythonRun = (
     workerId?: string
     sandboxed?: boolean
     workingDir?: string
+    projectDirs?: readonly string[]
   }
 ): Promise<DesktopPythonRunResponse> =>
   invoke<DesktopPythonRunResponse>('python_run', {
@@ -417,6 +418,7 @@ export const pythonRun = (
     workerId: options?.workerId ?? null,
     sandboxed: options?.sandboxed ?? true,
     workingDir: options?.workingDir ?? null,
+    projectDirs: options?.projectDirs ? [...options.projectDirs] : null,
   })
 
 export const pythonInterrupt = (workerId?: string): Promise<void> =>

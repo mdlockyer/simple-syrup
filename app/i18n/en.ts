@@ -5,6 +5,7 @@ export const en = {
   close: 'Close',
   appName: 'Simple Syrup',
   settingDialogAsideGeneralOptionLabel: 'General',
+  settingDialogAsideProjectsOptionLabel: 'Projects',
   settingDialogAsideDataOptionLabel: 'Data',
   settingDialogAsideApiKeyOptionLabel: 'Providers',
   settingDialogAsideToolsOptionLabel: 'Tools',

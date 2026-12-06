@@ -8,6 +8,38 @@ export const PYTHON_LAST_CWD_KEY = 'simple-syrup:python-last-cwd'
 
 const MAX_RECENT_DIRS = 20
 
+export type ProjectSummary = {
+  readonly id: string
+  readonly name: string
+  readonly dirs: readonly string[]
+}
+
+export type ProjectsPort = {
+  readonly list: () => readonly ProjectSummary[]
+  readonly get: (id: string) => ProjectSummary | undefined
+  readonly subscribe: (listener: () => void) => () => void
+}
+
+export type WorkspaceTarget =
+  | { readonly kind: 'dir'; readonly dir: string }
+  | { readonly kind: 'project'; readonly projectId: string; readonly fallbackDir: string }
+
+export type ResolvedWorkspace =
+  | {
+      readonly kind: 'dir'
+      /** Primary host working directory (`''` = Home). */
+      readonly dir: string
+      readonly dirs: readonly string[]
+    }
+  | {
+      readonly kind: 'project'
+      readonly projectId: string
+      readonly projectName: string
+      /** Primary host working directory (`dirs[0]`). */
+      readonly dir: string
+      readonly dirs: readonly string[]
+    }
+
 /** Trims whitespace and strips redundant trailing slashes (preserving `/` and `C:\`). */
 export const normalizeDirPath = (raw: string): string => {
   const trimmed = raw.trim()
@@ -74,6 +106,27 @@ export const parentPathOf = (dir: string): string | null => {
   return compactPathOf(parent)
 }
 
+const sameWorkspaceDirs = (a: ResolvedWorkspace, b: ResolvedWorkspace): boolean =>
+  a.dir === b.dir &&
+  a.dirs.length === b.dirs.length &&
+  a.dirs.every((dir, idx) => dir === b.dirs[idx])
+
+const sameTarget = (a: WorkspaceTarget | null, b: WorkspaceTarget | null): boolean => {
+  if (a === b) {
+    return true
+  }
+  if (!a || !b || a.kind !== b.kind) {
+    return false
+  }
+  if (a.kind === 'dir' && b.kind === 'dir') {
+    return a.dir === b.dir
+  }
+  if (a.kind === 'project' && b.kind === 'project') {
+    return a.projectId === b.projectId && a.fallbackDir === b.fallbackDir
+  }
+  return false
+}
+
 const parseRecentDirs = (raw: string | null): string[] => {
   if (!raw) {
     return []
@@ -105,8 +158,35 @@ const parseRecentDirs = (raw: string | null): string[] => {
   }
 }
 
-const parseSessionDirs = (raw: string | null): Map<string, string> => {
-  const map = new Map<string, string>()
+const parseTargetValue = (value: unknown): WorkspaceTarget | null => {
+  if (typeof value === 'string') {
+    return { kind: 'dir', dir: normalizeDirPath(value) }
+  }
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const obj = value as { projectId?: unknown; fallbackDir?: unknown; dir?: unknown }
+    if (typeof obj.projectId === 'string' && obj.projectId.trim()) {
+      return {
+        kind: 'project',
+        projectId: obj.projectId,
+        fallbackDir: typeof obj.fallbackDir === 'string' ? normalizeDirPath(obj.fallbackDir) : '',
+      }
+    }
+    if (typeof obj.dir === 'string') {
+      return { kind: 'dir', dir: normalizeDirPath(obj.dir) }
+    }
+  }
+  return null
+}
+
+const serializeTargetValue = (
+  target: WorkspaceTarget
+): string | { readonly projectId: string; readonly fallbackDir: string } =>
+  target.kind === 'dir'
+    ? target.dir
+    : { projectId: target.projectId, fallbackDir: target.fallbackDir }
+
+const parseSessionTargets = (raw: string | null): Map<string, WorkspaceTarget> => {
+  const map = new Map<string, WorkspaceTarget>()
   if (!raw) {
     return map
   }
@@ -116,8 +196,9 @@ const parseSessionDirs = (raw: string | null): Map<string, string> => {
       return map
     }
     for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
-      if (typeof value === 'string') {
-        map.set(key, normalizeDirPath(value))
+      const target = parseTargetValue(value)
+      if (target) {
+        map.set(key, target)
       }
     }
   } catch {
@@ -126,24 +207,15 @@ const parseSessionDirs = (raw: string | null): Map<string, string> => {
   return map
 }
 
-const parseLastDir = (raw: string | null): string | null => {
+const parseLastTarget = (raw: string | null): WorkspaceTarget | null => {
   if (raw === null) {
     return null
   }
   try {
-    const parsed: unknown = JSON.parse(raw)
-    if (
-      parsed &&
-      typeof parsed === 'object' &&
-      !Array.isArray(parsed) &&
-      typeof (parsed as { dir?: unknown }).dir === 'string'
-    ) {
-      return normalizeDirPath((parsed as { dir: string }).dir)
-    }
+    return parseTargetValue(JSON.parse(raw))
   } catch {
-    // Ignore corrupt values; treat as unset.
+    return null
   }
-  return null
 }
 
 export type WorkingDirStore = {
@@ -152,55 +224,102 @@ export type WorkingDirStore = {
   readonly getRememberLastDir: () => boolean
   readonly setRememberLastDir: (next: boolean) => void
   readonly getActiveSessionId: () => string | null
+  readonly getProjects: () => readonly ProjectSummary[]
+  readonly getWorkspace: (sessionId: string | null) => ResolvedWorkspace
   readonly getWorkingDir: (sessionId: string | null) => string
   readonly setWorkingDir: (sessionId: string | null, dir: string) => void
+  readonly setProject: (sessionId: string | null, projectId: string) => void
   readonly getRecentDirs: (sessionId: string | null) => readonly string[]
   readonly removeRecentDir: (dir: string) => void
   readonly onActiveSessionChanged: (nextSessionId: string | null) => void
   readonly onSessionCreated: (sessionId: string, isSandboxed: boolean) => void
   readonly onSessionDeleted: (sessionId: string) => void
   readonly onHistoryReplaced: () => void
+  readonly dispose: () => void
 }
 
 export const createWorkingDirStore = (deps: {
   readonly store: KeyValueStore
+  readonly projects?: ProjectsPort
   readonly onChange: () => void
   readonly onSessionDirChanged?: (sessionId: string) => void
 }): WorkingDirStore => {
-  const { store, onChange, onSessionDirChanged } = deps
+  const { store, projects, onChange, onSessionDirChanged } = deps
 
   let defaultDir = normalizeDirPath(store.get(PYTHON_HOST_CWD_KEY) ?? '')
   let rememberLastDir = store.get(PYTHON_REMEMBER_LAST_CWD_KEY) === 'true'
   let recentDirs = parseRecentDirs(store.get(PYTHON_RECENT_CWDS_KEY))
-  const sessionDirs = parseSessionDirs(store.get(PYTHON_SESSION_CWDS_KEY))
-  let lastUsedDir = parseLastDir(store.get(PYTHON_LAST_CWD_KEY))
+  const sessionTargets = parseSessionTargets(store.get(PYTHON_SESSION_CWDS_KEY))
+  let lastUsedTarget = parseLastTarget(store.get(PYTHON_LAST_CWD_KEY))
 
   let activeSessionId: string | null | undefined = undefined
-  let draftDir: string | null = null
+  let draftTarget: WorkspaceTarget | null = null
   let draftExplicit = false
+
+  const resolveTarget = (target: WorkspaceTarget): ResolvedWorkspace => {
+    if (target.kind === 'project') {
+      const project = projects?.get(target.projectId)
+      const normalizedDirs = (project?.dirs ?? [])
+        .map(normalizeDirPath)
+        .filter((dir) => dir.length > 0)
+      const primary = normalizedDirs[0]
+      if (project && primary) {
+        return {
+          kind: 'project',
+          projectId: project.id,
+          projectName: project.name,
+          dir: primary,
+          dirs: normalizedDirs,
+        }
+      }
+      return {
+        kind: 'dir',
+        dir: target.fallbackDir,
+        dirs: target.fallbackDir ? [target.fallbackDir] : [],
+      }
+    }
+    return {
+      kind: 'dir',
+      dir: target.dir,
+      dirs: target.dir ? [target.dir] : [],
+    }
+  }
+
+  /** Tracks last resolved dirs per bound session so editing a project triggers worker respawn. */
+  const resolvedBySession = new Map<string, ResolvedWorkspace>()
+  for (const [sid, target] of sessionTargets) {
+    resolvedBySession.set(sid, resolveTarget(target))
+  }
 
   const persistRecentDirs = () => {
     store.set(PYTHON_RECENT_CWDS_KEY, recentDirs.length > 0 ? JSON.stringify(recentDirs) : null)
   }
 
-  const persistSessionDirs = () => {
-    if (sessionDirs.size === 0) {
+  const persistSessionTargets = () => {
+    if (sessionTargets.size === 0) {
       store.set(PYTHON_SESSION_CWDS_KEY, null)
       return
     }
-    const obj: Record<string, string> = {}
-    for (const [id, dir] of sessionDirs) {
-      obj[id] = dir
+    const obj: Record<
+      string,
+      string | { readonly projectId: string; readonly fallbackDir: string }
+    > = {}
+    for (const [id, target] of sessionTargets) {
+      obj[id] = serializeTargetValue(target)
     }
     store.set(PYTHON_SESSION_CWDS_KEY, JSON.stringify(obj))
   }
 
-  const recordLastUsed = (dir: string) => {
-    if (lastUsedDir === dir) {
+  const recordLastUsed = (target: WorkspaceTarget) => {
+    if (sameTarget(lastUsedTarget, target)) {
       return
     }
-    lastUsedDir = dir
-    store.set(PYTHON_LAST_CWD_KEY, JSON.stringify({ dir }))
+    lastUsedTarget = target
+    const payload =
+      target.kind === 'dir'
+        ? { dir: target.dir }
+        : { projectId: target.projectId, fallbackDir: target.fallbackDir }
+    store.set(PYTHON_LAST_CWD_KEY, JSON.stringify(payload))
   }
 
   const touchRecentDir = (dir: string) => {
@@ -217,15 +336,20 @@ export const createWorkingDirStore = (deps: {
     persistRecentDirs()
   }
 
-  const getInitialNewChatDir = (): string =>
-    rememberLastDir && lastUsedDir !== null ? lastUsedDir : defaultDir
+  const getInitialNewChatTarget = (): WorkspaceTarget =>
+    rememberLastDir && lastUsedTarget !== null ? lastUsedTarget : { kind: 'dir', dir: defaultDir }
 
-  const getWorkingDir = (sessionId: string | null): string => {
+  const getTarget = (sessionId: string | null): WorkspaceTarget => {
     if (sessionId === null) {
-      return draftDir !== null ? draftDir : getInitialNewChatDir()
+      return draftTarget !== null ? draftTarget : getInitialNewChatTarget()
     }
-    return sessionDirs.get(sessionId) ?? defaultDir
+    return sessionTargets.get(sessionId) ?? { kind: 'dir', dir: defaultDir }
   }
+
+  const getWorkspace = (sessionId: string | null): ResolvedWorkspace =>
+    resolveTarget(getTarget(sessionId))
+
+  const getWorkingDir = (sessionId: string | null): string => getWorkspace(sessionId).dir
 
   const setDefaultDir = (raw: string) => {
     const dir = normalizeDirPath(raw)
@@ -245,32 +369,64 @@ export const createWorkingDirStore = (deps: {
     rememberLastDir = next
     store.set(PYTHON_REMEMBER_LAST_CWD_KEY, String(next))
     if (!draftExplicit) {
-      draftDir = null
+      draftTarget = null
     }
     onChange()
   }
 
   const setWorkingDir = (sessionId: string | null, raw: string) => {
     const dir = normalizeDirPath(raw)
-    const previous = getWorkingDir(sessionId)
-    recordLastUsed(dir)
+    const previous = getWorkspace(sessionId)
+    const nextTarget: WorkspaceTarget = { kind: 'dir', dir }
+    recordLastUsed(nextTarget)
     touchRecentDir(dir)
     if (sessionId === null) {
-      draftDir = dir
+      draftTarget = nextTarget
       draftExplicit = true
       onChange()
       return
     }
-    sessionDirs.set(sessionId, dir)
-    persistSessionDirs()
-    if (previous !== dir) {
+    sessionTargets.set(sessionId, nextTarget)
+    const nextResolved = resolveTarget(nextTarget)
+    resolvedBySession.set(sessionId, nextResolved)
+    persistSessionTargets()
+    if (!sameWorkspaceDirs(previous, nextResolved)) {
+      onSessionDirChanged?.(sessionId)
+    }
+    onChange()
+  }
+
+  const setProject = (sessionId: string | null, projectId: string) => {
+    const project = projects?.get(projectId)
+    const primary = project?.dirs[0] ? normalizeDirPath(project.dirs[0]) : ''
+    if (!project || !primary) {
+      return
+    }
+    const previous = getWorkspace(sessionId)
+    const nextTarget: WorkspaceTarget = {
+      kind: 'project',
+      projectId: project.id,
+      fallbackDir: primary,
+    }
+    recordLastUsed(nextTarget)
+    if (sessionId === null) {
+      draftTarget = nextTarget
+      draftExplicit = true
+      onChange()
+      return
+    }
+    sessionTargets.set(sessionId, nextTarget)
+    const nextResolved = resolveTarget(nextTarget)
+    resolvedBySession.set(sessionId, nextResolved)
+    persistSessionTargets()
+    if (!sameWorkspaceDirs(previous, nextResolved)) {
       onSessionDirChanged?.(sessionId)
     }
     onChange()
   }
 
   const getRecentDirs = (sessionId: string | null): readonly string[] => {
-    const current = getWorkingDir(sessionId)
+    const current = getWorkspace(sessionId)
     const result: string[] = []
     const seen = new Set<string>()
     const add = (dir: string) => {
@@ -283,7 +439,9 @@ export const createWorkingDirStore = (deps: {
     for (const dir of recentDirs) {
       add(dir)
     }
-    add(current)
+    if (current.kind === 'dir') {
+      add(current.dir)
+    }
     add(defaultDir)
     return result
   }
@@ -309,28 +467,31 @@ export const createWorkingDirStore = (deps: {
     }
     if (nextSessionId === null) {
       if (prev !== undefined && prev !== null) {
-        recordLastUsed(getWorkingDir(prev))
+        recordLastUsed(getTarget(prev))
       }
-      draftDir = null
+      draftTarget = null
       draftExplicit = false
       activeSessionId = null
       onChange()
       return
     }
     activeSessionId = nextSessionId
-    recordLastUsed(getWorkingDir(nextSessionId))
+    recordLastUsed(getTarget(nextSessionId))
     onChange()
   }
 
   const onSessionCreated = (sessionId: string, isSandboxed: boolean) => {
-    const resolved = getWorkingDir(null)
+    const target = getTarget(null)
     if (!isSandboxed || draftExplicit) {
-      sessionDirs.set(sessionId, resolved)
-      persistSessionDirs()
-      recordLastUsed(resolved)
-      touchRecentDir(resolved)
+      sessionTargets.set(sessionId, target)
+      resolvedBySession.set(sessionId, resolveTarget(target))
+      persistSessionTargets()
+      recordLastUsed(target)
+      if (target.kind === 'dir') {
+        touchRecentDir(target.dir)
+      }
     }
-    draftDir = null
+    draftTarget = null
     draftExplicit = false
     onChange()
   }
@@ -339,20 +500,81 @@ export const createWorkingDirStore = (deps: {
     if (activeSessionId === sessionId) {
       activeSessionId = null
     }
-    if (sessionDirs.delete(sessionId)) {
-      persistSessionDirs()
+    resolvedBySession.delete(sessionId)
+    if (sessionTargets.delete(sessionId)) {
+      persistSessionTargets()
       onChange()
     }
   }
 
   const onHistoryReplaced = () => {
     activeSessionId = null
-    if (sessionDirs.size > 0) {
-      sessionDirs.clear()
-      persistSessionDirs()
+    resolvedBySession.clear()
+    if (sessionTargets.size > 0) {
+      sessionTargets.clear()
+      persistSessionTargets()
       onChange()
     }
   }
+
+  const unsubProjects =
+    projects?.subscribe(() => {
+      let targetsDirty = false
+      const changedSessions: string[] = []
+      for (const [sid, target] of sessionTargets) {
+        if (target.kind !== 'project') {
+          continue
+        }
+        const prevResolved = resolvedBySession.get(sid)
+        const nextResolved = resolveTarget(target)
+        if (nextResolved.kind === 'project' && target.fallbackDir !== nextResolved.dir) {
+          sessionTargets.set(sid, {
+            kind: 'project',
+            projectId: target.projectId,
+            fallbackDir: nextResolved.dir,
+          })
+          targetsDirty = true
+        } else if (nextResolved.kind === 'dir') {
+          // Project was deleted: persist its fallback dir cleanly so it doesn't linger as a dangling id.
+          sessionTargets.set(sid, { kind: 'dir', dir: nextResolved.dir })
+          targetsDirty = true
+        }
+        resolvedBySession.set(sid, nextResolved)
+        if (!prevResolved || !sameWorkspaceDirs(prevResolved, nextResolved)) {
+          changedSessions.push(sid)
+        }
+      }
+      if (lastUsedTarget?.kind === 'project') {
+        const resolvedLast = resolveTarget(lastUsedTarget)
+        if (resolvedLast.kind === 'dir') {
+          recordLastUsed({ kind: 'dir', dir: resolvedLast.dir })
+        } else if (resolvedLast.dir !== lastUsedTarget.fallbackDir) {
+          recordLastUsed({
+            kind: 'project',
+            projectId: lastUsedTarget.projectId,
+            fallbackDir: resolvedLast.dir,
+          })
+        }
+      }
+      if (draftTarget?.kind === 'project') {
+        const resolvedDraft = resolveTarget(draftTarget)
+        draftTarget =
+          resolvedDraft.kind === 'project'
+            ? {
+                kind: 'project',
+                projectId: draftTarget.projectId,
+                fallbackDir: resolvedDraft.dir,
+              }
+            : { kind: 'dir', dir: resolvedDraft.dir }
+      }
+      if (targetsDirty) {
+        persistSessionTargets()
+      }
+      for (const sid of changedSessions) {
+        onSessionDirChanged?.(sid)
+      }
+      onChange()
+    }) ?? (() => {})
 
   return {
     getDefaultDir: () => defaultDir,
@@ -360,13 +582,19 @@ export const createWorkingDirStore = (deps: {
     getRememberLastDir: () => rememberLastDir,
     setRememberLastDir,
     getActiveSessionId: () => activeSessionId ?? null,
+    getProjects: () => projects?.list() ?? [],
+    getWorkspace,
     getWorkingDir,
     setWorkingDir,
+    setProject,
     getRecentDirs,
     removeRecentDir,
     onActiveSessionChanged,
     onSessionCreated,
     onSessionDeleted,
     onHistoryReplaced,
+    dispose: () => {
+      unsubProjects()
+    },
   }
 }

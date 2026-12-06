@@ -40,6 +40,7 @@ export type NativeRunOptions = {
   readonly workerId?: string
   readonly sandboxed?: boolean
   readonly workingDir?: string
+  readonly projectDirs?: readonly string[]
 }
 
 export type NativeRunResponse = {
@@ -112,6 +113,7 @@ export type RunOptions = {
   workerId?: string
   sandboxed?: boolean
   workingDir?: string
+  projectDirs?: readonly string[]
   uploads?: PythonUpload[]
   onPhase?: (phase: PythonPhase) => void
 }
@@ -388,7 +390,7 @@ export const createKernel = (deps: KernelDeps) => {
     code: string,
     options: RunOptions
   ): Promise<PythonRunResult> => {
-    const { signal, sessionId, uploads, onPhase, sandboxed, workingDir } = options
+    const { signal, sessionId, uploads, onPhase, sandboxed, workingDir, projectDirs } = options
     const workerKey = workerKeyFor(options)
     const agentWorker = isAgentWorker(workerKey)
     if (signal.aborted) {
@@ -472,11 +474,15 @@ export const createKernel = (deps: KernelDeps) => {
       }
       uploadWarning = formatUploadWarning(uploadFailures)
       const nativeOptions: NativeRunOptions | undefined =
-        options.workerId !== undefined || sandboxed !== undefined || workingDir !== undefined
+        options.workerId !== undefined ||
+        sandboxed !== undefined ||
+        workingDir !== undefined ||
+        projectDirs !== undefined
           ? {
               ...(options.workerId !== undefined ? { workerId: options.workerId } : {}),
               ...(sandboxed !== undefined ? { sandboxed } : {}),
               ...(workingDir !== undefined ? { workingDir } : {}),
+              ...(projectDirs !== undefined ? { projectDirs } : {}),
             }
           : undefined
       const response = nativeOptions

@@ -39,6 +39,7 @@ import {
 } from '@simple-syrup/slice-history-backup'
 import { createMcpSlice, type McpHost, type McpSlice } from '@simple-syrup/slice-mcp'
 import { createPreferencesSlice, type PreferencesSlice } from '@simple-syrup/slice-preferences'
+import { createProjectsSlice, type ProjectsSlice } from '@simple-syrup/slice-projects'
 import {
   createProvidersSlice,
   type ProviderSecretStore,
@@ -75,6 +76,7 @@ export type AppSettingsSection = SettingsSection
 
 export type EnabledSlices = {
   readonly preferences?: boolean
+  readonly projects?: boolean
   readonly webResearch?: boolean
   readonly deepResearch?: boolean
   readonly python?: boolean
@@ -193,6 +195,7 @@ export const COMPOSITION_PROMPT_NOTES: readonly CompositionPromptNote[] = [
 export const createAppRuntime = (config: AppRuntimeConfig) => {
   const enabled: Required<EnabledSlices> = {
     preferences: config.enabledSlices?.preferences ?? true,
+    projects: config.enabledSlices?.projects ?? true,
     webResearch: config.enabledSlices?.webResearch ?? true,
     deepResearch: config.enabledSlices?.deepResearch ?? true,
     python: config.enabledSlices?.python ?? true,
@@ -310,6 +313,14 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     ? createDeepResearchSlice()
     : null
 
+  const projects: ProjectsSlice | null = enabled.projects
+    ? createProjectsSlice({
+        store,
+        pickFolder: desktop.pythonNative.pickFolder,
+        newId: createId,
+      })
+    : null
+
   const python: PythonSlice | null = enabled.python
     ? createPythonSlice({
         log,
@@ -317,6 +328,13 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         store,
         blobs,
         sandbox: sandboxPort,
+        projects: projects
+          ? {
+              list: projects.list,
+              get: projects.get,
+              subscribe: projects.subscribe,
+            }
+          : undefined,
         notify: notices,
         newId: createId,
       })
@@ -452,6 +470,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     tools: toolRegistry,
     activityPanel: rightPanel.createSlot('activity'),
     getLocationLabel: (locale) => preferences?.getLocationLabel(locale) ?? '',
+    getEnvironmentDetails: python ? python.environmentDetails : undefined,
     getCustomInstructions: () => preferences?.getEffectiveCustomInstructions() ?? '',
     onStreamTrace: config.onStreamTrace,
     autoTitle: config.autoTitle,
@@ -551,6 +570,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     browser?.dispose()
     workspaceFiles?.dispose()
     python?.dispose()
+    projects?.dispose()
     deepResearch?.dispose()
     webResearch?.dispose()
     providers.dispose()
@@ -599,6 +619,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     },
     slices: {
       preferences,
+      projects,
       providers,
       webResearch,
       deepResearch,

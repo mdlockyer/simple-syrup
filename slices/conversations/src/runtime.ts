@@ -140,6 +140,7 @@ export type ConversationsDeps = {
   /** Optional right-hand panel slot hosting the built-in Activity & Sources inspector cell. */
   readonly activityPanel?: PanelSlot
   readonly getLocationLabel: (locale: Locale) => string
+  readonly getEnvironmentDetails?: (sessionId: string) => readonly string[]
   readonly getCustomInstructions?: () => string
   readonly onStreamTrace?: (trace: StreamTrace) => void
   readonly autoTitle?: boolean
@@ -487,6 +488,7 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
     },
     params,
     getLocationLabel: deps.getLocationLabel,
+    getEnvironmentDetails: deps.getEnvironmentDetails,
     getCustomInstructions: deps.getCustomInstructions,
     getReasoningEffort: () => useReasoningEffortStore.getState().effort,
     onStreamTrace: deps.onStreamTrace,

@@ -3,6 +3,7 @@ export const zh = {
   close: '关闭',
   appName: 'Simple Syrup',
   settingDialogAsideGeneralOptionLabel: '通用设置',
+  settingDialogAsideProjectsOptionLabel: '项目',
   settingDialogAsideDataOptionLabel: '数据管理',
   settingDialogAsideApiKeyOptionLabel: '模型与密钥',
   settingDialogAsideToolsOptionLabel: '工具',

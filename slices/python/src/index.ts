@@ -42,9 +42,15 @@ import {
   type PythonToolDefinition,
 } from './tool.js'
 import { createWorkingDirPicker } from './WorkingDirPicker.js'
-import { createWorkingDirStore, folderNameOf } from './workingDirs.js'
+import {
+  createWorkingDirStore,
+  folderNameOf,
+  type ProjectSummary,
+  type ProjectsPort,
+  type ResolvedWorkspace,
+} from './workingDirs.js'
 
-export type { ManagedRuntime }
+export type { ManagedRuntime, ProjectSummary, ProjectsPort, ResolvedWorkspace }
 export type {
   NativePythonHost,
   NativeRunOptions,
@@ -124,6 +130,8 @@ export type PythonSliceDeps = {
   readonly store: KeyValueStore
   /** Optional global sandbox mode port (defaults to sandboxed = true). */
   readonly sandbox?: SandboxPort
+  /** Optional read-only port exposing user-defined Projects for the folder picker and host execution. */
+  readonly projects?: ProjectsPort
   /** Optional blob store for mounting session uploads and persisting generated files. */
   readonly blobs?: BlobStore
   /** Optional notice port for surfacing native kernel reset/interrupt errors. */
@@ -150,8 +158,14 @@ export type PythonSlice = {
   readonly WorkingDirPicker: ComponentType<{ readonly sessionId: string | null }>
   /** Effective host working directory for a chat (`null` = new-chat draft; `''` = Home). */
   workingDir(sessionId: string | null): string
+  /** Effective host workspace (standalone folder or named multi-folder project) for a chat. */
+  workspace(sessionId: string | null): ResolvedWorkspace
+  /** Environment context lines describing the chat's active host folder/project (empty when sandboxed or disabled). */
+  environmentDetails(sessionId: string): readonly string[]
   /** Sets the host working directory for a chat (`null` = new-chat draft; `''` = Home). */
   setWorkingDir(sessionId: string | null, dir: string): void
+  /** Binds a chat (`null` = new-chat draft) to a saved project by id. */
+  setProject(sessionId: string | null, projectId: string): void
   /** Recent non-empty directories shown in the composer picker. */
   recentWorkingDirs(sessionId?: string | null): readonly string[]
   /** Removes a directory from the saved recent working directories list. */
@@ -168,7 +182,7 @@ export type PythonSlice = {
 }
 
 export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
-  const { log, native, store, sandbox } = deps
+  const { log, native, store, sandbox, projects } = deps
   const blobs = deps.blobs
   const notify = deps.notify ?? noopNoticePort
   const newId = deps.newId ?? (() => crypto.randomUUID())
@@ -213,6 +227,7 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
 
   const workingDirs = createWorkingDirStore({
     store,
+    projects,
     onChange: emitSettings,
     onSessionDirChanged: (sessionId) => {
       void kernel.clearSession(sessionId).catch(() => {})
@@ -360,13 +375,17 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
       const uploads = blobs
         ? buildSessionUploads(sessionFiles, (id) => blobs.get(id))
         : buildSessionUploads(sessionFiles, async () => undefined)
-      const sessionWorkingDir = workingDirs.getWorkingDir(ctx.sessionId)
+      const sessionWorkspace = workingDirs.getWorkspace(ctx.sessionId)
+      const sessionWorkingDir = sessionWorkspace.dir
+      const sessionProjectDirs =
+        sessionWorkspace.kind === 'project' ? sessionWorkspace.dirs : undefined
       const outcome = await kernel.run(code, {
         signal: ctx.signal,
         sessionId: ctx.sessionId,
         ...(workerId ? { workerId } : {}),
         sandboxed: effectiveSandboxed,
         ...(!effectiveSandboxed && sessionWorkingDir ? { workingDir: sessionWorkingDir } : {}),
+        ...(!effectiveSandboxed && sessionProjectDirs ? { projectDirs: sessionProjectDirs } : {}),
         uploads,
         onPhase: (phase) => ctx.onProgress({ phase }),
       })
@@ -482,13 +501,33 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
         subscribe: subscribeSettings,
         isVisible: () => enabled && !isSandboxEnabled(),
         getDefaultDir: workingDirs.getDefaultDir,
-        getWorkingDir: workingDirs.getWorkingDir,
+        getWorkspace: workingDirs.getWorkspace,
+        getProjects: workingDirs.getProjects,
         getRecentDirs: workingDirs.getRecentDirs,
         setWorkingDir: workingDirs.setWorkingDir,
+        setProject: workingDirs.setProject,
         removeRecentDir: workingDirs.removeRecentDir,
         pickFolder,
       })
     : () => null
+
+  const environmentDetails = (sessionId: string): readonly string[] => {
+    if (!enabled || isSandboxEnabled()) {
+      return []
+    }
+    const ws = workingDirs.getWorkspace(sessionId)
+    if (ws.kind === 'project') {
+      const extra = ws.dirs.slice(1)
+      return [
+        `Project: ${ws.projectName}`,
+        `Working directory: ${ws.dir}`,
+        ...(extra.length > 0
+          ? ['Additional project directories:', ...extra.map((dir) => `- ${dir}`)]
+          : []),
+      ]
+    }
+    return [`Working directory: ${ws.dir || '~'}`]
+  }
 
   return {
     toolName: PYTHON_TOOL_NAME,
@@ -501,7 +540,10 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
     ToolSetting,
     WorkingDirPicker,
     workingDir: workingDirs.getWorkingDir,
+    workspace: workingDirs.getWorkspace,
+    environmentDetails,
     setWorkingDir: workingDirs.setWorkingDir,
+    setProject: workingDirs.setProject,
     recentWorkingDirs: (sessionId = null) => workingDirs.getRecentDirs(sessionId),
     removeRecentWorkingDir: workingDirs.removeRecentDir,
     defaultWorkingDir: workingDirs.getDefaultDir,
@@ -512,6 +554,7 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
       filesBySession.clear()
       agentWorkersBySession.clear()
       toggleListeners.clear()
+      workingDirs.dispose()
       for (const unsubscribe of unsubscribers) {
         unsubscribe()
       }

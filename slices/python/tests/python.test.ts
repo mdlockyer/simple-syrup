@@ -1434,4 +1434,152 @@ describe('python slice: sandbox/host modes, parallel agent workers, repl-state l
     dropPython.dispose()
     assert.equal(dropHandler, null)
   })
+
+  it('binds chats to multi-folder projects, passes projectDirs, injects environment details, and falls back on delete', async () => {
+    let projectsList: { id: string; name: string; dirs: string[] }[] = [
+      {
+        id: 'proj-1',
+        name: 'Simple Syrup',
+        dirs: ['/Users/test/deepseek-chat', '/Users/test/csa'],
+      },
+    ]
+    const projectListeners = new Set<() => void>()
+    const emitProjects = () => {
+      for (const listener of projectListeners) {
+        listener()
+      }
+    }
+
+    const runs: { workingDir?: string; projectDirs?: readonly string[]; sandboxed?: boolean }[] = []
+    let resetCalls = 0
+    const fake = createFakeHost()
+    const native: NativePythonHost = {
+      ...fake.host,
+      reset: async () => {
+        resetCalls += 1
+      },
+      run: async (_code, _sessionId, _timeoutMs, opts) => {
+        runs.push({
+          workingDir: opts?.workingDir,
+          projectDirs: opts?.projectDirs,
+          sandboxed: opts?.sandboxed,
+        })
+        return response({ stdout: 'ok\n' })
+      },
+    }
+
+    let sandboxOn = false
+    const events = new EventLog()
+    const store = memoryStore()
+    const python = createPythonSlice({
+      log: events,
+      native,
+      store,
+      sandbox: { get: () => sandboxOn, subscribe: () => () => {} },
+      projects: {
+        list: () => projectsList,
+        get: (id) => projectsList.find((p) => p.id === id),
+        subscribe: (listener) => {
+          projectListeners.add(listener)
+          return () => {
+            projectListeners.delete(listener)
+          }
+        },
+      },
+    })
+
+    python.setRememberLastWorkingDir(true)
+    python.setProject('s1', 'proj-1')
+    assert.deepEqual(python.workspace('s1'), {
+      kind: 'project',
+      projectId: 'proj-1',
+      projectName: 'Simple Syrup',
+      dir: '/Users/test/deepseek-chat',
+      dirs: ['/Users/test/deepseek-chat', '/Users/test/csa'],
+    })
+    // Selecting a project does not pollute recent standalone folders.
+    assert.deepEqual(python.recentWorkingDirs('s1'), [])
+
+    // Environment details report project name + working dir + additional dirs when unsandboxed.
+    assert.deepEqual(python.environmentDetails('s1'), [
+      'Project: Simple Syrup',
+      'Working directory: /Users/test/deepseek-chat',
+      'Additional project directories:',
+      '- /Users/test/csa',
+    ])
+
+    const makeCtx = (sessionId: string) => ({
+      sessionId,
+      replyId: 'r1',
+      caller: { kind: 'reply' as const },
+      signal: new AbortController().signal,
+      citedUrls: new Map<string, number>(),
+      isActive: () => true,
+      readReplyState: () => undefined,
+      writeReplyState: () => {},
+      onProgress: () => {},
+    })
+
+    // Host run forwards primary dir as workingDir and all dirs as projectDirs.
+    await python.capability.run({ id: 'c1', name: 'python', input: { code: '1+1' } }, makeCtx('s1'))
+    assert.deepEqual(runs.at(-1), {
+      workingDir: '/Users/test/deepseek-chat',
+      projectDirs: ['/Users/test/deepseek-chat', '/Users/test/csa'],
+      sandboxed: false,
+    })
+
+    // Remember last folder preserves the project on New Chat.
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: 's1',
+    })
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: null,
+    })
+    assert.equal(python.workspace(null).kind, 'project')
+    events.publish<SessionCreated>({ type: 'SessionCreated', sessionId: 's2' })
+    assert.equal(python.workspace('s2').kind, 'project')
+
+    // Editing a project's dirs updates bound sessions and resets active session worker.
+    const resetsBeforeEdit = resetCalls
+    projectsList = [
+      {
+        id: 'proj-1',
+        name: 'Simple Syrup 2',
+        dirs: ['/Users/test/csa', '/Users/test/deepseek-chat'],
+      },
+    ]
+    emitProjects()
+    assert.ok(resetCalls > resetsBeforeEdit)
+    assert.equal(python.workingDir('s1'), '/Users/test/csa')
+    assert.deepEqual(python.environmentDetails('s1'), [
+      'Project: Simple Syrup 2',
+      'Working directory: /Users/test/csa',
+      'Additional project directories:',
+      '- /Users/test/deepseek-chat',
+    ])
+
+    // Deleting the project falls back bound chats to the last known primary folder.
+    projectsList = []
+    emitProjects()
+    assert.deepEqual(python.workspace('s1'), {
+      kind: 'dir',
+      dir: '/Users/test/csa',
+      dirs: ['/Users/test/csa'],
+    })
+    assert.deepEqual(python.environmentDetails('s1'), ['Working directory: /Users/test/csa'])
+
+    // Sandboxed mode omits environmentDetails and does not pass workingDir/projectDirs.
+    sandboxOn = true
+    assert.deepEqual(python.environmentDetails('s1'), [])
+    await python.capability.run({ id: 'c2', name: 'python', input: { code: '2+2' } }, makeCtx('s1'))
+    assert.deepEqual(runs.at(-1), {
+      workingDir: undefined,
+      projectDirs: undefined,
+      sandboxed: true,
+    })
+
+    python.dispose()
+  })
 })

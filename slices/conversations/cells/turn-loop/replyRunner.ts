@@ -140,6 +140,7 @@ export type TurnSessionGateway = {
   readonly compaction: TurnCompactionPort
   readonly params: ReplyRunnerParams
   readonly getLocationLabel: (locale: Locale) => string
+  readonly getEnvironmentDetails?: (sessionId: string) => readonly string[]
   readonly getCustomInstructions?: () => string
   readonly getReasoningEffort?: () => number
   readonly onStreamTrace?: (trace: StreamTrace) => void
@@ -1014,6 +1015,7 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
               createEnvironmentContext({
                 locale: currentLocale,
                 locationLabel: host.getLocationLabel(currentLocale),
+                extraLines: host.getEnvironmentDetails?.(sessionId),
               }))
           const model = initial.model ?? host.provider.defaultModel
           const modelSpec = host.provider.modelSpec(model)
