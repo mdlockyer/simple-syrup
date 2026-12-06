@@ -91,10 +91,12 @@ export const createConfig = ({ devServer }: ConfigOptions = {}): Configuration =
     path: path.resolve(root, 'dist'),
     // 运行时按当前脚本地址推导资源路径，file:// 下异步 chunk、字体都按相对位置加载
     publicPath: 'auto',
-    filename: 'static/js/[name].[contenthash:8].js',
-    chunkFilename: 'static/js/async/[name].[contenthash:8].js',
-    cssFilename: 'static/css/[name].[contenthash:8].css',
-    cssChunkFilename: 'static/css/async/[name].[contenthash:8].css',
+    filename: dev ? 'static/js/[name].js' : 'static/js/[name].[contenthash:8].js',
+    chunkFilename: dev ? 'static/js/async/[name].js' : 'static/js/async/[name].[contenthash:8].js',
+    cssFilename: dev ? 'static/css/[name].css' : 'static/css/[name].[contenthash:8].css',
+    cssChunkFilename: dev
+      ? 'static/css/async/[name].css'
+      : 'static/css/async/[name].[contenthash:8].css',
     assetModuleFilename: 'static/media/[name].[contenthash:8][ext]',
     clean: true,
   },
@@ -153,6 +155,10 @@ export const createConfig = ({ devServer }: ConfigOptions = {}): Configuration =
   devServer: {
     host: '127.0.0.1',
     port: 8090,
+    allowedHosts: ['localhost', '127.0.0.1'],
+    client: {
+      webSocketURL: 'auto://0.0.0.0:0/ws',
+    },
     // 开发诊断：应用把每次流式请求的时序 POST 到这里，逐行追加到临时文件（只有大小与时间，没有内容）
     setupMiddlewares: (middlewares) => [
       {
