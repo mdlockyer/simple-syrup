@@ -111,6 +111,10 @@ export type SettingsRpcMap = {
     readonly params: readonly [string, string, { readonly baseUrlOverride?: string } | undefined]
     readonly result: ProviderVerifyResult
   }
+  'providers.verify': {
+    readonly params: string
+    readonly result: ProviderVerifyResult
+  }
   'providers.remove': { readonly params: string; readonly result: null }
   'providers.toggleModel': {
     readonly params: readonly [string, string, boolean]
@@ -244,6 +248,7 @@ const EMPTY_PROVIDERS_STATE: ProvidersState = {
   ready: false,
   activeModel: null,
   connectedProviderIds: [],
+  keyHints: {},
   providers: {},
   customEndpoints: [],
   catalog: { providers: {} },
@@ -545,6 +550,8 @@ export const attachSettingsBridgeHost = ({
           req.params as SettingsRpcMap['providers.verifyAndConnect']['params']
         return providers.verifyAndConnectProvider(providerId, apiKey, options)
       }
+      case 'providers.verify':
+        return providers.verifyProvider(req.params as SettingsRpcMap['providers.verify']['params'])
       case 'providers.remove':
         await providers.removeProvider(req.params as SettingsRpcMap['providers.remove']['params'])
         return null
@@ -880,6 +887,7 @@ export const createSettingsBridgeClient = ({
     },
     verifyAndConnectProvider: (providerId, apiKey, options) =>
       call('providers.verifyAndConnect', [providerId, apiKey, options]),
+    verifyProvider: (providerId) => call('providers.verify', providerId),
     removeProvider: (providerId) => call('providers.remove', providerId).then(() => undefined),
     toggleModel: (providerId, modelId, enabled) => {
       void call('providers.toggleModel', [providerId, modelId, enabled]).catch(() => undefined)

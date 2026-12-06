@@ -2,22 +2,18 @@ import {
   Badge,
   Button,
   DrillInPage,
-  GroupedRow,
   IconChevronRightOutline14,
   IconKeyOutline16,
   IconPlusOutline14,
   IconRefreshOutline16,
   IconServerOutline24,
-  InlineLink,
   KeyField,
   PasswordField,
   SegmentedControl,
   Select,
   SettingInlineConfirm,
-  SettingRow,
   SettingSection,
   SettingsPageHeader,
-  Switch,
   TextField,
   TileButton,
   TileGrid,
@@ -39,6 +35,7 @@ import {
   type ProvidersSettingsPort,
   type WireFormat,
 } from '../../kernel/index.js'
+import { ProviderDetail } from './ProviderDetail.js'
 import styles from './ProvidersSettings.module.css'
 
 type DrillView =
@@ -79,14 +76,8 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
     const [feedback, setFeedback] = useState<{ text: string; error: boolean } | null>(null)
     const [refreshingCatalog, setRefreshingCatalog] = useState(false)
 
-    // Drill-in states
-    const [modelSearch, setModelSearch] = useState('')
-    const [replaceKeyInput, setReplaceKeyInput] = useState('')
-    const [replacePhase, setReplacePhase] = useState<KeyFieldPhase>('idle')
-    const [baseUrlInput, setBaseUrlInput] = useState('')
-    const [confirmRemove, setConfirmRemove] = useState(false)
-
     // Custom endpoint editor states
+    const [confirmRemove, setConfirmRemove] = useState(false)
     const [customPreset, setCustomPreset] = useState<LocalPreset>('ollama')
     const [customName, setCustomName] = useState('')
     const [customUrl, setCustomUrl] = useState('')
@@ -128,6 +119,9 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
       return ''
     }
 
+    const formatModelsCount = (count: number): string =>
+      count === 1 ? t('modelsCountOne') : t('modelsCountMany', { count })
+
     const handleQuickConnect = async () => {
       const key = quickKey.trim()
       if (!key || !effectiveProviderId || quickPhase !== 'idle') {
@@ -143,7 +137,10 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
           const providerName = KNOWN_PROVIDERS[effectiveProviderId]?.name ?? effectiveProviderId
           setQuickPhase('done')
           setFeedback({
-            text: t('quickAddConnected', { provider: providerName, count }),
+            text:
+              count === 1
+                ? t('quickAddConnectedOne', { provider: providerName })
+                : t('quickAddConnectedMany', { provider: providerName, count }),
             error: false,
           })
           window.setTimeout(() => {
@@ -161,11 +158,6 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
     }
 
     const openProviderDrill = (providerId: string) => {
-      setModelSearch('')
-      setReplaceKeyInput('')
-      setReplacePhase('idle')
-      setBaseUrlInput(state.providers[providerId]?.baseUrlOverride ?? '')
-      setConfirmRemove(false)
       setFeedback(null)
       setView({ kind: 'provider', providerId })
     }
@@ -192,212 +184,17 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
     ]
 
     if (view.kind === 'provider') {
-      const providerId = view.providerId
-      const meta = KNOWN_PROVIDERS[providerId]
-      const catalogProvider = state.catalog.providers[providerId]
-      const providerName = meta?.name ?? catalogProvider?.name ?? providerId
-      const isConnected = connectedSet.has(providerId)
-      const configured = state.providers[providerId]
-      const enabledSet = new Set(configured?.enabledModels ?? [])
-      const savedBaseUrl = configured?.baseUrlOverride ?? ''
-      const baseUrlDirty = baseUrlInput.trim() !== savedBaseUrl.trim()
-      const q = modelSearch.trim().toLowerCase()
-      const catalogModels = (catalogProvider?.models ?? []).filter((m) =>
-        q ? m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q) : true
-      )
-
       return (
-        <div className={styles.root}>
-          <DrillInPage
-            variant="inline"
-            backLabel={t('providersHeading')}
-            onBack={() => setView({ kind: 'list' })}
-            title={
-              <span className={styles.drillTitle}>
-                <span className={styles.drillMark}>
-                  <SettingsProviderMark id={providerId} />
-                </span>
-                <span>{providerName}</span>
-              </span>
-            }
-            description={
-              meta?.keyUrl ? (
-                <span className={styles.drillDescRow}>
-                  <span>
-                    {isConnected ? t('modelsCount', { count: enabledSet.size }) : t('notConnected')}
-                  </span>
-                  <InlineLink
-                    tone="accent"
-                    external
-                    onClick={() => {
-                      void port.openExternal(meta.keyUrl)
-                    }}
-                  >
-                    {t('getKey')}
-                  </InlineLink>
-                </span>
-              ) : isConnected ? (
-                t('modelsCount', { count: enabledSet.size })
-              ) : (
-                t('notConnected')
-              )
-            }
-          >
-            <div className={styles.sectionsStack}>
-              <SettingSection title={t('connectionSection')}>
-                <SettingRow stack>
-                  <form
-                    className={styles.keyForm}
-                    noValidate
-                    onSubmit={async (event) => {
-                      event.preventDefault()
-                      if (!replaceKeyInput.trim() || replacePhase !== 'idle') {
-                        return
-                      }
-                      setReplacePhase('busy')
-                      setFeedback(null)
-                      try {
-                        const res = await port.verifyAndConnectProvider(
-                          providerId,
-                          replaceKeyInput,
-                          {
-                            baseUrlOverride: baseUrlInput,
-                          }
-                        )
-                        if (res.kind === 'valid') {
-                          const count =
-                            port.getState().providers[providerId]?.enabledModels.length ?? 0
-                          setReplacePhase('done')
-                          setFeedback({
-                            text: t('quickAddConnected', { provider: providerName, count }),
-                            error: false,
-                          })
-                          window.setTimeout(() => {
-                            setReplaceKeyInput('')
-                            setReplacePhase('idle')
-                          }, 700)
-                        } else {
-                          setReplacePhase('idle')
-                          setFeedback({ text: describeVerifyError(res), error: true })
-                        }
-                      } catch {
-                        setReplacePhase('idle')
-                      }
-                    }}
-                  >
-                    <KeyField
-                      label={t('apiKeyLabel')}
-                      leading={<IconKeyOutline16 />}
-                      value={replaceKeyInput}
-                      onChange={(next) => {
-                        setReplaceKeyInput(next)
-                        setFeedback(null)
-                      }}
-                      phase={replacePhase}
-                      error={feedback?.error ? feedback.text : null}
-                      locked={replacePhase !== 'idle'}
-                      submitDisabled={!replaceKeyInput.trim() || replacePhase !== 'idle'}
-                      actionLabel={t('save')}
-                      busyLabel={t('quickAddConnecting')}
-                      placeholder={
-                        isConnected
-                          ? t('replaceProviderKeyPlaceholder', { provider: providerName })
-                          : t('providerKeyPlaceholder', { provider: providerName })
-                      }
-                    />
-                  </form>
-                  <div ref={feedbackRef} className={styles.feedbackSlot}>
-                    {feedback && !feedback.error ? (
-                      <div className={styles.statusOk}>{feedback.text}</div>
-                    ) : null}
-                  </div>
-                </SettingRow>
-
-                <SettingRow stack>
-                  <div className={styles.inlineRow}>
-                    <TextField
-                      containerClassName={styles.inlineField}
-                      label={t('baseUrlLabel')}
-                      monospace
-                      value={baseUrlInput}
-                      onChange={(e) => setBaseUrlInput(e.target.value)}
-                      placeholder={meta?.baseUrl ?? t('baseUrlPlaceholder')}
-                    />
-                    <Button
-                      variant={baseUrlDirty ? 'primary' : 'outlined'}
-                      size="m"
-                      shape="rounded"
-                      disabled={!baseUrlDirty}
-                      onClick={() => port.setProviderBaseUrl(providerId, baseUrlInput)}
-                    >
-                      {t('save')}
-                    </Button>
-                  </div>
-                </SettingRow>
-              </SettingSection>
-
-              {isConnected ? (
-                <>
-                  <SettingSection title={t('modelsSection')}>
-                    <div className={styles.modelSearchBar}>
-                      <TextField
-                        compact
-                        value={modelSearch}
-                        onChange={(e) => setModelSearch(e.target.value)}
-                        placeholder={t('searchModelsPlaceholder')}
-                      />
-                    </div>
-                    <div className={styles.modelList}>
-                      {catalogModels.length === 0 ? (
-                        <div className={styles.emptyModels}>{t('noModelsFound')}</div>
-                      ) : (
-                        catalogModels.slice(0, 80).map((m) => {
-                          const checked = enabledSet.has(m.id)
-                          return (
-                            <GroupedRow
-                              key={m.id}
-                              title={m.name}
-                              meta={m.id}
-                              action={
-                                <Switch
-                                  checked={checked}
-                                  onChange={(next) => port.toggleModel(providerId, m.id, next)}
-                                  aria-label={m.name}
-                                />
-                              }
-                            />
-                          )
-                        })
-                      )}
-                    </div>
-                  </SettingSection>
-
-                  <SettingSection>
-                    <SettingRow
-                      label={t('removeProvider')}
-                      action={
-                        <SettingInlineConfirm
-                          confirming={confirmRemove}
-                          triggerLabel={t('removeProvider')}
-                          confirmLabel={t('removeProviderConfirm')}
-                          cancelLabel={t('cancel')}
-                          triggerVariant="dangerOutlined"
-                          align="end"
-                          onOpen={() => setConfirmRemove(true)}
-                          onCancel={() => setConfirmRemove(false)}
-                          onConfirm={async () => {
-                            await port.removeProvider(providerId)
-                            setView({ kind: 'list' })
-                          }}
-                        />
-                      }
-                    />
-                  </SettingSection>
-                </>
-              ) : null}
-            </div>
-          </DrillInPage>
-        </div>
+        <ProviderDetail
+          key={view.providerId}
+          providerId={view.providerId}
+          state={state}
+          port={port}
+          mark={<SettingsProviderMark id={view.providerId} />}
+          onBack={() => setView({ kind: 'list' })}
+          describeVerifyError={describeVerifyError}
+          formatModelsCount={formatModelsCount}
+        />
       )
     }
 
@@ -698,7 +495,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
                         <span className={styles.providerName}>
                           {KNOWN_PROVIDERS[id]?.name ?? id}
                         </span>
-                        <span className={styles.providerSub}>{t('modelsCount', { count })}</span>
+                        <span className={styles.providerSub}>{formatModelsCount(count)}</span>
                       </span>
                     </span>
                     <span className={styles.providerTrailing}>
@@ -756,7 +553,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
                   <span className={styles.providerMeta}>
                     <span className={styles.providerName}>{ep.name}</span>
                     <span className={styles.providerSub}>
-                      {t('modelsCount', { count: ep.enabledModels.length })}
+                      {formatModelsCount(ep.enabledModels.length)}
                     </span>
                   </span>
                 </span>

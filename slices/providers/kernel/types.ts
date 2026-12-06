@@ -117,6 +117,8 @@ export type ProvidersState = {
   /** Qualified ID (`<providerId>/<modelId>`) or `null` when zero enabled models are configured. */
   readonly activeModel: string | null
   readonly connectedProviderIds: readonly string[]
+  /** Non-secret masked display hints keyed by connected provider ID. */
+  readonly keyHints: Readonly<Record<string, string>>
   readonly providers: Readonly<Record<string, ConfiguredProvider>>
   readonly customEndpoints: readonly CustomEndpointConfig[]
   readonly catalog: CatalogSnapshot
@@ -138,6 +140,7 @@ export type ProvidersSettingsPort = {
     apiKey: string,
     options?: { readonly baseUrlOverride?: string }
   ) => Promise<ProviderVerifyResult>
+  readonly verifyProvider: (providerId: string) => Promise<ProviderVerifyResult>
   readonly removeProvider: (providerId: string) => Promise<void>
   readonly toggleModel: (providerId: string, modelId: string, enabled: boolean) => void
   readonly setProviderBaseUrl: (providerId: string, baseUrl: string) => void

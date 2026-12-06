@@ -202,6 +202,8 @@ describe('native settings window routing & cross-window bridge', () => {
     )
     assert.equal(updatedDs.kind, 'valid')
     assert.equal(await providerSecrets.get('deepseek'), 'sk-updated-9999')
+    assert.equal(client.providersPort.getState().keyHints.deepseek, 'sk-••••••••••9999')
+    assert.equal((await client.providersPort.verifyProvider('deepseek')).kind, 'valid')
 
     await client.firecrawlSecret.save('fc-new-key')
     assert.equal(runtime.slices.webResearch?.getApiKey(), 'fc-new-key')

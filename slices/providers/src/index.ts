@@ -71,6 +71,7 @@ export const createProvidersSlice = (deps: ProvidersSliceDeps): ProvidersSlice =
     setActiveModel: controller.setActiveModel,
     detectProviderFromKey: controller.detectProviderFromKey,
     verifyAndConnectProvider: controller.verifyAndConnectProvider,
+    verifyProvider: controller.verifyProvider,
     removeProvider: controller.removeProvider,
     toggleModel: controller.toggleModel,
     setProviderBaseUrl: controller.setProviderBaseUrl,

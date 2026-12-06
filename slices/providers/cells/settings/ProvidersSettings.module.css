@@ -113,13 +113,14 @@
   }
 
   .providerRowButton {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--ui-space-3);
     width: 100%;
-    min-height: 54px;
-    padding: var(--ui-space-2-5) var(--ui-space-3-5) var(--ui-space-2-5) var(--ui-space-4);
+    min-height: 56px;
+    padding: var(--ui-space-3) var(--ui-space-4);
     border: 0;
     background: transparent;
     color: var(--ui-text-primary);
@@ -128,8 +129,15 @@
     transition: background-color var(--ui-duration-fast) var(--ui-ease-standard);
   }
 
-  .providerRowButton + .providerRowButton {
-    box-shadow: inset 0 1px 0 0 var(--ui-border-subtle);
+  .providerRowButton + .providerRowButton::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: var(--ui-space-4);
+    left: var(--ui-space-4);
+    height: 1px;
+    background-color: var(--ui-border-subtle);
+    pointer-events: none;
   }
 
   .providerRowButton:focus-visible {
@@ -221,15 +229,51 @@
     gap: var(--ui-space-2);
   }
 
-  .inlineRow {
-    display: flex;
-    align-items: flex-end;
+  .rowTitleWithBadge {
+    display: inline-flex;
+    align-items: center;
     gap: var(--ui-space-2);
   }
 
-  .inlineField {
-    flex: 1;
+  .savedKeyStack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1);
     min-width: 0;
+  }
+
+  .savedMask {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-family: var(--ui-font-mono);
+    font-size: var(--ui-font-size-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-secondary);
+    user-select: none;
+  }
+
+  .monoValue {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-family: var(--ui-font-mono);
+    font-size: var(--ui-font-size-xs);
+    color: var(--ui-text-secondary);
+  }
+
+  .editorFooter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+  }
+
+  .disclosureBody {
+    padding-top: var(--ui-space-1);
   }
 
   .customFormCard {
@@ -264,16 +308,22 @@
   }
 
   .modelList {
-    max-height: 280px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-color: var(--ui-scrollbar-thumb) transparent;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
 
   .emptyModels {
     padding: var(--ui-space-5);
     text-align: center;
     font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+  }
+
+  .truncatedHint {
+    padding: var(--ui-space-3) var(--ui-space-4);
+    border-top: 1px solid var(--ui-border-subtle);
+    font: var(--ui-type-micro);
     color: var(--ui-text-muted);
   }
 }
