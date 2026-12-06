@@ -91,7 +91,6 @@ export const createViews = (preferences: Preferences) => {
 
   const sandboxSwitch = {
     id: 'sandbox',
-    icon: <IconLockFill14 />,
     label: (locale: Locale) => preferencesMessages.translate(locale, 'sandboxLabel'),
     pillIndicator: (locale: Locale) =>
       preferences.getSandboxEnabled()

@@ -45,7 +45,7 @@ export type ComposerPillIndicator = {
 /** Domain-blind toggle switch contributed into the composer's run menu by an optional slice. */
 export type ComposerSwitchSlot = {
   readonly id: string
-  readonly icon: ReactNode
+  readonly icon?: ReactNode
   readonly label: (locale: Locale) => string
   /** Optional quiet ambient indicator shown on the closed run-menu pill. */
   readonly pillIndicator?: (locale: Locale) => ComposerPillIndicator | null

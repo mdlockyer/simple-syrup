@@ -19,7 +19,7 @@ export type ComposerToolSwitch = {
   key: string
   label: string
   pillIndicator?: ComposerPillIndicator | null
-  icon: ReactNode
+  icon?: ReactNode
   checked: boolean
   onToggle: () => void
 }
