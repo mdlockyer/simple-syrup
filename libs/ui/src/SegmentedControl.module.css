@@ -7,8 +7,8 @@
     box-sizing: border-box;
     padding: var(--ui-space-0-5);
     border-radius: var(--ui-radius-sm);
-    border: 1px solid var(--ui-border-control);
-    background-color: var(--ui-surface-sunken);
+    border: 1px solid var(--ui-border-default);
+    background-color: var(--ui-surface-raised-1);
   }
 
   .item {
@@ -61,13 +61,13 @@
   }
 
   .active {
-    background-color: var(--ui-surface-overlay);
+    background-color: var(--ui-surface-input);
     color: var(--ui-text-primary);
-    box-shadow: 0 0 0 1px var(--ui-border-control);
+    box-shadow: var(--ui-elevation-1);
 
     @media (hover: hover) {
       &:hover:not(:disabled) {
-        background-color: var(--ui-surface-overlay);
+        background-color: var(--ui-surface-input);
       }
     }
   }

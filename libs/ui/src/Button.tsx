@@ -15,10 +15,12 @@ export type ButtonVariant =
   | 'danger'
   | 'dangerOutlined'
 export type ButtonSize = 'l' | 'm' | 's'
+export type ButtonShape = 'pill' | 'rounded'
 
 export type ButtonProps = {
   variant?: ButtonVariant
   size?: ButtonSize
+  shape?: ButtonShape
   block?: boolean
   loading?: boolean
   icon?: ReactNode
@@ -29,6 +31,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   {
     variant = 'primary',
     size = 'l',
+    shape = 'pill',
     block = false,
     loading = false,
     disabled = false,
@@ -51,6 +54,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         styles.button,
         styles[variant],
         styles[size],
+        shape === 'rounded' && styles.rounded,
         block && styles.block,
         className
       )}
@@ -73,6 +77,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 export type LinkButtonProps = {
   variant?: ButtonVariant
   size?: ButtonSize
+  shape?: ButtonShape
   block?: boolean
 } & AnchorHTMLAttributes<HTMLAnchorElement>
 
@@ -80,12 +85,20 @@ export type LinkButtonProps = {
 export const LinkButton = ({
   variant = 'outlined',
   size = 'm',
+  shape = 'pill',
   block = false,
   className,
   ...props
 }: LinkButtonProps) => (
   <a
-    className={clsx(styles.button, styles[variant], styles[size], block && styles.block, className)}
+    className={clsx(
+      styles.button,
+      styles[variant],
+      styles[size],
+      shape === 'rounded' && styles.rounded,
+      block && styles.block,
+      className
+    )}
     {...props}
   />
 )

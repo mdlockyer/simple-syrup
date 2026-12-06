@@ -5,25 +5,30 @@
     align-items: center;
     flex-shrink: 0;
     box-sizing: border-box;
-    min-width: 90px;
+    min-width: 96px;
     max-width: 100%;
-    height: var(--ui-control-md);
-    padding: 0 var(--ui-space-10) 0 var(--ui-space-3-5);
+    height: var(--ui-control-sm);
+    padding: 0 var(--ui-space-8) 0 var(--ui-space-3);
     border: none;
-    border-radius: var(--ui-radius-pill);
-    background-color: var(--ui-surface-raised-1);
+    border-radius: var(--ui-radius-sm);
+    background-color: var(--ui-surface-input);
+    box-shadow: var(--ui-elevation-1);
     color: var(--ui-text-primary);
-    font: var(--ui-type-label);
+    font: var(--ui-type-caption-strong);
     white-space: nowrap;
     cursor: pointer;
     transition:
-      background-color var(--ui-duration-normal) var(--ui-ease-standard),
-      color var(--ui-duration-normal) var(--ui-ease-standard);
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard);
 
     @media (hover: hover) {
       &:hover:not(:disabled) {
-        background-color: var(--ui-interactive-active);
+        background-color: var(--ui-surface-raised-1);
       }
+    }
+
+    &:active:not(:disabled) {
+      background-color: var(--ui-surface-raised-2);
     }
 
     &:focus-visible {
@@ -53,9 +58,9 @@
   .arrow {
     position: absolute;
     top: 50%;
-    right: 14px;
+    right: 10px;
     display: inline-flex;
-    color: var(--ui-text-secondary);
+    color: var(--ui-text-muted);
     transform: translateY(-50%);
     pointer-events: none;
   }

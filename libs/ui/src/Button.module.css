@@ -83,6 +83,10 @@
     }
   }
 
+  .rounded {
+    border-radius: var(--ui-radius-sm);
+  }
+
   .block {
     width: 100%;
   }
@@ -105,23 +109,25 @@
   .secondary,
   .outlined {
     color: var(--ui-text-primary);
-    background-color: transparent;
-    border-color: var(--ui-border-control);
-    font-weight: 400;
+    background-color: var(--ui-surface-input);
+    border-color: transparent;
+    box-shadow: var(--ui-elevation-1);
+    font-weight: 500;
 
     @media (hover: hover) {
       &:hover:not(:disabled):not([aria-disabled='true']) {
-        background-color: var(--ui-interactive-hover);
+        background-color: var(--ui-surface-raised-1);
       }
 
       [data-hover-glide-surface='active']
         &:hover:not(:disabled):not([aria-disabled='true'])[data-hover-glide-item=''] {
         background-color: transparent;
+        box-shadow: none;
       }
     }
 
     &:active:not(:disabled):not([aria-disabled='true']) {
-      background-color: var(--ui-interactive-active);
+      background-color: var(--ui-surface-raised-2);
     }
   }
 
@@ -169,18 +175,18 @@
 
   .dangerOutlined {
     color: var(--ui-danger-text);
-    background-color: transparent;
+    background-color: var(--ui-surface-input);
     border-color: var(--ui-danger-border);
-    font-weight: 400;
+    font-weight: 500;
 
     @media (hover: hover) {
       &:hover:not(:disabled):not([aria-disabled='true']) {
-        background-color: var(--ui-danger-subtle-hover);
+        background-color: var(--ui-danger-subtle);
       }
     }
 
     &:active:not(:disabled):not([aria-disabled='true']) {
-      background-color: var(--ui-danger-subtle);
+      background-color: var(--ui-danger-subtle-hover);
     }
 
     &:focus-visible {
