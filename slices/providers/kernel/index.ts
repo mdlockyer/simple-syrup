@@ -2,7 +2,6 @@ export {
   FEATURED_PROVIDER_ORDER,
   KNOWN_PROVIDERS,
   catalogModelToSpec,
-  ensureBuiltinCatalogProviders,
   findCatalogModel,
   makeQualifiedModelId,
   parseLiveModelsDevCatalog,

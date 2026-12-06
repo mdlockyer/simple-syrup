@@ -6,6 +6,7 @@ import type {
 } from '@simple-syrup/lib-tools'
 import { IconCodeOutline14 } from '@simple-syrup/lib-ui'
 import type {
+  ReplyLifecycleChanged,
   SessionDeleted,
   SessionFileDescriptor,
   SessionFilesChanged,
@@ -30,24 +31,28 @@ import {
 } from './kernel.js'
 import { pythonMessages } from './messages.js'
 import { pythonPresenter } from './presenter.js'
-import { createRuntimeSetting, type ManagedRuntime } from './RuntimeSetting.js'
+import { createRuntimeSetting, createToolSetting, type ManagedRuntime } from './RuntimeSetting.js'
 import {
   PYTHON_INSTRUCTIONS,
   PYTHON_TOOL,
   PYTHON_TOOL_NAME,
+  buildPythonInstructions,
   type PythonToolDefinition,
 } from './tool.js'
 
-export { createRuntimeSetting }
 export type { ManagedRuntime }
 export type {
   NativePythonHost,
+  NativeRunOptions,
   NativeRunResponse,
   NativeRuntimeStatus,
+  PythonGlobalSummary,
   PythonPhase,
 } from './kernel.js'
 
 const PYTHON_TOGGLE_KEY = 'simple-syrup:python'
+const PYTHON_HOST_CWD_KEY = 'simple-syrup:python-host-cwd'
+const MAX_LEDGER_GLOBALS = 24
 
 const normalizePath = (raw: string): string =>
   raw
@@ -96,18 +101,26 @@ const buildSessionUploads = (
     uploads.push({
       id: latest.fileId,
       name: latest.name,
+      logicalPath: key,
       loadBlob: () => loadBlob(latest.fileId),
     })
   }
   return uploads
 }
 
+export type SandboxPort = {
+  readonly get: () => boolean
+  readonly subscribe: (listener: () => void) => () => void
+}
+
 export type PythonSliceDeps = {
   readonly log: EventLog
   /** Desktop sandbox host owned by the Rust process. */
   readonly native: NativePythonHost
-  /** Key-value store persisting the `simple-syrup:python` composer toggle. */
+  /** Key-value store persisting Python preferences. */
   readonly store: KeyValueStore
+  /** Optional global sandbox mode port (defaults to sandboxed = true). */
+  readonly sandbox?: SandboxPort
   /** Optional blob store for mounting session uploads and persisting generated files. */
   readonly blobs?: BlobStore
   /** Optional notice port for surfacing native kernel reset/interrupt errors. */
@@ -128,29 +141,48 @@ export type PythonSlice = {
   readonly runtime: ManagedRuntime
   /** Settings row for the managed desktop Python runtime. */
   RuntimeSetting(): ReactElement
+  /** Settings section row for the unified Tools tab (enable switch + host folder + runtime). */
+  ToolSetting(): ReactElement
   dispose(): void
 }
 
 export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
-  const { log, native, store } = deps
+  const { log, native, store, sandbox } = deps
   const blobs = deps.blobs
   const notify = deps.notify ?? noopNoticePort
   const newId = deps.newId ?? (() => crypto.randomUUID())
 
-  let enabled = store.get(PYTHON_TOGGLE_KEY) === 'true'
+  const isSandboxEnabled = () => sandbox?.get() ?? true
+
+  let enabled = store.get(PYTHON_TOGGLE_KEY) !== 'false'
+  let hostWorkingDir = store.get(PYTHON_HOST_CWD_KEY)?.trim() ?? ''
   const toggleListeners = new Set<() => void>()
+  const emitSettings = () => {
+    for (const listener of [...toggleListeners]) {
+      listener()
+    }
+  }
   const setEnabled = (next: boolean) => {
     if (enabled === next) {
       return
     }
     enabled = next
     store.set(PYTHON_TOGGLE_KEY, String(next))
-    for (const listener of [...toggleListeners]) {
-      listener()
+    emitSettings()
+  }
+  const getHostWorkingDir = () => hostWorkingDir
+  const setHostWorkingDir = (next: string) => {
+    const trimmed = next.trim()
+    if (hostWorkingDir === trimmed) {
+      return
     }
+    hostWorkingDir = trimmed
+    store.set(PYTHON_HOST_CWD_KEY, trimmed || null)
+    emitSettings()
   }
 
   const filesBySession = new Map<string, readonly SessionFileDescriptor[]>()
+  const agentWorkersBySession = new Map<string, Set<string>>()
 
   const kernel = createKernel({
     native,
@@ -167,7 +199,29 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
     },
   })
 
+  const cleanupAgentWorkers = (sessionId: string) => {
+    const workers = agentWorkersBySession.get(sessionId)
+    if (!workers || workers.size === 0) {
+      return
+    }
+    agentWorkersBySession.delete(sessionId)
+    for (const wid of workers) {
+      void kernel.resetWorker(wid).catch(() => {})
+    }
+  }
+
+  let lastSandbox = isSandboxEnabled()
+  const unsubSandbox =
+    sandbox?.subscribe(() => {
+      const next = isSandboxEnabled()
+      if (next !== lastSandbox) {
+        lastSandbox = next
+        void kernel.reset(true).catch(() => {})
+      }
+    }) ?? (() => {})
+
   const unsubscribers = [
+    unsubSandbox,
     log.subscribe<SessionFilesChanged>(
       'SessionFilesChanged',
       ({ fact }) => {
@@ -175,12 +229,21 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
       },
       { replaySticky: true }
     ),
+    log.subscribe<ReplyLifecycleChanged>('ReplyLifecycleChanged', ({ fact }) => {
+      if (fact.phase === 'settled') {
+        cleanupAgentWorkers(fact.sessionId)
+      }
+    }),
     log.subscribe<SessionDeleted>('SessionDeleted', ({ fact }) => {
       filesBySession.delete(fact.sessionId)
+      cleanupAgentWorkers(fact.sessionId)
       void kernel.clearSession(fact.sessionId).catch(() => {})
     }),
     log.subscribe<SessionHistoryReplaced>('SessionHistoryReplaced', () => {
       filesBySession.clear()
+      for (const sid of [...agentWorkersBySession.keys()]) {
+        cleanupAgentWorkers(sid)
+      }
       void kernel.reset(false).catch(() => {})
     }),
   ]
@@ -210,14 +273,18 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
           toggleListeners.delete(listener)
         }
       },
+      showInComposer: false,
     },
     initialProgress: () => ({ phase: 'starting' }),
     declareTools: ({ enabledCapabilities }) => (enabledCapabilities.python ? [tool] : []),
     instructions: (names, audience) =>
-      audience === 'reply' && names.has(PYTHON_TOOL_NAME) ? instructions : null,
-    describe: (name, audience) => (audience === 'reply' && name === PYTHON_TOOL_NAME ? tool : null),
+      names.has(PYTHON_TOOL_NAME)
+        ? buildPythonInstructions({ audience, sandboxed: isSandboxEnabled() })
+        : null,
+    describe: (name) => (name === PYTHON_TOOL_NAME ? tool : null),
     handles: (name) => name === PYTHON_TOOL_NAME,
     effectOf: () => 'session',
+    canAgentCall: (name) => name === PYTHON_TOOL_NAME,
     run: async (call, ctx) => {
       const code =
         call.input && typeof (call.input as { code?: unknown }).code === 'string'
@@ -231,6 +298,18 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
           durationMs: 0,
         }
       }
+      const isAgent = ctx.caller.kind === 'agent'
+      const workerId = isAgent ? `agent:${ctx.caller.runId}` : undefined
+      if (isAgent && workerId) {
+        let tracked = agentWorkersBySession.get(ctx.sessionId)
+        if (!tracked) {
+          tracked = new Set()
+          agentWorkersBySession.set(ctx.sessionId, tracked)
+        }
+        tracked.add(workerId)
+      }
+      const effectiveSandboxed =
+        isAgent && ctx.caller.sandboxed === true ? true : isSandboxEnabled()
       const sessionFiles = filesBySession.get(ctx.sessionId) ?? []
       const uploads = blobs
         ? buildSessionUploads(sessionFiles, (id) => blobs.get(id))
@@ -238,6 +317,9 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
       const outcome = await kernel.run(code, {
         signal: ctx.signal,
         sessionId: ctx.sessionId,
+        ...(workerId ? { workerId } : {}),
+        sandboxed: effectiveSandboxed,
+        ...(!effectiveSandboxed && hostWorkingDir ? { workingDir: hostWorkingDir } : {}),
         uploads,
         onPhase: (phase) => ctx.onProgress({ phase }),
       })
@@ -307,13 +389,41 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
         lines.push(
           `- Completed Python runs: ${okCount} (in-memory session variables persist until reset).`
         )
+        const liveGlobals = kernel.getSessionGlobals()
+        if (liveGlobals.length > 0) {
+          const shown = liveGlobals.slice(0, MAX_LEDGER_GLOBALS)
+          lines.push('Live REPL variables:')
+          for (const item of shown) {
+            lines.push(`- \`${item.name}\` (${item.typeName}): ${item.preview}`)
+          }
+          if (liveGlobals.length > shown.length) {
+            lines.push(`- …and ${liveGlobals.length - shown.length} more variables`)
+          }
+        }
       }
       if (unresolvedError) {
         lines.push(`- Latest Python run failed: ${unresolvedError}`)
       }
-      return lines.length > 0 ? { title: 'Python sandbox', lines } : null
+      return lines.length > 0 ? { title: 'Python REPL', lines } : null
     },
   }
+
+  const RuntimeSetting = createRuntimeSetting(runtime)
+  const pickFolder = native.pickFolder
+  const ToolSetting = createToolSetting({
+    isEnabled: () => enabled,
+    setEnabled,
+    subscribe: (listener) => {
+      toggleListeners.add(listener)
+      return () => {
+        toggleListeners.delete(listener)
+      }
+    },
+    getHostWorkingDir,
+    setHostWorkingDir,
+    ...(pickFolder ? { pickHostWorkingDir: () => pickFolder(hostWorkingDir || undefined) } : {}),
+    managed: runtime,
+  })
 
   return {
     toolName: PYTHON_TOOL_NAME,
@@ -322,9 +432,11 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
     capability,
     run: kernel.run,
     runtime,
-    RuntimeSetting: createRuntimeSetting(runtime),
+    RuntimeSetting,
+    ToolSetting,
     dispose: () => {
       filesBySession.clear()
+      agentWorkersBySession.clear()
       toggleListeners.clear()
       for (const unsubscribe of unsubscribers) {
         unsubscribe()

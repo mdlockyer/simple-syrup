@@ -48,7 +48,7 @@ const useCapabilityToggles = (tools: ToolRegistry): ComposerToolSwitch[] => {
   }, [tools])
 
   return tools.toggles
-    .filter((toggle) => toggle.visible?.() ?? true)
+    .filter((toggle) => (toggle.showInComposer ?? true) && (toggle.visible?.() ?? true))
     .map((toggle) => ({
       key: toggle.id,
       label: toggle.label(locale),
@@ -115,6 +115,8 @@ const useComposerExtraSwitches = (
       key: slot.id,
       icon: slot.icon,
       label: slot.label(locale),
+      description: slot.description?.(locale) ?? null,
+      pillBadge: slot.pillBadge?.(locale) ?? null,
       checked: slot.isChecked(),
       onToggle: slot.onToggle,
     }))

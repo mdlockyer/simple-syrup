@@ -25,6 +25,12 @@
     gap: var(--ui-space-2);
   }
 
+  .setupForm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-3);
+  }
+
   .leadingMark {
     display: inline-flex;
     align-items: center;
@@ -223,13 +229,6 @@
     height: 100%;
   }
 
-  .drillDescRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ui-space-2);
-  }
-
   .rowTitleWithBadge {
     display: inline-flex;
     align-items: center;
@@ -277,11 +276,10 @@
     padding-top: var(--ui-space-1);
   }
 
-  .customFormCard {
+  .customForm {
     display: flex;
     flex-direction: column;
-    gap: var(--ui-space-3-5);
-    padding: var(--ui-space-4);
+    gap: var(--ui-space-4);
   }
 
   .selectField {

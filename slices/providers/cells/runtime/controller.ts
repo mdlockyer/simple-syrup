@@ -22,7 +22,6 @@ import {
   allocateCustomEndpointId,
   catalogModelToSpec,
   detectProviderFromKey,
-  ensureBuiltinCatalogProviders,
   findCatalogModel,
   listEnabledModelOptions,
   maskProviderKey,
@@ -146,9 +145,9 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
       typeof cached.updatedAt === 'number'
     ) {
       catalogEtag = cached.etag
-      return { catalog: ensureBuiltinCatalogProviders(cached.catalog), updatedAt: cached.updatedAt }
+      return { catalog: cached.catalog, updatedAt: cached.updatedAt }
     }
-    return { catalog: ensureBuiltinCatalogProviders(MODELS_DEV_SNAPSHOT), updatedAt: null }
+    return { catalog: MODELS_DEV_SNAPSHOT, updatedAt: null }
   }
 
   const initialConfig = parsePersistedConfig(deps.store.get(PROVIDERS_CONFIG_KEY))

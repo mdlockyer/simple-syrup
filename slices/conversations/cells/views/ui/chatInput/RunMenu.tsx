@@ -9,7 +9,7 @@ import {
   handleMenuRowKey,
 } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { describeReasoning, formatTokenCount, useTranslate } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'
 import type { ComposerToolSwitch } from './ComposerMenu.js'
@@ -52,10 +52,11 @@ export const RunMenu = ({
   disabled?: boolean
 }) => {
   const t = useTranslate()
-  const { useReasoningEffort, setReasoningEffort } = useConversations()
+  const { deps, useReasoningEffort, setReasoningEffort } = useConversations()
   const { spec, providerLabel, chooser } = useModelSnapshot()
   const effort = useReasoningEffort((state) => state.effort)
   const reasoning = describeReasoning(spec, effort)
+  const pillBadge = tools.find((tool) => tool.pillBadge)?.pillBadge ?? null
 
   const [open, setOpen] = useState(false)
   const [page, setPage] = useState<Page>('main')
@@ -106,47 +107,51 @@ export const RunMenu = ({
           <span className={styles.modelDetail}>{modelDetail}</span>
         </div>
       )}
-      <div className={styles.separator} role="separator" />
-      <div className={clsx(styles.reasoning, !reasoning && styles.reasoningOff)}>
-        <div className={styles.reasoningHead}>
-          <span className={styles.reasoningTitle}>{t('reasoningEffortLabel')}</span>
-          <span className={styles.reasoningValue} aria-hidden="true">
-            {reasoning ? reasoning.value : t('reasoningUnavailable')}
-          </span>
-        </div>
-        <DetentSlider
-          fill
-          min={reasoning?.min ?? 0}
-          max={reasoning?.max ?? 0}
-          value={reasoning?.value ?? 0}
-          readout={false}
-          disabled={!reasoning}
-          ariaLabel={t('reasoningEffortLabel')}
-          onChange={setReasoningEffort}
-        />
-        {reasoning ? null : (
-          <p className={styles.reasoningHint}>
-            {t('reasoningHintUnsupported', { model: spec.label })}
-          </p>
-        )}
-      </div>
+      {reasoning ? (
+        <>
+          <div className={styles.separator} role="separator" />
+          <div className={styles.reasoning}>
+            <span className={styles.reasoningTitle}>{t('reasoningEffortLabel')}</span>
+            <DetentSlider
+              fill
+              trackMin={0}
+              min={reasoning.min}
+              max={reasoning.max}
+              value={reasoning.value}
+              readout={false}
+              ariaLabel={t('reasoningEffortLabel')}
+              onChange={setReasoningEffort}
+            />
+          </div>
+        </>
+      ) : null}
       {tools.length > 0 ? (
         <>
           <div className={styles.separator} role="separator" />
-          <div className={styles.sectionLabel}>{t('toolsMenuLabel')}</div>
           {tools.map((tool) => (
-            <Switch
-              key={tool.key}
-              block
-              data-menu-row=""
-              icon={tool.icon}
-              label={tool.label}
-              checked={tool.checked}
-              onChange={tool.onToggle}
-            />
+            <Fragment key={tool.key}>
+              <Switch
+                block
+                data-menu-row=""
+                icon={tool.icon}
+                label={tool.label}
+                checked={tool.checked}
+                onChange={tool.onToggle}
+              />
+              {tool.description ? <p className={styles.switchNote}>{tool.description}</p> : null}
+            </Fragment>
           ))}
         </>
       ) : null}
+      <div className={styles.separator} role="separator" />
+      <MenuRow
+        label={t('runMenuManageTools')}
+        trailing={<IconChevronRightOutline14 />}
+        onClick={() => {
+          setOpen(false)
+          deps.ui.openSettings('tools')
+        }}
+      />
     </>
   )
 
@@ -173,7 +178,11 @@ export const RunMenu = ({
         ref={anchorRef}
         type="button"
         className={clsx(styles.pill, open && styles.pillOpen)}
-        aria-label={t('runMenuTrigger', { model: spec.label })}
+        aria-label={
+          pillBadge
+            ? t('runMenuTriggerWithBadge', { model: spec.label, badge: pillBadge })
+            : t('runMenuTrigger', { model: spec.label })
+        }
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={disabled}
@@ -185,6 +194,7 @@ export const RunMenu = ({
         }}
       >
         <span className={styles.model}>{spec.label}</span>
+        {pillBadge ? <span className={styles.pillBadge}>{pillBadge}</span> : null}
       </button>
       <MorphMenu
         open={open}
@@ -192,7 +202,7 @@ export const RunMenu = ({
         anchorRef={anchorRef}
         side="top"
         align="end"
-        measureKey={tools.length}
+        measureKey={`${tools.length}:${tools.map((tool) => (tool.description ? '1' : '0')).join('')}:${reasoning ? 1 : 0}`}
         page={{ key: shownPage, depth: PAGE_DEPTH[shownPage] }}
         autoFocusSurface
         role="dialog"

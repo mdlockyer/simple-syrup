@@ -19,20 +19,6 @@
     border: 0;
   }
 
-  .viewDescRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ui-space-3);
-    min-width: 0;
-  }
-
-  .viewCount {
-    font: var(--ui-type-caption);
-    font-variant-numeric: tabular-nums;
-    color: var(--ui-text-muted);
-  }
-
   .viewBody {
     display: flex;
     flex-direction: column;

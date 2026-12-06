@@ -17,6 +17,8 @@ import styles from './ComposerMenu.module.css'
 export type ComposerToolSwitch = {
   key: string
   label: string
+  description?: string | null
+  pillBadge?: string | null
   icon: ReactNode
   checked: boolean
   onToggle: () => void

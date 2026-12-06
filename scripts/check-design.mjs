@@ -210,6 +210,7 @@ const TEXT_CONTRAST_PAIRS = [
   ['--ui-text-primary', '--ui-surface-overlay'],
   ['--ui-text-primary', '--ui-surface-sunken'],
   ['--ui-text-primary', '--ui-surface-raised-2'],
+  ['--ui-text-primary', '--ui-surface-thumb'],
   ['--ui-marker-on-subtle', '--ui-marker-subtle'],
   ['--ui-marker-on-subtle-secondary', '--ui-marker-subtle'],
   ['--ui-marker-on-subtle-link', '--ui-marker-subtle'],
@@ -218,6 +219,7 @@ const TEXT_CONTRAST_PAIRS = [
   ['--ui-text-secondary', '--ui-surface-sunken'],
   ['--ui-text-secondary', '--ui-surface-raised-1'],
   ['--ui-text-secondary', '--ui-surface-raised-2'],
+  ['--ui-text-secondary', '--ui-surface-thumb'],
   ['--ui-text-muted', '--ui-surface-canvas'],
   ['--ui-text-muted', '--ui-surface-sunken'],
   ['--ui-text-muted', '--ui-surface-raised-1'],
@@ -262,7 +264,7 @@ const UI_CONTRAST_PAIRS = [
   ['--ui-brand-mark', '--ui-surface-canvas'],
   ['--ui-brand-mark', '--ui-surface-sunken'],
   ['--ui-brand-mark', '--ui-surface-overlay'],
-  // The activity-row drop on an open (pale blue) row.
+  // The activity-row drop on an open (accent-subtle) row.
   ['--ui-brand-mark', '--ui-accent-subtle'],
 ]
 

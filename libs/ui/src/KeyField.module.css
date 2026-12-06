@@ -6,9 +6,22 @@
     min-width: 0;
   }
 
+  .labelRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+  }
+
   .label {
     font: var(--ui-type-label-strong);
     color: var(--ui-text-primary);
+  }
+
+  .labelAction {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
   }
 
   .hint {
@@ -26,32 +39,45 @@
     height: var(--ui-control-md);
     padding: 0 var(--ui-space-1) 0 var(--ui-space-3);
     border-radius: var(--ui-radius-sm);
-    border: 1px solid var(--ui-border-default);
     background-color: var(--ui-surface-input);
+    box-shadow: var(--ui-elevation-1);
+    /* Forced Colors drops box-shadow; a transparent outline is painted there as the field's edge. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
     cursor: text;
-    transition:
-      border-color var(--ui-duration-fast) var(--ui-ease-standard),
-      box-shadow var(--ui-duration-fast) var(--ui-ease-standard);
+    transition: box-shadow var(--ui-duration-fast) var(--ui-ease-standard);
 
     @media (hover: hover) {
       &:hover:not(:focus-within) {
-        border-color: var(--ui-border-strong);
+        box-shadow:
+          0 0 0 1px var(--ui-border-strong),
+          var(--ui-elevation-1);
       }
     }
 
+    /* Calm neutral border + soft accent halo on focus; wider outline marks focus in Forced Colors. */
     &:focus-within {
-      border-color: var(--ui-focus-ring);
-      box-shadow: 0 0 0 3px var(--ui-accent-subtle);
+      box-shadow:
+        0 0 0 1px var(--ui-border-control),
+        0 0 0 3px color-mix(in oklch, var(--ui-focus-ring) 16%, transparent),
+        var(--ui-elevation-1);
+      outline: 2px solid transparent;
+      outline-offset: 0;
     }
   }
 
-  .boxError {
-    border-color: var(--ui-danger-border);
+  .boxError,
+  .boxError:hover:not(:focus-within) {
+    box-shadow:
+      0 0 0 1px var(--ui-danger-border),
+      var(--ui-elevation-1);
+  }
 
-    &:focus-within {
-      border-color: var(--ui-focus-ring-danger);
-      box-shadow: 0 0 0 3px var(--ui-danger-subtle);
-    }
+  .boxError:focus-within {
+    box-shadow:
+      0 0 0 1px var(--ui-focus-ring-danger),
+      0 0 0 3px color-mix(in oklch, var(--ui-focus-ring-danger) 16%, transparent),
+      var(--ui-elevation-1);
   }
 
   .leading {
@@ -181,7 +207,7 @@
     }
 
     &:disabled {
-      background-color: var(--ui-surface-raised-1);
+      background-color: var(--ui-interactive-hover);
       color: var(--ui-text-disabled);
       cursor: default;
     }

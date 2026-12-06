@@ -19,16 +19,37 @@ use serde::{Deserialize, Serialize};
 const WORKER_SCRIPT: &str = include_str!("python_worker.py");
 const REQ_FD: i32 = 3;
 const RESP_FD: i32 = 4;
+const MAX_IPC_LINE_BYTES: usize = 32 * 1024 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ExecutionMode {
+    #[default]
+    Sandboxed,
+    Host,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GlobalSummary {
+    pub name: String,
+    pub type_name: String,
+    pub preview: String,
+}
 
 #[derive(Debug, Clone)]
 pub struct SandboxConfig {
+    /// Whether to isolate execution with OS sandboxing (`Sandboxed`) or run on the host (`Host`).
+    pub mode: ExecutionMode,
     /// Canonical path to the CPython executable.
     pub python_executable: PathBuf,
     /// Additional read-only paths (e.g. Python prefix, venv, shared libs, read-only uploads).
     pub read_only_paths: Vec<PathBuf>,
-    /// Per-session scratch workspace directory (read-write, `0700`).
+    /// Working directory (`0700` scratch dir in `Sandboxed`; user folder in `Host`).
     pub workspace_dir: PathBuf,
-    /// Optional per-session read-only uploads directory, symlinked as `workspace_dir/uploads`.
+    /// Private `0700` directory used by `present_file()` staging (kept separate from host cwd).
+    pub staging_dir: Option<PathBuf>,
+    /// Optional per-session read-only uploads directory.
     pub uploads_dir: Option<PathBuf>,
     /// Maximum single file size writable inside the sandbox (`RLIMIT_FSIZE`).
     pub max_file_size_bytes: u64,
@@ -43,9 +64,11 @@ pub struct SandboxConfig {
 impl SandboxConfig {
     pub fn new(python_executable: PathBuf, workspace_dir: PathBuf) -> Self {
         Self {
+            mode: ExecutionMode::Sandboxed,
             python_executable,
             read_only_paths: Vec::new(),
             workspace_dir,
+            staging_dir: None,
             uploads_dir: None,
             max_file_size_bytes: 100 * 1024 * 1024,
             max_open_files: 256,
@@ -73,6 +96,8 @@ pub struct CellOutcome {
     pub images: Vec<String>,
     pub dropped: u64,
     pub files: Vec<StagedFile>,
+    #[serde(default)]
+    pub globals: Vec<GlobalSummary>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -91,6 +116,8 @@ enum WorkerMessage {
         images: Vec<String>,
         dropped: u64,
         files: Vec<StagedFile>,
+        #[serde(default)]
+        globals: Vec<GlobalSummary>,
     },
 }
 
@@ -100,14 +127,16 @@ struct CellRequest<'a> {
     code: &'a str,
 }
 
-/// Persistent sandboxed Python worker process.
+/// Persistent Python worker process (OS-sandboxed or host mode).
 pub struct SandboxedWorker {
     child: Child,
     pgid: i32,
     req_writer: File,
     resp_rx: mpsc::Receiver<Result<String, String>>,
     next_id: u64,
+    mode: ExecutionMode,
     workspace_dir: PathBuf,
+    staging_dir: PathBuf,
     max_rss_bytes: u64,
 }
 
@@ -126,14 +155,40 @@ impl SandboxedWorker {
             use std::os::unix::io::FromRawFd;
             use std::os::unix::process::CommandExt;
 
-            // Ensure workspace directory exists with 0700 permissions.
-            std::fs::create_dir_all(&config.workspace_dir)
-                .map_err(|e| format!("create workspace dir: {e}"))?;
-            std::fs::set_permissions(&config.workspace_dir, Permissions::from_mode(0o700))
-                .map_err(|e| format!("chmod workspace dir: {e}"))?;
+            let mode = config.mode;
+            let workspace_dir = match mode {
+                ExecutionMode::Sandboxed => {
+                    // Ensure scratch workspace directory exists with 0700 permissions.
+                    std::fs::create_dir_all(&config.workspace_dir)
+                        .map_err(|e| format!("create workspace dir: {e}"))?;
+                    std::fs::set_permissions(&config.workspace_dir, Permissions::from_mode(0o700))
+                        .map_err(|e| format!("chmod workspace dir: {e}"))?;
+                    std::fs::canonicalize(&config.workspace_dir)
+                        .map_err(|e| format!("canonicalize workspace dir: {e}"))?
+                }
+                ExecutionMode::Host => {
+                    if !config.workspace_dir.is_dir() {
+                        return Err(format!(
+                            "host working directory does not exist: {}",
+                            config.workspace_dir.display()
+                        ));
+                    }
+                    std::fs::canonicalize(&config.workspace_dir)
+                        .map_err(|e| format!("canonicalize host working dir: {e}"))?
+                }
+            };
 
-            let workspace_dir = std::fs::canonicalize(&config.workspace_dir)
-                .map_err(|e| format!("canonicalize workspace dir: {e}"))?;
+            let staging_dir = match &config.staging_dir {
+                Some(dir) => {
+                    std::fs::create_dir_all(dir).map_err(|e| format!("create staging dir: {e}"))?;
+                    std::fs::set_permissions(dir, Permissions::from_mode(0o700))
+                        .map_err(|e| format!("chmod staging dir: {e}"))?;
+                    std::fs::canonicalize(dir)
+                        .map_err(|e| format!("canonicalize staging dir: {e}"))?
+                }
+                None => workspace_dir.join(".deepseek_presented"),
+            };
+
             // Preserve the symlink filename (e.g. `venv/bin/python3`) so CPython finds
             // `pyvenv.cfg` and activates the venv, while also resolving the canonical target
             // binary for Seatbelt's `process-exec` and read-only allowlists.
@@ -158,67 +213,107 @@ impl SandboxedWorker {
                 }
             }
 
-            // If a read-only uploads directory is configured, mount it in `ro_paths`
-            // and expose it inside the workspace via an `uploads` symlink.
+            let mut canon_uploads: Option<PathBuf> = None;
             if let Some(ref uploads) = config.uploads_dir {
                 std::fs::create_dir_all(uploads).map_err(|e| format!("create uploads dir: {e}"))?;
-                let canon_uploads = std::fs::canonicalize(uploads)
+                let resolved = std::fs::canonicalize(uploads)
                     .map_err(|e| format!("canonicalize uploads dir: {e}"))?;
-                ro_paths.insert(canon_uploads.clone());
-                let link_path = workspace_dir.join("uploads");
-                let _ = std::fs::remove_file(&link_path);
-                std::os::unix::fs::symlink(&canon_uploads, &link_path)
-                    .map_err(|e| format!("symlink workspace uploads dir: {e}"))?;
+                ro_paths.insert(resolved.clone());
+                // Only expose an `uploads` symlink inside the ephemeral sandboxed scratch dir;
+                // never pollute a host repository working directory with a symlink.
+                if mode == ExecutionMode::Sandboxed {
+                    let link_path = workspace_dir.join("uploads");
+                    let _ = std::fs::remove_file(&link_path);
+                    std::os::unix::fs::symlink(&resolved, &link_path)
+                        .map_err(|e| format!("symlink workspace uploads dir: {e}"))?;
+                }
+                canon_uploads = Some(resolved);
             }
 
             let ro_list: Vec<PathBuf> = ro_paths.into_iter().collect();
+            let mut rw_paths: Vec<PathBuf> = vec![workspace_dir.clone()];
+            if config.staging_dir.is_some() && !staging_dir.starts_with(&workspace_dir) {
+                rw_paths.push(staging_dir.clone());
+            }
 
             // Create dedicated control pipes (parent->child requests, child->parent responses).
             let (req_read_fd, req_write_fd) = create_pipe()?;
             let (resp_read_fd, resp_write_fd) = create_pipe()?;
 
             #[cfg(target_os = "linux")]
-            let linux_sandbox = linux::PreparedSandbox::prepare(&ro_list, &workspace_dir)?;
-
-            #[cfg(target_os = "macos")]
-            let mut cmd = {
-                let profile = macos::build_seatbelt_profile(&exe_chain, &ro_list, &workspace_dir);
-                let mut c = Command::new("/usr/bin/sandbox-exec");
-                c.arg("-p").arg(profile).arg(&launch_exe).args([
-                    "-s",
-                    "-B",
-                    "-u",
-                    "-c",
-                    WORKER_SCRIPT,
-                ]);
-                c
+            let linux_sandbox = if mode == ExecutionMode::Sandboxed {
+                Some(linux::PreparedSandbox::prepare(&ro_list, &rw_paths)?)
+            } else {
+                None
             };
 
-            #[cfg(target_os = "linux")]
-            let mut cmd = {
-                let mut c = Command::new(&launch_exe);
-                c.args(["-s", "-B", "-u", "-c", WORKER_SCRIPT]);
-                c
+            let mut cmd = match mode {
+                ExecutionMode::Sandboxed => {
+                    #[cfg(target_os = "macos")]
+                    {
+                        let profile =
+                            macos::build_seatbelt_profile(&exe_chain, &ro_list, &rw_paths);
+                        let mut c = Command::new("/usr/bin/sandbox-exec");
+                        c.arg("-p").arg(profile).arg(&launch_exe).args([
+                            "-s",
+                            "-B",
+                            "-u",
+                            "-c",
+                            WORKER_SCRIPT,
+                        ]);
+                        c
+                    }
+                    #[cfg(target_os = "linux")]
+                    {
+                        let mut c = Command::new(&launch_exe);
+                        c.args(["-s", "-B", "-u", "-c", WORKER_SCRIPT]);
+                        c
+                    }
+                }
+                ExecutionMode::Host => {
+                    let mut c = Command::new(&launch_exe);
+                    c.args(["-B", "-u", "-c", WORKER_SCRIPT]);
+                    c
+                }
             };
 
             cmd.current_dir(&workspace_dir)
                 .stdin(Stdio::null())
                 .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .env_clear()
-                .env("HOME", &workspace_dir)
-                .env("TMPDIR", &workspace_dir)
-                .env("MPLCONFIGDIR", &workspace_dir)
-                .env("MPLBACKEND", "Agg")
-                .env("PYTHONNOUSERSITE", "1")
-                .env("PYTHONDONTWRITEBYTECODE", "1")
-                .env("PYTHONUNBUFFERED", "1")
-                .env("OPENBLAS_NUM_THREADS", "2")
-                .env("OMP_NUM_THREADS", "2")
-                .env("LANG", "C.UTF-8")
-                .env("LC_ALL", "C.UTF-8")
-                .env("PATH", "/usr/bin:/bin");
+                .stderr(Stdio::piped());
 
+            match mode {
+                ExecutionMode::Sandboxed => {
+                    cmd.env_clear()
+                        .env("HOME", &workspace_dir)
+                        .env("TMPDIR", &workspace_dir)
+                        .env("MPLCONFIGDIR", &workspace_dir)
+                        .env("MPLBACKEND", "Agg")
+                        .env("PYTHONNOUSERSITE", "1")
+                        .env("PYTHONDONTWRITEBYTECODE", "1")
+                        .env("PYTHONUNBUFFERED", "1")
+                        .env("OPENBLAS_NUM_THREADS", "2")
+                        .env("OMP_NUM_THREADS", "2")
+                        .env("LANG", "C.UTF-8")
+                        .env("LC_ALL", "C.UTF-8")
+                        .env("PATH", "/usr/bin:/bin");
+                }
+                ExecutionMode::Host => {
+                    cmd.env("MPLBACKEND", "Agg")
+                        .env("PYTHONDONTWRITEBYTECODE", "1")
+                        .env("PYTHONUNBUFFERED", "1")
+                        .env("GIT_TERMINAL_PROMPT", "0")
+                        .env("PAGER", "cat");
+                }
+            }
+            if config.staging_dir.is_some() {
+                cmd.env("SYRUP_STAGING_DIR", &staging_dir);
+            }
+            if let Some(ref uploads) = canon_uploads {
+                cmd.env("SYRUP_UPLOADS_DIR", uploads);
+            }
+
+            let apply_rlimits = mode == ExecutionMode::Sandboxed;
             let max_fsize = config.max_file_size_bytes;
             let max_nofile = config.max_open_files;
 
@@ -231,9 +326,11 @@ impl SandboxedWorker {
                         return Err(std::io::Error::last_os_error());
                     }
 
-                    // Apply resource limits.
-                    set_rlimit(libc::RLIMIT_FSIZE, max_fsize)?;
-                    set_rlimit(libc::RLIMIT_NOFILE, max_nofile)?;
+                    // Apply resource limits in sandboxed mode.
+                    if apply_rlimits {
+                        set_rlimit(libc::RLIMIT_FSIZE, max_fsize)?;
+                        set_rlimit(libc::RLIMIT_NOFILE, max_nofile)?;
+                    }
 
                     // Wire req_read_fd -> FD 3 and resp_write_fd -> FD 4 without FD_CLOEXEC.
                     install_control_fds(req_read_fd, resp_write_fd)?;
@@ -247,8 +344,8 @@ impl SandboxedWorker {
                     }
 
                     #[cfg(target_os = "linux")]
-                    {
-                        linux_sandbox.apply_in_child()?;
+                    if let Some(ref sandbox) = linux_sandbox {
+                        sandbox.apply_in_child()?;
                     }
 
                     Ok(())
@@ -294,18 +391,25 @@ impl SandboxedWorker {
             let (resp_tx, resp_rx) = mpsc::channel();
             thread::spawn(move || {
                 let mut reader = BufReader::new(resp_reader);
-                let mut line = String::new();
+                let mut buf = Vec::new();
                 loop {
-                    line.clear();
-                    match reader.read_line(&mut line) {
+                    buf.clear();
+                    match read_bounded_line(&mut reader, &mut buf, MAX_IPC_LINE_BYTES) {
                         Ok(0) => break,
-                        Ok(_) => {
-                            if resp_tx.send(Ok(line.clone())).is_err() {
+                        Ok(_) => match String::from_utf8(buf.clone()) {
+                            Ok(line) => {
+                                if resp_tx.send(Ok(line)).is_err() {
+                                    break;
+                                }
+                            }
+                            Err(e) => {
+                                let _ =
+                                    resp_tx.send(Err(format!("invalid UTF-8 from worker: {e}")));
                                 break;
                             }
-                        }
+                        },
                         Err(e) => {
-                            let _ = resp_tx.send(Err(e.to_string()));
+                            let _ = resp_tx.send(Err(e));
                             break;
                         }
                     }
@@ -318,8 +422,14 @@ impl SandboxedWorker {
                 req_writer,
                 resp_rx,
                 next_id: 1,
+                mode,
                 workspace_dir,
-                max_rss_bytes: config.max_rss_bytes,
+                staging_dir,
+                max_rss_bytes: if mode == ExecutionMode::Sandboxed {
+                    config.max_rss_bytes
+                } else {
+                    0
+                },
             };
 
             // Wait for ready handshake.
@@ -362,6 +472,16 @@ impl SandboxedWorker {
     #[allow(dead_code)]
     pub fn workspace_dir(&self) -> &Path {
         &self.workspace_dir
+    }
+
+    #[allow(dead_code)]
+    pub fn staging_dir(&self) -> &Path {
+        &self.staging_dir
+    }
+
+    #[allow(dead_code)]
+    pub fn mode(&self) -> ExecutionMode {
+        self.mode
     }
 
     /// Sends `SIGINT` to the worker's process group so Python raises `KeyboardInterrupt`
@@ -421,6 +541,7 @@ impl SandboxedWorker {
                             images,
                             dropped,
                             files,
+                            globals,
                         } if reply_id == id => {
                             return Ok(CellOutcome {
                                 stdout,
@@ -430,6 +551,7 @@ impl SandboxedWorker {
                                 images,
                                 dropped,
                                 files,
+                                globals,
                             });
                         }
                         _ => continue,
@@ -659,6 +781,38 @@ unsafe fn install_control_fds(req_read: i32, resp_write: i32) -> std::io::Result
     Ok(())
 }
 
+fn read_bounded_line<R: BufRead>(
+    reader: &mut R,
+    buf: &mut Vec<u8>,
+    max_bytes: usize,
+) -> Result<usize, String> {
+    let mut total = 0usize;
+    loop {
+        let available = reader
+            .fill_buf()
+            .map_err(|e| format!("read worker pipe: {e}"))?;
+        if available.is_empty() {
+            return Ok(total);
+        }
+        let newline_pos = available.iter().position(|&b| b == b'\n');
+        let take = match newline_pos {
+            Some(pos) => pos + 1,
+            None => available.len(),
+        };
+        if total.saturating_add(take) > max_bytes {
+            return Err(format!(
+                "worker IPC response exceeded {max_bytes} byte limit"
+            ));
+        }
+        buf.extend_from_slice(&available[..take]);
+        reader.consume(take);
+        total += take;
+        if newline_pos.is_some() {
+            return Ok(total);
+        }
+    }
+}
+
 fn spawn_stderr_collector(stderr: Option<std::process::ChildStderr>) -> mpsc::Receiver<String> {
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || {
@@ -704,9 +858,9 @@ mod macos {
     pub fn build_seatbelt_profile(
         exe_chain: &[PathBuf],
         read_only_paths: &[PathBuf],
-        workspace_dir: &Path,
+        rw_paths: &[PathBuf],
     ) -> String {
-        let mut all_paths: Vec<&Path> = vec![workspace_dir];
+        let mut all_paths: Vec<&Path> = rw_paths.iter().map(PathBuf::as_path).collect();
         for p in exe_chain {
             all_paths.push(p.as_path());
         }
@@ -810,11 +964,13 @@ mod macos {
             ));
         }
 
-        // Read-write allowlist strictly scoped to the per-session workspace directory.
-        let ws = sbpl_escape(workspace_dir);
-        profile.push_str(&format!(
-            "(allow file-read* file-write* (subpath \"{ws}\"))\n"
-        ));
+        // Read-write allowlist strictly scoped to the per-session workspace & staging directories.
+        for rw in rw_paths {
+            let escaped = sbpl_escape(rw);
+            profile.push_str(&format!(
+                "(allow file-read* file-write* (subpath \"{escaped}\"))\n"
+            ));
+        }
 
         profile
     }
@@ -886,8 +1042,8 @@ mod linux {
     }
 
     impl PreparedSandbox {
-        pub fn prepare(ro_paths: &[PathBuf], workspace_dir: &Path) -> Result<Self, String> {
-            let landlock_fd = prepare_landlock(ro_paths, workspace_dir)?;
+        pub fn prepare(ro_paths: &[PathBuf], rw_paths: &[PathBuf]) -> Result<Self, String> {
+            let landlock_fd = prepare_landlock(ro_paths, rw_paths)?;
             let seccomp_filter = build_seccomp_filter()?;
             Ok(Self {
                 landlock_fd,
@@ -937,7 +1093,7 @@ mod linux {
         }
     }
 
-    fn prepare_landlock(ro_paths: &[PathBuf], workspace_dir: &Path) -> Result<Option<i32>, String> {
+    fn prepare_landlock(ro_paths: &[PathBuf], rw_paths: &[PathBuf]) -> Result<Option<i32>, String> {
         let abi = unsafe {
             libc::syscall(
                 SYS_LANDLOCK_CREATE_RULESET,
@@ -1009,7 +1165,8 @@ mod linux {
             | LANDLOCK_ACCESS_FS_EXECUTE)
             & handled_fs;
         let dir_rw_flags = handled_fs
-            & !(LANDLOCK_ACCESS_FS_MAKE_CHAR
+            & !(LANDLOCK_ACCESS_FS_EXECUTE
+                | LANDLOCK_ACCESS_FS_MAKE_CHAR
                 | LANDLOCK_ACCESS_FS_MAKE_BLOCK
                 | LANDLOCK_ACCESS_FS_MAKE_SOCK
                 | LANDLOCK_ACCESS_FS_MAKE_FIFO);
@@ -1056,7 +1213,9 @@ mod linux {
             }
         }
 
-        add_path_rule(ruleset_fd, workspace_dir, dir_rw_flags)?;
+        for rw in rw_paths {
+            add_path_rule(ruleset_fd, rw, dir_rw_flags)?;
+        }
 
         Ok(Some(ruleset_fd))
     }
@@ -1144,6 +1303,10 @@ mod linux {
 
         // 3. Deny dangerous syscalls unconditionally with EPERM.
         let denied_syscalls: &[libc::c_long] = &[
+            #[cfg(target_arch = "x86_64")]
+            libc::SYS_fork,
+            #[cfg(target_arch = "x86_64")]
+            libc::SYS_vfork,
             libc::SYS_ptrace,
             libc::SYS_process_vm_readv,
             libc::SYS_process_vm_writev,
@@ -1568,5 +1731,88 @@ state_var = 99
 
         drop(worker);
         let _ = std::fs::remove_dir_all(ws);
+    }
+
+    #[test]
+    fn globals_summary_and_repr_truncation_work() {
+        let (mut worker, ws) = spawn_test_worker("globals-repr");
+
+        let r1 = worker
+            .run_cell(
+                "count = 42\nitems = [1, 2, 3]\nmapping = {'a': 1, 'b': 2}\n'x' * 40000",
+                Duration::from_secs(10),
+            )
+            .unwrap();
+        assert_eq!(r1.error, None);
+        let repr = r1.result.as_deref().unwrap_or("");
+        assert!(
+            repr.ends_with("… [repr truncated]"),
+            "expected truncated repr, got len {}",
+            repr.len()
+        );
+        let names: Vec<&str> = r1.globals.iter().map(|g| g.name.as_str()).collect();
+        assert_eq!(names, vec!["count", "items", "mapping"]);
+        assert_eq!(r1.globals[0].type_name, "int");
+        assert_eq!(r1.globals[0].preview, "42");
+        assert_eq!(r1.globals[1].preview, "len=3");
+
+        drop(worker);
+        let _ = std::fs::remove_dir_all(ws);
+    }
+
+    #[test]
+    fn host_mode_runs_unsandboxed_without_polluting_working_dir() {
+        let (exe, ro) = resolve_test_python();
+        let host_dir = temp_workspace("host-cwd");
+        let staging_dir = temp_workspace("host-staging");
+        let uploads_dir = temp_workspace("host-uploads");
+        std::fs::create_dir_all(&host_dir).unwrap();
+        std::fs::create_dir_all(&uploads_dir).unwrap();
+        std::fs::write(host_dir.join("existing.txt"), b"keep-me").unwrap();
+        std::fs::write(uploads_dir.join("note.txt"), b"from-chat").unwrap();
+
+        let mut cfg = SandboxConfig::new(exe, host_dir.clone());
+        cfg.mode = ExecutionMode::Host;
+        cfg.read_only_paths = ro;
+        cfg.staging_dir = Some(staging_dir.clone());
+        cfg.uploads_dir = Some(uploads_dir.clone());
+
+        let mut worker = SandboxedWorker::spawn(cfg).expect("host worker should start");
+        let r = worker
+            .run_cell(
+                r#"
+import os, subprocess
+out = subprocess.check_output(['/bin/echo', 'host-ok'], text=True).strip()
+chat_file = open(os.path.join(uploads_dir(), 'note.txt')).read()
+present_file('existing.txt')
+(out, chat_file, os.path.exists('uploads'))
+"#,
+                Duration::from_secs(10),
+            )
+            .unwrap();
+        assert_eq!(r.error, None, "unexpected host error: {:?}", r.error);
+        assert_eq!(
+            r.result.as_deref(),
+            Some("('host-ok', 'from-chat', False)"),
+            "host mode should run subprocesses, read uploads_dir(), and not drop an uploads symlink"
+        );
+        assert_eq!(r.files.len(), 1);
+        assert!(
+            Path::new(&r.files[0].staged_path).starts_with(worker.staging_dir()),
+            "present_file should stage into dedicated staging_dir, not host_dir"
+        );
+        assert!(
+            !host_dir.join(".deepseek_presented").exists(),
+            "host_dir should not be polluted by staging folder"
+        );
+
+        drop(worker);
+        assert!(
+            host_dir.join("existing.txt").is_file(),
+            "dropping host worker must never delete user working directory"
+        );
+        let _ = std::fs::remove_dir_all(host_dir);
+        let _ = std::fs::remove_dir_all(staging_dir);
+        let _ = std::fs::remove_dir_all(uploads_dir);
     }
 }

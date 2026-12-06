@@ -1023,7 +1023,10 @@ describe('browser: ToolCapability, toggle, and presenter summary', () => {
     const env = setup({ store })
     const toggle = env.browser.capability.toggle
     assert.ok(toggle)
+    assert.equal(toggle.isEnabled(), true)
+    toggle.setEnabled(false)
     assert.equal(toggle.isEnabled(), false)
+    assert.equal(store.get('simple-syrup:browser'), 'false')
     toggle.setEnabled(true)
     assert.equal(toggle.isEnabled(), true)
     assert.equal(store.get('simple-syrup:browser'), 'true')
@@ -1633,5 +1636,53 @@ describe('browser: randomized tab/visibility/LRU/IPC-recovery model & omnibox bo
     }
 
     env.browser.dispose()
+  })
+
+  it('unlocks localhost automatically when global sandbox is off without mutating saved preference', async () => {
+    const store = memoryStore()
+    let sandboxEnabled = true
+    const listeners = new Set<() => void>()
+    const host = fakeHost()
+    const panel = fakePanel()
+    const log = new EventLog()
+
+    const browser = createBrowserSlice({
+      log,
+      host: host.host,
+      panel: panel.slot,
+      store,
+      sandbox: {
+        get: () => sandboxEnabled,
+        subscribe: (listener) => {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+      },
+      openExternal: async () => undefined,
+      newId: () => `sb-${++counter}`,
+    })
+
+    const stop = browser.start()
+    await flush()
+    assert.equal(browser.capability.toggle?.showInComposer, false)
+    assert.equal(host.named('setOptions').at(-1)?.args[0], false)
+
+    sandboxEnabled = false
+    for (const listener of listeners) {
+      listener()
+    }
+    await flush()
+    assert.equal(store.get('simple-syrup:browser-allow-localhost'), null)
+    assert.equal(host.named('setOptions').at(-1)?.args[0], true)
+
+    sandboxEnabled = true
+    for (const listener of listeners) {
+      listener()
+    }
+    await flush()
+    assert.equal(host.named('setOptions').at(-1)?.args[0], false)
+
+    stop()
+    browser.dispose()
   })
 })

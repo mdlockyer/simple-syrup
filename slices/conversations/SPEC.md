@@ -86,8 +86,8 @@ IndexedDB `simple-syrup-sessions`), optional `tools` (`ToolRegistry`), optional 
    only when the optional `ui.composerModelChooser` slot reports a choice (`isAvailable()`); the
    page renders the slot's `List`, and a pick returns to the first page. Reasoning effort is shown
    only as numbers (no level names anywhere): the slider has one detent per
-   `reasoningLevelsOf(spec)` entry (`0..N` when the first is off, else `1..N`), its value shown
-   as a number in the section header, and is disabled, with its section kept in place, for a model that does not reason. The stored preset (`simple-syrup:reasoning-effort`, legacy
+   `reasoningLevelsOf(spec)` entry (`0..N` when the first is off, else `1..N`), with no numeric
+   value readout in the section header, and is omitted along with its section for a model that does not reason. The stored preset (`simple-syrup:reasoning-effort`, legacy
    `simple-syrup:thinking: 'false'` reads as `0`) changes only when the user moves the slider;
    switching models clamps it for display only. The pill shows the model's name and nothing
    else (no reasoning glyph, no tool icons); its accessible name starts with that name.

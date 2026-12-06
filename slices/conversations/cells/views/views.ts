@@ -7,7 +7,7 @@ export type ChatFile =
   | { readonly kind: 'delivered'; readonly file: DeliveredFileRef }
   | { readonly kind: 'upload'; readonly fileId: string }
 
-export type SettingsSection = 'general' | 'apiKey' | 'data'
+export type SettingsSection = 'general' | 'apiKey' | 'tools' | 'data'
 
 /**
  * Visual presence of the desktop session rail: absent when no sessions exist (no toolbar), or
@@ -35,11 +35,14 @@ export type ComposerActionSlot = {
   readonly Overlay?: ComponentType<{ readonly draft: ComposerDraftBridge }>
 }
 
-/** Domain-blind toggle switch contributed into the composer's Tools menu by an optional slice. */
+/** Domain-blind toggle switch contributed into the composer's run menu by an optional slice. */
 export type ComposerSwitchSlot = {
   readonly id: string
   readonly icon: ReactNode
   readonly label: (locale: Locale) => string
+  readonly description?: (locale: Locale) => string | null
+  /** Optional quiet ambient cue shown on the closed run-menu pill when active (e.g. "Host"). */
+  readonly pillBadge?: (locale: Locale) => string | null
   readonly isVisible: () => boolean
   readonly isChecked: () => boolean
   readonly subscribe: (listener: () => void) => () => void

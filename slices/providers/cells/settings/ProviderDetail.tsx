@@ -4,7 +4,6 @@ import {
   Disclosure,
   DrillInPage,
   GroupedRow,
-  IconKeyOutline16,
   InlineLink,
   KeyField,
   SettingInlineConfirm,
@@ -275,20 +274,7 @@ export const ProviderDetail = ({
     </span>
   )
 
-  const descriptionNode = showSetupMode ? (
-    meta?.keyUrl ? (
-      <span className={styles.drillDescRow}>
-        <span>{t('notConnected')}</span>
-        <InlineLink tone="accent" external onClick={handleOpenKeyUrl}>
-          {t('getKey')}
-        </InlineLink>
-      </span>
-    ) : (
-      t('notConnected')
-    )
-  ) : (
-    formatModelsCount(enabledSet.size)
-  )
+  const descriptionNode = showSetupMode ? t('notConnected') : formatModelsCount(enabledSet.size)
 
   return (
     <div className={styles.root}>
@@ -301,47 +287,49 @@ export const ProviderDetail = ({
       >
         <div className={styles.sectionsStack}>
           {showSetupMode ? (
-            <SettingSection>
-              <SettingRow stack>
-                <form
-                  className={styles.keyForm}
-                  noValidate
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    void handleSubmitKey(true)
-                  }}
-                >
-                  <KeyField
-                    label={t('apiKeyLabel')}
-                    leading={<IconKeyOutline16 />}
-                    value={keyDraft}
-                    onChange={setKeyDraft}
-                    phase={keyFieldPhase}
-                    error={keyError}
-                    locked={keyVerifying || keySaved}
-                    submitDisabled={!keyDraft.trim() || keyVerifying || keySaved}
-                    actionLabel={t('connectAction')}
-                    busyLabel={t('quickAddConnecting')}
-                    showKeyLabel={t('keyShow')}
-                    hideKeyLabel={t('keyHide')}
-                    autoFocus={!isMobile}
-                    placeholder={t('providerKeyPlaceholder', { provider: providerName })}
+            <form
+              className={styles.setupForm}
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault()
+                void handleSubmitKey(true)
+              }}
+            >
+              <KeyField
+                label={t('apiKeyLabel')}
+                labelAction={
+                  meta?.keyUrl ? (
+                    <InlineLink tone="accent" external onClick={handleOpenKeyUrl}>
+                      {t('getKey')}
+                    </InlineLink>
+                  ) : undefined
+                }
+                value={keyDraft}
+                onChange={setKeyDraft}
+                phase={keyFieldPhase}
+                error={keyError}
+                locked={keyVerifying || keySaved}
+                submitDisabled={!keyDraft.trim() || keyVerifying || keySaved}
+                actionLabel={t('connectAction')}
+                busyLabel={t('quickAddConnecting')}
+                showKeyLabel={t('keyShow')}
+                hideKeyLabel={t('keyHide')}
+                autoFocus={!isMobile}
+                placeholder={t('providerKeyPlaceholder', { provider: providerName })}
+              />
+              <Disclosure label={t('baseUrlCustomDisclosure')}>
+                <div className={styles.disclosureBody}>
+                  <TextField
+                    label={t('baseUrlRowLabel')}
+                    monospace
+                    disabled={keyVerifying || keySaved}
+                    value={baseUrlDraft}
+                    onChange={(e) => setBaseUrlDraft(e.target.value)}
+                    placeholder={meta?.baseUrl ?? t('baseUrlPlaceholder')}
                   />
-                  <Disclosure label={t('baseUrlCustomDisclosure')}>
-                    <div className={styles.disclosureBody}>
-                      <TextField
-                        label={t('baseUrlRowLabel')}
-                        monospace
-                        disabled={keyVerifying || keySaved}
-                        value={baseUrlDraft}
-                        onChange={(e) => setBaseUrlDraft(e.target.value)}
-                        placeholder={meta?.baseUrl ?? t('baseUrlPlaceholder')}
-                      />
-                    </div>
-                  </Disclosure>
-                </form>
-              </SettingRow>
-            </SettingSection>
+                </div>
+              </Disclosure>
+            </form>
           ) : (
             <>
               <SettingSection title={t('modelsSection')}>
@@ -401,7 +389,6 @@ export const ProviderDetail = ({
                     >
                       <KeyField
                         label={t('apiKeyLabel')}
-                        leading={<IconKeyOutline16 />}
                         value={keyDraft}
                         onChange={setKeyDraft}
                         phase={keyFieldPhase}

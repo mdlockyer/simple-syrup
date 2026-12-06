@@ -1,8 +1,4 @@
 import type { ToolCapability } from '@simple-syrup/lib-tools'
-import { IconDeepResearchOutline14 } from '@simple-syrup/lib-ui'
-import type { KeyValueStore } from '@simple-syrup/spine/ports'
-import { createElement } from 'react'
-import { deepResearchMessages } from './messages.js'
 import {
   DEFAULT_DEEP_RESEARCH_PARAMS,
   RESEARCH_PROFILE_ID,
@@ -12,64 +8,42 @@ import {
 
 export type { DeepResearchParams }
 
-const DEEP_RESEARCH_TOGGLE_KEY = 'simple-syrup:deep-research'
-
-const DEEP_RESEARCH_WORKFLOW_INSTRUCTIONS = [
-  'Deep Research:',
-  'Deep Research is available for thorough, multi-source investigations, literature or market surveys, deep technical comparisons, and grounded reports. Keep everyday questions, quick lookups, coding help, and casual chat fast and direct without launching a full research workflow. Step into this five-step workflow when the user explicitly asks for deep research or a comprehensive report, or when answering responsibly requires gathering and cross-checking evidence across multiple primary sources:',
-  '1. Orient first: clarify scope only if the request is genuinely ambiguous; never stall on obvious prompts. If the topic is unfamiliar, run one quick initial search to map the landscape. For narrow topics, use 1 to 2 tracks; for broad surveys or multi-angle comparisons, decompose into 3 to 5 non-overlapping sub-questions.',
-  '2. Gather evidence across distinct angles: keep every track non-overlapping by assigning clear boundaries, time frames, and source scopes (budgeting roughly 8 to 12 tool steps per track). If parallel delegation tools are unavailable, execute the non-overlapping research tracks directly yourself.',
-  '3. Keep evidence primary: verify claims against primary pages (official docs, original papers, filings, raw numbers) rather than search snippets alone. Keep exact quotes and figures, and report partial verified findings plus remaining gaps if a track hits its budget rather than looping.',
-  '4. Resolve gaps and avoid straggler stalls: read findings as they arrive, move past stalled stragglers once most tracks complete, run at most one targeted follow-up pass if important gaps remain, and treat any source flagged as unverified with caution.',
-  '5. Synthesize clearly: open with a 2-sentence top-line summary, ground claims with inline clickable citations, preserve exact numbers, dates, and caveats, and include a brief Unresolved section whenever credible sources conflict or data is missing.',
+const RESEARCH_CAPABILITY_INSTRUCTIONS = [
+  'Deep Research (`research` profile):',
+  'The `research` subagent profile exists for thorough, multi-source investigations where a single thread would either skim search snippets or flood your context with raw pages: literature or market surveys, deep technical comparisons, due diligence, and grounded reports. Everyday questions, quick lookups, coding help, and casual chat belong in normal fast replies without fanning out.',
+  'When a question genuinely benefits from cross-checking multiple primary sources, decompose it by scope: clarify genuine ambiguity first rather than guessing on an open-ended brief, then assign 1 to 2 non-overlapping tracks for narrow topics or 3 to 5 tracks for broad multi-angle investigations (roughly 8 to 12 tool steps per track, with explicit boundaries and source scopes). Each `research` subagent runs in a clean context window, scrapes primary sources directly (official docs, original papers, filings, raw data), verifies every cited quote verbatim in code before returning, and runs any Python data checks inside an isolated sandbox.',
+  'Read findings as tracks finish, move past stalled stragglers once most threads report back, run at most one targeted follow-up pass if real gaps remain, and treat any source flagged as unverified with caution. Synthesize into a clear, standalone answer that opens with a 2-sentence top-line summary, grounds claims with clickable citations, keeps exact numbers, dates, and caveats intact, and notes unresolved conflicts or missing data plainly.',
 ].join('\n\n')
 
 export type DeepResearchSliceDeps = {
-  readonly store: KeyValueStore
   readonly params?: Partial<DeepResearchParams>
 }
 
-export const createDeepResearchSlice = (deps: DeepResearchSliceDeps) => {
+export const createDeepResearchSlice = (deps: DeepResearchSliceDeps = {}) => {
   const params: DeepResearchParams = { ...DEFAULT_DEEP_RESEARCH_PARAMS, ...deps.params }
   const researchProfile = createResearchProfile(params)
 
-  let enabled = deps.store.get(DEEP_RESEARCH_TOGGLE_KEY) !== 'false'
-  const listeners = new Set<() => void>()
-
-  const isEnabled = () => enabled
-  const setEnabled = (next: boolean) => {
-    if (enabled === next) {
-      return
+  const isAvailable = (enabledCapabilities?: Readonly<Record<string, boolean>>): boolean => {
+    if (!enabledCapabilities) {
+      return true
     }
-    enabled = next
-    deps.store.set(DEEP_RESEARCH_TOGGLE_KEY, String(next))
-    for (const listener of [...listeners]) {
-      listener()
+    if (enabledCapabilities['deep-research'] === false) {
+      return false
     }
-  }
-  const subscribe = (listener: () => void) => {
-    listeners.add(listener)
-    return () => {
-      listeners.delete(listener)
+    if ('web-research' in enabledCapabilities) {
+      return Boolean(enabledCapabilities['web-research'])
     }
+    return true
   }
 
   const capability: ToolCapability = {
     id: 'deep-research',
-    toggle: {
-      id: 'deep-research',
-      label: deepResearchMessages.lazy('deepResearchToggleLabel'),
-      icon: createElement(IconDeepResearchOutline14),
-      isEnabled,
-      setEnabled,
-      subscribe,
-    },
     declareTools: () => [],
     declareAgentProfiles: ({ enabledCapabilities }) =>
-      enabledCapabilities['deep-research'] ? [researchProfile] : [],
-    instructions: (_declaredNames, audience, enabledCapabilities) =>
-      audience === 'reply' && enabledCapabilities?.['deep-research']
-        ? DEEP_RESEARCH_WORKFLOW_INSTRUCTIONS
+      isAvailable(enabledCapabilities) ? [researchProfile] : [],
+    instructions: (declaredNames, audience, enabledCapabilities) =>
+      audience === 'reply' && declaredNames.size > 0 && isAvailable(enabledCapabilities)
+        ? RESEARCH_CAPABILITY_INSTRUCTIONS
         : null,
     handles: () => false,
     effectOf: () => 'session',
@@ -83,12 +57,7 @@ export const createDeepResearchSlice = (deps: DeepResearchSliceDeps) => {
   return {
     capability,
     researchProfile,
-    isEnabled,
-    setEnabled,
-    subscribe,
-    dispose: () => {
-      listeners.clear()
-    },
+    dispose: () => {},
   }
 }
 

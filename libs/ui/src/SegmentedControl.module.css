@@ -7,8 +7,7 @@
     box-sizing: border-box;
     padding: var(--ui-space-0-5);
     border-radius: var(--ui-radius-sm);
-    border: 1px solid var(--ui-border-default);
-    background-color: var(--ui-surface-raised-1);
+    background-color: var(--ui-interactive-hover);
   }
 
   .item {
@@ -55,19 +54,19 @@
   }
 
   .md .item {
-    min-height: var(--ui-control-sm);
+    min-height: var(--ui-control-xs);
     padding: 0 var(--ui-space-3);
     font: var(--ui-type-caption-strong);
   }
 
   .active {
-    background-color: var(--ui-surface-input);
+    background-color: var(--ui-surface-thumb);
     color: var(--ui-text-primary);
     box-shadow: var(--ui-elevation-1);
 
     @media (hover: hover) {
       &:hover:not(:disabled) {
-        background-color: var(--ui-surface-input);
+        background-color: var(--ui-surface-thumb);
       }
     }
   }

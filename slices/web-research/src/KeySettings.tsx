@@ -228,6 +228,7 @@ export const KeySettings = ({
     <SettingSection
       title={tr('firecrawlKeyLabel')}
       description={tr('firecrawlKeyDescription')}
+      grouped={!showField}
       action={
         <InlineLink tone="accent" external onClick={handleOpenConsole}>
           {tr('consoleAction')}
@@ -235,54 +236,51 @@ export const KeySettings = ({
       }
     >
       {showField ? (
-        <SettingRow stack>
-          <form
-            className={styles.form}
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault()
-              void editor.submit()
+        <form
+          className={styles.form}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault()
+            void editor.submit()
+          }}
+        >
+          <KeyField
+            value={draft}
+            onChange={(next) => editor.setDraft(next)}
+            phase={fieldPhase}
+            error={errorMessage}
+            locked={verifying || saved}
+            submitDisabled={!draft.trim() || verifying || saved}
+            actionLabel={tr('save')}
+            busyLabel={tr('keyVerifying')}
+            showKeyLabel={tr('keyShow')}
+            hideKeyLabel={tr('keyHide')}
+            placeholder={tr('firecrawlKeyPlaceholder')}
+            autoFocus={Boolean(apiKey) && editing && !isMobile}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && apiKey) {
+                event.stopPropagation()
+                editor.cancelEdit()
+              }
             }}
-          >
-            <KeyField
-              leading={<IconKeyOutline16 />}
-              value={draft}
-              onChange={(next) => editor.setDraft(next)}
-              phase={fieldPhase}
-              error={errorMessage}
-              locked={verifying || saved}
-              submitDisabled={!draft.trim() || verifying || saved}
-              actionLabel={tr('save')}
-              busyLabel={tr('keyVerifying')}
-              showKeyLabel={tr('keyShow')}
-              hideKeyLabel={tr('keyHide')}
-              placeholder={tr('firecrawlKeyPlaceholder')}
-              autoFocus={Boolean(apiKey) && editing && !isMobile}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && apiKey) {
-                  event.stopPropagation()
-                  editor.cancelEdit()
-                }
-              }}
-            />
-            {!errorMessage && !apiKey ? (
-              <div className={styles.caption}>{tr('firecrawlKeyKeylessStatus')}</div>
-            ) : null}
-            {apiKey ? (
-              <div className={styles.actions}>
-                <Button
-                  variant="outlined"
-                  size="s"
-                  shape="rounded"
-                  disabled={verifying || saved}
-                  onClick={editor.cancelEdit}
-                >
-                  {tr('cancel')}
-                </Button>
-              </div>
-            ) : null}
-          </form>
-        </SettingRow>
+          />
+          {!errorMessage && !apiKey ? (
+            <div className={styles.caption}>{tr('firecrawlKeyKeylessStatus')}</div>
+          ) : null}
+          {apiKey ? (
+            <div className={styles.actions}>
+              <Button
+                variant="outlined"
+                size="s"
+                shape="rounded"
+                disabled={verifying || saved}
+                onClick={editor.cancelEdit}
+              >
+                {tr('cancel')}
+              </Button>
+            </div>
+          ) : null}
+        </form>
       ) : (
         <SettingRow
           label={

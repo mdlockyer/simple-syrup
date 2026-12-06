@@ -2,11 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { BlobEntry } from '@simple-syrup/spine/ports'
 import { memoryBlobStore, memoryNoticePort } from '@simple-syrup/test-support'
-import {
-  BackupError,
-  createHistoryBackupSlice,
-  type BackupSession,
-} from '@simple-syrup/slice-history-backup'
+import { createHistoryBackupSlice, type BackupSession } from '@simple-syrup/slice-history-backup'
 
 // ---------- test-local minimal ZIP builder (stored entries + real CRC32) ----------
 
@@ -365,7 +361,8 @@ describe('slice-history-backup: round-trip export, import, clear, and v4 archive
     ])
     await assert.rejects(
       () => slice.importHistory(legacyV3Zip),
-      (error: unknown) => error instanceof BackupError && error.key === 'backupInvalidVersion'
+      (error: unknown) =>
+        error instanceof Error && 'key' in error && error.key === 'backupInvalidVersion'
     )
     assert.equal(replaceCalls, 0)
 
@@ -1406,7 +1403,8 @@ describe('slice-history-backup: randomized round-trip (non-last branches), hosti
     ])
     await assert.rejects(
       () => slice.importHistory(badV4Zip),
-      (error: unknown) => error instanceof BackupError && error.key === 'backupIncomplete'
+      (error: unknown) =>
+        error instanceof Error && 'key' in error && error.key === 'backupIncomplete'
     )
     assert.equal(sessions[0]?.id, 'sess-plain')
     assert.deepEqual(savedInstructions, {

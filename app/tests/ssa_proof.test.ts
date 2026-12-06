@@ -243,8 +243,9 @@ describe('SSA Proof 1: Multi-instance isolation in the same process', () => {
     // Mutate locale, theme, thinking, toggles, and send a message ONLY in Runtime A.
     runtimeA.slices.preferences?.setLocale('zh-CN')
     runtimeA.slices.preferences?.setThemePreference('dark')
+    runtimeA.slices.preferences?.setSandboxEnabled(false)
     runtimeA.slices.conversations.setReasoningEffort(3)
-    runtimeA.tools.toggles.find((t) => t.id === 'web-research')?.setEnabled(true)
+    runtimeA.tools.toggles.find((t) => t.id === 'web-research')?.setEnabled(false)
     runtimeA.slices.conversations.commands.setDraft(null, 'Hello A')
     assert.equal(runtimeA.slices.conversations.commands.send(null), true)
     await runtimeA.slices.conversations.commands.whenIdle()
@@ -258,9 +259,11 @@ describe('SSA Proof 1: Multi-instance isolation in the same process', () => {
     assert.equal(runtimeB.slices.conversations.getState().sessions.length, 0)
     assert.equal(runtimeA.slices.conversations.getReasoningEffort(), 3)
     assert.equal(runtimeB.slices.conversations.getReasoningEffort(), 0)
+    assert.equal(runtimeA.slices.preferences?.getSandboxEnabled(), false)
+    assert.equal(runtimeB.slices.preferences?.getSandboxEnabled(), true)
     assert.equal(
       runtimeB.tools.toggles.find((t) => t.id === 'web-research')?.isEnabled(),
-      false,
+      true,
       'Runtime B web-research toggle was untouched by Runtime A'
     )
     assert.ok(runtimeA.log.history().some((e) => e.fact.type === 'ReplyLifecycleChanged'))

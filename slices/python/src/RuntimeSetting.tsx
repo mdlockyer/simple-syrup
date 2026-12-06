@@ -1,7 +1,8 @@
-import { Button, SettingRow } from '@simple-syrup/lib-ui'
-import { useEffect, useState } from 'react'
+import { Button, SettingRow, Switch } from '@simple-syrup/lib-ui'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { NativeRuntimeStatus } from './kernel.js'
 import { pythonMessages } from './messages.js'
+import styles from './RuntimeSetting.module.css'
 
 type MessageKey = Parameters<typeof pythonMessages.translate>[1]
 
@@ -104,4 +105,99 @@ export const createRuntimeSetting = (managed: ManagedRuntime) => {
     )
   }
   return RuntimeSetting
+}
+
+export type PythonToolSettingPort = {
+  readonly isEnabled: () => boolean
+  readonly setEnabled: (next: boolean) => void
+  readonly subscribe: (listener: () => void) => () => void
+  readonly getHostWorkingDir: () => string
+  readonly setHostWorkingDir: (dir: string) => void
+  readonly pickHostWorkingDir?: () => Promise<string | null>
+  readonly managed: ManagedRuntime
+}
+
+/** Combined Tools-tab row for Python: master switch + progressive disclosure of host folder & runtime. */
+export const createToolSetting = (port: PythonToolSettingPort) => {
+  const RuntimeSetting = createRuntimeSetting(port.managed)
+
+  const ToolSetting = () => {
+    const t = pythonMessages.useTranslate()
+    const enabled = useSyncExternalStore(port.subscribe, port.isEnabled, port.isEnabled)
+    const hostDir = useSyncExternalStore(
+      port.subscribe,
+      port.getHostWorkingDir,
+      port.getHostWorkingDir
+    )
+    const [picking, setPicking] = useState(false)
+
+    const onPickFolder = async () => {
+      if (!port.pickHostWorkingDir) {
+        return
+      }
+      setPicking(true)
+      try {
+        const picked = await port.pickHostWorkingDir()
+        if (picked) {
+          port.setHostWorkingDir(picked)
+        }
+      } finally {
+        setPicking(false)
+      }
+    }
+
+    return (
+      <>
+        <SettingRow
+          label={t('settingsPythonToolLabel')}
+          description={t('settingsPythonToolDescription')}
+          action={
+            <Switch
+              checked={enabled}
+              aria-label={t('settingsPythonToolLabel')}
+              onChange={port.setEnabled}
+            />
+          }
+        />
+        {enabled ? (
+          <>
+            {port.pickHostWorkingDir ? (
+              <SettingRow
+                label={t('settingsPythonHostDirLabel')}
+                description={hostDir || t('settingsPythonHostDirDefault')}
+                action={
+                  <div className={styles.hostDirActions}>
+                    {hostDir ? (
+                      <Button
+                        variant="outlined"
+                        size="s"
+                        shape="rounded"
+                        disabled={picking}
+                        onClick={() => port.setHostWorkingDir('')}
+                      >
+                        {t('settingsPythonHostDirReset')}
+                      </Button>
+                    ) : null}
+                    <Button
+                      variant="outlined"
+                      size="s"
+                      shape="rounded"
+                      loading={picking}
+                      disabled={picking}
+                      onClick={() => void onPickFolder()}
+                    >
+                      {t('settingsPythonHostDirChoose')}
+                    </Button>
+                  </div>
+                }
+              />
+            ) : null}
+            <RuntimeSetting />
+          </>
+        ) : null}
+      </>
+    )
+  }
+
+  return ToolSetting
 }

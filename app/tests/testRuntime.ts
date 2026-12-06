@@ -306,7 +306,6 @@ export const createTestRuntime = (overrides: TestRuntimeOverrides = {}) => {
       firecrawlSecret: memorySecretSlot(),
       providerSecrets: memoryProviderSecrets(),
       openExternal: async () => undefined,
-      openSettingsWindow: async () => undefined,
       ...desktop,
     },
   })

@@ -216,6 +216,23 @@ export const createToolRegistry = (
     return profileOwnerFor(name) ? 'spawn' : 'session'
   }
 
+  const canAgentCall = (name: string): boolean => {
+    if (name === TOOL_SEARCH_TOOL_NAME) {
+      return true
+    }
+    if (profileOwnerFor(name) !== null) {
+      return false
+    }
+    const owner = ownerFor(name)
+    if (!owner) {
+      return false
+    }
+    if (owner.canAgentCall) {
+      return owner.canAgentCall(name)
+    }
+    return owner.effectOf(name) === 'read'
+  }
+
   const agentProfile = (name: string): AgentProfileSpec | null =>
     profileOwnerFor(name)?.profile ?? null
 
@@ -242,9 +259,7 @@ export const createToolRegistry = (
       const section = cap.instructions(declaredNames, audience, effectiveEnabled)
       if (section && section.trim()) {
         sections.push(section)
-        if (effectiveEnabled?.[cap.id]) {
-          activeIds.add(cap.id)
-        }
+        activeIds.add(cap.id)
       }
     }
     for (const note of compositionNotes) {
@@ -354,6 +369,7 @@ export const createToolRegistry = (
     capabilityIdOf,
     initialProgressOf,
     effectOf,
+    canAgentCall,
     agentProfile,
     run,
     presenterFor,

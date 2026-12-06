@@ -319,21 +319,25 @@ fn run_smoke_sequence(app: &tauri::AppHandle, rx: &Receiver<SmokeMessage>) -> Re
     wait_for_step(rx, "menu-search")?;
     println!("[smoke] ok: menu-action-search-dialog");
 
+    app.emit_to(
+        simple_syrup_lib::MAIN_WEBVIEW_LABEL,
+        "app://menu-action",
+        "open-settings",
+    )
+    .map_err(|e| format!("emit open-settings failed: {e}"))?;
     eval_step(
         &main,
         "menu-settings",
         r#"
-    await invoke('open_settings_window', { section: 'apiKey' });
+    await waitFor(() => document.querySelector('dialog[open]') !== null, 'settings dialog open');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const dlg = document.querySelector('dialog[open]');
+    if (dlg) dlg.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await waitFor(() => document.querySelector('dialog[open]') === null, 'settings dialog close');
 "#,
     )?;
     wait_for_step(rx, "menu-settings")?;
-    let settings_win = app
-        .get_webview_window(simple_syrup_lib::SETTINGS_WEBVIEW_LABEL)
-        .ok_or_else(|| "settings window was not created".to_string())?;
-    settings_win
-        .close()
-        .map_err(|e| format!("close settings window failed: {e}"))?;
-    println!("[smoke] ok: native-settings-window");
+    println!("[smoke] ok: settings-dialog");
 
     // 5. Real `file-preview` child webview & `syrup-preview://` protocol + macOS right-panel autoresize.
     eval_step(

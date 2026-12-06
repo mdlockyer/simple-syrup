@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type {
+  ReplyLifecycleChanged,
   SessionDeleted,
   SessionFilesChanged,
   SessionHistoryReplaced,
@@ -365,11 +366,11 @@ describe('python slice: managed runtime and tool', () => {
     assert.deepEqual(fake.log, ['resetRuntime', 'reset'])
   })
 
-  it('describes the sandboxed local Python REPL tool', () => {
+  it('describes the persistent local Python REPL tool', () => {
     const tool = setup().python.tool
 
     assert.equal(tool.name, 'python')
-    assert.match(tool.description, /sandboxed Python 3 REPL on the local machine/)
+    assert.match(tool.description, /persistent Python 3 REPL on the local machine/)
     assert.deepEqual(tool.input_schema.required, ['code'])
   })
 
@@ -390,18 +391,22 @@ describe('python slice: managed runtime and tool', () => {
       newId: () => `gen-${++counter}`,
     })
 
-    // Toggle persistence under simple-syrup:python
+    // Toggle persistence under simple-syrup:python (defaults on in Settings -> Tools)
     const toggle = python.capability.toggle
     assert.ok(toggle)
-    assert.equal(toggle.isEnabled(), false)
+    assert.equal(toggle.isEnabled(), true)
     let notified = 0
     const unsub = toggle.subscribe(() => {
       notified += 1
     })
+    toggle.setEnabled(false)
+    assert.equal(toggle.isEnabled(), false)
+    assert.equal(store.get('simple-syrup:python'), 'false')
+    assert.equal(notified, 1)
     toggle.setEnabled(true)
     assert.equal(toggle.isEnabled(), true)
     assert.equal(store.get('simple-syrup:python'), 'true')
-    assert.equal(notified, 1)
+    assert.equal(notified, 2)
     unsub()
 
     assert.deepEqual(
@@ -796,13 +801,19 @@ describe('python slice: randomized kernel queue, ownership, restart notice, stag
             const body = expectNotice
               ? res.content.slice(res.content.indexOf('\n\n') + 2)
               : res.content
-            const rawParts = [
-              call.stdoutLen > 0 ? 'a'.repeat(call.stdoutLen) : '',
-              call.hasError ? 'E' : '',
-            ].filter(Boolean)
-            const rawText = rawParts.join('\n') || '(no output)'
+            const stdoutPart = call.stdoutLen > 0 ? 'a'.repeat(call.stdoutLen) : ''
+            const errorPart = call.hasError ? 'E' : ''
+            const rawText = [stdoutPart, errorPart].filter(Boolean).join('\n') || '(no output)'
             if (rawText.length <= LIMIT) {
               assert.equal(body, rawText, `${where} (${call.code}): exact non-truncated output`)
+            } else if (call.hasError) {
+              const reserveMarker = '\n… [stdout truncated]\n\n'
+              const headBudget = LIMIT - errorPart.length - reserveMarker.length
+              const expected =
+                headBudget <= 0 || !stdoutPart
+                  ? errorPart
+                  : `${stdoutPart.slice(0, headBudget)}\n… [stdout truncated: ${Math.max(0, stdoutPart.length - headBudget)} more characters]\n\n${errorPart}`
+              assert.equal(body, expected, `${where} (${call.code}): error-preserving truncation`)
             } else {
               assert.equal(
                 body,
@@ -1028,6 +1039,204 @@ describe('python slice: native failure reporting (SPEC 5, 8, 9)', () => {
     assert.equal(result.status, 'aborted')
     assert.match(result.text, /failed to signal the native Python worker: EPERM signaling worker/)
     assert.ok(notices.history.some((n) => n.tone === 'error'))
+
+    python.dispose()
+  })
+})
+
+describe('python slice: sandbox/host modes, parallel agent workers, repl-state ledger, & logicalPath staging', () => {
+  it('honors global sandbox off for lead and general agents while forcing sandboxed=true for caller.sandboxed agents', async () => {
+    let sandboxEnabled = false
+    const sandboxListeners = new Set<() => void>()
+    const seenRuns: Array<{
+      code: string
+      workerId?: string
+      sandboxed?: boolean
+      workingDir?: string
+    }> = []
+    const resetCalls: Array<{ sessionId?: string; workerId?: string } | undefined> = []
+    const stagedCalls: Array<{ name: string; logicalPath?: string }> = []
+    const gateA = deferred<NativeRunResponse>()
+    const gateB = deferred<NativeRunResponse>()
+    let inFlight = 0
+    let peakInFlight = 0
+
+    const fake = createFakeHost()
+    const host: NativePythonHost = {
+      ...fake.host,
+      run: async (code, _sessionId, _timeoutMs, opts) => {
+        seenRuns.push({
+          code,
+          workerId: opts?.workerId,
+          sandboxed: opts?.sandboxed,
+          workingDir: opts?.workingDir,
+        })
+        inFlight += 1
+        peakInFlight = Math.max(peakInFlight, inFlight)
+        try {
+          if (code === 'agent-a') {
+            return await gateA.promise
+          }
+          if (code === 'agent-b') {
+            return await gateB.promise
+          }
+          return response({
+            stdout: 'ok\n',
+            globals: [{ name: 'df', typeName: 'DataFrame', preview: '3x2 [a, b]' }],
+          })
+        } finally {
+          inFlight -= 1
+        }
+      },
+      reset: async (opts) => {
+        resetCalls.push(opts)
+      },
+      stageUpload: async (_sessionId, _fileId, name, _bytes, logicalPath) => {
+        stagedCalls.push({ name, logicalPath })
+        return `uploads/${logicalPath ?? name}`
+      },
+    }
+
+    const events = new EventLog()
+    const store = memoryStore({ 'simple-syrup:python-host-cwd': '/tmp/project' })
+    const blobs = memoryBlobStore()
+    await blobs.put([{ id: 'doc-1', blob: new Blob(['hello'], { type: 'text/plain' }) }])
+
+    const python = createPythonSlice({
+      log: events,
+      native: host,
+      store,
+      blobs,
+      sandbox: {
+        get: () => sandboxEnabled,
+        subscribe: (fn) => {
+          sandboxListeners.add(fn)
+          return () => sandboxListeners.delete(fn)
+        },
+      },
+      now: () => 0,
+    })
+
+    // Instructions adapt to host vs sandboxed and contain zero em dashes.
+    const hostInst = python.capability.instructions(new Set(['python']), 'reply') ?? ''
+    assert.match(hostInst, /sandboxing turned off/)
+    assert.ok(!hostInst.includes('—'))
+    const agentHostInst = python.capability.instructions(new Set(['python']), 'agent') ?? ''
+    assert.ok(agentHostInst.length > 0 && !agentHostInst.includes('—'))
+
+    assert.equal(python.capability.canAgentCall?.('python'), true)
+    assert.equal(python.capability.toggle?.showInComposer, false)
+
+    // Stage workspace file with logicalPath.
+    events.publishSticky<SessionFilesChanged>('s1', {
+      type: 'SessionFilesChanged',
+      sessionId: 's1',
+      files: [
+        {
+          kind: 'delivered',
+          fileId: 'doc-1',
+          name: 'report.md',
+          path: 'docs/report.md',
+          size: 5,
+          mimeType: 'text/markdown',
+          producer: 'workspace-files',
+          messageId: 'm1',
+          createdAt: 1,
+        },
+      ],
+    })
+
+    const baseCtx = {
+      sessionId: 's1',
+      replyId: 'r1',
+      signal: new AbortController().signal,
+      citedUrls: new Map<string, number>(),
+      isActive: () => true,
+      onProgress: () => undefined,
+      readReplyState: () => undefined,
+      writeReplyState: () => undefined,
+    }
+
+    // Lead call runs unsandboxed with configured host workingDir and records globals for compaction ledger.
+    const leadRes = await python.capability.run(
+      { id: 'c-lead', name: 'python', input: { code: 'x = 1' } },
+      { ...baseCtx, caller: { kind: 'reply' } }
+    )
+    assert.equal(leadRes.status, 'ok')
+    assert.deepEqual(stagedCalls, [{ name: 'report.md', logicalPath: 'docs/report.md' }])
+    assert.equal(seenRuns[0]?.sandboxed, false)
+    assert.equal(seenRuns[0]?.workingDir, '/tmp/project')
+
+    const ledger = python.capability.buildCompactionLedger?.(
+      [
+        {
+          call: { id: 'c-lead', name: 'python', input: { code: 'x = 1' } },
+          result: { tool_use_id: 'c-lead', status: 'ok', content: 'ok' },
+        },
+      ],
+      []
+    )
+    const ledgerText = ledger?.lines.join('\n') ?? ''
+    assert.ok(
+      ledgerText.includes('Live REPL variables:') &&
+        ledgerText.includes('`df` (DataFrame): 3x2 [a, b]')
+    )
+
+    // Two subagents (one sandboxed research agent, one host general agent) run concurrently.
+    const pA = python.capability.run(
+      { id: 'c-a', name: 'python', input: { code: 'agent-a' } },
+      {
+        ...baseCtx,
+        caller: { kind: 'agent', profile: 'research', runId: 'run-a', sandboxed: true },
+      }
+    )
+    const pB = python.capability.run(
+      { id: 'c-b', name: 'python', input: { code: 'agent-b' } },
+      { ...baseCtx, caller: { kind: 'agent', profile: 'general', runId: 'run-b' } }
+    )
+    await Promise.resolve()
+    await Promise.resolve()
+    assert.equal(peakInFlight, 2, 'parallel subagents execute concurrently on isolated workers')
+
+    gateA.resolve(response({ stdout: 'a\n' }))
+    gateB.resolve(response({ stdout: 'b\n' }))
+    await Promise.all([pA, pB])
+
+    const runA = seenRuns.find((r) => r.code === 'agent-a')
+    const runB = seenRuns.find((r) => r.code === 'agent-b')
+    assert.equal(runA?.workerId, 'agent:run-a')
+    assert.equal(
+      runA?.sandboxed,
+      true,
+      'research subagent stays sandboxed even when global sandbox is off'
+    )
+    assert.equal(runA?.workingDir, undefined)
+    assert.equal(runB?.workerId, 'agent:run-b')
+    assert.equal(runB?.sandboxed, false, 'general subagent follows global host mode')
+    assert.equal(runB?.workingDir, '/tmp/project')
+
+    // Settling the reply cleans up ephemeral agent:* workers.
+    events.publish<ReplyLifecycleChanged>({
+      type: 'ReplyLifecycleChanged',
+      sessionId: 's1',
+      messageId: 'm1',
+      phase: 'settled',
+    })
+    await Promise.resolve()
+    const cleanedIds = resetCalls
+      .map((c) => c?.workerId)
+      .filter(Boolean)
+      .sort()
+    assert.deepEqual(cleanedIds, ['agent:run-a', 'agent:run-b'])
+
+    // Switching sandbox back on restores sandboxed instructions.
+    sandboxEnabled = true
+    for (const fn of sandboxListeners) {
+      fn()
+    }
+    const sandboxInst = python.capability.instructions(new Set(['python']), 'reply') ?? ''
+    assert.match(sandboxInst, /sandboxed local Python 3 REPL/)
+    assert.ok(!sandboxInst.includes('—'))
 
     python.dispose()
   })

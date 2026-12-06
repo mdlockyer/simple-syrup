@@ -26,7 +26,6 @@ mod python;
 mod python_runtime;
 mod python_sandbox;
 mod scraper;
-mod settings_window;
 #[cfg(target_os = "macos")]
 mod updater;
 
@@ -81,7 +80,6 @@ fn parse_menu_action_id(id: &str) -> Option<&'static str> {
 
 pub const MAIN_WEBVIEW_LABEL: &str = browser::MAIN_WEBVIEW_LABEL;
 pub const PREVIEW_WEBVIEW_LABEL: &str = preview::PREVIEW_WEBVIEW_LABEL;
-pub const SETTINGS_WEBVIEW_LABEL: &str = settings_window::SETTINGS_WEBVIEW_LABEL;
 
 #[cfg(target_os = "macos")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -263,16 +261,12 @@ fn parse_window_theme(theme: &str) -> Result<Option<tauri::Theme>, String> {
 /// `WKWebView.underPageBackgroundColor` matched to the active canvas during fast resizes.
 #[tauri::command]
 fn set_window_appearance<R: tauri::Runtime>(
-    app: tauri::AppHandle<R>,
     webview: tauri::Webview<R>,
     theme: String,
     background_color: Option<[u8; 4]>,
 ) -> Result<(), String> {
     browser::ensure_main_webview(&webview)?;
     let parsed_theme = parse_window_theme(&theme)?;
-    if let Some(state) = app.try_state::<settings_window::WindowAppearanceState>() {
-        state.update(parsed_theme, background_color);
-    }
     let window = webview.window();
     window.set_theme(parsed_theme).map_err(|e| e.to_string())?;
     if let Some([r, g, b, a]) = background_color {
@@ -284,7 +278,6 @@ fn set_window_appearance<R: tauri::Runtime>(
             .set_background_color(Some(color))
             .map_err(|e| e.to_string())?;
     }
-    settings_window::apply_appearance(&app, parsed_theme, background_color);
     Ok(())
 }
 
@@ -338,7 +331,7 @@ fn parse_edit_action(action: &str) -> Result<&'static str, String> {
 /// to the currently focused control in a trusted UI webview. Returns `true` when handled natively.
 #[tauri::command]
 fn edit_action(webview: tauri::Webview, action: String) -> Result<bool, String> {
-    settings_window::ensure_trusted_ui_webview(&webview)?;
+    browser::ensure_main_webview(&webview)?;
     let action = parse_edit_action(&action)?;
     #[cfg(target_os = "macos")]
     {
@@ -410,6 +403,36 @@ async fn save_file(
         let path = path.into_path().map_err(|e| e.to_string())?;
         std::fs::write(&path, &bytes).map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(true)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Opens a native folder picker dialog and returns the selected absolute path (or `None` if cancelled).
+#[tauri::command]
+async fn pick_folder(
+    app: tauri::AppHandle,
+    webview: tauri::Webview,
+    default_dir: Option<String>,
+) -> Result<Option<String>, String> {
+    browser::ensure_main_webview(&webview)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut dialog = app.dialog().file();
+        if let Some(dir) = default_dir
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            let path = PathBuf::from(dir);
+            if path.is_dir() {
+                dialog = dialog.set_directory(path);
+            }
+        }
+        let Some(picked) = dialog.blocking_pick_folder() else {
+            return Ok(None);
+        };
+        let path = picked.into_path().map_err(|e| e.to_string())?;
+        Ok(Some(path.to_string_lossy().into_owned()))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -587,10 +610,7 @@ pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
         edit_action,
         set_window_appearance,
         save_file,
-        settings_window::open_settings_window,
-        settings_window::show_settings_window,
-        settings_window::settings_bridge_send,
-        settings_window::focus_main_window,
+        pick_folder,
         browser::browser_set_options,
         browser::browser_create_tab,
         browser::browser_close_tab,
@@ -660,28 +680,17 @@ pub fn configure_app_builder(
         .manage(provider_setup::ProviderSetupState::default())
         .manage(python_state)
         .manage(scraper::ScraperState::default())
-        .manage(settings_window::WindowAppearanceState::default())
         .register_uri_scheme_protocol("syrup-preview", preview::handle_protocol)
         .register_uri_scheme_protocol("syrup-mcp-app", mcp::handle_app_protocol)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
-        .plugin(tauri_plugin_opener::init())
-        .on_window_event(|window, event| {
-            if window.label() == MAIN_WEBVIEW_LABEL
-                && matches!(event, tauri::WindowEvent::Destroyed)
-                && let Some(settings) = window
-                    .app_handle()
-                    .get_webview_window(SETTINGS_WEBVIEW_LABEL)
-            {
-                let _ = settings.close();
-            }
-        });
+        .plugin(tauri_plugin_opener::init());
 
     #[cfg(target_os = "macos")]
     let builder = builder.menu(build_macos_menu).on_menu_event(|app, event| {
         let id = event.id().as_ref();
         if id == SETTINGS_MENU_ID {
-            let _ = settings_window::open_or_focus_wry(app, None);
+            let _ = app.emit_to(MAIN_WEBVIEW_LABEL, MENU_ACTION_EVENT, "open-settings");
         } else if id == CHECK_FOR_UPDATES_MENU_ID {
             updater::check_for_updates(app);
         } else if let Some(action) = parse_menu_action_id(id) {
@@ -888,7 +897,6 @@ mod ipc_tests {
         mock_builder()
             .manage(python::PythonState::without_managed_download())
             .manage(mcp::McpState::default())
-            .manage(settings_window::WindowAppearanceState::default())
             .invoke_handler(tauri::generate_handler![
                 get_firecrawl_api_key,
                 set_firecrawl_api_key,
@@ -896,9 +904,6 @@ mod ipc_tests {
                 set_provider_api_key,
                 list_provider_api_key_ids,
                 set_window_appearance,
-                settings_window::show_settings_window,
-                settings_window::settings_bridge_send,
-                settings_window::focus_main_window,
                 python::python_run,
                 python::python_interrupt,
                 python::python_reset,
@@ -994,12 +999,6 @@ mod ipc_tests {
                     "set_window_appearance",
                     serde_json::json!({ "theme": "dark", "backgroundColor": null }),
                 ),
-                json_request("show_settings_window", serde_json::json!({})),
-                json_request(
-                    "settings_bridge_send",
-                    serde_json::json!({ "payload": { "kind": "hello" } }),
-                ),
-                json_request("focus_main_window", serde_json::json!({})),
                 json_request(
                     "python_run",
                     serde_json::json!({ "code": "1+1", "sessionId": "s1", "timeoutMs": 5000 }),
@@ -1220,115 +1219,5 @@ mod ipc_tests {
         assert!(
             get_ipc_response(&main, json_request("python_reset", serde_json::json!({}))).is_ok()
         );
-    }
-
-    #[test]
-    fn settings_window_is_isolated_from_privileged_commands_and_syncs_appearance() {
-        let app = build_mock_app();
-        let main = tauri::WebviewWindowBuilder::new(&app, MAIN_WEBVIEW_LABEL, Default::default())
-            .build()
-            .unwrap();
-
-        // Main cannot call show_settings_window.
-        let main_show_err = get_ipc_response(
-            &main,
-            json_request("show_settings_window", serde_json::json!({})),
-        )
-        .expect_err("main must not be allowed to invoke show_settings_window");
-        assert!(
-            main_show_err
-                .as_str()
-                .is_some_and(|msg| msg.contains("Unauthorized webview caller"))
-        );
-
-        // Updating appearance on main caches theme + background for newly created settings windows.
-        assert!(
-            get_ipc_response(
-                &main,
-                json_request(
-                    "set_window_appearance",
-                    serde_json::json!({ "theme": "dark", "backgroundColor": [24, 24, 28, 255] }),
-                ),
-            )
-            .is_ok()
-        );
-        let (cached_theme, cached_bg) = app
-            .state::<settings_window::WindowAppearanceState>()
-            .snapshot();
-        assert_eq!(cached_theme, Some(tauri::Theme::Dark));
-        assert_eq!(cached_bg, Some([24, 24, 28, 255]));
-
-        // Opening Settings creates the dedicated "settings" window; re-opening focuses it cleanly.
-        settings_window::open_or_focus(app.handle(), Some("apiKey"))
-            .expect("open_or_focus should create the settings window");
-        let settings = app
-            .get_webview_window(SETTINGS_WEBVIEW_LABEL)
-            .expect("settings window should exist");
-        settings_window::open_or_focus(app.handle(), Some("mcp"))
-            .expect("re-opening settings should focus and navigate without error");
-
-        // Settings may reveal itself and exchange bridge messages, while privileged commands stay denied.
-        assert!(
-            get_ipc_response(
-                &settings,
-                json_request("show_settings_window", serde_json::json!({})),
-            )
-            .is_ok()
-        );
-        assert!(
-            get_ipc_response(
-                &settings,
-                json_request(
-                    "settings_bridge_send",
-                    serde_json::json!({ "payload": { "kind": "hello" } }),
-                ),
-            )
-            .is_ok()
-        );
-        assert!(
-            get_ipc_response(
-                &main,
-                json_request(
-                    "settings_bridge_send",
-                    serde_json::json!({ "payload": { "kind": "history-state", "state": { "replacing": false, "empty": true } } }),
-                ),
-            )
-            .is_ok()
-        );
-        assert!(
-            get_ipc_response(
-                &settings,
-                json_request("focus_main_window", serde_json::json!({}))
-            )
-            .is_ok()
-        );
-
-        for req in [
-            json_request(
-                "get_provider_api_key",
-                serde_json::json!({ "providerId": "anthropic" }),
-            ),
-            json_request(
-                "set_provider_api_key",
-                serde_json::json!({ "providerId": "anthropic", "key": "sk-denied" }),
-            ),
-            json_request(
-                "set_window_appearance",
-                serde_json::json!({ "theme": "light", "backgroundColor": null }),
-            ),
-            json_request(
-                "python_run",
-                serde_json::json!({ "code": "1+1", "sessionId": "s1", "timeoutMs": 5000 }),
-            ),
-            json_request("mcp_disconnect", serde_json::json!({ "serverId": "srv_1" })),
-        ] {
-            let err = get_ipc_response(&settings, req)
-                .expect_err("settings webview must not access main-only privileged IPC");
-            assert!(
-                err.as_str()
-                    .is_some_and(|msg| msg.contains("Unauthorized webview caller")),
-                "unexpected error for settings webview: {err}"
-            );
-        }
     }
 }

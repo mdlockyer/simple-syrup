@@ -3,6 +3,7 @@ import {
   IconEditOutline16,
   IconFollowsystemOutline16,
   IconLightOutline16,
+  IconLockOutline12,
   SegmentedControl,
   Select,
   SettingInlineConfirm,
@@ -69,6 +70,12 @@ export const createViews = (preferences: Preferences) => {
       preferences.getCustomInstructionsEnabled,
       preferences.getCustomInstructionsEnabled
     )
+  const useSandboxEnabled = () =>
+    useSyncExternalStore(
+      preferences.subscribe,
+      preferences.getSandboxEnabled,
+      preferences.getSandboxEnabled
+    )
 
   const customInstructionsSwitch = {
     id: 'custom-instructions',
@@ -79,6 +86,24 @@ export const createViews = (preferences: Preferences) => {
     subscribe: preferences.subscribe,
     onToggle: () =>
       preferences.setCustomInstructionsEnabled(!preferences.getCustomInstructionsEnabled()),
+  } as const
+
+  const sandboxSwitch = {
+    id: 'sandbox',
+    icon: <IconLockOutline12 />,
+    label: (locale: Locale) => preferencesMessages.translate(locale, 'sandboxLabel'),
+    description: (locale: Locale) =>
+      preferences.getSandboxEnabled()
+        ? null
+        : preferencesMessages.translate(locale, 'sandboxHostDescription'),
+    pillBadge: (locale: Locale) =>
+      preferences.getSandboxEnabled()
+        ? null
+        : preferencesMessages.translate(locale, 'sandboxHostBadge'),
+    isVisible: () => true,
+    isChecked: () => preferences.getSandboxEnabled(),
+    subscribe: preferences.subscribe,
+    onToggle: () => preferences.setSandboxEnabled(!preferences.getSandboxEnabled()),
   } as const
 
   const ThemeSetting = () => {
@@ -395,7 +420,9 @@ export const createViews = (preferences: Preferences) => {
     useLocation,
     useCustomInstructions,
     useCustomInstructionsEnabled,
+    useSandboxEnabled,
     customInstructionsSwitch,
+    sandboxSwitch,
     ThemeSetting,
     LocaleSetting,
     LocationSetting,

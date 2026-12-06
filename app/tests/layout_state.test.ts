@@ -166,16 +166,10 @@ describe('stepSiderLayout pure state machine', () => {
 
 describe('AppRuntime sidebar lifecycle & startup hydration', () => {
   it('boots into absent sidebar with no forced API key dialog on fresh zero-session launch', async () => {
-    let settingsOpened = 0
     const runtime = createAppRuntime({
       store: memoryStore(),
       fetch: makeInstantReplyFetch(),
       autoTitle: false,
-      desktop: {
-        openSettingsWindow: async () => {
-          settingsOpened += 1
-        },
-      },
     })
 
     await runtime.hydrate()
@@ -184,9 +178,9 @@ describe('AppRuntime sidebar lifecycle & startup hydration', () => {
     assert.equal(runtime.slices.conversations.getState().sessions.length, 0)
     assert.deepEqual(runtime.layout.getState(), { mode: 'absent' })
     assert.equal(
-      settingsOpened,
-      0,
-      'fresh launch must not slam open the Settings window before the user sees the composer'
+      runtime.settings.getState().open,
+      false,
+      'fresh launch must not slam open the Settings dialog before the user sees the composer'
     )
 
     // Attempting to expand an empty sidebar is a no-op.

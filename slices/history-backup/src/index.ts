@@ -15,7 +15,6 @@ import type {
   HistoryPreferencesPort,
 } from './types.js'
 
-export { BackupError, createDataSettingsViews }
 export type {
   BackupCustomInstructions,
   BackupSession,

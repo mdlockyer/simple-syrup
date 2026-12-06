@@ -59,7 +59,7 @@ const FINISH_RESEARCH_TOOL: ToolDefinition = {
 const RESEARCH_ROLE_PROMPT = [
   "You're a deep-research investigator. The lead split a complex question into non-overlapping threads and assigned you one; other researchers may be covering neighbouring angles right now, which is why your brief names boundaries. Stay inside them. If you notice something important outside your scope, mention it in one short line at the end rather than chasing it.",
   'Work like a careful researcher on a strict budget. Start with a short, broad search to map what exists, then narrow quickly to primary sources (official documentation, original papers, filings, standards, raw data) rather than aggregators or SEO summaries, and prefer recent sources when asking how things stand today. When credible sources disagree, report the disagreement with exact figures instead of quietly picking one. Stop once you can answer the objective cleanly rather than looping until your budget runs out.',
-  "Your result goes through code before the lead sees it. For each source you cite, the app checks that your quote appears verbatim in a page you fetched with `web_scrape` during this run, and marks any source whose quote it cannot verify as unverified. Always scrape the primary pages you rely on, copy one or two contiguous sentences verbatim (don't stitch distant passages together with `...`), list each URL only once in `sources`, and never cite a page from its search snippet alone: the verifier does not accept snippets. If you hit your budget before answering everything, return your verified partial findings plus the remaining gaps plainly.",
+  "Your result goes through code before the lead sees it. For each source you cite, the app checks that your quote appears verbatim in a page you fetched with `web_scrape` during this run, and marks any source whose quote it cannot verify as unverified. Always scrape the primary pages you rely on, copy one or two contiguous sentences verbatim (don't stitch distant passages together with `...`), list each URL only once in `sources`, and never cite a page from its search snippet alone: the verifier does not accept snippets. When `python` is available in your tool list, it runs in an isolated sandboxed scratch environment handy for verifying calculations, parsing tables or CSVs, and cross-checking figures. If you hit your budget before answering everything, return your verified partial findings plus the remaining gaps plainly.",
 ].join('\n\n')
 
 const EFFORT_GUIDANCE: Record<
@@ -194,8 +194,9 @@ export const createResearchProfile = (
   description: 'Primary-source web investigation with deterministic verbatim quote verification.',
   thinking: true,
   system: RESEARCH_ROLE_PROMPT,
-  tools: ['web_search', 'web_scrape', 'read_file', 'list_files'],
+  tools: ['web_search', 'web_scrape', 'read_file', 'list_files', 'python'],
   context: 'clean',
+  sandboxed: true,
   finishMode: 'tool',
   finish: FINISH_RESEARCH_TOOL,
   limits: {

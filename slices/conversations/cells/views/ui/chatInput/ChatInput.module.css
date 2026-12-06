@@ -89,21 +89,20 @@
     /* Half the one-line height (48px), so one line is a pill; see .inputRow. */
     border-radius: var(--ui-radius-xl);
     background: var(--ui-surface-input);
-    /* Elevation carries the edge (its hairline ring), so the composer needs no border. */
-    box-shadow: var(--ui-elevation-2);
+    /* Pure floating elevation with no hairline ring; Forced Colors paints a transparent outline. */
+    box-shadow: var(--ui-elevation-float), var(--ui-glow-brand-none);
+    outline: 1px solid transparent;
+    outline-offset: -1px;
     overflow: hidden;
     transition: box-shadow var(--ui-duration-normal) var(--ui-ease-standard);
   }
 
   /*
-   * Focus: the accent caret is the primary indicator (WCAG 2.4.7 counts a text caret). The
-   * composer is focused most of the time, so the box only firms up its own hairline edge
-   * (the 6-8% elevation ring to the 18-20% strong border) instead of adding a coloured ring.
+   * Focus: the accent caret is the primary indicator (WCAG 2.4.7 counts a text caret), paired
+   * with a subtle coral pool underneath instead of a hairline ring.
    */
   .wrapper:focus-within {
-    box-shadow:
-      0 0 0 1px var(--ui-border-strong),
-      var(--ui-elevation-2);
+    box-shadow: var(--ui-elevation-float), var(--ui-glow-brand-subtle);
   }
 
   .attachments {

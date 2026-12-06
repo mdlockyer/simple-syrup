@@ -11,18 +11,20 @@ and the app applies the theme to the page.
 
 `createPreferencesSlice({ store, browserLanguage, locale? })` returns:
 
-| Member                                                                                                   | Meaning                                                                   |
-| :------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
-| `getLocale()` / `setLocale(locale)`                                                                      | Read/save the language on this instance's live `LocaleStore`.             |
-| `getThemePreference()` / `setThemePreference(p)` / `subscribe` / `useThemePreference()`                  | `'light' \| 'dark' \| 'system'`.                                          |
-| `getLocation()` / `setLocation(location \| null)` / `useLocation()`                                      | `{ region, province?, city? }` or `null`.                                 |
-| `getCustomInstructions()` / `setCustomInstructions(text)` / `useCustomInstructions()`                    | Persistent custom instructions string (`''` when unset, capped at 2000).  |
-| `getCustomInstructionsEnabled()` / `setCustomInstructionsEnabled(on)` / `useCustomInstructionsEnabled()` | Pause/resume toggle for custom instructions (`true` by default).          |
-| `getEffectiveCustomInstructions()`                                                                       | Active instructions for the model (`''` when paused or unset).            |
-| `customInstructionsSwitch`                                                                               | Domain-blind composer switch slot (visible only when instructions exist). |
-| `getLocationLabel(locale)`                                                                               | The location as words for the model, `''` when unset.                     |
-| `usesProvinceLocation`                                                                                   | Whether location is picked as a Chinese province/city (else a country).   |
-| `ThemeSetting`, `LocaleSetting`, `LocationSetting`, `CustomInstructionsSetting`                          | Settings rows.                                                            |
+| Member                                                                                                   | Meaning                                                                       |
+| :------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| `getLocale()` / `setLocale(locale)`                                                                      | Read/save the language on this instance's live `LocaleStore`.                 |
+| `getThemePreference()` / `setThemePreference(p)` / `subscribe` / `useThemePreference()`                  | `'light' \| 'dark' \| 'system'`.                                              |
+| `getLocation()` / `setLocation(location \| null)` / `useLocation()`                                      | `{ region, province?, city? }` or `null`.                                     |
+| `getCustomInstructions()` / `setCustomInstructions(text)` / `useCustomInstructions()`                    | Persistent custom instructions string (`''` when unset, capped at 2000).      |
+| `getCustomInstructionsEnabled()` / `setCustomInstructionsEnabled(on)` / `useCustomInstructionsEnabled()` | Pause/resume toggle for custom instructions (`true` by default).              |
+| `getEffectiveCustomInstructions()`                                                                       | Active instructions for the model (`''` when paused or unset).                |
+| `customInstructionsSwitch`                                                                               | Domain-blind composer switch slot (visible only when instructions exist).     |
+| `getSandboxEnabled()` / `setSandboxEnabled(on)` / `useSandboxEnabled()`                                  | Global execution sandbox preference (`simple-syrup:sandbox`, default `true`). |
+| `sandboxSwitch`                                                                                          | Domain-blind composer switch slot with quiet `Host` badge/note when off.      |
+| `getLocationLabel(locale)`                                                                               | The location as words for the model, `''` when unset.                         |
+| `usesProvinceLocation`                                                                                   | Whether location is picked as a Chinese province/city (else a country).       |
+| `ThemeSetting`, `LocaleSetting`, `LocationSetting`, `CustomInstructionsSetting`                          | Settings rows.                                                                |
 
 `browserLanguage` is the browser's language tag (`navigator.language`).
 
@@ -51,7 +53,10 @@ and the app applies the theme to the page.
    stored under `simple-syrup:custom-instructions-enabled` (`'false'` when paused, removed when
    enabled; unset defaults to `true`). `getEffectiveCustomInstructions()` returns `''` while
    paused without altering the stored text. Changes notify subscribers.
-9. **Storage unavailable** (the store drops writes): values still change for this session.
+9. **Sandbox mode.** Saved under `simple-syrup:sandbox` (`'false'` when off, removed when on; unset
+   defaults to `true`). `sandboxSwitch` emits `pillBadge` (`Host`) and a 1-line `description` only
+   when off (quiet normal day when on).
+10. **Storage unavailable** (the store drops writes): values still change for this session.
 
 ## Facts
 

@@ -64,14 +64,14 @@ import {
 import { createLocaleStore, type LocaleStore } from '@simple-syrup/spine/i18n'
 import type { BlobStore, HttpFetch, KeyValueStore, SecretSlot } from '@simple-syrup/spine/ports'
 import { EventLog } from '@simple-syrup/spine/runtime'
-import { createElement, type ComponentType } from 'react'
+import { createElement, useSyncExternalStore, type ComponentType } from 'react'
 import { createSiderLayoutController, type SiderLayoutController } from './layout.js'
 import type { DesktopMenuAction } from './platform/desktop.js'
 import { createRightPanelController, type RightPanelController } from './rightPanel/state.js'
 import { createId } from './utils/id.js'
 import { workspaceViews } from './workspaceViews.js'
 
-export type AppSettingsSection = SettingsSection | 'mcp'
+export type AppSettingsSection = SettingsSection
 
 export type EnabledSlices = {
   readonly preferences?: boolean
@@ -98,7 +98,6 @@ export type DesktopHostAdapters = {
   readonly providerSetup?: SetupHost
   readonly openExternal: (url: string) => Promise<void>
   readonly editAction?: EditActionHandler | null
-  readonly openSettingsWindow: (section?: AppSettingsSection) => Promise<void>
   readonly onMenuAction?: (handler: (action: DesktopMenuAction) => void) => () => void
 }
 
@@ -142,7 +141,7 @@ export const COMPOSITION_PROMPT_NOTES: readonly CompositionPromptNote[] = [
   {
     requires: ['python', 'workspace-files'],
     audience: 'reply',
-    text: 'Python and Workspace Files: user attachments and the latest version of files created with `present_file` or `edit_file` are mounted read-only under `uploads/` in the Python sandbox. Files saved through `show()` in Python are delivered into the chat and open in the File Preview panel automatically.',
+    text: 'Python and Workspace Files: user attachments and the latest version of files created with `present_file` or `edit_file` are available read-only under `uploads_dir()` (also `uploads/` inside the sandbox). Files saved through `present_file()` in Python are delivered into the chat and open in the File Preview panel automatically.',
   },
   {
     requires: ['browser', 'workspace-files'],
@@ -157,22 +156,22 @@ export const COMPOSITION_PROMPT_NOTES: readonly CompositionPromptNote[] = [
   {
     requires: ['deep-research', 'ask-user'],
     audience: 'reply',
-    text: 'Deep Research scope clarification: before fanning out on a Deep Research investigation, use `ask_user` only when the prompt has genuine scope ambiguity (such as unclear audience, timeframe, or evaluation criteria). Skip `ask_user` when the request is already specific.',
+    text: 'Research scope clarification: before fanning out on a multi-source `research` investigation, use `ask_user` only when the prompt has genuine scope ambiguity (such as unclear audience, timeframe, or evaluation criteria). Skip `ask_user` when the request is already specific.',
   },
   {
     requires: ['deep-research', 'subagents'],
     audience: 'reply',
-    text: 'Deep Research delegation: when running a Deep Research investigation, spawn 3 to 5 concurrent `subagent` runs with `profile: "research"` (1 to 2 for narrow topics), giving each a concise `title`, distinct `boundaries`, and an 8 to 12 call budget (`effort: "standard"` or `"thorough"`). Collect findings incrementally with `wait({ until: "any" })`, cancel a stalled straggler with `stop_subagent` once the other tracks finish, and spawn one clean-context verification `subagent` (`profile: "general"`) on high-stakes or data-heavy reports to audit key numbers and contradictions.',
+    text: 'Research delegation: when a question warrants a multi-source investigation, spawn 3 to 5 concurrent `subagent` runs with `profile: "research"` (1 to 2 for narrow topics), giving each a concise `title`, distinct `boundaries`, and an 8 to 12 call budget (`effort: "standard"` or `"thorough"`). Collect findings incrementally with `wait({ until: "any" })`, cancel a stalled straggler with `stop_subagent` once the other tracks finish, and spawn one clean-context verification `subagent` (`profile: "general"`) on high-stakes or data-heavy reports to audit key numbers and contradictions.',
   },
   {
     requires: ['deep-research', 'workspace-files'],
     audience: 'reply',
-    text: 'Deep Research report delivery: when completing a Deep Research investigation, deliver the complete standalone report with `present_file` (opening with a 2-sentence top-line summary, using clickable Markdown links `[Source](url)`, and ending with a brief Unresolved section for conflicting or missing data). Keep the chat reply to a concise executive takeaway (citing top sources with `[ref:N]` so the Sources panel populates) plus a pointer to the report in File Preview.',
+    text: 'Research report delivery: when completing a multi-source `research` investigation, deliver the complete standalone report with `present_file` (opening with a 2-sentence top-line summary, using clickable Markdown links `[Source](url)`, and ending with a brief Unresolved section for conflicting or missing data). Keep the chat reply to a concise executive takeaway (citing top sources with `[ref:N]` so the Sources panel populates) plus a pointer to the report in File Preview.',
   },
   {
     requires: ['deep-research', 'browser'],
     audience: 'reply',
-    text: 'Deep Research with the Built-in Browser: during a Deep Research investigation, if one research sub-question requires an interactive, login-gated, or live-rendered page that headless `web_scrape` cannot read, investigate that specific thread directly with the Built-in Browser from the lead while parallel subagents cover public sources.',
+    text: 'Research with the Built-in Browser: during a multi-source `research` investigation, if one sub-question requires an interactive, login-gated, or live-rendered page that headless `web_scrape` cannot read, investigate that specific thread directly with the Built-in Browser from the lead while parallel `research` subagents cover public sources.',
   },
   {
     requires: ['mcp', 'workspace-files'],
@@ -182,12 +181,12 @@ export const COMPOSITION_PROMPT_NOTES: readonly CompositionPromptNote[] = [
   {
     requires: ['mcp', 'python'],
     audience: 'reply',
-    text: "Python Sandbox vs External MCP Tools: the built-in `python` tool runs in an isolated per-session scratch sandbox with no host filesystem or shell access, whereas local MCP servers run directly on the user's machine or external services. Files created or inspected through `mcp__*` tools are not mounted inside Python's sandbox (and vice versa), so keep work on host files in the MCP server's tools and reserve `python` for isolated computation, plotting, or analyzing uploaded chat files.",
+    text: "Python vs External MCP Tools: when Sandbox is on, `python` runs in an isolated scratch directory with no host filesystem or network access, so keep work on external services or host files in `mcp__*` tools and reserve `python` for isolated computation, plotting, or analyzing uploaded chat files. When Sandbox is off, `python` runs directly on the user's machine and can inspect local files and run local CLI tools alongside `mcp__*` tools.",
   },
   {
     requires: ['mcp', 'subagents'],
     audience: 'reply',
-    text: 'Subagents and External MCP Tools: child subagents only inherit MCP tools that declare `readOnlyHint: true` (and only when their server is not set to `Ask every time`), because background workers cannot open approval prompts in the composer dock. Pass exact read-only `mcp__*` tool names in `tools: [...]` when you want a subagent to call them immediately without a search round, or omit `tools` so the child can discover read-only deferred tools via `tool_search`. Run any mutating, shell, or unannotated `mcp__*` tools directly from the lead.',
+    text: 'Subagents and External MCP Tools: child subagents only inherit MCP tools that declare `readOnlyHint: true` (unless Sandbox is off or the server runs without prompts), because background workers cannot open approval prompts in the composer dock. Pass exact read-only `mcp__*` tool names in `tools: [...]` when you want a subagent to call them immediately without a search round, or omit `tools` so the child can discover eligible deferred tools via `tool_search`. Run any mutating, shell, or unannotated `mcp__*` tools directly from the lead.',
   },
 ]
 
@@ -219,11 +218,43 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const contextMenu = createContextMenuCoordinator()
   const rightPanel: RightPanelController = createRightPanelController(store, log)
 
+  let settingsState: { readonly open: boolean; readonly section: AppSettingsSection } = {
+    open: false,
+    section: 'general',
+  }
+  const settingsListeners = new Set<() => void>()
+  const emitSettings = () => {
+    for (const listener of settingsListeners) {
+      listener()
+    }
+  }
+  const subscribeSettings = (listener: () => void) => {
+    settingsListeners.add(listener)
+    return () => {
+      settingsListeners.delete(listener)
+    }
+  }
+  const getSettingsState = () => settingsState
+  const useSettingsStore = <T>(selector: (state: typeof settingsState) => T): T =>
+    useSyncExternalStore(
+      subscribeSettings,
+      () => selector(settingsState),
+      () => selector(settingsState)
+    )
   const openSettings = (section: AppSettingsSection = 'general') => {
-    void desktop.openSettingsWindow(section).catch(() => undefined)
+    settingsState = { open: true, section }
+    emitSettings()
   }
   const openSettingsFromShortcut = () => {
-    void desktop.openSettingsWindow().catch(() => undefined)
+    settingsState = { open: true, section: settingsState.section }
+    emitSettings()
+  }
+  const closeSettings = () => {
+    if (!settingsState.open) {
+      return
+    }
+    settingsState = { ...settingsState, open: false }
+    emitSettings()
   }
 
   let releaseUiOverlay: (() => void) | null = null
@@ -259,6 +290,13 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
 
   const provider: ModelProvider = config.provider ?? providers.createRouter()
 
+  const sandboxPort = preferences
+    ? {
+        get: () => preferences.getSandboxEnabled(),
+        subscribe: preferences.subscribe,
+      }
+    : undefined
+
   const webResearch: WebResearchSlice | null = enabled.webResearch
     ? createWebResearchSlice({
         fetch: httpFetch,
@@ -269,7 +307,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     : null
 
   const deepResearch: DeepResearchSlice | null = enabled.deepResearch
-    ? createDeepResearchSlice({ store })
+    ? createDeepResearchSlice()
     : null
 
   const python: PythonSlice | null = enabled.python
@@ -278,6 +316,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         native: desktop.pythonNative,
         store,
         blobs,
+        sandbox: sandboxPort,
         notify: notices,
         newId: createId,
       })
@@ -303,6 +342,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         host: desktop.browserHost,
         panel: rightPanel.createSlot('browser'),
         store,
+        sandbox: sandboxPort,
         openExternal,
         notify: notices,
         newId: createId,
@@ -318,6 +358,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         store,
         blobs,
         panel: rightPanel.createSlot('mcp-app'),
+        sandbox: sandboxPort,
         openExternal,
         sendFollowUp: (sessionId, text) => {
           conversations.commands.setDraft(sessionId, text)
@@ -426,7 +467,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         List: providers.ModelList,
       },
       composerActions: mcp?.composerActions,
-      composerSwitches: preferences ? [preferences.customInstructionsSwitch] : undefined,
+      composerSwitches: preferences ? [preferences.sandboxSwitch] : undefined,
       slashCommands: mcp?.slashCommands,
       openFile: workspaceFiles
         ? (sessionId: string, file: ChatFile) => {
@@ -542,8 +583,11 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       setSiderResizing: layout.setSiderResizing,
     },
     settings: {
+      useStore: useSettingsStore,
+      getState: getSettingsState,
       open: openSettings,
       openFromShortcut: openSettingsFromShortcut,
+      close: closeSettings,
       ensureApiKey: () => {
         if (provider.isConfigured()) {
           return true

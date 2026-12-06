@@ -266,9 +266,9 @@ describe('app wiring: composed ToolRegistry', () => {
         for (const toolName of profile.tools) {
           assert.ok(tools.describe(toolName, 'agent'), `${label}: tool ${toolName} exists`)
           assert.equal(
-            tools.effectOf(toolName),
-            'read',
-            `${label}: tool ${toolName} has effect read`
+            tools.canAgentCall(toolName),
+            true,
+            `${label}: tool ${toolName} is subagent-eligible`
           )
           assert.equal(
             tools.agentProfile(toolName),
@@ -425,12 +425,8 @@ describe('app wiring: composed ToolRegistry', () => {
       assert.equal(subState?.agents?.[0]?.title, 'SSA overview')
       assert.equal(subState?.agents?.[0]?.state.status, 'finished')
     }
-    // Deep Research remains enabled across completed turns without mutating simple-syrup:search.
-    assert.equal(
-      runtime.slices.deepResearch?.isEnabled(),
-      true,
-      'Deep Research stays enabled after completing a turn'
-    )
+    // Deep Research has no sticky toggle and does not mutate simple-syrup:search.
+    assert.equal(runtime.slices.deepResearch?.capability.toggle, undefined)
     assert.equal(
       store.get('simple-syrup:search'),
       null,
@@ -970,7 +966,11 @@ describe('app wiring: composed ToolRegistry', () => {
 
     assert.ok(stragglerRunId.startsWith('agent-2-'), 'captured straggler runId from spawn result')
     assert.equal(slowAborted, true, 'straggler agent abort signal fired via stop_subagent')
-    assert.equal(runtime.slices.deepResearch?.isEnabled(), true, 'Deep Research stays enabled')
+    assert.equal(
+      runtime.slices.deepResearch?.researchProfile.sandboxed,
+      true,
+      'research subagents remain sandboxed'
+    )
 
     const sid = runtime.slices.conversations.getState().activeId
     assert.ok(sid)
@@ -1091,11 +1091,6 @@ describe('app wiring: composed ToolRegistry', () => {
     assert.equal(runtime.slices.conversations.commands.send(null), true)
     await runtime.slices.conversations.commands.whenIdle()
 
-    assert.equal(
-      runtime.slices.deepResearch?.isEnabled(),
-      true,
-      'Deep Research stays enabled after completing in single-agent mode'
-    )
     assert.equal(store.get('simple-syrup:search'), 'false', 'Web Search toggle stayed untouched')
     runtime.dispose()
   })
@@ -1348,6 +1343,49 @@ describe('app wiring: composed ToolRegistry', () => {
         assert.ok(summary.icon, 'tool_search presenter has 14px search icon')
       }
     }
+
+    runtime.dispose()
+  })
+
+  it('wires Settings-owned built-in toggles, composer Sandbox switch, and keeps research subagents sandboxed when host mode is on', async () => {
+    const store = memoryStore({ 'simple-syrup:sandbox': 'false' })
+    const runtime = createAppRuntime({ store, autoTitle: false })
+
+    // Built-in tool toggles live in Settings -> Tools, not the composer RunMenu.
+    for (const id of ['web-research', 'browser', 'python', 'mcp']) {
+      const toggle = runtime.tools.toggles.find((t) => t.id === id)
+      assert.ok(toggle, `${id} toggle registered`)
+      assert.equal(toggle.showInComposer, false, `${id} toggle hidden from composer RunMenu`)
+    }
+    assert.equal(
+      runtime.tools.toggles.find((t) => t.id === 'deep-research'),
+      undefined,
+      'deep-research has no sticky mode toggle'
+    )
+
+    // Global Sandbox off flows to preferences & Python host instructions, while research profile stays sandboxed.
+    assert.equal(runtime.slices.preferences?.getSandboxEnabled(), false)
+    assert.equal(runtime.slices.preferences?.sandboxSwitch.pillBadge('en-US'), 'Host')
+    assert.equal(runtime.slices.deepResearch?.researchProfile.sandboxed, true)
+    assert.equal(runtime.tools.canAgentCall('python'), true)
+    assert.equal(runtime.tools.canAgentCall('present_file'), false)
+    assert.equal(runtime.tools.canAgentCall('browser_navigate'), false)
+
+    // Turning Web Search off cleanly removes the research profile without touching saved preferences.
+    const noWebProfiles = runtime.tools.declareProfiles({
+      questionText: 'survey',
+      enabledCapabilities: { 'web-research': false },
+    })
+    assert.equal(noWebProfiles.length, 0)
+
+    const withWebProfiles = runtime.tools.declareProfiles({
+      questionText: 'survey',
+      enabledCapabilities: { 'web-research': true },
+    })
+    assert.equal(
+      withWebProfiles.some((p) => p.id === 'research' && p.sandboxed === true),
+      true
+    )
 
     runtime.dispose()
   })

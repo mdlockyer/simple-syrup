@@ -1,14 +1,10 @@
 import {
-  Badge,
   Banner,
   Button,
   Disclosure,
   DrillInPage,
   EmptyState,
-  GroupedList,
-  GroupedRow,
   IconChevronRightOutline14,
-  IconPlugOutline16,
   IconPlusOutline14,
   SettingInlineConfirm,
   SettingRow,
@@ -16,7 +12,7 @@ import {
   SettingsPageHeader,
   Switch,
 } from '@simple-syrup/lib-ui'
-import { useEffect, useId, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   formatCommandForInput,
   mcpMessages,
@@ -94,29 +90,26 @@ const formatCapabilitiesSummary = (
   return parts.join(', ')
 }
 
-const ServerStatusBadge = ({ runtime }: { readonly runtime: McpServerRuntimeState }) => {
-  const t = mcpMessages.useTranslate()
-  switch (runtime.phase) {
-    case 'ready':
-      return <Badge tone="success">{t('mcpStatusReady')}</Badge>
-    case 'connecting':
-      return (
-        <Badge
-          tone="neutral"
-          icon={<span className={styles.connectingSpinner} aria-hidden="true" />}
-        >
-          {t('mcpStatusConnecting')}
-        </Badge>
-      )
-    case 'auth_required':
-      return <Badge tone="warning">{t('mcpStatusAuthRequired')}</Badge>
-    case 'error':
-      return <Badge tone="danger">{t('mcpStatusError')}</Badge>
-    case 'disabled':
-      return <Badge tone="neutral">{t('mcpStatusDisabled')}</Badge>
-    case 'disconnected':
-      return <Badge tone="neutral">{t('mcpStatusDisconnected')}</Badge>
-  }
+const CONNECTING_DELAY_MS = 350
+
+/** Defers showing connecting chrome so fast local servers don't flash transient text or banners. */
+const useDelayedConnecting = (connecting: boolean): boolean => {
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    if (!connecting) {
+      setVisible(false)
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setVisible(true)
+    }, CONNECTING_DELAY_MS)
+    return () => {
+      window.clearTimeout(timer)
+    }
+  }, [connecting])
+
+  return connecting && visible
 }
 
 const ServerListItem = ({
@@ -135,6 +128,7 @@ const ServerListItem = ({
   const t = mcpMessages.useTranslate()
   const [oauthBusy, setOauthBusy] = useState(false)
   const [refreshBusy, setRefreshBusy] = useState(false)
+  const showConnecting = useDelayedConnecting(runtime.phase === 'connecting')
 
   const handleSignIn = async () => {
     setOauthBusy(true)
@@ -156,10 +150,29 @@ const ServerListItem = ({
     }
   }
 
-  const secondaryLine =
-    runtime.phase === 'ready'
-      ? formatCapabilitiesSummary(runtime, t, true) || t('mcpNoToolsExposed')
-      : shortEndpointLabel(server)
+  const secondaryLine = (() => {
+    switch (runtime.phase) {
+      case 'ready':
+        return formatCapabilitiesSummary(runtime, t, true) || t('mcpNoToolsExposed')
+      case 'connecting':
+        return showConnecting ? t('mcpStatusConnecting') : '\u00a0'
+      case 'auth_required':
+        return t('mcpStatusAuthRequired')
+      case 'error':
+        return t('mcpStatusError')
+      case 'disabled':
+        return t('mcpStatusDisabled')
+      case 'disconnected':
+        return t('mcpStatusDisconnected')
+    }
+  })()
+
+  const secondaryClassName =
+    runtime.phase === 'error'
+      ? styles.serverSecondaryError
+      : runtime.phase === 'auth_required'
+        ? styles.serverSecondaryAttention
+        : styles.serverSecondary
 
   return (
     <div className={styles.serverRow}>
@@ -170,11 +183,12 @@ const ServerListItem = ({
           onClick={() => onSelect(server.id)}
         >
           <span className={styles.serverRowText}>
-            <span className={styles.serverRowTop}>
-              <span className={styles.serverName}>{server.name}</span>
-              <ServerStatusBadge runtime={runtime} />
+            <span
+              className={runtime.phase === 'disabled' ? styles.serverNameMuted : styles.serverName}
+            >
+              {server.name}
             </span>
-            <span className={styles.serverSecondary}>{secondaryLine}</span>
+            <span className={secondaryClassName}>{secondaryLine}</span>
           </span>
           <span className={styles.rowChevron} aria-hidden="true">
             <IconChevronRightOutline14 />
@@ -191,7 +205,7 @@ const ServerListItem = ({
         </div>
       </div>
 
-      {runtime.phase === 'connecting' ? (
+      {showConnecting ? (
         <div className={styles.rowBanner}>
           <Banner
             tone="info"
@@ -298,6 +312,7 @@ const ServerDetailView = ({
   const [diagOpen, setDiagOpen] = useState(false)
   const [diagState, setDiagState] = useState<DiagnosticsLoadState>({ kind: 'idle' })
   const [confirmAllowAll, setConfirmAllowAll] = useState(false)
+  const showConnecting = useDelayedConnecting(runtime.phase === 'connecting')
   const [confirmSignOut, setConfirmSignOut] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [oauthBusy, setOauthBusy] = useState(false)
@@ -434,33 +449,44 @@ const ServerDetailView = ({
     runtime.phase !== 'error' &&
     runtime.phase !== 'auth_required'
 
+  const allToolsEnabled = totalTools > 0 && enabledTools === totalTools
+
+  const handleToggleAllTools = () => {
+    if (runtime.phase !== 'ready' || totalTools === 0) {
+      return
+    }
+    void client.updateServer(server.id, {
+      disabledTools: allToolsEnabled ? runtime.tools.map((tool) => tool.name) : [],
+    })
+  }
+
+  const endpointSummary = shortEndpointLabel(server)
+  const detailDescription =
+    endpointSummary.toLowerCase() !== server.name.toLowerCase() ? endpointSummary : undefined
+
   const renderToolsList = () =>
     runtime.phase === 'ready' ? (
-      <GroupedList>
+      <div className={styles.toolList}>
         {runtime.tools.map((tool) => {
           const isOn = !disabledToolSet.has(tool.name)
           const toolLabel = tool.title || tool.name
           return (
-            <GroupedRow
-              key={tool.name}
-              className={styles.toolRow}
-              title={<span className={styles.toolName}>{toolLabel}</span>}
-              meta={
-                tool.description ? (
+            <div key={tool.name} className={styles.toolRow}>
+              <div className={styles.toolText}>
+                <span className={styles.toolName}>{toolLabel}</span>
+                {tool.description ? (
                   <span className={styles.toolDesc}>{tool.description}</span>
-                ) : undefined
-              }
-              action={
-                <Switch
-                  checked={isOn}
-                  aria-label={`${toolLabel} (${server.name})`}
-                  onChange={(checked) => client.toggleServerTool(server.id, tool.name, checked)}
-                />
-              }
-            />
+                ) : null}
+              </div>
+              <Switch
+                checked={isOn}
+                aria-label={`${toolLabel} (${server.name})`}
+                onChange={(checked) => client.toggleServerTool(server.id, tool.name, checked)}
+              />
+            </div>
           )
         })}
-      </GroupedList>
+      </div>
     ) : null
 
   return (
@@ -469,27 +495,24 @@ const ServerDetailView = ({
         variant="inline"
         backLabel={t('mcpBackToServers')}
         onBack={onBack}
-        title={
-          <span className={styles.detailTitle}>
-            <span>{server.name}</span>
-            <ServerStatusBadge runtime={runtime} />
-          </span>
-        }
+        title={server.name}
         description={
-          <span className={styles.detailDescRow}>
-            <span className={styles.detailEndpoint}>{shortEndpointLabel(server)}</span>
-            <Switch
-              checked={server.enabled}
-              aria-label={server.name}
-              onChange={(checked) => {
-                void client.toggleServer(server.id, checked)
-              }}
-            />
-          </span>
+          detailDescription ? (
+            <span className={styles.detailEndpoint}>{detailDescription}</span>
+          ) : undefined
+        }
+        action={
+          <Switch
+            checked={server.enabled}
+            aria-label={server.name}
+            onChange={(checked) => {
+              void client.toggleServer(server.id, checked)
+            }}
+          />
         }
       >
         <div className={styles.detailStack}>
-          {runtime.phase === 'connecting' ? (
+          {showConnecting ? (
             <Banner
               tone="info"
               compact
@@ -562,17 +585,14 @@ const ServerDetailView = ({
           ) : null}
 
           <div className={styles.detailSections}>
-            <SettingSection>
-              <SettingRow stack label={t('mcpApprovalPolicyLabel')}>
+            <SettingSection title={t('mcpApprovalPolicyLabel')}>
+              <SettingRow stack>
                 <fieldset className={styles.policyFieldset}>
                   <legend className={styles.srOnly}>{t('mcpApprovalPolicyLabel')}</legend>
                   {policyOptions.map((option) => {
                     const checked = server.approvalPolicy === option.value
                     return (
-                      <label
-                        key={option.value}
-                        className={checked ? styles.policyOptionSelected : styles.policyOption}
-                      >
+                      <label key={option.value} className={styles.policyOption}>
                         <input
                           type="radio"
                           name={policyGroupName}
@@ -596,7 +616,7 @@ const ServerDetailView = ({
                     action={
                       <div className={styles.inlineActionRow}>
                         <Button
-                          variant="outlined"
+                          variant="secondary"
                           size="s"
                           shape="rounded"
                           onClick={() => setConfirmAllowAll(false)}
@@ -624,40 +644,61 @@ const ServerDetailView = ({
             </SettingSection>
 
             {runtime.phase === 'ready' ? (
-              <SettingSection>
+              <SettingSection title={t('mcpToolsLabel')}>
                 <SettingRow stack>
                   {totalTools > INLINE_TOOLS_THRESHOLD ? (
-                    <Disclosure
-                      className={styles.disclosureSection}
-                      label={
-                        <span className={styles.disclosureLabel}>
-                          <span className={styles.sectionTitle}>{t('mcpToolsLabel')}</span>
-                          <span className={styles.sectionCount}>
+                    <>
+                      <div className={styles.toolsHeaderRow}>
+                        <button
+                          type="button"
+                          className={styles.toolsDisclosureButton}
+                          aria-expanded={toolsOpen}
+                          onClick={() => setToolsOpen((prev) => !prev)}
+                        >
+                          <span
+                            className={toolsOpen ? styles.toolsChevronOpen : styles.toolsChevron}
+                            aria-hidden="true"
+                          >
+                            <IconChevronRightOutline14 />
+                          </span>
+                          <span className={styles.toolsSummaryText}>
                             {t('mcpToolsEnabledSummary', {
                               enabled: enabledTools,
                               total: totalTools,
                             })}
                           </span>
-                        </span>
-                      }
-                      open={toolsOpen}
-                      onOpenChange={setToolsOpen}
-                    >
-                      {renderToolsList()}
-                    </Disclosure>
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.labelTextAction}
+                          onClick={handleToggleAllTools}
+                        >
+                          {allToolsEnabled ? t('mcpToolsTurnAllOff') : t('mcpToolsTurnAllOn')}
+                        </button>
+                      </div>
+                      {toolsOpen ? renderToolsList() : null}
+                    </>
                   ) : (
                     <>
-                      <div className={styles.sectionHeaderStatic}>
-                        <span className={styles.sectionTitle}>{t('mcpToolsLabel')}</span>
-                        {totalTools > 0 ? (
+                      {totalTools > 0 ? (
+                        <div className={styles.toolsHeaderRow}>
                           <span className={styles.sectionCount}>
                             {t('mcpToolsEnabledSummary', {
                               enabled: enabledTools,
                               total: totalTools,
                             })}
                           </span>
-                        ) : null}
-                      </div>
+                          {totalTools > 1 ? (
+                            <button
+                              type="button"
+                              className={styles.labelTextAction}
+                              onClick={handleToggleAllTools}
+                            >
+                              {allToolsEnabled ? t('mcpToolsTurnAllOff') : t('mcpToolsTurnAllOn')}
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : null}
 
                       {totalTools === 0 ? (
                         <p className={styles.mutedNote}>{t('mcpNoToolsExposed')}</p>
@@ -676,10 +717,10 @@ const ServerDetailView = ({
               </SettingSection>
             ) : null}
 
-            <SettingSection>
-              <SettingRow stack label={t('mcpConnectionLabel')}>
+            <SettingSection title={t('mcpConnectionLabel')}>
+              <SettingRow stack>
                 <div className={styles.connectionMeta}>
-                  <code className={styles.connectionCode}>{fullEndpointLabel(server)}</code>
+                  <span className={styles.connectionCode}>{fullEndpointLabel(server)}</span>
                   {server.config.transport === 'stdio' && server.config.cwd ? (
                     <span className={styles.mutedNote}>
                       {t('mcpWorkingDirValue', { cwd: server.config.cwd })}
@@ -688,7 +729,7 @@ const ServerDetailView = ({
                 </div>
                 <div className={styles.actionRow}>
                   <Button
-                    variant="outlined"
+                    variant="secondary"
                     size="s"
                     shape="rounded"
                     aria-label={`${t('mcpEditServer')} ${server.name}`}
@@ -698,7 +739,7 @@ const ServerDetailView = ({
                   </Button>
                   {showRefreshAction ? (
                     <Button
-                      variant="outlined"
+                      variant="secondary"
                       size="s"
                       shape="rounded"
                       loading={refreshBusy}
@@ -715,6 +756,7 @@ const ServerDetailView = ({
                       <SettingInlineConfirm
                         confirming={confirmSignOut || signingOut}
                         align="start"
+                        triggerVariant="secondary"
                         triggerLabel={t('mcpSignOut')}
                         confirmLabel={t('mcpSignOutConfirm')}
                         cancelLabel={t('mcpCancel')}
@@ -725,7 +767,7 @@ const ServerDetailView = ({
                       />
                     ) : oauthBusy ? (
                       <Button
-                        variant="outlined"
+                        variant="secondary"
                         size="s"
                         shape="rounded"
                         onClick={() => {
@@ -736,7 +778,7 @@ const ServerDetailView = ({
                       </Button>
                     ) : (
                       <Button
-                        variant="outlined"
+                        variant="secondary"
                         size="s"
                         shape="rounded"
                         onClick={() => void handleSignIn()}
@@ -782,7 +824,7 @@ const ServerDetailView = ({
                         compact
                         action={
                           <Button
-                            variant="outlined"
+                            variant="secondary"
                             size="s"
                             shape="rounded"
                             onClick={() => void loadDiagnostics()}
@@ -815,7 +857,7 @@ const ServerDetailView = ({
                   <SettingInlineConfirm
                     confirming={confirmRemove || removing}
                     align="end"
-                    triggerVariant="dangerOutlined"
+                    triggerVariant="secondary"
                     triggerLabel={t('mcpRemoveServer')}
                     confirmLabel={t('mcpRemoveServerConfirm', { name: server.name })}
                     cancelLabel={t('mcpCancel')}
@@ -832,6 +874,12 @@ const ServerDetailView = ({
       </DrillInPage>
     </div>
   )
+}
+
+export type McpSettingsProps = {
+  readonly pageTitle?: string
+  readonly pageDescription?: string
+  readonly beforeServers?: ReactNode
 }
 
 export const createMcpSettings = (client: McpSettingsPort) => {
@@ -853,7 +901,7 @@ export const createMcpSettings = (client: McpSettingsPort) => {
   }
   const getRoute = () => currentRoute
 
-  const McpSettings = () => {
+  const McpSettings = ({ pageTitle, pageDescription, beforeServers }: McpSettingsProps = {}) => {
     const t = mcpMessages.useTranslate()
     const servers = useSyncExternalStore(client.subscribe, client.getServers, client.getServers)
     const runtimes = useSyncExternalStore(client.subscribe, client.getRuntimes, client.getRuntimes)
@@ -878,6 +926,9 @@ export const createMcpSettings = (client: McpSettingsPort) => {
             servers={servers}
             runtimes={runtimes}
             client={client}
+            pageTitle={pageTitle}
+            pageDescription={pageDescription}
+            beforeServers={beforeServers}
             onAdd={() => setRoute({ kind: 'add' })}
             onSelect={(serverId) => setRoute({ kind: 'detail', serverId })}
             onOpenOAuthEdit={(serverId) => setRoute({ kind: 'edit', serverId, openOAuth: true })}
@@ -914,30 +965,29 @@ export const createMcpSettings = (client: McpSettingsPort) => {
       }
     }
 
-    if (servers.length === 0) {
+    if (servers.length === 0 && !beforeServers) {
       return (
         <div className={styles.root}>
-          <SettingsPageHeader title={t('mcpPageTitle')} description={t('mcpPageDescription')} />
-          <SettingSection>
-            <div className={styles.emptyCard}>
-              <EmptyState
-                icon={<IconPlugOutline16 />}
-                title={t('mcpEmptyTitle')}
-                description={t('mcpEmptyDescription')}
-                action={
-                  <Button
-                    variant="primary"
-                    size="s"
-                    shape="rounded"
-                    icon={<IconPlusOutline14 />}
-                    onClick={() => setRoute({ kind: 'add' })}
-                  >
-                    {t('mcpAddServer')}
-                  </Button>
-                }
-              />
-            </div>
-          </SettingSection>
+          <SettingsPageHeader
+            title={pageTitle ?? t('mcpPageTitle')}
+            description={pageDescription ?? t('mcpPageDescription')}
+          />
+          <div className={styles.emptyStage}>
+            <EmptyState
+              title={t('mcpEmptyTitle')}
+              action={
+                <Button
+                  variant="primary"
+                  size="s"
+                  shape="rounded"
+                  icon={<IconPlusOutline14 />}
+                  onClick={() => setRoute({ kind: 'add' })}
+                >
+                  {t('mcpAddServer')}
+                </Button>
+              }
+            />
+          </div>
         </div>
       )
     }
@@ -947,6 +997,9 @@ export const createMcpSettings = (client: McpSettingsPort) => {
         servers={servers}
         runtimes={runtimes}
         client={client}
+        pageTitle={pageTitle}
+        pageDescription={pageDescription}
+        beforeServers={beforeServers}
         onAdd={() => setRoute({ kind: 'add' })}
         onSelect={(serverId) => setRoute({ kind: 'detail', serverId })}
         onOpenOAuthEdit={(serverId) => setRoute({ kind: 'edit', serverId, openOAuth: true })}
@@ -961,6 +1014,9 @@ const ServerListView = ({
   servers,
   runtimes,
   client,
+  pageTitle,
+  pageDescription,
+  beforeServers,
   onAdd,
   onSelect,
   onOpenOAuthEdit,
@@ -968,46 +1024,60 @@ const ServerListView = ({
   readonly servers: readonly McpServerRecord[]
   readonly runtimes: Readonly<Record<string, McpServerRuntimeState>>
   readonly client: McpSettingsPort
+  readonly pageTitle?: string
+  readonly pageDescription?: string
+  readonly beforeServers?: ReactNode
   readonly onAdd: () => void
   readonly onSelect: (serverId: string) => void
   readonly onOpenOAuthEdit: (serverId: string) => void
 }) => {
   const t = mcpMessages.useTranslate()
+  const addButton = (
+    <Button
+      variant={beforeServers ? 'outlined' : 'primary'}
+      size="s"
+      shape="rounded"
+      icon={<IconPlusOutline14 />}
+      onClick={onAdd}
+    >
+      {t('mcpAddServer')}
+    </Button>
+  )
+
   return (
     <div className={styles.root}>
       <SettingsPageHeader
-        title={t('mcpPageTitle')}
-        description={t('mcpPageDescription')}
-        action={
-          <Button
-            variant="primary"
-            size="s"
-            shape="rounded"
-            icon={<IconPlusOutline14 />}
-            onClick={onAdd}
-          >
-            {t('mcpAddServer')}
-          </Button>
-        }
+        title={pageTitle ?? t('mcpPageTitle')}
+        description={pageDescription ?? t('mcpPageDescription')}
+        action={beforeServers ? undefined : addButton}
       />
+
+      {beforeServers}
 
       <SettingSection
         title={
-          servers.length === 1
-            ? t('mcpServerCountOne')
-            : t('mcpServerCountMany', { count: servers.length })
+          beforeServers
+            ? t('mcpPageTitle')
+            : servers.length === 1
+              ? t('mcpServerCountOne')
+              : t('mcpServerCountMany', { count: servers.length })
         }
+        action={beforeServers ? addButton : undefined}
       >
-        {servers.map((server) => (
-          <ServerListItem
-            key={server.id}
-            server={server}
-            runtime={runtimes[server.id] ?? { phase: 'disconnected' }}
-            client={client}
-            onSelect={onSelect}
-            onOpenOAuthEdit={onOpenOAuthEdit}
-          />
-        ))}
+        {servers.length === 0 ? (
+          <SettingRow label={t('mcpEmptyTitle')} description={t('mcpPageDescription')} />
+        ) : (
+          servers.map((server) => (
+            <ServerListItem
+              key={server.id}
+              server={server}
+              runtime={runtimes[server.id] ?? { phase: 'disconnected' }}
+              client={client}
+              onSelect={onSelect}
+              onOpenOAuthEdit={onOpenOAuthEdit}
+            />
+          ))
+        )}
       </SettingSection>
     </div>
   )

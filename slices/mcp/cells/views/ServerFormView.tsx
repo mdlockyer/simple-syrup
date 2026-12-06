@@ -1,5 +1,4 @@
 import {
-  Badge,
   Banner,
   Button,
   Disclosure,
@@ -7,7 +6,6 @@ import {
   GroupedList,
   GroupedRow,
   IconLockOutline12,
-  SettingSection,
   TextAreaField,
   TextField,
 } from '@simple-syrup/lib-ui'
@@ -511,6 +509,41 @@ export const ServerFormView = ({
     </div>
   )
 
+  const canReadClipboard =
+    typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function'
+
+  const handlePasteClipboard = async () => {
+    if (!canReadClipboard) {
+      return
+    }
+    try {
+      const text = await navigator.clipboard.readText()
+      if (text.trim()) {
+        setSmartInput(text)
+        clearFieldError('smartInput')
+        setSubmitError(null)
+      }
+    } catch {
+      // Clipboard permission denied or unavailable; ignore quietly.
+    }
+  }
+
+  const smartRows = Math.min(10, Math.max(1, smartInput ? smartInput.split('\n').length : 1))
+
+  const smartLabelAction = detectedBadgeText ? (
+    <span className={styles.detectedLabel} role="status" aria-live="polite">
+      {detectedBadgeText}
+    </span>
+  ) : canReadClipboard ? (
+    <button
+      type="button"
+      className={styles.labelTextAction}
+      onClick={() => void handlePasteClipboard()}
+    >
+      {t('mcpPasteAction')}
+    </button>
+  ) : null
+
   return (
     <div className={styles.root}>
       <DrillInPage
@@ -520,241 +553,235 @@ export const ServerFormView = ({
         onBack={handleRequestBack}
         title={editing ? t('mcpEditServerTitle', { name: editing.name }) : t('mcpAddServerTitle')}
       >
-        <SettingSection>
-          <form
-            className={styles.form}
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault()
-              handleSubmit()
-            }}
-          >
-            {!editing ? (
-              <>
-                <TextAreaField
-                  label={t('mcpSmartInputLabel')}
-                  hint={t('mcpSmartInputHint')}
-                  monospace
-                  rows={3}
-                  autoFocus
-                  placeholder={
-                    'https://mcp.example.com/mcp\nnpx -y @modelcontextprotocol/server-filesystem /path'
+        <form
+          className={styles.form}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault()
+            handleSubmit()
+          }}
+        >
+          {!editing ? (
+            <>
+              <TextAreaField
+                label={t('mcpSmartInputLabel')}
+                labelAction={smartLabelAction}
+                hint={t('mcpSmartInputHint')}
+                monospace
+                rows={smartRows}
+                boxClassName={styles.smartTextareaBox}
+                className={styles.smartTextarea}
+                autoFocus
+                placeholder="https://mcp.example.com/mcp"
+                value={smartInput}
+                error={errors.smartInput ?? null}
+                onChange={(event) => {
+                  setSmartInput(event.target.value)
+                  clearFieldError('smartInput')
+                  setSubmitError(null)
+                }}
+                onKeyDown={(event) => {
+                  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+                    event.preventDefault()
+                    handleSubmit()
+                    return
                   }
-                  value={smartInput}
-                  error={errors.smartInput ?? null}
-                  onChange={(event) => {
-                    setSmartInput(event.target.value)
-                    clearFieldError('smartInput')
-                    setSubmitError(null)
-                  }}
-                  onKeyDown={(event) => {
-                    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-                      event.preventDefault()
-                      handleSubmit()
-                    }
-                  }}
-                />
+                  if (
+                    event.key === 'Enter' &&
+                    !event.shiftKey &&
+                    !smartInput.includes('\n') &&
+                    detectedKind !== 'json'
+                  ) {
+                    event.preventDefault()
+                    handleSubmit()
+                  }
+                }}
+              />
 
-                {detectedBadgeText ? (
-                  <div className={styles.detectedRow} role="status" aria-live="polite">
-                    <Badge tone="neutral">{detectedBadgeText}</Badge>
-                  </div>
-                ) : null}
-
-                {detectedKind === 'json' && parsedJsonPreview?.ok ? (
-                  <div className={styles.jsonPreview} aria-label={t('mcpJsonPreviewHeading')}>
-                    <div className={styles.sectionCaption}>{t('mcpJsonPreviewHeading')}</div>
-                    <GroupedList>
-                      {parsedJsonPreview.items.map((item, idx) => {
-                        const endpoint =
-                          item.server.config.transport === 'http'
-                            ? item.server.config.url
-                            : [item.server.config.command, ...item.server.config.args].join(' ')
-                        const secretKeys = [
-                          ...Object.keys(item.secrets.setHeaders ?? {}),
-                          ...Object.keys(item.secrets.setEnv ?? {}),
-                        ]
-                        return (
-                          <div
-                            key={`${item.server.name}-${idx}`}
-                            className={styles.jsonPreviewItem}
-                          >
-                            <div className={styles.jsonPreviewHead}>
-                              <span className={styles.jsonPreviewName}>{item.server.name}</span>
-                              <Badge tone="neutral">
-                                {item.server.config.transport === 'http'
-                                  ? t('mcpJsonTransportRemote')
-                                  : t('mcpJsonTransportLocal')}
-                              </Badge>
-                            </div>
-                            <div className={styles.jsonPreviewEndpoint}>{endpoint}</div>
-                            {secretKeys.length > 0 ? (
-                              <div className={styles.jsonPreviewMeta}>
-                                <IconLockOutline12 />
-                                <span>
-                                  {t('mcpJsonSecretsDetected', { keys: secretKeys.join(', ') })}
-                                </span>
-                              </div>
-                            ) : null}
+              {detectedKind === 'json' && parsedJsonPreview?.ok ? (
+                <div className={styles.jsonPreview} aria-label={t('mcpJsonPreviewHeading')}>
+                  <div className={styles.sectionCaption}>{t('mcpJsonPreviewHeading')}</div>
+                  <GroupedList>
+                    {parsedJsonPreview.items.map((item, idx) => {
+                      const endpoint =
+                        item.server.config.transport === 'http'
+                          ? item.server.config.url
+                          : [item.server.config.command, ...item.server.config.args].join(' ')
+                      const secretKeys = [
+                        ...Object.keys(item.secrets.setHeaders ?? {}),
+                        ...Object.keys(item.secrets.setEnv ?? {}),
+                      ]
+                      return (
+                        <div key={`${item.server.name}-${idx}`} className={styles.jsonPreviewItem}>
+                          <div className={styles.jsonPreviewHead}>
+                            <span className={styles.jsonPreviewName}>{item.server.name}</span>
+                            <span className={styles.jsonPreviewTransport}>
+                              {item.server.config.transport === 'http'
+                                ? t('mcpJsonTransportRemote')
+                                : t('mcpJsonTransportLocal')}
+                            </span>
                           </div>
-                        )
-                      })}
-                    </GroupedList>
-                    {parsedJsonPreview.items.some((item) => item.strippedAllowAll) ? (
-                      <p className={styles.safePolicyNote}>{t('mcpJsonSafePolicyNote')}</p>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {detectedKind === 'remote' || detectedKind === 'local' ? (
-                  <>
-                    <TextField
-                      label={t('mcpFieldName')}
-                      hint={t('mcpFieldNameHint')}
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                    />
-                    <Disclosure
-                      className={styles.disclosureBlock}
-                      label={t('mcpMoreOptions')}
-                      open={moreOpen}
-                      onOpenChange={setMoreOpen}
-                    >
-                      {detectedKind === 'remote' ? renderRemoteOptions() : renderLocalOptions()}
-                    </Disclosure>
-                  </>
-                ) : null}
-              </>
-            ) : (
-              <>
+                          <div className={styles.jsonPreviewEndpoint}>{endpoint}</div>
+                          {secretKeys.length > 0 ? (
+                            <div className={styles.jsonPreviewMeta}>
+                              <IconLockOutline12 />
+                              <span>
+                                {t('mcpJsonSecretsDetected', { keys: secretKeys.join(', ') })}
+                              </span>
+                            </div>
+                          ) : null}
+                        </div>
+                      )
+                    })}
+                  </GroupedList>
+                  {parsedJsonPreview.items.some((item) => item.strippedAllowAll) ? (
+                    <p className={styles.safePolicyNote}>{t('mcpJsonSafePolicyNote')}</p>
+                  ) : null}
+                </div>
+              ) : (
                 <TextField
-                  label={t('mcpFieldNameEdit')}
+                  label={t('mcpFieldName')}
                   hint={t('mcpFieldNameHint')}
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                 />
-                {editing.config.transport === 'http' ? (
-                  <>
-                    <TextField
-                      label={t('mcpFieldUrl')}
-                      hint={t('mcpFieldUrlHint')}
-                      type="url"
-                      monospace
-                      value={url}
-                      error={errors.url ?? null}
-                      onChange={(event) => {
-                        setUrl(event.target.value)
-                        clearFieldError('url')
-                      }}
-                    />
-                    {renderRemoteOptions()}
-                  </>
-                ) : (
-                  <>
-                    <TextField
-                      label={t('mcpFieldCommand')}
-                      hint={t('mcpFieldCommandHint')}
-                      monospace
-                      value={commandText}
-                      error={errors.command ?? null}
-                      onChange={(event) => {
-                        setCommandText(event.target.value)
-                        clearFieldError('command')
-                      }}
-                    />
-                    {renderLocalOptions()}
-                  </>
-                )}
+              )}
 
-                {storedKeys.length > 0 ? (
-                  <div className={styles.storedSecrets}>
-                    <div className={styles.sectionCaption}>{t('mcpStoredSecretsLabel')}</div>
-                    <p className={styles.sectionHint}>{t('mcpStoredSecretsHint')}</p>
-                    <GroupedList>
-                      {storedKeys.map((key) => {
-                        const marked = removedSecretKeys.includes(key)
-                        return (
-                          <GroupedRow
-                            key={key}
-                            className={styles.secretKeyRow}
-                            title={
-                              <span className={styles.secretKeyIdentity}>
-                                <IconLockOutline12 />
-                                <code
-                                  className={
-                                    marked ? styles.secretKeyRemoved : styles.secretKeyName
-                                  }
-                                >
-                                  {key}
-                                </code>
-                              </span>
-                            }
-                            meta={
-                              marked ? (
-                                <span className={styles.secretKeyTag}>
-                                  {t('mcpSecretMarkedRemove')}
-                                </span>
-                              ) : undefined
-                            }
-                            action={
-                              <Button
-                                variant="ghost"
-                                size="s"
-                                onClick={() => toggleSecretRemoval(key)}
+              {detectedKind !== 'json' ? (
+                <Disclosure
+                  className={styles.disclosureBlock}
+                  label={t('mcpMoreOptions')}
+                  open={moreOpen}
+                  onOpenChange={setMoreOpen}
+                >
+                  {detectedKind === 'remote' ? (
+                    renderRemoteOptions()
+                  ) : detectedKind === 'local' ? (
+                    renderLocalOptions()
+                  ) : (
+                    <p className={styles.mutedNote}>{t('mcpMoreOptionsEmptyHint')}</p>
+                  )}
+                </Disclosure>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <TextField
+                label={t('mcpFieldNameEdit')}
+                hint={t('mcpFieldNameHint')}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+              {editing.config.transport === 'http' ? (
+                <>
+                  <TextField
+                    label={t('mcpFieldUrl')}
+                    hint={t('mcpFieldUrlHint')}
+                    type="url"
+                    monospace
+                    value={url}
+                    error={errors.url ?? null}
+                    onChange={(event) => {
+                      setUrl(event.target.value)
+                      clearFieldError('url')
+                    }}
+                  />
+                  {renderRemoteOptions()}
+                </>
+              ) : (
+                <>
+                  <TextField
+                    label={t('mcpFieldCommand')}
+                    hint={t('mcpFieldCommandHint')}
+                    monospace
+                    value={commandText}
+                    error={errors.command ?? null}
+                    onChange={(event) => {
+                      setCommandText(event.target.value)
+                      clearFieldError('command')
+                    }}
+                  />
+                  {renderLocalOptions()}
+                </>
+              )}
+
+              {storedKeys.length > 0 ? (
+                <div className={styles.storedSecrets}>
+                  <div className={styles.sectionCaption}>{t('mcpStoredSecretsLabel')}</div>
+                  <p className={styles.sectionHint}>{t('mcpStoredSecretsHint')}</p>
+                  <GroupedList>
+                    {storedKeys.map((key) => {
+                      const marked = removedSecretKeys.includes(key)
+                      return (
+                        <GroupedRow
+                          key={key}
+                          className={styles.secretKeyRow}
+                          title={
+                            <span className={styles.secretKeyIdentity}>
+                              <IconLockOutline12 />
+                              <code
+                                className={marked ? styles.secretKeyRemoved : styles.secretKeyName}
                               >
-                                {marked ? t('mcpSecretUndoAction') : t('mcpSecretRemoveAction')}
-                              </Button>
-                            }
-                          />
-                        )
-                      })}
-                    </GroupedList>
-                  </div>
-                ) : null}
-              </>
-            )}
+                                {key}
+                              </code>
+                            </span>
+                          }
+                          meta={
+                            marked ? (
+                              <span className={styles.secretKeyTag}>
+                                {t('mcpSecretMarkedRemove')}
+                              </span>
+                            ) : undefined
+                          }
+                          action={
+                            <Button
+                              variant="ghost"
+                              size="s"
+                              onClick={() => toggleSecretRemoval(key)}
+                            >
+                              {marked ? t('mcpSecretUndoAction') : t('mcpSecretRemoveAction')}
+                            </Button>
+                          }
+                        />
+                      )
+                    })}
+                  </GroupedList>
+                </div>
+              ) : null}
+            </>
+          )}
 
-            {submitError ? (
-              <Banner tone="error" compact>
-                {submitError}
-              </Banner>
-            ) : null}
+          {submitError ? (
+            <Banner tone="error" compact>
+              {submitError}
+            </Banner>
+          ) : null}
 
-            {confirmDiscard ? (
-              <Banner
-                tone="warning"
-                compact
-                action={
-                  <div className={styles.inlineActionRow}>
-                    <Button variant="outlined" size="s" onClick={() => setConfirmDiscard(false)}>
-                      {t('mcpKeepEditing')}
-                    </Button>
-                    <Button variant="danger" size="s" onClick={onBack}>
-                      {t('mcpDiscardChanges')}
-                    </Button>
-                  </div>
-                }
-              >
-                {t('mcpUnsavedChangesPrompt')}
-              </Banner>
-            ) : null}
+          {confirmDiscard ? (
+            <Banner
+              tone="warning"
+              compact
+              action={
+                <div className={styles.inlineActionRow}>
+                  <Button variant="outlined" size="s" onClick={() => setConfirmDiscard(false)}>
+                    {t('mcpKeepEditing')}
+                  </Button>
+                  <Button variant="danger" size="s" onClick={onBack}>
+                    {t('mcpDiscardChanges')}
+                  </Button>
+                </div>
+              }
+            >
+              {t('mcpUnsavedChangesPrompt')}
+            </Banner>
+          ) : null}
 
-            <div className={styles.formActions}>
-              <Button
-                variant="outlined"
-                size="s"
-                shape="rounded"
-                disabled={saving}
-                onClick={handleRequestBack}
-              >
-                {t('mcpCancel')}
-              </Button>
-              <Button variant="primary" size="s" shape="rounded" type="submit" loading={saving}>
-                {primarySubmitLabel}
-              </Button>
-            </div>
-          </form>
-        </SettingSection>
+          <div className={styles.formActions}>
+            <Button variant="primary" size="s" shape="rounded" type="submit" loading={saving}>
+              {primarySubmitLabel}
+            </Button>
+          </div>
+        </form>
       </DrillInPage>
     </div>
   )

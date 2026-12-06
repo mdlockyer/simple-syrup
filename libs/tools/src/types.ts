@@ -30,7 +30,13 @@ export type ToolEffect = 'read' | 'spawn' | 'session' | 'artifact' | 'interactiv
 /** Who invoked a tool call: the lead reply turn or a child subagent run. */
 export type ToolCaller =
   | { readonly kind: 'reply' }
-  | { readonly kind: 'agent'; readonly profile: string; readonly runId: string }
+  | {
+      readonly kind: 'agent'
+      readonly profile: string
+      readonly runId: string
+      /** When true, this subagent profile must execute inside the sandbox even if host mode is on. */
+      readonly sandboxed?: boolean
+    }
 
 /** File delivered by a tool call, stored in BlobStore by `id`. */
 export type DeliveredFileRef = {
@@ -163,6 +169,8 @@ export type ComposerToggleDescriptor = {
   readonly subscribe: (listener: () => void) => () => void
   /** Optional visibility predicate; omitted toggles are always visible. */
   readonly visible?: () => boolean
+  /** When false, the capability toggle lives in Settings rather than the composer run menu. */
+  readonly showInComposer?: boolean
 }
 
 /** Source returned by a subagent profile upon completion. */
@@ -211,6 +219,8 @@ export type AgentProfileSpec = {
   /** Allow-list of read-only tool names, or `'all'` to inherit all turn-eligible read tools. */
   readonly tools: 'all' | readonly string[]
   readonly context: 'clean' | 'fork'
+  /** When true, code execution inside this subagent stays sandboxed even when global sandbox is off. */
+  readonly sandboxed?: boolean
   /**
    * How the child completes its run:
    * - `'tool'` (default): must call `finish` tool; ending without it triggers a forced-finish nudge.
@@ -422,6 +432,8 @@ export type ToolCapability = {
   deferredMeta?(name: string): DeferredToolMeta | null
   handles(name: string): boolean
   effectOf(name: string): ToolEffect
+  /** Optional explicit override for subagent eligibility (defaults to `effectOf(name) === 'read'`). */
+  canAgentCall?(name: string): boolean
   agentProfile?(name: string): AgentProfileSpec | null
   run(call: ToolCallRecord, ctx: ToolRunContext): Promise<ToolRunResult>
   readonly presenter?: ToolStepPresenter
@@ -477,6 +489,8 @@ export type ToolRegistry = {
   capabilityIdOf(name: string): string | null
   initialProgressOf(name: string): ToolProgress | undefined
   effectOf(name: string): ToolEffect
+  /** True when a child subagent may invoke `name` (read-only tools or explicit capability opt-ins, never spawn profiles). */
+  canAgentCall(name: string): boolean
   agentProfile(name: string): AgentProfileSpec | null
   run(
     call: ToolCallRecord,

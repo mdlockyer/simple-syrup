@@ -19,6 +19,7 @@ import {
   browserPresenter,
   createBrowserHeaderToggle,
   createBrowserPanel,
+  createBrowserToolSetting,
   createLocalhostSetting,
 } from '../cells/panel/index.js'
 import { createBrowserController, createLocalhostPreference } from '../cells/runtime/index.js'
@@ -47,6 +48,11 @@ export type {
 
 const BROWSER_TOGGLE_KEY = 'simple-syrup:browser'
 
+export type BrowserSandboxPort = {
+  readonly get: () => boolean
+  readonly subscribe: (listener: () => void) => () => void
+}
+
 export type BrowserSliceDeps = {
   readonly log: EventLog
   /** Desktop native browser host. */
@@ -55,6 +61,8 @@ export type BrowserSliceDeps = {
   readonly panel: PanelSlot
   /** Persists the localhost-access choice and `simple-syrup:browser` toggle. */
   readonly store: KeyValueStore
+  /** Optional global sandbox port: when off, localhost access is allowed automatically. */
+  readonly sandbox?: BrowserSandboxPort
   /** Opens a URL outside the app (system browser). */
   readonly openExternal: (url: string) => Promise<void>
   /** Ephemeral user feedback port; defaults to a safe no-op for headless callers. */
@@ -65,12 +73,26 @@ export type BrowserSliceDeps = {
 }
 
 export const createBrowserSlice = (deps: BrowserSliceDeps) => {
-  const allowLocalhost = createLocalhostPreference(deps.store)
+  const storedLocalhost = createLocalhostPreference(deps.store)
+  const isSandboxEnabled = () => deps.sandbox?.get() ?? true
+  const subscribeSandbox = (listener: () => void) =>
+    deps.sandbox ? deps.sandbox.subscribe(listener) : () => {}
+  const effectiveLocalhost = {
+    get: () => !isSandboxEnabled() || storedLocalhost.get(),
+    subscribe: (listener: () => void) => {
+      const unsubPref = storedLocalhost.subscribe(listener)
+      const unsubSandbox = subscribeSandbox(listener)
+      return () => {
+        unsubPref()
+        unsubSandbox()
+      }
+    },
+  }
   const notice = deps.notify ?? noopNoticePort
   const controller = createBrowserController({
     host: deps.host,
     panel: deps.panel,
-    allowLocalhost,
+    allowLocalhost: effectiveLocalhost,
     openExternal: deps.openExternal,
     notify: {
       navigationBlocked: (url, reason) =>
@@ -88,7 +110,7 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
   })
   const tools = createBrowserTools(controller, deps.host, { wait: deps.wait })
 
-  let enabled = deps.store.get(BROWSER_TOGGLE_KEY) === 'true'
+  let enabled = deps.store.get(BROWSER_TOGGLE_KEY) !== 'false'
   const toggleListeners = new Set<() => void>()
   const setEnabled = (next: boolean) => {
     if (enabled === next) {
@@ -145,6 +167,7 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
           toggleListeners.delete(listener)
         }
       },
+      showInComposer: false,
     },
     declareTools: ({ enabledCapabilities }) => (enabledCapabilities.browser ? BROWSER_TOOLS : []),
     instructions: (names, audience) =>
@@ -215,25 +238,27 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
       panel: deps.panel,
       openExternal: deps.openExternal,
     }),
-    LocalhostSetting: createLocalhostSetting(allowLocalhost),
+    LocalhostSetting: createLocalhostSetting(storedLocalhost),
+    ToolSetting: createBrowserToolSetting({
+      isEnabled: () => enabled,
+      setEnabled,
+      subscribe: (listener) => {
+        toggleListeners.add(listener)
+        return () => {
+          toggleListeners.delete(listener)
+        }
+      },
+      allowLocalhost: storedLocalhost,
+      isSandboxEnabled,
+      subscribeSandbox,
+    }),
     dispose: () => {
       tools.dispose()
-      allowLocalhost.dispose?.()
+      storedLocalhost.dispose?.()
       toggleListeners.clear()
       for (const unsubscribe of unsubscribers) {
         unsubscribe()
       }
-    },
-  }
-}
-
-/** Standalone Settings row for the native Settings window (owns its preference subscription). */
-export const createBrowserLocalhostSetting = (store: KeyValueStore) => {
-  const preference = createLocalhostPreference(store)
-  return {
-    LocalhostSetting: createLocalhostSetting(preference),
-    dispose: () => {
-      preference.dispose?.()
     },
   }
 }

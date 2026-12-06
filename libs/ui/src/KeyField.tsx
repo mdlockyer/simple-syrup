@@ -22,6 +22,7 @@ export type KeyFieldProps = Omit<
   readonly value: string
   readonly onChange: (value: string) => void
   readonly label?: string
+  readonly labelAction?: ReactNode
   readonly hint?: string
   readonly error?: string | null
   readonly phase?: KeyFieldPhase
@@ -46,6 +47,7 @@ export const KeyField = forwardRef<HTMLInputElement, KeyFieldProps>(function Key
     value,
     onChange,
     label,
+    labelAction,
     hint,
     error,
     phase = 'idle',
@@ -92,10 +94,17 @@ export const KeyField = forwardRef<HTMLInputElement, KeyFieldProps>(function Key
 
   return (
     <div className={clsx(styles.field, containerClassName)}>
-      {label ? (
-        <label htmlFor={inputId} className={styles.label}>
-          {label}
-        </label>
+      {label || labelAction ? (
+        <div className={styles.labelRow}>
+          {label ? (
+            <label htmlFor={inputId} className={styles.label}>
+              {label}
+            </label>
+          ) : (
+            <span />
+          )}
+          {labelAction ? <div className={styles.labelAction}>{labelAction}</div> : null}
+        </div>
       ) : null}
       {hint ? (
         <div id={hintId} className={styles.hint}>

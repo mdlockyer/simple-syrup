@@ -146,15 +146,6 @@ const createSubagentsPreference = (store?: KeyValueStore) => {
   }
 }
 
-/** Standalone Settings > General subagents toggle (for dedicated settings windows). */
-export const createSubagentsSettingRow = (store: KeyValueStore) => {
-  const preference = createSubagentsPreference(store)
-  return {
-    SubagentsSetting: createSubagentsSetting(preference),
-    dispose: preference.dispose,
-  }
-}
-
 export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
   const params: SubagentsParams = { ...DEFAULT_SUBAGENTS_PARAMS, ...deps.params }
   const newId = deps.newId ?? (() => crypto.randomUUID())
@@ -257,21 +248,19 @@ export const createSubagentsSlice = (deps: SubagentsSliceDeps) => {
       if (!isEnabled() && !hasLegacySpawn) {
         return []
       }
+      const isChildEligible = (name: string) =>
+        (deps.toolHost.canAgentCall
+          ? deps.toolHost.canAgentCall(name)
+          : deps.toolHost.effectOf(name) === 'read') &&
+        deps.toolHost.agentProfile(name) === null &&
+        deps.toolHost.describe(name, 'agent') !== null
       const hasDeferredReadTools = declaredToolsSoFar.some(
-        (tool) =>
-          tool.defer_loading === true &&
-          deps.toolHost.effectOf(tool.name) === 'read' &&
-          deps.toolHost.agentProfile(tool.name) === null &&
-          deps.toolHost.describe(tool.name, 'agent') !== null
+        (tool) => tool.defer_loading === true && isChildEligible(tool.name)
       )
       const availableReadTools = declaredToolsSoFar
         .filter(
           (tool) =>
-            !tool.defer_loading &&
-            tool.name !== TOOL_SEARCH_TOOL_NAME &&
-            deps.toolHost.effectOf(tool.name) === 'read' &&
-            deps.toolHost.agentProfile(tool.name) === null &&
-            deps.toolHost.describe(tool.name, 'agent') !== null
+            !tool.defer_loading && tool.name !== TOOL_SEARCH_TOOL_NAME && isChildEligible(tool.name)
         )
         .map((tool) => tool.name)
       const profiles = declaredProfilesSoFar ?? []

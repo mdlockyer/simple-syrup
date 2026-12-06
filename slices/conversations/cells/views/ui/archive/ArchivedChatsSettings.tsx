@@ -470,22 +470,17 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
       manageState.close({ restoreFocus: true })
     }
 
-    const headerDescription =
-      countLabel || archivedCount >= 2 ? (
-        <span className={styles.viewDescRow}>
-          <span className={styles.viewCount}>{countLabel}</span>
-          {archivedCount >= 2 ? (
-            <Button
-              variant="outlined"
-              size="s"
-              shape="rounded"
-              disabled={busy}
-              onClick={unarchiveAllState.open}
-            >
-              {t('unarchiveAllSessionsAction')}
-            </Button>
-          ) : null}
-        </span>
+    const headerAction =
+      archivedCount >= 2 ? (
+        <Button
+          variant="outlined"
+          size="s"
+          shape="rounded"
+          disabled={busy}
+          onClick={unarchiveAllState.open}
+        >
+          {t('unarchiveAllSessionsAction')}
+        </Button>
       ) : undefined
 
     return (
@@ -496,7 +491,8 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
           backDisabled={busy}
           onBack={() => manageState.close({ restoreFocus: true })}
           title={t('archivedChatsDialogTitle')}
-          description={headerDescription}
+          description={countLabel ?? undefined}
+          action={headerAction}
           focusHeading={!initialShowFilterRef.current}
         >
           <div className={styles.viewBody}>

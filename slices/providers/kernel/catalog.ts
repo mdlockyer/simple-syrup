@@ -1,4 +1,4 @@
-import { DEEPSEEK_MODELS, type ModelSpec, type ReasoningLevel } from '@simple-syrup/lib-agent'
+import type { ModelSpec, ReasoningLevel } from '@simple-syrup/lib-agent'
 import type { CatalogModel, CatalogProvider, CatalogSnapshot, WireFormat } from './types.js'
 
 export type KnownProviderMeta = {
@@ -92,7 +92,7 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
     wire: 'deepseek',
     keyUrl: 'https://platform.deepseek.com/api_keys',
     billingUrl: 'https://platform.deepseek.com/top_up',
-    curatedModels: ['deepseek-flash', 'deepseek-chat', 'deepseek-reasoner'],
+    curatedModels: ['deepseek-flash'],
   },
   xai: {
     id: 'xai',
@@ -155,87 +155,6 @@ export const KNOWN_PROVIDERS: Readonly<Record<string, KnownProviderMeta>> = {
 }
 
 export const FEATURED_PROVIDER_ORDER: readonly string[] = Object.keys(KNOWN_PROVIDERS)
-
-const BUILTIN_DEEPSEEK_CATALOG_MODELS: readonly CatalogModel[] = [
-  ...DEEPSEEK_MODELS.map(
-    (spec): CatalogModel => ({
-      id: spec.id,
-      name: spec.label,
-      reasoning: spec.capabilities.thinking,
-      ...(spec.reasoningLevels ? { reasoningLevels: spec.reasoningLevels } : {}),
-      toolCall: spec.capabilities.tools,
-      vision: spec.capabilities.vision,
-      documents: spec.capabilities.documents,
-      ...(spec.capabilities.deferredTools ? { deferredTools: true } : {}),
-      context: spec.contextWindow,
-      output: spec.maxOutputTokens,
-    })
-  ),
-  {
-    id: 'deepseek-chat',
-    name: 'DeepSeek Chat',
-    reasoning: false,
-    toolCall: true,
-    vision: false,
-    documents: true,
-    context: 128_000,
-    output: 8_192,
-  },
-  {
-    id: 'deepseek-reasoner',
-    name: 'DeepSeek Reasoner',
-    reasoning: true,
-    toolCall: true,
-    vision: false,
-    documents: true,
-    context: 128_000,
-    output: 65_536,
-  },
-]
-
-/**
- * Ensures built-in DeepSeek model metadata (including `deepseek-flash` with deferred-tool
- * support) is always present in any offline or live-refreshed catalog snapshot.
- */
-export const ensureBuiltinCatalogProviders = (catalog: CatalogSnapshot): CatalogSnapshot => {
-  const existing = catalog.providers.deepseek
-  const byId = new Map<string, CatalogModel>()
-  for (const model of existing?.models ?? []) {
-    byId.set(model.id, model)
-  }
-  const mergedModels: CatalogModel[] = []
-  for (const builtin of BUILTIN_DEEPSEEK_CATALOG_MODELS) {
-    const live = byId.get(builtin.id)
-    if (live) {
-      mergedModels.push({
-        ...live,
-        ...(builtin.deferredTools ? { deferredTools: true } : {}),
-        ...(builtin.reasoningLevels && !live.reasoningLevels
-          ? { reasoningLevels: builtin.reasoningLevels }
-          : {}),
-      })
-      byId.delete(builtin.id)
-    } else {
-      mergedModels.push(builtin)
-    }
-  }
-  for (const remaining of byId.values()) {
-    mergedModels.push(remaining)
-  }
-  return {
-    providers: {
-      ...catalog.providers,
-      deepseek: {
-        id: 'deepseek',
-        name: existing?.name ?? 'DeepSeek',
-        api: existing?.api ?? KNOWN_PROVIDERS.deepseek?.baseUrl,
-        ...(existing?.npm ? { npm: existing.npm } : {}),
-        ...(existing?.doc ? { doc: existing.doc } : {}),
-        models: mergedModels,
-      },
-    },
-  }
-}
 
 export const makeQualifiedModelId = (providerId: string, modelId: string): string =>
   `${providerId}/${modelId}`
@@ -376,7 +295,8 @@ export const catalogModelToSpec = (providerId: string, model: CatalogModel): Mod
     documents: model.documents,
     tools: model.toolCall,
     promptCaching: model.cost?.cacheRead !== undefined || providerId === 'deepseek',
-    deferredTools: Boolean(model.deferredTools),
+    deferredTools:
+      Boolean(model.deferredTools) || (providerId === 'deepseek' && model.id === 'deepseek-flash'),
   },
   ...(model.reasoningLevels ? { reasoningLevels: model.reasoningLevels } : {}),
   ...(model.cost
@@ -439,7 +359,7 @@ export const parseLiveModelsDevCatalog = (
   fallback: CatalogSnapshot
 ): CatalogSnapshot => {
   if (!raw || typeof raw !== 'object') {
-    return ensureBuiltinCatalogProviders(fallback)
+    return fallback
   }
   const source = raw as Record<string, unknown>
   const providers: Record<string, CatalogProvider> = { ...fallback.providers }
@@ -575,5 +495,5 @@ export const parseLiveModelsDevCatalog = (
     }
   }
 
-  return ensureBuiltinCatalogProviders({ providers })
+  return { providers }
 }

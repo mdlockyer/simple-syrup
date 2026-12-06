@@ -10,6 +10,7 @@ export type DrillInPageProps = {
   readonly backDisabled?: boolean
   readonly title: ReactNode
   readonly description?: ReactNode
+  readonly action?: ReactNode
   readonly note?: ReactNode
   /**
    * `centered` renders a full-height scrollable stage with a centered 420px column (onboarding
@@ -29,6 +30,7 @@ export const DrillInPage = ({
   backDisabled = false,
   title,
   description,
+  action,
   note,
   variant = 'centered',
   focusHeading = false,
@@ -64,10 +66,13 @@ export const DrillInPage = ({
         </Button>
       </div>
       <header className={styles.header}>
-        <h1 ref={headingRef} className={styles.title} tabIndex={focusHeading ? -1 : undefined}>
-          {title}
-        </h1>
-        {description ? <p className={styles.description}>{description}</p> : null}
+        <div className={styles.headerText}>
+          <h1 ref={headingRef} className={styles.title} tabIndex={focusHeading ? -1 : undefined}>
+            {title}
+          </h1>
+          {description ? <p className={styles.description}>{description}</p> : null}
+        </div>
+        {action ? <div className={styles.headerAction}>{action}</div> : null}
       </header>
       {children}
       {note ? <p className={styles.note}>{note}</p> : null}

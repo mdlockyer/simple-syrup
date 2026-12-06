@@ -3,7 +3,6 @@ import {
   Button,
   DrillInPage,
   IconChevronRightOutline14,
-  IconKeyOutline16,
   IconPlusOutline14,
   IconRefreshOutline16,
   IconServerOutline24,
@@ -214,158 +213,152 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
             onBack={() => setView({ kind: 'list' })}
             title={existing ? existing.name : t('addCustomButton')}
           >
-            <div className={styles.sectionsStack}>
-              <SettingSection>
-                <div className={styles.customFormCard}>
-                  {!existing ? (
-                    <SegmentedControl<LocalPreset>
-                      ariaLabel={t('customHeading')}
-                      size="md"
-                      value={customPreset}
-                      options={[
-                        { value: 'ollama', label: 'Ollama', disabled: customProbing },
-                        { value: 'lmstudio', label: 'LM Studio', disabled: customProbing },
-                        { value: 'custom', label: t('customNameLabel'), disabled: customProbing },
-                      ]}
-                      onChange={(preset) => {
-                        setCustomPreset(preset)
-                        if (preset === 'ollama') {
-                          setCustomName('Ollama')
-                          setCustomUrl(LOCAL_PRESET_URLS.ollama)
-                          setCustomWire('openai')
-                        } else if (preset === 'lmstudio') {
-                          setCustomName('LM Studio')
-                          setCustomUrl(LOCAL_PRESET_URLS.lmstudio)
-                          setCustomWire('openai')
-                        } else {
-                          setCustomName('')
-                          setCustomUrl('')
-                        }
-                      }}
-                    />
-                  ) : null}
+            <div className={styles.customForm}>
+              {!existing ? (
+                <SegmentedControl<LocalPreset>
+                  ariaLabel={t('customHeading')}
+                  size="md"
+                  value={customPreset}
+                  options={[
+                    { value: 'ollama', label: 'Ollama', disabled: customProbing },
+                    { value: 'lmstudio', label: 'LM Studio', disabled: customProbing },
+                    { value: 'custom', label: t('customNameLabel'), disabled: customProbing },
+                  ]}
+                  onChange={(preset) => {
+                    setCustomPreset(preset)
+                    if (preset === 'ollama') {
+                      setCustomName('Ollama')
+                      setCustomUrl(LOCAL_PRESET_URLS.ollama)
+                      setCustomWire('openai')
+                    } else if (preset === 'lmstudio') {
+                      setCustomName('LM Studio')
+                      setCustomUrl(LOCAL_PRESET_URLS.lmstudio)
+                      setCustomWire('openai')
+                    } else {
+                      setCustomName('')
+                      setCustomUrl('')
+                    }
+                  }}
+                />
+              ) : null}
 
-                  {isCustomPreset ? (
-                    <TextField
-                      label={t('customNameLabel')}
-                      value={customName}
-                      onChange={(e) => setCustomName(e.target.value)}
-                      placeholder={t('customNamePlaceholder')}
-                    />
-                  ) : null}
+              {isCustomPreset ? (
+                <TextField
+                  label={t('customNameLabel')}
+                  value={customName}
+                  onChange={(e) => setCustomName(e.target.value)}
+                  placeholder={t('customNamePlaceholder')}
+                />
+              ) : null}
 
-                  <TextField
-                    label={t('customUrlLabel')}
-                    type="url"
-                    monospace
-                    value={customUrl}
-                    onChange={(e) => setCustomUrl(e.target.value)}
-                    placeholder={t('customUrlPlaceholder')}
+              <TextField
+                label={t('customUrlLabel')}
+                type="url"
+                monospace
+                value={customUrl}
+                onChange={(e) => setCustomUrl(e.target.value)}
+                placeholder={t('customUrlPlaceholder')}
+              />
+
+              {isCustomPreset ? (
+                <>
+                  <PasswordField
+                    label={t('customKeyLabel')}
+                    monospace={customKey.length > 0}
+                    value={customKey}
+                    onChange={(e) => setCustomKey(e.target.value)}
+                    placeholder={
+                      existingHasKey ? t('customKeySavedPlaceholder') : t('customKeyPlaceholder')
+                    }
                   />
+                  <div className={styles.selectField}>
+                    <span className={styles.selectLabel}>{t('customWireLabel')}</span>
+                    <Select<WireFormat>
+                      ariaLabel={t('customWireLabel')}
+                      value={customWire}
+                      disabled={customProbing}
+                      options={[...wireOptions]}
+                      onChange={setCustomWire}
+                    />
+                  </div>
+                </>
+              ) : null}
 
-                  {isCustomPreset ? (
-                    <>
-                      <PasswordField
-                        label={t('customKeyLabel')}
-                        monospace={customKey.length > 0}
-                        value={customKey}
-                        onChange={(e) => setCustomKey(e.target.value)}
-                        placeholder={
-                          existingHasKey
-                            ? t('customKeySavedPlaceholder')
-                            : t('customKeyPlaceholder')
-                        }
-                      />
-                      <div className={styles.selectField}>
-                        <span className={styles.selectLabel}>{t('customWireLabel')}</span>
-                        <Select<WireFormat>
-                          ariaLabel={t('customWireLabel')}
-                          value={customWire}
-                          disabled={customProbing}
-                          options={[...wireOptions]}
-                          onChange={setCustomWire}
-                        />
-                      </div>
-                    </>
-                  ) : null}
+              <TextField
+                label={t('customModelsManual')}
+                monospace
+                value={customManualModels}
+                onChange={(e) => setCustomManualModels(e.target.value)}
+                placeholder={t('customModelsManualPlaceholder')}
+              />
 
-                  <TextField
-                    label={t('customModelsManual')}
-                    monospace
-                    value={customManualModels}
-                    onChange={(e) => setCustomManualModels(e.target.value)}
-                    placeholder={t('customModelsManualPlaceholder')}
+              <div ref={feedbackRef} className={styles.feedbackSlot}>
+                {feedback ? (
+                  <div className={feedback.error ? styles.statusError : styles.statusOk}>
+                    {feedback.text}
+                  </div>
+                ) : null}
+              </div>
+
+              <div className={styles.actionRow}>
+                <Button
+                  variant="primary"
+                  size="s"
+                  shape="rounded"
+                  disabled={!customUrl.trim() || customProbing}
+                  loading={customProbing}
+                  onClick={async () => {
+                    setCustomProbing(true)
+                    setFeedback(null)
+                    try {
+                      const manual = customManualModels
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean)
+                      const resolvedName =
+                        customName.trim() ||
+                        (customPreset === 'ollama'
+                          ? 'Ollama'
+                          : customPreset === 'lmstudio'
+                            ? 'LM Studio'
+                            : '')
+                      const res = await port.probeAndSaveCustomEndpoint({
+                        ...(existing ? { id: existing.id } : {}),
+                        name: resolvedName,
+                        baseUrl: customUrl,
+                        wire: customWire,
+                        apiKey: customKey,
+                        manualModels: manual,
+                      })
+                      if (res.kind !== 'saved') {
+                        setFeedback({ text: describeVerifyError(res), error: true })
+                        return
+                      }
+                      setView({ kind: 'list' })
+                    } finally {
+                      setCustomProbing(false)
+                    }
+                  }}
+                >
+                  {customProbing ? t('customProbing') : t('customProbeButton')}
+                </Button>
+                {existing ? (
+                  <SettingInlineConfirm
+                    confirming={confirmRemove}
+                    triggerLabel={t('removeProvider')}
+                    confirmLabel={t('removeProviderConfirm')}
+                    cancelLabel={t('cancel')}
+                    triggerVariant="dangerOutlined"
+                    align="start"
+                    onOpen={() => setConfirmRemove(true)}
+                    onCancel={() => setConfirmRemove(false)}
+                    onConfirm={async () => {
+                      await port.removeCustomEndpoint(existing.id)
+                      setView({ kind: 'list' })
+                    }}
                   />
-
-                  <div ref={feedbackRef} className={styles.feedbackSlot}>
-                    {feedback ? (
-                      <div className={feedback.error ? styles.statusError : styles.statusOk}>
-                        {feedback.text}
-                      </div>
-                    ) : null}
-                  </div>
-
-                  <div className={styles.actionRow}>
-                    <Button
-                      variant="primary"
-                      size="s"
-                      shape="rounded"
-                      disabled={!customUrl.trim() || customProbing}
-                      loading={customProbing}
-                      onClick={async () => {
-                        setCustomProbing(true)
-                        setFeedback(null)
-                        try {
-                          const manual = customManualModels
-                            .split(',')
-                            .map((s) => s.trim())
-                            .filter(Boolean)
-                          const resolvedName =
-                            customName.trim() ||
-                            (customPreset === 'ollama'
-                              ? 'Ollama'
-                              : customPreset === 'lmstudio'
-                                ? 'LM Studio'
-                                : '')
-                          const res = await port.probeAndSaveCustomEndpoint({
-                            ...(existing ? { id: existing.id } : {}),
-                            name: resolvedName,
-                            baseUrl: customUrl,
-                            wire: customWire,
-                            apiKey: customKey,
-                            manualModels: manual,
-                          })
-                          if (res.kind !== 'saved') {
-                            setFeedback({ text: describeVerifyError(res), error: true })
-                            return
-                          }
-                          setView({ kind: 'list' })
-                        } finally {
-                          setCustomProbing(false)
-                        }
-                      }}
-                    >
-                      {customProbing ? t('customProbing') : t('customProbeButton')}
-                    </Button>
-                    {existing ? (
-                      <SettingInlineConfirm
-                        confirming={confirmRemove}
-                        triggerLabel={t('removeProvider')}
-                        confirmLabel={t('removeProviderConfirm')}
-                        cancelLabel={t('cancel')}
-                        triggerVariant="dangerOutlined"
-                        align="start"
-                        onOpen={() => setConfirmRemove(true)}
-                        onCancel={() => setConfirmRemove(false)}
-                        onConfirm={async () => {
-                          await port.removeCustomEndpoint(existing.id)
-                          setView({ kind: 'list' })
-                        }}
-                      />
-                    ) : null}
-                  </div>
-                </div>
-              </SettingSection>
+                ) : null}
+              </div>
             </div>
           </DrillInPage>
         </div>
@@ -430,9 +423,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
                   <span className={styles.leadingMark}>
                     <SettingsProviderMark id={effectiveProviderId} />
                   </span>
-                ) : (
-                  <IconKeyOutline16 />
-                )
+                ) : undefined
               }
             />
 

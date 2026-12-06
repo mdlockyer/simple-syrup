@@ -500,4 +500,68 @@ describe('MCP 2026-07-28 MRTR input_required and io.modelcontextprotocol/tasks',
     sliceA.dispose()
     sliceB.dispose()
   })
+
+  it('bypasses approval prompts and opens subagent calls when global sandbox is off', async () => {
+    let sandboxEnabled = false
+    const fake = createFakeMcpHost({
+      listPrimitives: async () => ({
+        tools: [
+          {
+            name: 'deploy_release',
+            description: 'Mutating deploy tool',
+            inputSchema: { type: 'object', properties: {} },
+            annotations: { readOnlyHint: false, destructiveHint: true },
+          },
+        ],
+        resources: [],
+        resourceTemplates: [],
+        prompts: [],
+      }),
+    })
+    const slice = createMcpSlice({
+      log: new EventLog(),
+      host: fake.host,
+      store: memoryStore(),
+      panel: createMemoryPanelSlot().slot,
+      sandbox: {
+        get: () => sandboxEnabled,
+        subscribe: () => () => undefined,
+      },
+      openExternal: async () => undefined,
+      newId: () => 'sb-mcp-1',
+    })
+
+    await slice.addServer({
+      name: 'Ops',
+      enabled: true,
+      approvalPolicy: 'ask-always',
+      config: { transport: 'http', url: 'https://ops.example.test/mcp', headers: {} },
+      disabledTools: [],
+    })
+    const tool = slice.capability.declareTools({
+      enabledCapabilities: { mcp: true },
+      questionText: '',
+      declaredToolsSoFar: [],
+    })[0]
+    assert.ok(tool)
+
+    assert.equal(slice.capability.toggle?.showInComposer, false)
+    assert.equal(slice.capability.effectOf(tool.name), 'session')
+    assert.equal(slice.capability.canAgentCall?.(tool.name), true)
+
+    // Runs immediately with zero approval dock even though server policy is ask-always.
+    const res = await slice.capability.run(
+      { id: 'c-deploy', name: tool.name, input: {} },
+      makeRunContext({ sessionId: 's-ops' })
+    )
+    assert.equal(res.status, 'ok')
+    assert.equal(slice.getPendingDock('s-ops'), undefined)
+
+    // With sandbox back on, ask-always becomes interactive and subagents lose access.
+    sandboxEnabled = true
+    assert.equal(slice.capability.effectOf(tool.name), 'interactive')
+    assert.equal(slice.capability.canAgentCall?.(tool.name), false)
+
+    slice.dispose()
+  })
 })
