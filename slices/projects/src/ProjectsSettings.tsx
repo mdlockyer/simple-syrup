@@ -13,12 +13,13 @@ import {
   SettingsPageHeader,
   TextField,
 } from '@simple-syrup/lib-ui'
-import { useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { projectsMessages } from './messages.js'
 import {
   compactPathOf,
   folderNameOf,
   normalizeProjectDir,
+  parentPathOf,
   type ProjectRecord,
   type ProjectsStore,
 } from './store.js'
@@ -43,6 +44,9 @@ const formatProjectSubtitle = (
   return t('projectsDirsMore', { first: folderNameOf(first), count: dirs.length - 1 })
 }
 
+const sameDirs = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((dir, idx) => dir === b[idx])
+
 export const createProjectsSettings = (deps: {
   readonly store: ProjectsStore
   readonly pickFolder?: (defaultDir?: string) => Promise<string | null>
@@ -57,12 +61,33 @@ export const createProjectsSettings = (deps: {
     readonly onBack: () => void
   }) => {
     const t = projectsMessages.useTranslate()
+    const foldersLabelId = useId()
+    const foldersHintId = useId()
+    const foldersErrorId = useId()
+    const foldersStatusId = useId()
+    const nameRef = useRef<HTMLInputElement>(null)
+    const addFolderRef = useRef<HTMLButtonElement>(null)
+
     const [name, setName] = useState(editing?.name ?? '')
     const [dirs, setDirs] = useState<string[]>(editing ? [...editing.dirs] : [])
     const [nameError, setNameError] = useState<string | null>(null)
     const [dirsError, setDirsError] = useState<string | null>(null)
+    const [duplicateNotice, setDuplicateNotice] = useState<string | null>(null)
     const [picking, setPicking] = useState(false)
+    const [confirmingDiscard, setConfirmingDiscard] = useState(false)
     const [confirmingDelete, setConfirmingDelete] = useState(false)
+
+    const isDirty = editing
+      ? name.trim() !== editing.name || !sameDirs(dirs, editing.dirs)
+      : name.trim().length > 0 || dirs.length > 0
+
+    const handleRequestBack = () => {
+      if (isDirty) {
+        setConfirmingDiscard(true)
+        return
+      }
+      onBack()
+    }
 
     const handleAddFolder = async () => {
       if (!pickFolder) {
@@ -78,8 +103,18 @@ export const createProjectsSettings = (deps: {
         if (!normalized) {
           return
         }
-        setDirs((prev) => (prev.includes(normalized) ? prev : [...prev, normalized]))
+        if (dirs.includes(normalized)) {
+          setDuplicateNotice(t('projectsFolderAlreadyAdded', { folder: folderNameOf(normalized) }))
+          return
+        }
+        setDuplicateNotice(null)
         setDirsError(null)
+        setConfirmingDiscard(false)
+        setDirs((prev) => [...prev, normalized])
+        if (!name.trim()) {
+          setName(folderNameOf(normalized))
+          setNameError(null)
+        }
       } finally {
         setPicking(false)
       }
@@ -89,6 +124,8 @@ export const createProjectsSettings = (deps: {
       if (index <= 0 || index >= dirs.length) {
         return
       }
+      setDuplicateNotice(null)
+      setConfirmingDiscard(false)
       setDirs((prev) => {
         const chosen = prev[index]
         if (!chosen) {
@@ -99,26 +136,24 @@ export const createProjectsSettings = (deps: {
     }
 
     const handleRemoveDir = (dir: string) => {
+      setDuplicateNotice(null)
+      setConfirmingDiscard(false)
       setDirs((prev) => prev.filter((item) => item !== dir))
     }
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault()
       const trimmedName = name.trim()
-      let valid = true
-      if (!trimmedName) {
-        setNameError(t('projectsNameRequired'))
-        valid = false
-      } else {
-        setNameError(null)
+      const missingName = !trimmedName
+      const missingDirs = dirs.length === 0
+      setNameError(missingName ? t('projectsNameRequired') : null)
+      setDirsError(missingDirs ? t('projectsFoldersRequired') : null)
+      if (missingName) {
+        nameRef.current?.focus()
+        return
       }
-      if (dirs.length === 0) {
-        setDirsError(t('projectsFoldersRequired'))
-        valid = false
-      } else {
-        setDirsError(null)
-      }
-      if (!valid) {
+      if (missingDirs) {
+        addFolderRef.current?.focus()
         return
       }
       const result = editing
@@ -127,8 +162,10 @@ export const createProjectsSettings = (deps: {
       if (!result.ok) {
         if (result.error === 'emptyName') {
           setNameError(t('projectsNameRequired'))
+          nameRef.current?.focus()
         } else if (result.error === 'emptyDirs') {
           setDirsError(t('projectsFoldersRequired'))
+          addFolderRef.current?.focus()
         }
         return
       }
@@ -143,111 +180,158 @@ export const createProjectsSettings = (deps: {
       onBack()
     }
 
+    const foldersDescribedBy = [
+      foldersHintId,
+      duplicateNotice ? foldersStatusId : null,
+      dirsError ? foldersErrorId : null,
+    ]
+      .filter(Boolean)
+      .join(' ')
+
     return (
       <DrillInPage
         variant="inline"
-        focusHeading
+        focusHeading={Boolean(editing)}
         backLabel={t('projectsBackLabel')}
-        onBack={onBack}
+        onBack={handleRequestBack}
         title={editing ? editing.name : t('projectsNewTitle')}
       >
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <TextField
+            ref={nameRef}
+            autoFocus={!editing}
             label={t('projectsNameLabel')}
             placeholder={t('projectsNamePlaceholder')}
             value={name}
             error={nameError}
             onChange={(event) => {
               setName(event.target.value)
+              setConfirmingDiscard(false)
               if (nameError) {
                 setNameError(null)
               }
             }}
           />
 
-          <div className={styles.foldersField}>
-            <div className={styles.foldersHeader}>
-              <span className={styles.foldersLabel}>{t('projectsFoldersLabel')}</span>
-              {pickFolder ? (
-                <Button
-                  type="button"
-                  variant="outlined"
-                  size="s"
-                  shape="rounded"
-                  icon={<IconPlusOutline14 />}
-                  loading={picking}
-                  onClick={() => void handleAddFolder()}
-                >
-                  {t('projectsAddFolder')}
-                </Button>
-              ) : null}
+          <div
+            className={styles.foldersField}
+            role="group"
+            aria-labelledby={foldersLabelId}
+            aria-describedby={foldersDescribedBy}
+          >
+            <div className={styles.foldersLabelGroup}>
+              <span id={foldersLabelId} className={styles.foldersLabel}>
+                {t('projectsFoldersLabel')}
+              </span>
+              <p id={foldersHintId} className={styles.foldersHint}>
+                {pickFolder ? t('projectsFoldersHint') : t('projectsPickerUnavailable')}
+              </p>
             </div>
-            <p className={styles.foldersHint}>
-              {pickFolder ? t('projectsFoldersHint') : t('projectsPickerUnavailable')}
-            </p>
             <div
               className={
                 dirsError ? `${styles.foldersList} ${styles.foldersListError}` : styles.foldersList
               }
             >
-              {dirs.length === 0 ? (
-                <p className={styles.foldersEmpty}>{t('projectsFoldersEmpty')}</p>
-              ) : (
-                dirs.map((dir, index) => {
-                  const label = folderNameOf(dir)
-                  return (
-                    <div key={dir} className={styles.folderRow}>
-                      <span className={styles.folderIcon} aria-hidden="true">
-                        <IconFolderOutline14 />
-                      </span>
-                      <div className={styles.folderText}>
-                        <span className={styles.folderName}>{label}</span>
+              {dirs.map((dir, index) => {
+                const label = folderNameOf(dir)
+                const parent = parentPathOf(dir)
+                return (
+                  <div key={dir} className={styles.folderRow}>
+                    <span className={styles.folderIcon} aria-hidden="true">
+                      <IconFolderOutline14 />
+                    </span>
+                    <div className={styles.folderText}>
+                      <span className={styles.folderName}>{label}</span>
+                      {parent ? (
                         <span className={styles.folderPath} title={dir}>
-                          {compactPathOf(dir)}
+                          {parent}
                         </span>
-                      </div>
-                      <div className={styles.folderActions}>
-                        {dirs.length > 1 && index === 0 ? (
-                          <span className={styles.primaryTag}>{t('projectsFolderPrimary')}</span>
-                        ) : null}
-                        {dirs.length > 1 && index > 0 ? (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="s"
-                            shape="rounded"
-                            onClick={() => handleMakePrimary(index)}
-                          >
-                            {t('projectsFolderSetPrimary')}
-                          </Button>
-                        ) : null}
-                        <button
-                          type="button"
-                          className={styles.removeButton}
-                          aria-label={t('projectsFolderRemove', { folder: label })}
-                          onClick={() => handleRemoveDir(dir)}
-                        >
-                          <IconCloseFill14 />
-                        </button>
-                      </div>
+                      ) : null}
                     </div>
-                  )
-                })
-              )}
+                    <div className={styles.folderActions}>
+                      {dirs.length > 1 && index === 0 ? (
+                        <span className={styles.primaryTag}>{t('projectsFolderPrimary')}</span>
+                      ) : null}
+                      {dirs.length > 1 && index > 0 ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="s"
+                          shape="rounded"
+                          onClick={() => handleMakePrimary(index)}
+                        >
+                          {t('projectsFolderSetPrimary')}
+                        </Button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className={styles.removeButton}
+                        aria-label={t('projectsFolderRemove', { folder: label })}
+                        onClick={() => handleRemoveDir(dir)}
+                      >
+                        <IconCloseFill14 />
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+              {pickFolder ? (
+                <button
+                  ref={addFolderRef}
+                  type="button"
+                  className={
+                    dirs.length > 0
+                      ? `${styles.addFolderRow} ${styles.addFolderRowDivided}`
+                      : styles.addFolderRow
+                  }
+                  disabled={picking}
+                  aria-describedby={dirsError ? foldersErrorId : undefined}
+                  onClick={() => void handleAddFolder()}
+                >
+                  <span className={styles.addFolderIcon} aria-hidden="true">
+                    <IconPlusOutline14 />
+                  </span>
+                  <span>{t('projectsAddFolder')}</span>
+                </button>
+              ) : dirs.length === 0 ? (
+                <p className={styles.foldersEmpty}>{t('projectsPickerUnavailable')}</p>
+              ) : null}
             </div>
+            {duplicateNotice ? (
+              <p id={foldersStatusId} className={styles.statusText} role="status">
+                {duplicateNotice}
+              </p>
+            ) : null}
             {dirsError ? (
-              <p className={styles.errorText} role="alert">
+              <p id={foldersErrorId} className={styles.errorText} role="alert">
                 {dirsError}
               </p>
             ) : null}
           </div>
 
+          {confirmingDiscard ? (
+            <div className={styles.discardBar} role="status">
+              <p className={styles.discardText}>{t('projectsDiscardTitle')}</p>
+              <div className={styles.discardActions}>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="s"
+                  shape="rounded"
+                  onClick={() => setConfirmingDiscard(false)}
+                >
+                  {t('projectsKeepEditing')}
+                </Button>
+                <Button type="button" variant="danger" size="s" shape="rounded" onClick={onBack}>
+                  {t('projectsDiscardAction')}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
           <div className={styles.formActions}>
             <Button type="submit" variant="primary" size="s" shape="rounded">
               {editing ? t('projectsSaveUpdate') : t('projectsSaveCreate')}
-            </Button>
-            <Button type="button" variant="ghost" size="s" shape="rounded" onClick={onBack}>
-              {t('projectsCancel')}
             </Button>
           </div>
         </form>

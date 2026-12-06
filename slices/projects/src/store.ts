@@ -76,6 +76,31 @@ export const compactPathOf = (dir: string): string => {
   return normalized
 }
 
+/** Compact parent path shown under a folder's basename (null for filesystem roots). */
+export const parentPathOf = (dir: string): string | null => {
+  const normalized = normalizeProjectDir(dir)
+  if (
+    !normalized ||
+    normalized === '/' ||
+    normalized === '\\' ||
+    /^[a-zA-Z]:[/\\]?$/.test(normalized)
+  ) {
+    return null
+  }
+  const sepIndex = Math.max(normalized.lastIndexOf('/'), normalized.lastIndexOf('\\'))
+  if (sepIndex < 0) {
+    return null
+  }
+  if (sepIndex === 0) {
+    return normalized[0] ?? '/'
+  }
+  const parent = normalized.slice(0, sepIndex)
+  if (/^[a-zA-Z]:$/.test(parent)) {
+    return `${parent}${normalized[sepIndex] ?? '\\'}`
+  }
+  return compactPathOf(parent)
+}
+
 const parseStoredProjects = (raw: string | null): ProjectRecord[] => {
   if (!raw) {
     return []
