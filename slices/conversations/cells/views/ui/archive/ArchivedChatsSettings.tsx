@@ -1,11 +1,12 @@
 import {
   Button,
   Dialog,
+  DrillInPage,
   EmptyState,
+  GroupedList,
   HoverGlide,
   IconArchiveOutline16,
   IconButton,
-  IconChevronLeftOutline14,
   IconChevronRightOutline14,
   IconCloseFill14,
   IconSearchOutline16,
@@ -411,19 +412,17 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
     const [filter, setFilter] = useState('')
     const [openedAt] = useState(Date.now)
     const filterRef = useRef<HTMLInputElement>(null)
-    const headingRef = useRef<HTMLHeadingElement>(null)
 
     const archivedCount = state.archived.length
     const showFilter = archivedCount >= FILTER_THRESHOLD || filter.length > 0
     const initialShowFilterRef = useRef(showFilter)
 
     useEffect(() => {
+      if (!initialShowFilterRef.current) {
+        return
+      }
       const frame = requestAnimationFrame(() => {
-        if (initialShowFilterRef.current) {
-          filterRef.current?.focus()
-        } else {
-          headingRef.current?.focus()
-        }
+        filterRef.current?.focus()
       })
       return () => cancelAnimationFrame(frame)
     }, [])
@@ -476,147 +475,146 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
       manageState.close({ restoreFocus: true })
     }
 
-    return (
-      <div className={styles.root} onKeyDown={handleKeyDown}>
-        <div className={styles.drillHeader}>
-          <Button
-            variant="ghost"
-            size="s"
-            className={styles.backButton}
-            icon={<IconChevronLeftOutline14 />}
-            disabled={busy}
-            onClick={() => manageState.close({ restoreFocus: true })}
-          >
-            {t('archivedChatsBackToData')}
-          </Button>
-        </div>
-
-        <div className={styles.viewHeader}>
-          <div className={styles.viewTitleGroup}>
-            <h2 ref={headingRef} tabIndex={-1} className={styles.viewTitle}>
-              {t('archivedChatsDialogTitle')}
-            </h2>
-            {countLabel ? <span className={styles.viewCount}>{countLabel}</span> : null}
-          </div>
+    const headerDescription =
+      countLabel || archivedCount >= 2 ? (
+        <span className={styles.viewDescRow}>
+          <span className={styles.viewCount}>{countLabel}</span>
           {archivedCount >= 2 ? (
             <Button variant="outlined" size="s" disabled={busy} onClick={unarchiveAllState.open}>
               {t('unarchiveAllSessionsAction')}
             </Button>
           ) : null}
-        </div>
-
-        {showFilter ? (
-          <div className={styles.filterWrap}>
-            <span className={styles.filterIcon} aria-hidden="true">
-              <IconSearchOutline16 />
-            </span>
-            <input
-              ref={filterRef}
-              type="search"
-              className={styles.filterInput}
-              aria-label={t('archivedChatsFilterPlaceholder')}
-              placeholder={t('archivedChatsFilterPlaceholder')}
-              value={filter}
-              onChange={(event) => setFilter(event.target.value)}
-            />
-            {filter ? (
-              <button
-                type="button"
-                className={styles.clearButton}
-                aria-label={t('archivedChatsFilterClear')}
-                onClick={() => {
-                  setFilter('')
-                  filterRef.current?.focus()
-                }}
-              >
-                <IconCloseFill14 />
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-
-        <span className={styles.srOnly} role="status" aria-live="polite">
-          {liveStatusText}
         </span>
+      ) : undefined
 
-        {filtered.length > 0 ? (
-          <HoverGlide className={styles.list}>
-            {filtered.map((session) => {
-              const title = sessionTitle(session, t('untitledChat'))
-              const dateLabel = formatArchivedDate(
-                session.archivedAt ?? session.updatedAt,
-                openedAt,
-                locale,
-                t
-              )
-              const rowBusy = manageState.unarchivingId === session.id
-              return (
-                <div key={session.id} className={styles.row} {...hoverGlideItem()}>
+    return (
+      <div className={styles.root} onKeyDown={handleKeyDown}>
+        <DrillInPage
+          variant="inline"
+          backLabel={t('archivedChatsBackToData')}
+          backDisabled={busy}
+          onBack={() => manageState.close({ restoreFocus: true })}
+          title={t('archivedChatsDialogTitle')}
+          description={headerDescription}
+          focusHeading={!initialShowFilterRef.current}
+        >
+          <div className={styles.viewBody}>
+            {showFilter ? (
+              <div className={styles.filterWrap}>
+                <span className={styles.filterIcon} aria-hidden="true">
+                  <IconSearchOutline16 />
+                </span>
+                <input
+                  ref={filterRef}
+                  type="search"
+                  className={styles.filterInput}
+                  aria-label={t('archivedChatsFilterPlaceholder')}
+                  placeholder={t('archivedChatsFilterPlaceholder')}
+                  value={filter}
+                  onChange={(event) => setFilter(event.target.value)}
+                />
+                {filter ? (
                   <button
                     type="button"
-                    className={styles.rowMain}
-                    aria-label={t('archivedChatsOpenLabel', { title })}
-                    disabled={busy}
-                    onClick={() => manageState.openSession(session.id)}
+                    className={styles.clearButton}
+                    aria-label={t('archivedChatsFilterClear')}
+                    onClick={() => {
+                      setFilter('')
+                      filterRef.current?.focus()
+                    }}
                   >
-                    <span className={styles.rowText}>
-                      <span className={styles.rowTitle}>{title}</span>
-                      <span className={styles.rowDate}>{dateLabel}</span>
-                    </span>
-                    <span className={styles.rowChevron} aria-hidden="true">
-                      <IconChevronRightOutline14 />
-                    </span>
+                    <IconCloseFill14 />
                   </button>
-                  <div className={styles.rowActions}>
-                    <Button
-                      variant="outlined"
-                      size="s"
-                      loading={rowBusy}
-                      disabled={busy || rowBusy}
-                      aria-label={t('archivedChatsUnarchiveLabel', { title })}
-                      onClick={() => void manageState.unarchiveSession(session)}
-                    >
-                      {t('sessionItemMenuUnarchiveOption')}
-                    </Button>
-                    <IconButton
-                      size="sm"
-                      className={styles.deleteButton}
-                      icon={<IconTrashOutline16 />}
-                      tooltip={t('delete')}
-                      aria-label={t('archivedChatsDeleteLabel', { title })}
-                      disabled={busy || rowBusy}
-                      onClick={() => deleteState.request(session)}
-                    />
-                  </div>
-                </div>
-              )
-            })}
-          </HoverGlide>
-        ) : archivedCount === 0 ? (
-          <EmptyState
-            className={styles.empty}
-            icon={<IconArchiveOutline16 />}
-            title={t('archivedChatsEmptyTitle')}
-            description={t('archivedChatsEmptyDescription')}
-          />
-        ) : (
-          <EmptyState
-            className={styles.empty}
-            title={t('archivedChatsNoMatchesTitle')}
-            action={
-              <Button
-                variant="outlined"
-                size="s"
-                onClick={() => {
-                  setFilter('')
-                  filterRef.current?.focus()
-                }}
-              >
-                {t('archivedChatsFilterClear')}
-              </Button>
-            }
-          />
-        )}
+                ) : null}
+              </div>
+            ) : null}
+
+            <span className={styles.srOnly} role="status" aria-live="polite">
+              {liveStatusText}
+            </span>
+
+            {filtered.length > 0 ? (
+              <GroupedList>
+                <HoverGlide className={styles.list}>
+                  {filtered.map((session) => {
+                    const title = sessionTitle(session, t('untitledChat'))
+                    const dateLabel = formatArchivedDate(
+                      session.archivedAt ?? session.updatedAt,
+                      openedAt,
+                      locale,
+                      t
+                    )
+                    const rowBusy = manageState.unarchivingId === session.id
+                    return (
+                      <div key={session.id} className={styles.row} {...hoverGlideItem()}>
+                        <button
+                          type="button"
+                          className={styles.rowMain}
+                          aria-label={t('archivedChatsOpenLabel', { title })}
+                          disabled={busy}
+                          onClick={() => manageState.openSession(session.id)}
+                        >
+                          <span className={styles.rowText}>
+                            <span className={styles.rowTitle}>{title}</span>
+                            <span className={styles.rowDate}>{dateLabel}</span>
+                          </span>
+                          <span className={styles.rowChevron} aria-hidden="true">
+                            <IconChevronRightOutline14 />
+                          </span>
+                        </button>
+                        <div className={styles.rowActions}>
+                          <Button
+                            variant="outlined"
+                            size="s"
+                            loading={rowBusy}
+                            disabled={busy || rowBusy}
+                            aria-label={t('archivedChatsUnarchiveLabel', { title })}
+                            onClick={() => void manageState.unarchiveSession(session)}
+                          >
+                            {t('sessionItemMenuUnarchiveOption')}
+                          </Button>
+                          <IconButton
+                            size="sm"
+                            className={styles.deleteButton}
+                            icon={<IconTrashOutline16 />}
+                            tooltip={t('delete')}
+                            aria-label={t('archivedChatsDeleteLabel', { title })}
+                            disabled={busy || rowBusy}
+                            onClick={() => deleteState.request(session)}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </HoverGlide>
+              </GroupedList>
+            ) : archivedCount === 0 ? (
+              <EmptyState
+                className={styles.empty}
+                icon={<IconArchiveOutline16 />}
+                title={t('archivedChatsEmptyTitle')}
+                description={t('archivedChatsEmptyDescription')}
+              />
+            ) : (
+              <EmptyState
+                className={styles.empty}
+                title={t('archivedChatsNoMatchesTitle')}
+                action={
+                  <Button
+                    variant="outlined"
+                    size="s"
+                    onClick={() => {
+                      setFilter('')
+                      filterRef.current?.focus()
+                    }}
+                  >
+                    {t('archivedChatsFilterClear')}
+                  </Button>
+                }
+              />
+            )}
+          </div>
+        </DrillInPage>
       </div>
     )
   }

@@ -2,7 +2,7 @@
   .root {
     display: flex;
     flex-direction: column;
-    gap: var(--ui-space-3);
+    padding-top: var(--ui-space-2);
     padding-bottom: var(--ui-space-4);
     min-width: 0;
   }
@@ -19,54 +19,25 @@
     border: 0;
   }
 
-  .drillHeader {
-    display: flex;
-    align-items: center;
-    margin-inline-start: calc(var(--ui-space-3) * -1);
-  }
-
-  .backButton {
-    min-width: auto;
-    padding: 0 var(--ui-space-2-5);
-  }
-
-  .viewHeader {
+  .viewDescRow {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--ui-space-3);
-    padding-bottom: var(--ui-space-1);
     min-width: 0;
-  }
-
-  .viewTitleGroup {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ui-space-0-5);
-    min-width: 0;
-  }
-
-  .viewTitle {
-    margin: 0;
-    font: var(--ui-type-h3);
-    font-weight: 500;
-    color: var(--ui-text-primary);
-
-    &:focus:not(:focus-visible) {
-      outline: none;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--ui-focus-ring);
-      outline-offset: 2px;
-      border-radius: var(--ui-radius-xs);
-    }
   }
 
   .viewCount {
     font: var(--ui-type-caption);
     font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
+  }
+
+  .viewBody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-3);
+    min-width: 0;
   }
 
   .filterWrap {
@@ -155,8 +126,7 @@
   .list {
     display: flex;
     flex-direction: column;
-    margin-inline: calc(var(--ui-space-2) * -1);
-    --hover-glide-bg: var(--ui-surface-raised-1);
+    --hover-glide-bg: var(--ui-interactive-hover);
   }
 
   .row {
@@ -164,8 +134,8 @@
     display: flex;
     align-items: center;
     gap: var(--ui-space-2);
-    border-radius: var(--ui-radius-md);
-    padding-inline-end: var(--ui-space-2);
+    min-height: 58px;
+    padding-inline-end: var(--ui-space-3);
 
     & + & {
       box-shadow: inset 0 1px 0 0 var(--ui-border-subtle);
@@ -179,9 +149,8 @@
     gap: var(--ui-space-2);
     flex: 1 1 auto;
     min-width: 0;
-    padding: var(--ui-space-2-5) var(--ui-space-2);
+    padding: var(--ui-space-2-5) var(--ui-space-2) var(--ui-space-2-5) var(--ui-space-3-5);
     border: 0;
-    border-radius: var(--ui-radius-md);
     background: transparent;
     color: var(--ui-text-primary);
     text-align: left;
@@ -283,7 +252,7 @@
     }
 
     .rowMain {
-      padding: var(--ui-space-3) var(--ui-space-2);
+      padding: var(--ui-space-3) var(--ui-space-2) var(--ui-space-3) var(--ui-space-3-5);
     }
   }
 }
