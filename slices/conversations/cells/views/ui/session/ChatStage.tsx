@@ -13,7 +13,7 @@ import { WelcomeAbove, WelcomeBelow } from './Welcome.js'
  * How the stage changed between two renders.
  * - `launch`: the first message was sent from the new-chat screen; the composer travels down.
  * - `home`: a conversation gave way to the new-chat screen; the composer travels back up.
- * - `open`: an existing conversation was opened from the new-chat screen; crossfade.
+ * - `open`: an existing conversation was opened from the new-chat screen; the composer travels down.
  * - `swap`: one conversation replaced another; crossfade the list.
  */
 type StageTransition = 'launch' | 'home' | 'open' | 'swap'
@@ -22,7 +22,7 @@ type StageTransition = 'launch' | 'home' | 'open' | 'swap'
 const EXITS: Record<StageTransition, readonly string[]> = {
   launch: ['brand', 'greeting', 'below'],
   home: ['title', 'actions', 'list'],
-  open: ['brand', 'greeting', 'below', 'composer'],
+  open: ['brand', 'greeting', 'below'],
   swap: [],
 }
 
@@ -45,6 +45,7 @@ type Flight = {
 type Captured = {
   transition: StageTransition
   composer: DOMRect | null
+  composerTravels: boolean
   ghosts: Ghost[]
   flight: Flight | null
 }
@@ -144,11 +145,18 @@ export const ChatStage = ({
     const kind: StageTransition =
       shown === null ? (launched ? 'launch' : 'open') : sessionId === null ? 'home' : 'swap'
     const stage = stageRef.current
+    const composerTravels =
+      kind === 'launch' ||
+      (kind === 'home' && !hasDock) ||
+      (kind === 'open' && !session?.archived && !hasDock)
+    const exitNames =
+      kind === 'open' && !composerTravels ? [...EXITS.open, 'composer'] : EXITS[kind]
     capturedRef.current = stage
       ? {
           transition: kind,
           composer: slotRef.current?.getBoundingClientRect() ?? null,
-          ghosts: captureExits(stage, EXITS[kind]),
+          composerTravels,
+          ghosts: captureExits(stage, exitNames),
           flight: kind === 'launch' && !reducedMotion() ? captureFlight(slotRef.current) : null,
         }
       : null
@@ -218,8 +226,7 @@ export const ChatStage = ({
 
     // The composer travels from where it was. Reduced motion crossfades it in place instead.
     const from = captured.composer
-    const travels = captured.transition === 'launch' || captured.transition === 'home'
-    if (from && travels) {
+    if (from && captured.composerTravels) {
       const to = slot.getBoundingClientRect()
       const dx = from.left - to.left
       const dy = from.top - to.top
