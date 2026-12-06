@@ -12,6 +12,8 @@ import {
   IconPlusOutline14,
   SettingInlineConfirm,
   SettingRow,
+  SettingSection,
+  SettingsPageHeader,
   Switch,
 } from '@simple-syrup/lib-ui'
 import { useEffect, useId, useState, useSyncExternalStore } from 'react'
@@ -560,243 +562,271 @@ const ServerDetailView = ({
           ) : null}
 
           <div className={styles.detailSections}>
-            <SettingRow stack label={t('mcpApprovalPolicyLabel')}>
-              <fieldset className={styles.policyFieldset}>
-                <legend className={styles.srOnly}>{t('mcpApprovalPolicyLabel')}</legend>
-                {policyOptions.map((option) => {
-                  const checked = server.approvalPolicy === option.value
-                  return (
-                    <label
-                      key={option.value}
-                      className={checked ? styles.policyOptionSelected : styles.policyOption}
-                    >
-                      <input
-                        type="radio"
-                        name={policyGroupName}
-                        value={option.value}
-                        checked={checked}
-                        className={styles.policyRadio}
-                        onChange={() => handlePolicySelect(option.value)}
-                      />
-                      <span className={styles.policyText}>
-                        <span className={styles.policyLabel}>{option.label}</span>
-                        <span className={styles.policyDesc}>{option.description}</span>
-                      </span>
-                    </label>
-                  )
-                })}
-              </fieldset>
-              {confirmAllowAll ? (
-                <Banner
-                  tone="warning"
-                  compact
-                  action={
-                    <div className={styles.inlineActionRow}>
-                      <Button variant="outlined" size="s" onClick={() => setConfirmAllowAll(false)}>
-                        {t('mcpCancel')}
-                      </Button>
-                      <Button
-                        variant="primary"
-                        size="s"
-                        onClick={() => {
-                          setConfirmAllowAll(false)
-                          void client.updateServer(server.id, { approvalPolicy: 'allow-all' })
-                        }}
+            <SettingSection>
+              <SettingRow stack label={t('mcpApprovalPolicyLabel')}>
+                <fieldset className={styles.policyFieldset}>
+                  <legend className={styles.srOnly}>{t('mcpApprovalPolicyLabel')}</legend>
+                  {policyOptions.map((option) => {
+                    const checked = server.approvalPolicy === option.value
+                    return (
+                      <label
+                        key={option.value}
+                        className={checked ? styles.policyOptionSelected : styles.policyOption}
                       >
-                        {t('mcpPolicyAllowAllConfirmAction')}
-                      </Button>
-                    </div>
-                  }
-                >
-                  {t('mcpPolicyAllowAllConfirm', { name: server.name })}
-                </Banner>
-              ) : null}
-            </SettingRow>
-
-            {runtime.phase === 'ready' ? (
-              <SettingRow stack>
-                {totalTools > INLINE_TOOLS_THRESHOLD ? (
-                  <Disclosure
-                    className={styles.disclosureSection}
-                    label={
-                      <span className={styles.disclosureLabel}>
-                        <span className={styles.sectionTitle}>{t('mcpToolsLabel')}</span>
-                        <span className={styles.sectionCount}>
-                          {t('mcpToolsEnabledSummary', {
-                            enabled: enabledTools,
-                            total: totalTools,
-                          })}
+                        <input
+                          type="radio"
+                          name={policyGroupName}
+                          value={option.value}
+                          checked={checked}
+                          className={styles.policyRadio}
+                          onChange={() => handlePolicySelect(option.value)}
+                        />
+                        <span className={styles.policyText}>
+                          <span className={styles.policyLabel}>{option.label}</span>
+                          <span className={styles.policyDesc}>{option.description}</span>
                         </span>
-                      </span>
+                      </label>
+                    )
+                  })}
+                </fieldset>
+                {confirmAllowAll ? (
+                  <Banner
+                    tone="warning"
+                    compact
+                    action={
+                      <div className={styles.inlineActionRow}>
+                        <Button
+                          variant="outlined"
+                          size="s"
+                          shape="rounded"
+                          onClick={() => setConfirmAllowAll(false)}
+                        >
+                          {t('mcpCancel')}
+                        </Button>
+                        <Button
+                          variant="primary"
+                          size="s"
+                          shape="rounded"
+                          onClick={() => {
+                            setConfirmAllowAll(false)
+                            void client.updateServer(server.id, { approvalPolicy: 'allow-all' })
+                          }}
+                        >
+                          {t('mcpPolicyAllowAllConfirmAction')}
+                        </Button>
+                      </div>
                     }
-                    open={toolsOpen}
-                    onOpenChange={setToolsOpen}
                   >
-                    {renderToolsList()}
-                  </Disclosure>
-                ) : (
-                  <>
-                    <div className={styles.sectionHeaderStatic}>
-                      <span className={styles.sectionTitle}>{t('mcpToolsLabel')}</span>
-                      {totalTools > 0 ? (
-                        <span className={styles.sectionCount}>
-                          {t('mcpToolsEnabledSummary', {
-                            enabled: enabledTools,
-                            total: totalTools,
-                          })}
-                        </span>
-                      ) : null}
-                    </div>
-
-                    {totalTools === 0 ? (
-                      <p className={styles.mutedNote}>{t('mcpNoToolsExposed')}</p>
-                    ) : (
-                      renderToolsList()
-                    )}
-                  </>
-                )}
-
-                {extraCapabilities ? (
-                  <p className={styles.mutedNote}>
-                    {t('mcpAlsoProvides', { summary: extraCapabilities })}
-                  </p>
+                    {t('mcpPolicyAllowAllConfirm', { name: server.name })}
+                  </Banner>
                 ) : null}
               </SettingRow>
+            </SettingSection>
+
+            {runtime.phase === 'ready' ? (
+              <SettingSection>
+                <SettingRow stack>
+                  {totalTools > INLINE_TOOLS_THRESHOLD ? (
+                    <Disclosure
+                      className={styles.disclosureSection}
+                      label={
+                        <span className={styles.disclosureLabel}>
+                          <span className={styles.sectionTitle}>{t('mcpToolsLabel')}</span>
+                          <span className={styles.sectionCount}>
+                            {t('mcpToolsEnabledSummary', {
+                              enabled: enabledTools,
+                              total: totalTools,
+                            })}
+                          </span>
+                        </span>
+                      }
+                      open={toolsOpen}
+                      onOpenChange={setToolsOpen}
+                    >
+                      {renderToolsList()}
+                    </Disclosure>
+                  ) : (
+                    <>
+                      <div className={styles.sectionHeaderStatic}>
+                        <span className={styles.sectionTitle}>{t('mcpToolsLabel')}</span>
+                        {totalTools > 0 ? (
+                          <span className={styles.sectionCount}>
+                            {t('mcpToolsEnabledSummary', {
+                              enabled: enabledTools,
+                              total: totalTools,
+                            })}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      {totalTools === 0 ? (
+                        <p className={styles.mutedNote}>{t('mcpNoToolsExposed')}</p>
+                      ) : (
+                        renderToolsList()
+                      )}
+                    </>
+                  )}
+
+                  {extraCapabilities ? (
+                    <p className={styles.mutedNote}>
+                      {t('mcpAlsoProvides', { summary: extraCapabilities })}
+                    </p>
+                  ) : null}
+                </SettingRow>
+              </SettingSection>
             ) : null}
 
-            <SettingRow stack label={t('mcpConnectionLabel')}>
-              <div className={styles.connectionMeta}>
-                <code className={styles.connectionCode}>{fullEndpointLabel(server)}</code>
-                {server.config.transport === 'stdio' && server.config.cwd ? (
-                  <span className={styles.mutedNote}>
-                    {t('mcpWorkingDirValue', { cwd: server.config.cwd })}
-                  </span>
-                ) : null}
-              </div>
-              <div className={styles.actionRow}>
-                <Button
-                  variant="outlined"
-                  size="m"
-                  aria-label={`${t('mcpEditServer')} ${server.name}`}
-                  onClick={() => onEdit(false)}
-                >
-                  {t('mcpEditServer')}
-                </Button>
-                {showRefreshAction ? (
+            <SettingSection>
+              <SettingRow stack label={t('mcpConnectionLabel')}>
+                <div className={styles.connectionMeta}>
+                  <code className={styles.connectionCode}>{fullEndpointLabel(server)}</code>
+                  {server.config.transport === 'stdio' && server.config.cwd ? (
+                    <span className={styles.mutedNote}>
+                      {t('mcpWorkingDirValue', { cwd: server.config.cwd })}
+                    </span>
+                  ) : null}
+                </div>
+                <div className={styles.actionRow}>
                   <Button
                     variant="outlined"
-                    size="m"
-                    loading={refreshBusy}
-                    aria-label={`${
-                      runtime.phase === 'ready' ? t('mcpRefreshServer') : t('mcpReconnectServer')
-                    } ${server.name}`}
-                    onClick={() => void handleRefresh()}
+                    size="s"
+                    shape="rounded"
+                    aria-label={`${t('mcpEditServer')} ${server.name}`}
+                    onClick={() => onEdit(false)}
                   >
-                    {runtime.phase === 'ready' ? t('mcpRefreshServer') : t('mcpReconnectServer')}
+                    {t('mcpEditServer')}
                   </Button>
-                ) : null}
-                {server.config.transport === 'http' && runtime.phase !== 'auth_required' ? (
-                  secretSummary?.hasOauthToken ? (
-                    <SettingInlineConfirm
-                      confirming={confirmSignOut || signingOut}
-                      align="start"
-                      triggerLabel={t('mcpSignOut')}
-                      confirmLabel={t('mcpSignOutConfirm')}
-                      cancelLabel={t('mcpCancel')}
-                      busy={signingOut}
-                      onOpen={() => setConfirmSignOut(true)}
-                      onCancel={() => setConfirmSignOut(false)}
-                      onConfirm={() => void handleSignOut()}
-                    />
-                  ) : oauthBusy ? (
+                  {showRefreshAction ? (
                     <Button
                       variant="outlined"
-                      size="m"
-                      onClick={() => {
-                        void client.cancelOAuth(server.id)
-                      }}
+                      size="s"
+                      shape="rounded"
+                      loading={refreshBusy}
+                      aria-label={`${
+                        runtime.phase === 'ready' ? t('mcpRefreshServer') : t('mcpReconnectServer')
+                      } ${server.name}`}
+                      onClick={() => void handleRefresh()}
                     >
-                      {t('mcpCancelSignIn')}
+                      {runtime.phase === 'ready' ? t('mcpRefreshServer') : t('mcpReconnectServer')}
                     </Button>
-                  ) : (
-                    <Button variant="outlined" size="m" onClick={() => void handleSignIn()}>
-                      {t('mcpSignIn')}
-                    </Button>
-                  )
-                ) : null}
-              </div>
-            </SettingRow>
-
-            <SettingRow stack>
-              <Disclosure
-                className={styles.disclosureSection}
-                label={<span className={styles.sectionTitle}>{t('mcpDiagnosticsLabel')}</span>}
-                open={diagOpen}
-                onOpenChange={handleDiagnosticsOpenChange}
-              >
-                <div className={styles.diagBody}>
-                  <div className={styles.diagMeta}>
-                    {runtime.phase === 'ready' ? (
-                      <span>{t('mcpProtocolVersion', { version: runtime.era })}</span>
-                    ) : diagState.kind === 'ready' && diagState.data.era ? (
-                      <span>{t('mcpProtocolVersion', { version: diagState.data.era })}</span>
-                    ) : null}
-                    {secretCount > 0 ? (
-                      <span>
-                        {secretCount === 1
-                          ? t('mcpSecretsSummaryOne')
-                          : t('mcpSecretsSummaryMany', { count: secretCount })}
-                      </span>
-                    ) : null}
-                    {secretSummary?.hasOauthToken ? <span>{t('mcpOAuthConnected')}</span> : null}
-                  </div>
-
-                  {diagState.kind === 'loading' ? (
-                    <p className={styles.mutedNote} role="status" aria-live="polite">
-                      {t('mcpPickerLoading')}
-                    </p>
-                  ) : diagState.kind === 'error' ? (
-                    <Banner
-                      tone="error"
-                      compact
-                      action={
-                        <Button variant="outlined" size="s" onClick={() => void loadDiagnostics()}>
-                          {t('mcpDiagnosticsRetry')}
-                        </Button>
-                      }
-                    >
-                      {t('mcpDiagnosticsLoadError', { message: diagState.message })}
-                    </Banner>
-                  ) : diagState.kind === 'ready' ? (
-                    diagState.data.stderr.trim() ? (
-                      <pre className={styles.diagLog} tabIndex={0}>
-                        {diagState.data.stderr}
-                      </pre>
+                  ) : null}
+                  {server.config.transport === 'http' && runtime.phase !== 'auth_required' ? (
+                    secretSummary?.hasOauthToken ? (
+                      <SettingInlineConfirm
+                        confirming={confirmSignOut || signingOut}
+                        align="start"
+                        triggerLabel={t('mcpSignOut')}
+                        confirmLabel={t('mcpSignOutConfirm')}
+                        cancelLabel={t('mcpCancel')}
+                        busy={signingOut}
+                        onOpen={() => setConfirmSignOut(true)}
+                        onCancel={() => setConfirmSignOut(false)}
+                        onConfirm={() => void handleSignOut()}
+                      />
+                    ) : oauthBusy ? (
+                      <Button
+                        variant="outlined"
+                        size="s"
+                        shape="rounded"
+                        onClick={() => {
+                          void client.cancelOAuth(server.id)
+                        }}
+                      >
+                        {t('mcpCancelSignIn')}
+                      </Button>
                     ) : (
-                      <p className={styles.mutedNote}>{t('mcpDiagnosticsEmpty')}</p>
+                      <Button
+                        variant="outlined"
+                        size="s"
+                        shape="rounded"
+                        onClick={() => void handleSignIn()}
+                      >
+                        {t('mcpSignIn')}
+                      </Button>
                     )
                   ) : null}
                 </div>
-              </Disclosure>
-            </SettingRow>
+              </SettingRow>
 
-            <SettingRow
-              label={t('mcpRemoveServerLabel')}
-              description={t('mcpRemoveServerDescription', { name: server.name })}
-              action={
-                <SettingInlineConfirm
-                  confirming={confirmRemove || removing}
-                  align="end"
-                  triggerLabel={t('mcpRemoveServer')}
-                  confirmLabel={t('mcpRemoveServerConfirm', { name: server.name })}
-                  cancelLabel={t('mcpCancel')}
-                  busy={removing}
-                  onOpen={() => setConfirmRemove(true)}
-                  onCancel={() => setConfirmRemove(false)}
-                  onConfirm={() => void handleRemove()}
-                />
-              }
-            />
+              <SettingRow stack>
+                <Disclosure
+                  className={styles.disclosureSection}
+                  label={<span className={styles.sectionTitle}>{t('mcpDiagnosticsLabel')}</span>}
+                  open={diagOpen}
+                  onOpenChange={handleDiagnosticsOpenChange}
+                >
+                  <div className={styles.diagBody}>
+                    <div className={styles.diagMeta}>
+                      {runtime.phase === 'ready' ? (
+                        <span>{t('mcpProtocolVersion', { version: runtime.era })}</span>
+                      ) : diagState.kind === 'ready' && diagState.data.era ? (
+                        <span>{t('mcpProtocolVersion', { version: diagState.data.era })}</span>
+                      ) : null}
+                      {secretCount > 0 ? (
+                        <span>
+                          {secretCount === 1
+                            ? t('mcpSecretsSummaryOne')
+                            : t('mcpSecretsSummaryMany', { count: secretCount })}
+                        </span>
+                      ) : null}
+                      {secretSummary?.hasOauthToken ? <span>{t('mcpOAuthConnected')}</span> : null}
+                    </div>
+
+                    {diagState.kind === 'loading' ? (
+                      <p className={styles.mutedNote} role="status" aria-live="polite">
+                        {t('mcpPickerLoading')}
+                      </p>
+                    ) : diagState.kind === 'error' ? (
+                      <Banner
+                        tone="error"
+                        compact
+                        action={
+                          <Button
+                            variant="outlined"
+                            size="s"
+                            shape="rounded"
+                            onClick={() => void loadDiagnostics()}
+                          >
+                            {t('mcpDiagnosticsRetry')}
+                          </Button>
+                        }
+                      >
+                        {t('mcpDiagnosticsLoadError', { message: diagState.message })}
+                      </Banner>
+                    ) : diagState.kind === 'ready' ? (
+                      diagState.data.stderr.trim() ? (
+                        <pre className={styles.diagLog} tabIndex={0}>
+                          {diagState.data.stderr}
+                        </pre>
+                      ) : (
+                        <p className={styles.mutedNote}>{t('mcpDiagnosticsEmpty')}</p>
+                      )
+                    ) : null}
+                  </div>
+                </Disclosure>
+              </SettingRow>
+            </SettingSection>
+
+            <SettingSection>
+              <SettingRow
+                label={t('mcpRemoveServerLabel')}
+                description={t('mcpRemoveServerDescription', { name: server.name })}
+                action={
+                  <SettingInlineConfirm
+                    confirming={confirmRemove || removing}
+                    align="end"
+                    triggerVariant="dangerOutlined"
+                    triggerLabel={t('mcpRemoveServer')}
+                    confirmLabel={t('mcpRemoveServerConfirm', { name: server.name })}
+                    cancelLabel={t('mcpCancel')}
+                    busy={removing}
+                    onOpen={() => setConfirmRemove(true)}
+                    onCancel={() => setConfirmRemove(false)}
+                    onConfirm={() => void handleRemove()}
+                  />
+                }
+              />
+            </SettingSection>
           </div>
         </div>
       </DrillInPage>
@@ -886,22 +916,28 @@ export const createMcpSettings = (client: McpSettingsPort) => {
 
     if (servers.length === 0) {
       return (
-        <div className={styles.emptyWrap}>
-          <EmptyState
-            icon={<IconPlugOutline16 />}
-            title={t('mcpEmptyTitle')}
-            description={t('mcpEmptyDescription')}
-            action={
-              <Button
-                variant="primary"
-                size="m"
-                icon={<IconPlusOutline14 />}
-                onClick={() => setRoute({ kind: 'add' })}
-              >
-                {t('mcpAddServer')}
-              </Button>
-            }
-          />
+        <div className={styles.root}>
+          <SettingsPageHeader title={t('mcpPageTitle')} description={t('mcpPageDescription')} />
+          <SettingSection>
+            <div className={styles.emptyCard}>
+              <EmptyState
+                icon={<IconPlugOutline16 />}
+                title={t('mcpEmptyTitle')}
+                description={t('mcpEmptyDescription')}
+                action={
+                  <Button
+                    variant="primary"
+                    size="s"
+                    shape="rounded"
+                    icon={<IconPlusOutline14 />}
+                    onClick={() => setRoute({ kind: 'add' })}
+                  >
+                    {t('mcpAddServer')}
+                  </Button>
+                }
+              />
+            </div>
+          </SettingSection>
         </div>
       )
     }
@@ -939,18 +975,29 @@ const ServerListView = ({
   const t = mcpMessages.useTranslate()
   return (
     <div className={styles.root}>
-      <div className={styles.listToolbar}>
-        <span className={styles.listCount}>
-          {servers.length === 1
-            ? t('mcpServerCountOne')
-            : t('mcpServerCountMany', { count: servers.length })}
-        </span>
-        <Button variant="primary" size="m" icon={<IconPlusOutline14 />} onClick={onAdd}>
-          {t('mcpAddServer')}
-        </Button>
-      </div>
+      <SettingsPageHeader
+        title={t('mcpPageTitle')}
+        description={t('mcpPageDescription')}
+        action={
+          <Button
+            variant="primary"
+            size="s"
+            shape="rounded"
+            icon={<IconPlusOutline14 />}
+            onClick={onAdd}
+          >
+            {t('mcpAddServer')}
+          </Button>
+        }
+      />
 
-      <GroupedList>
+      <SettingSection
+        title={
+          servers.length === 1
+            ? t('mcpServerCountOne')
+            : t('mcpServerCountMany', { count: servers.length })
+        }
+      >
         {servers.map((server) => (
           <ServerListItem
             key={server.id}
@@ -961,7 +1008,7 @@ const ServerListView = ({
             onOpenOAuthEdit={onOpenOAuthEdit}
           />
         ))}
-      </GroupedList>
+      </SettingSection>
     </div>
   )
 }

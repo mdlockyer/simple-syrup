@@ -146,7 +146,7 @@ export const conversationsMessages = defineMessages({
     archivedChatsDeleteLabel: '删除「{title}」',
     archiveAllSessions: '归档所有对话',
     archiveAllSessionsDescription: '将所有活跃对话移至已归档对话。',
-    archiveAllSessionsAction: '全部归档…',
+    archiveAllSessionsAction: '全部归档',
     archiveAllSessionsConfirmTitle: '确认归档所有活跃对话？',
     archiveAllSessionsConfirmDescriptionOne:
       '当前 1 个活跃对话将移至已归档对话，可随时查看或恢复。',
@@ -480,7 +480,7 @@ export const conversationsMessages = defineMessages({
     archivedChatsDeleteLabel: 'Delete {title}',
     archiveAllSessions: 'Archive all chats',
     archiveAllSessionsDescription: 'Move all active chats to Archived chats.',
-    archiveAllSessionsAction: 'Archive all…',
+    archiveAllSessionsAction: 'Archive all',
     archiveAllSessionsConfirmTitle: 'Archive all active chats?',
     archiveAllSessionsConfirmDescriptionOne:
       'Your 1 active chat will move to Archived chats. You can view or unarchive it anytime.',

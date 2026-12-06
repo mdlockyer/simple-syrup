@@ -3,8 +3,10 @@ import { defineMessages } from '@simple-syrup/spine/i18n'
 export const historyBackupMessages = defineMessages({
   'zh-CN': {
     cancel: '取消',
-    delete: '删除…',
+    delete: '删除',
     upload: '上传',
+    backupSection: '备份',
+    dangerSection: '危险操作',
     backupIncomplete: '文件内容不完整，无法导入',
     backupInvalidJson: '文件不是有效的 JSON',
     backupUnrecognized: '无法识别该文件，请选择 Simple Syrup 导出的历史对话 ZIP 文件',
@@ -25,7 +27,7 @@ export const historyBackupMessages = defineMessages({
     historyExportFailed: '导出失败：{message}',
     exportAllLabel: '导出所有历史对话',
     historyExportDescription:
-      '包含所有对话（含已归档）、附件、生成文件、工具记录与自定义指令，不包含 API Key。',
+      '包含所有对话（含已归档）、附件、生成文件、工具记录与自定义指令，不包含 API 密钥。',
     exportAllDownload: '下载',
     deleteAllSessions: '删除所有对话',
     deleteAllSessionsModalTitle: '删除后，所有对话都将被清空且无法找回',
@@ -37,8 +39,10 @@ export const historyBackupMessages = defineMessages({
   },
   'en-US': {
     cancel: 'Cancel',
-    delete: 'Delete…',
+    delete: 'Delete',
     upload: 'Upload',
+    backupSection: 'Backup',
+    dangerSection: 'Danger zone',
     backupIncomplete: 'The file is incomplete and cannot be imported.',
     backupInvalidJson: 'The file is not valid JSON.',
     backupUnrecognized: 'File not recognized. Please choose a Simple Syrup chat history ZIP.',
@@ -61,7 +65,7 @@ export const historyBackupMessages = defineMessages({
     historyExportFailed: 'Export failed: {message}',
     exportAllLabel: 'Export all chats',
     historyExportDescription:
-      'Includes all active and archived chats, attachments, generated files, tool history, and custom instructions. Your API Key is not included.',
+      'Includes all active and archived chats, attachments, generated files, tool history, and custom instructions. API keys are not included.',
     exportAllDownload: 'Download',
     deleteAllSessions: 'Delete all chats',
     deleteAllSessionsModalTitle: 'Once deleted, all chats will be cleared and cannot be recovered.',

@@ -13,8 +13,6 @@ export const en = {
   settingsSectionLocalTools: 'Local tools',
   settingsDataDescription: 'Archived chats, local backups, and reset options.',
   settingsSectionArchives: 'Archives',
-  settingsSectionBackup: 'Backup',
-  settingsSectionDanger: 'Danger zone',
   retry: 'Retry',
   errorBoundaryTitle: 'Something went wrong',
   errorBoundaryDescription: 'An unexpected error occurred. Try again or reload the app.',

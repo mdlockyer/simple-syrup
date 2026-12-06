@@ -11,8 +11,6 @@ export const zh = {
   settingsSectionLocalTools: '本地工具',
   settingsDataDescription: '已归档对话、本地备份与数据清理。',
   settingsSectionArchives: '归档',
-  settingsSectionBackup: '备份',
-  settingsSectionDanger: '危险操作',
   retry: '重试',
   errorBoundaryTitle: '界面渲染出错',
   errorBoundaryDescription: '发生意外错误，请重试或重新加载应用。',
