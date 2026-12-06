@@ -119,11 +119,13 @@ export const ChatStage = ({
   const { composerDock: ComposerDock, useHasComposerDock = useNoDock } = deps.ui
   const sessionId = session?.id ?? null
   const hasDock = useHasComposerDock(sessionId ?? '') && sessionId !== null
+  const hasComposer = !session?.archived && !hasDock
 
   const stageRef = useRef<HTMLDivElement | null>(null)
   const slotRef = useRef<HTMLDivElement | null>(null)
   const ghostLayerRef = useRef<HTMLDivElement | null>(null)
   const launchedFromRef = useRef<string | null | undefined>(undefined)
+  const prevHadComposerRef = useRef(hasComposer)
   const capturedRef = useRef<Captured | null>(null)
 
   const [shown, setShown] = useState(sessionId)
@@ -147,10 +149,12 @@ export const ChatStage = ({
     const stage = stageRef.current
     const composerTravels =
       kind === 'launch' ||
-      (kind === 'home' && !hasDock) ||
-      (kind === 'open' && !session?.archived && !hasDock)
+      (kind === 'home' && prevHadComposerRef.current) ||
+      (kind === 'open' && hasComposer)
     const exitNames =
-      kind === 'open' && !composerTravels ? [...EXITS.open, 'composer'] : EXITS[kind]
+      (kind === 'open' || kind === 'home') && !composerTravels
+        ? [...EXITS[kind], 'composer']
+        : EXITS[kind]
     capturedRef.current = stage
       ? {
           transition: kind,
@@ -174,6 +178,7 @@ export const ChatStage = ({
       setGreetingKey(pickWelcomeGreeting())
     }
   }
+  prevHadComposerRef.current = hasComposer
 
   useLayoutEffect(() => {
     const captured = capturedRef.current
@@ -226,17 +231,23 @@ export const ChatStage = ({
 
     // The composer travels from where it was. Reduced motion crossfades it in place instead.
     const from = captured.composer
-    if (from && captured.composerTravels) {
-      const to = slot.getBoundingClientRect()
-      const dx = from.left - to.left
-      const dy = from.top - to.top
-      if (reduced) {
+    if (reduced) {
+      if (
+        captured.transition === 'launch' ||
+        captured.transition === 'home' ||
+        captured.transition === 'open'
+      ) {
         const fade = slot.animate([{ opacity: 0 }, { opacity: 1 }], {
           duration: 150,
           easing: readMotionToken(slot, '--ui-ease-fade'),
         })
         cleanups.push(() => fade.cancel())
-      } else if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+      }
+    } else if (from && captured.composerTravels) {
+      const to = slot.getBoundingClientRect()
+      const dx = from.left - to.left
+      const dy = from.top - to.top
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
         const travel = slot.animate(
           [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
           {

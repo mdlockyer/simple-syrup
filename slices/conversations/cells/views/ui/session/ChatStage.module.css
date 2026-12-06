@@ -273,8 +273,7 @@
     }
 
     .stage[data-transition] [data-stage-enter],
-    .stage[data-transition] [data-stage-enter='messages'] > [data-stage-message],
-    .stage[data-transition='open'] .composerSlot:not(.ghost) {
+    .stage[data-transition] [data-stage-enter='messages'] > [data-stage-message] {
       animation: stage-fade-in 150ms var(--ui-ease-fade) both;
     }
   }

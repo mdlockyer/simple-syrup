@@ -612,27 +612,33 @@ fn resolve_worker_key(worker_id: &Option<String>, session_id: &Option<String>) -
     format!("session:{}", session_key(session_id))
 }
 
-fn resolve_host_working_dir(raw: Option<&str>) -> Result<PathBuf, String> {
+fn resolve_host_dir(raw: &str, label: &str) -> Result<PathBuf, String> {
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    let candidate = match raw.map(str::trim).filter(|s| !s.is_empty()) {
-        Some("~") => home.clone().ok_or_else(|| "HOME is not set".to_string())?,
-        Some(path) if path.starts_with("~/") => {
-            let base = home.clone().ok_or_else(|| "HOME is not set".to_string())?;
+    let candidate = match raw.trim() {
+        "~" => home.ok_or_else(|| "HOME is not set".to_string())?,
+        path if path.starts_with("~/") => {
+            let base = home.ok_or_else(|| "HOME is not set".to_string())?;
             base.join(&path[2..])
         }
-        Some(path) => PathBuf::from(path),
-        None => match home {
-            Some(h) if h.is_dir() => h,
-            _ => std::env::current_dir()
-                .map_err(|e| format!("resolve fallback host working dir: {e}"))?,
-        },
+        path => PathBuf::from(path),
     };
     if !candidate.is_dir() {
-        return Err(format!(
-            "host working directory does not exist: {}",
-            candidate.display()
-        ));
+        return Err(format!("{label} does not exist: {}", candidate.display()));
     }
+    std::fs::canonicalize(&candidate)
+        .map_err(|e| format!("canonicalize {label} {}: {e}", candidate.display()))
+}
+
+fn resolve_host_working_dir(raw: Option<&str>) -> Result<PathBuf, String> {
+    if let Some(trimmed) = raw.map(str::trim).filter(|s| !s.is_empty()) {
+        return resolve_host_dir(trimmed, "host working directory");
+    }
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let candidate = match home {
+        Some(h) if h.is_dir() => h,
+        _ => std::env::current_dir()
+            .map_err(|e| format!("resolve fallback host working dir: {e}"))?,
+    };
     std::fs::canonicalize(&candidate)
         .map_err(|e| format!("canonicalize host working dir {}: {e}", candidate.display()))
 }
@@ -748,21 +754,26 @@ pub async fn python_stage_upload<R: tauri::Runtime>(
     .map_err(|e| format!("python stage upload panicked: {e}"))?
 }
 
-fn resolve_host_project_dirs(raw_dirs: Option<&[String]>) -> Result<Vec<PathBuf>, String> {
-    let Some(dirs) = raw_dirs else {
-        return Ok(Vec::new());
-    };
+fn resolve_host_project_dirs(
+    raw_dirs: Option<&[String]>,
+    fallback_cwd: &Path,
+) -> Result<Vec<PathBuf>, String> {
     let mut resolved = Vec::new();
     let mut seen = HashSet::new();
-    for raw in dirs {
-        let trimmed = raw.trim();
-        if trimmed.is_empty() {
-            continue;
+    if let Some(dirs) = raw_dirs {
+        for raw in dirs {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            let canonical = resolve_host_dir(trimmed, "project directory")?;
+            if seen.insert(canonical.clone()) {
+                resolved.push(canonical);
+            }
         }
-        let canonical = resolve_host_working_dir(Some(trimmed))?;
-        if seen.insert(canonical.clone()) {
-            resolved.push(canonical);
-        }
+    }
+    if resolved.is_empty() {
+        resolved.push(fallback_cwd.to_path_buf());
     }
     Ok(resolved)
 }
@@ -812,8 +823,8 @@ pub async fn python_run<R: tauri::Runtime>(
         } else {
             None
         };
-        let requested_project_dirs = if mode == ExecutionMode::Host {
-            resolve_host_project_dirs(project_dirs.as_deref())?
+        let requested_project_dirs = if let Some(ref cwd) = requested_host_cwd {
+            resolve_host_project_dirs(project_dirs.as_deref(), cwd)?
         } else {
             Vec::new()
         };
@@ -1243,6 +1254,59 @@ mod tests {
                 "symlink escape inside workspace must be rejected via canonicalize, got: {sym_err}"
             );
         }
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn resolve_host_project_dirs_matches_standalone_cwd_and_errors_loudly_on_missing_dir() {
+        let base = std::env::temp_dir().join(format!(
+            "simple-syrup-proj-dirs-test-{}",
+            std::process::id()
+        ));
+        let dir_a = base.join("a");
+        let dir_b = base.join("b");
+        let missing = base.join("does-not-exist");
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&dir_a).unwrap();
+        std::fs::create_dir_all(&dir_b).unwrap();
+
+        let canon_a = std::fs::canonicalize(&dir_a).unwrap();
+        let canon_b = std::fs::canonicalize(&dir_b).unwrap();
+
+        // Standalone folder (None) resolves identically to a 1-folder project pointing at that folder.
+        let standalone = resolve_host_project_dirs(None, &canon_a).unwrap();
+        let single_project =
+            resolve_host_project_dirs(Some(&[dir_a.to_string_lossy().into_owned()]), &canon_a)
+                .unwrap();
+        assert_eq!(standalone, single_project);
+        assert_eq!(standalone, vec![canon_a.clone()]);
+
+        // Multi-folder projects deduplicate canonical paths preserving order.
+        let multi = resolve_host_project_dirs(
+            Some(&[
+                dir_a.to_string_lossy().into_owned(),
+                dir_b.to_string_lossy().into_owned(),
+                dir_a.to_string_lossy().into_owned(),
+            ]),
+            &canon_a,
+        )
+        .unwrap();
+        assert_eq!(multi, vec![canon_a.clone(), canon_b]);
+
+        // Missing project directories report "project directory does not exist".
+        let err = resolve_host_project_dirs(
+            Some(&[
+                dir_a.to_string_lossy().into_owned(),
+                missing.to_string_lossy().into_owned(),
+            ]),
+            &canon_a,
+        )
+        .unwrap_err();
+        assert!(
+            err.contains("project directory does not exist"),
+            "unexpected error: {err}"
+        );
 
         let _ = std::fs::remove_dir_all(&base);
     }

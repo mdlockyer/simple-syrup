@@ -8,7 +8,7 @@ import {
   TextField,
   handleMenuRowKey,
 } from '@simple-syrup/lib-ui'
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { pythonMessages } from './messages.js'
 import {
   compactPathOf,
@@ -75,8 +75,16 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
     const [picking, setPicking] = useState(false)
     const anchorRef = useRef<HTMLButtonElement>(null)
     const contentRef = useRef<HTMLDivElement>(null)
+    const visible = port.isVisible()
 
-    if (!port.isVisible()) {
+    useEffect(() => {
+      if (!visible && open) {
+        setOpen(false)
+        setSearch('')
+      }
+    }, [visible, open])
+
+    if (!visible) {
       return null
     }
 

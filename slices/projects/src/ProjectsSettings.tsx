@@ -12,7 +12,7 @@ import {
   SettingsPageHeader,
   TextField,
 } from '@simple-syrup/lib-ui'
-import { useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { projectsMessages } from './messages.js'
 import {
   compactPathOf,
@@ -73,6 +73,18 @@ export const createProjectsSettings = (deps: {
     const [confirmingDiscard, setConfirmingDiscard] = useState(false)
     const [confirmingDelete, setConfirmingDelete] = useState(false)
 
+    const mountedRef = useRef(true)
+    const nameValueRef = useRef(name)
+    nameValueRef.current = name
+    const dirsRef = useRef(dirs)
+    dirsRef.current = dirs
+    useEffect(() => {
+      mountedRef.current = true
+      return () => {
+        mountedRef.current = false
+      }
+    }, [])
+
     const isDirty = !editing && (name.trim().length > 0 || dirs.length > 0)
 
     const persistEdit = (nextName: string, nextDirs: readonly string[]) => {
@@ -100,31 +112,36 @@ export const createProjectsSettings = (deps: {
       }
       setPicking(true)
       try {
-        const picked = await pickFolder(dirs.at(-1))
-        if (!picked) {
+        const picked = await pickFolder(dirsRef.current.at(-1))
+        if (!mountedRef.current || !picked) {
           return
         }
         const normalized = normalizeProjectDir(picked)
         if (!normalized) {
           return
         }
-        if (dirs.includes(normalized)) {
+        const currentDirs = dirsRef.current
+        const currentName = nameValueRef.current
+        if (currentDirs.includes(normalized)) {
           setDuplicateNotice(t('projectsFolderAlreadyAdded', { folder: folderNameOf(normalized) }))
           return
         }
         setDuplicateNotice(null)
         setDirsError(null)
         setConfirmingDiscard(false)
-        const nextDirs = [...dirs, normalized]
-        const nextName = !name.trim() ? folderNameOf(normalized) : name
+        const nextDirs = [...currentDirs, normalized]
+        const shouldAutoFillName = !editing && !currentName.trim()
+        const nextName = shouldAutoFillName ? folderNameOf(normalized) : currentName
         setDirs(nextDirs)
-        if (!name.trim()) {
+        if (shouldAutoFillName) {
           setName(nextName)
           setNameError(null)
         }
         persistEdit(nextName, nextDirs)
       } finally {
-        setPicking(false)
+        if (mountedRef.current) {
+          setPicking(false)
+        }
       }
     }
 
