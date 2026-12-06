@@ -356,7 +356,6 @@
     max-height: 180px;
     overflow: auto;
     border-radius: var(--ui-radius-sm);
-    border: 1px solid var(--ui-border-default);
     background-color: var(--ui-surface-sunken);
     color: var(--ui-text-primary);
     font: var(--ui-type-code-block);

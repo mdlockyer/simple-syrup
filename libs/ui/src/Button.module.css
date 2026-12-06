@@ -176,7 +176,8 @@
   .dangerOutlined {
     color: var(--ui-danger-text);
     background-color: var(--ui-surface-input);
-    border-color: var(--ui-danger-border);
+    border-color: transparent;
+    box-shadow: var(--ui-elevation-1);
     font-weight: 500;
 
     @media (hover: hover) {

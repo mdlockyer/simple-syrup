@@ -49,7 +49,6 @@
     box-sizing: border-box;
     padding: var(--ui-space-2) var(--ui-space-3);
     border-radius: var(--ui-radius-sm);
-    border: 1px solid var(--ui-border-default);
     background-color: var(--ui-surface-sunken);
     color: var(--ui-text-primary);
     font: var(--ui-type-caption);
@@ -65,21 +64,18 @@
     }
   }
 
-  /* Status banners: tinted surface and text, hairline border, no heavy coloured outline. */
+  /* Status banners: tinted surface and text, no heavy coloured outline. */
   .bannerWarning {
-    border-color: var(--ui-border-subtle);
     background-color: var(--ui-warning-subtle);
     color: var(--ui-warning-text);
   }
 
   .bannerError {
-    border-color: var(--ui-border-subtle);
     background-color: var(--ui-danger-subtle);
     color: var(--ui-danger-text);
   }
 
   .bannerSuccess {
-    border-color: var(--ui-border-subtle);
     background-color: var(--ui-success-subtle);
     color: var(--ui-success-text);
   }
@@ -135,7 +131,6 @@
     height: var(--ui-control-xl);
     border-radius: var(--ui-radius-md);
     background-color: var(--ui-surface-sunken);
-    border: 1px solid var(--ui-border-default);
     color: var(--ui-text-secondary);
 
     svg {

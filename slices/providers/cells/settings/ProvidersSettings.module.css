@@ -55,14 +55,15 @@
     height: var(--ui-control-xs);
     padding: 0 var(--ui-space-2-5);
     border-radius: var(--ui-radius-sm);
-    border: 1px solid var(--ui-border-default);
+    border: none;
     background-color: var(--ui-surface-input);
+    box-shadow: var(--ui-elevation-1);
     color: var(--ui-text-primary);
     font: var(--ui-type-micro);
     cursor: pointer;
     transition:
       background-color var(--ui-duration-fast) var(--ui-ease-standard),
-      border-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard),
       transform var(--ui-duration-fast) var(--ui-ease-panel);
   }
 
@@ -77,14 +78,14 @@
 
   @media (hover: hover) and (pointer: fine) {
     .candidateChip:hover {
-      background-color: var(--ui-interactive-hover);
+      background-color: var(--ui-surface-raised-1);
     }
   }
 
   .candidateChipActive {
-    border-color: var(--ui-accent-solid);
     background-color: var(--ui-accent-subtle);
     color: var(--ui-accent-text);
+    box-shadow: none;
   }
 
   .chipMark {
