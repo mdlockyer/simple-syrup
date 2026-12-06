@@ -52,7 +52,7 @@ export const RunMenu = ({
   disabled?: boolean
 }) => {
   const t = useTranslate()
-  const { deps, useReasoningEffort, setReasoningEffort } = useConversations()
+  const { useReasoningEffort, setReasoningEffort } = useConversations()
   const { spec, providerLabel, chooser } = useModelSnapshot()
   const effort = useReasoningEffort((state) => state.effort)
   const reasoning = describeReasoning(spec, effort)
@@ -143,15 +143,6 @@ export const RunMenu = ({
           ))}
         </>
       ) : null}
-      <div className={styles.separator} role="separator" />
-      <MenuRow
-        label={t('runMenuManageTools')}
-        trailing={<IconChevronRightOutline14 />}
-        onClick={() => {
-          setOpen(false)
-          deps.ui.openSettings('tools')
-        }}
-      />
     </>
   )
 
