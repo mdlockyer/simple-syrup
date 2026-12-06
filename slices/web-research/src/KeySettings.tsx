@@ -1,22 +1,23 @@
 import {
+  ActionKeyField,
   Badge,
   Button,
-  IconCheckOutline16,
+  GroupedList,
+  GroupedRow,
   IconKeyOutline16,
-  IconPlusOutline14,
-  LinkButton,
-  PasswordField,
+  InlineLink,
   SettingInlineConfirm,
-  SettingRow,
   useIsMobile,
+  type ActionKeyFieldPhase,
 } from '@simple-syrup/lib-ui'
-import { useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyVerification } from './firecrawl.js'
 import type { KeyStore } from './key.js'
 import { webResearchMessages } from './messages.js'
 import styles from './KeySettings.module.css'
 
 const FIRECRAWL_KEYS_URL = 'https://www.firecrawl.dev/app/api-keys'
+const SAVED_HOLD_MS = 650
 
 type KeyFailure =
   | { readonly kind: 'empty' }
@@ -29,6 +30,7 @@ type KeyEditorPhase =
   | { readonly kind: 'clearing' }
   | { readonly kind: 'editing'; readonly draft: string; readonly error: KeyFailure | null }
   | { readonly kind: 'verifying'; readonly draft: string }
+  | { readonly kind: 'saved'; readonly draft: string }
 
 const maskFirecrawlKey = (key: string): string => {
   if (key.length <= 8) {
@@ -61,7 +63,7 @@ const describeFailure = (
       : tr('keyVerificationFailed', { message: check.message })
 }
 
-/** Editor state for the Firecrawl key view; held by the settings dialog across tab switches. */
+/** Editor state for the Firecrawl key view; held by the settings window across tab switches. */
 export const createUseKeyEditor =
   (keys: KeyStore, verifyKey: (key: string) => Promise<KeyVerification>) => () => {
     const state = useSyncExternalStore(keys.subscribe, keys.getState, keys.getState)
@@ -71,8 +73,19 @@ export const createUseKeyEditor =
       verified: false,
       error: null,
     })
+    const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+    const clearSavedTimer = useCallback(() => {
+      if (savedTimerRef.current !== null) {
+        clearTimeout(savedTimerRef.current)
+        savedTimerRef.current = null
+      }
+    }, [])
+
+    useEffect(() => clearSavedTimer, [clearSavedTimer])
 
     const setDraft = (draft: string) => {
+      clearSavedTimer()
       setPhase((prev) => {
         if (prev.kind === 'editing') {
           const clearError =
@@ -83,10 +96,22 @@ export const createUseKeyEditor =
       })
     }
 
-    const startEdit = () => setPhase({ kind: 'editing', draft: '', error: null })
-    const cancelEdit = () => setPhase({ kind: 'viewing', verified: false, error: null })
-    const openRemoveConfirm = () => setPhase({ kind: 'confirmingRemove', error: null })
-    const cancelRemoveConfirm = () => setPhase({ kind: 'viewing', verified: false, error: null })
+    const startEdit = () => {
+      clearSavedTimer()
+      setPhase({ kind: 'editing', draft: '', error: null })
+    }
+    const cancelEdit = () => {
+      clearSavedTimer()
+      setPhase({ kind: 'viewing', verified: false, error: null })
+    }
+    const openRemoveConfirm = () => {
+      clearSavedTimer()
+      setPhase({ kind: 'confirmingRemove', error: null })
+    }
+    const cancelRemoveConfirm = () => {
+      clearSavedTimer()
+      setPhase({ kind: 'viewing', verified: false, error: null })
+    }
 
     const submit = async () => {
       const rawDraft = phase.kind === 'editing' ? phase.draft : ''
@@ -95,9 +120,10 @@ export const createUseKeyEditor =
         setPhase({ kind: 'editing', draft: rawDraft, error: { kind: 'empty' } })
         return
       }
-      if (phase.kind === 'verifying') {
+      if (phase.kind === 'verifying' || phase.kind === 'saved') {
         return
       }
+      clearSavedTimer()
       setPhase({ kind: 'verifying', draft: rawDraft })
       try {
         const result = await verifyKey(trimmed)
@@ -106,7 +132,11 @@ export const createUseKeyEditor =
           return
         }
         await keys.setApiKey(trimmed)
-        setPhase({ kind: 'viewing', verified: true, error: null })
+        setPhase({ kind: 'saved', draft: rawDraft })
+        savedTimerRef.current = setTimeout(() => {
+          savedTimerRef.current = null
+          setPhase({ kind: 'viewing', verified: true, error: null })
+        }, SAVED_HOLD_MS)
       } catch (error) {
         setPhase({ kind: 'editing', draft: rawDraft, error: failedCheck(error) })
       }
@@ -116,6 +146,7 @@ export const createUseKeyEditor =
       if (!apiKey || phase.kind === 'testing' || phase.kind === 'clearing') {
         return
       }
+      clearSavedTimer()
       setPhase({ kind: 'testing' })
       try {
         const result = await verifyKey(apiKey)
@@ -133,6 +164,7 @@ export const createUseKeyEditor =
       if (phase.kind === 'clearing') {
         return
       }
+      clearSavedTimer()
       setPhase({ kind: 'clearing' })
       try {
         await keys.setApiKey(null)
@@ -158,16 +190,25 @@ export const createUseKeyEditor =
 
 export type KeyEditor = ReturnType<ReturnType<typeof createUseKeyEditor>>
 
-export const KeySettings = ({ editor }: { editor: KeyEditor }) => {
+export const KeySettings = ({
+  editor,
+  openExternal,
+}: {
+  readonly editor: KeyEditor
+  readonly openExternal?: (url: string) => void | Promise<void>
+}) => {
   const tr = webResearchMessages.useTranslate()
   const isMobile = useIsMobile()
   const { apiKey, phase } = editor
-  const editing = phase.kind === 'editing' || phase.kind === 'verifying'
+  const editing = phase.kind === 'editing' || phase.kind === 'verifying' || phase.kind === 'saved'
+  const showField = editing || !apiKey
   const draft = editing ? phase.draft : ''
   const verifying = phase.kind === 'verifying'
+  const saved = phase.kind === 'saved'
   const testing = phase.kind === 'testing'
   const clearing = phase.kind === 'clearing'
   const verified = phase.kind === 'viewing' && phase.verified
+  const fieldPhase: ActionKeyFieldPhase = verifying ? 'busy' : saved ? 'done' : 'idle'
   const errorMessage = describeFailure(
     phase.kind === 'editing' || phase.kind === 'viewing' || phase.kind === 'confirmingRemove'
       ? phase.error
@@ -175,134 +216,125 @@ export const KeySettings = ({ editor }: { editor: KeyEditor }) => {
     tr
   )
 
-  return (
-    <>
-      <SettingRow stack>
-        <div className={styles.secret}>
-          <div className={styles.header}>
-            <div className={styles.title}>{tr('firecrawlKeyLabel')}</div>
-            {!editing && apiKey && verified ? (
-              <Badge tone="success" icon={<IconCheckOutline16 />}>
-                {tr('keyVerified')}
-              </Badge>
-            ) : null}
-          </div>
-          <div className={styles.description}>{tr('firecrawlKeyDescription')}</div>
+  const handleOpenConsole = () => {
+    if (openExternal) {
+      void openExternal(FIRECRAWL_KEYS_URL)
+      return
+    }
+    window.open(FIRECRAWL_KEYS_URL, '_blank', 'noopener,noreferrer')
+  }
 
-          {editing ? (
-            <>
-              <PasswordField
-                placeholder={tr('firecrawlKeyPlaceholder')}
-                showLabel={tr('keyShow')}
-                hideLabel={tr('keyHide')}
-                error={errorMessage}
-                autoFocus={!isMobile}
-                value={draft}
-                onChange={(event) => editor.setDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                    void editor.submit()
-                  } else if (event.key === 'Escape') {
-                    event.stopPropagation()
-                    editor.cancelEdit()
-                  }
-                }}
-              />
-              <div className={styles.actions}>
-                <Button
-                  variant="primary"
-                  size="m"
-                  loading={verifying}
-                  disabled={verifying}
-                  onClick={() => void editor.submit()}
-                >
-                  {verifying ? tr('keyVerifying') : tr('save')}
-                </Button>
-                <Button
-                  variant="outlined"
-                  size="m"
-                  disabled={verifying}
-                  onClick={editor.cancelEdit}
-                >
-                  {tr('cancel')}
-                </Button>
-              </div>
-            </>
-          ) : apiKey ? (
-            <>
-              <div className={styles.savedBox}>
-                <span className={styles.savedIcon}>
-                  <IconKeyOutline16 />
-                </span>
-                <span className={styles.savedMask}>{maskFirecrawlKey(apiKey)}</span>
-              </div>
-              {errorMessage ? (
-                <div className={styles.errorRow} role="alert">
-                  <span>{errorMessage}</span>
-                </div>
-              ) : null}
-              <div className={styles.actions}>
-                <Button
-                  variant="outlined"
-                  size="m"
-                  disabled={testing || clearing}
-                  onClick={editor.startEdit}
-                >
-                  {tr('keyChange')}
-                </Button>
-                <Button
-                  variant="outlined"
-                  size="m"
-                  loading={testing}
-                  disabled={testing || clearing}
-                  onClick={() => void editor.testExisting()}
-                >
-                  {testing ? tr('keyVerifying') : tr('keyTest')}
-                </Button>
-                <SettingInlineConfirm
-                  confirming={phase.kind === 'confirmingRemove' || clearing}
-                  align="start"
-                  triggerLabel={tr('keyRemove')}
-                  confirmLabel={tr('keyRemoveConfirm')}
-                  cancelLabel={tr('cancel')}
-                  disabled={testing}
-                  busy={clearing}
-                  onOpen={editor.openRemoveConfirm}
-                  onCancel={editor.cancelRemoveConfirm}
-                  onConfirm={() => void editor.clear()}
-                />
-              </div>
-            </>
-          ) : (
+  return (
+    <section className={styles.section}>
+      <div className={styles.sectionHeader}>
+        <span>{tr('firecrawlKeyLabel')}</span>
+        <InlineLink tone="accent" external onClick={handleOpenConsole}>
+          {tr('consoleAction')}
+        </InlineLink>
+      </div>
+      <p className={styles.description}>{tr('firecrawlKeyDescription')}</p>
+
+      {showField ? (
+        <form
+          className={styles.form}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault()
+            void editor.submit()
+          }}
+        >
+          <ActionKeyField
+            value={draft}
+            onChange={(next) => editor.setDraft(next)}
+            phase={fieldPhase}
+            error={Boolean(errorMessage)}
+            locked={verifying || saved}
+            submitDisabled={!draft.trim() || verifying || saved}
+            submitLabel={verifying ? tr('keyVerifying') : tr('save')}
+            showKeyLabel={tr('keyShow')}
+            hideKeyLabel={tr('keyHide')}
+            placeholder={tr('firecrawlKeyPlaceholder')}
+            autoFocus={Boolean(apiKey) && editing && !isMobile}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && apiKey) {
+                event.stopPropagation()
+                editor.cancelEdit()
+              }
+            }}
+          />
+          {errorMessage ? (
+            <div className={styles.statusError} role="alert">
+              {errorMessage}
+            </div>
+          ) : !apiKey ? (
+            <div className={styles.caption}>{tr('firecrawlKeyKeylessStatus')}</div>
+          ) : null}
+          {apiKey ? (
             <div className={styles.actions}>
               <Button
                 variant="outlined"
-                size="m"
-                icon={<IconPlusOutline14 />}
-                onClick={editor.startEdit}
+                size="s"
+                disabled={verifying || saved}
+                onClick={editor.cancelEdit}
               >
-                {tr('firecrawlKeyAdd')}
+                {tr('cancel')}
               </Button>
-              <span className={styles.description}>{tr('firecrawlKeyKeylessStatus')}</span>
             </div>
-          )}
-        </div>
-      </SettingRow>
-
-      <SettingRow
-        label={tr('firecrawlConsoleLabel')}
-        description={tr('firecrawlConsoleDescription')}
-        action={
-          <LinkButton
-            href={FIRECRAWL_KEYS_URL}
-            target="_blank"
-            rel="noreferrer"
-            data-external-browser="true"
-          >
-            <span>{tr('consoleAction')}</span>
-          </LinkButton>
-        }
-      />
-    </>
+          ) : null}
+        </form>
+      ) : (
+        <>
+          <GroupedList>
+            <GroupedRow
+              title={
+                <span className={styles.savedIdentity}>
+                  <span className={styles.savedIcon} aria-hidden="true">
+                    <IconKeyOutline16 />
+                  </span>
+                  <span className={styles.savedMask}>{maskFirecrawlKey(apiKey)}</span>
+                </span>
+              }
+              action={verified ? <Badge tone="success">{tr('keyVerified')}</Badge> : undefined}
+            />
+          </GroupedList>
+          {errorMessage ? (
+            <div className={styles.statusError} role="alert">
+              {errorMessage}
+            </div>
+          ) : null}
+          <div className={styles.actions}>
+            <Button
+              variant="outlined"
+              size="m"
+              disabled={testing || clearing}
+              onClick={editor.startEdit}
+            >
+              {tr('keyChange')}
+            </Button>
+            <Button
+              variant="outlined"
+              size="m"
+              loading={testing}
+              disabled={testing || clearing}
+              onClick={() => void editor.testExisting()}
+            >
+              {testing ? tr('keyVerifying') : tr('keyTest')}
+            </Button>
+            <SettingInlineConfirm
+              confirming={phase.kind === 'confirmingRemove' || clearing}
+              align="start"
+              triggerLabel={tr('keyRemove')}
+              confirmLabel={tr('keyRemoveConfirm')}
+              cancelLabel={tr('cancel')}
+              disabled={testing}
+              busy={clearing}
+              onOpen={editor.openRemoveConfirm}
+              onCancel={editor.cancelRemoveConfirm}
+              onConfirm={() => void editor.clear()}
+            />
+          </div>
+        </>
+      )}
+    </section>
   )
 }

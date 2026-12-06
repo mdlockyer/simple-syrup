@@ -707,14 +707,17 @@ export const createFirecrawlKeySettings = (deps: {
   readonly fetch: HttpFetch
   readonly secret: SecretSlot
   readonly params?: Partial<FirecrawlParams>
+  readonly openExternal?: (url: string) => void | Promise<void>
 }) => {
   const params: FirecrawlParams = { ...DEFAULT_FIRECRAWL_PARAMS, ...deps.params }
   const client = createFirecrawlClient(deps.fetch, params)
   const keys = createKeyStore({ secret: deps.secret })
+  const BoundKeySettings: ComponentType<{ editor: KeyEditor }> = ({ editor }) =>
+    createElement(KeySettings, { editor, openExternal: deps.openExternal })
   return {
     hydrate: keys.hydrate,
     useKeyEditor: createUseKeyEditor(keys, client.verifyKey),
-    KeySettings,
+    KeySettings: BoundKeySettings,
     dispose: keys.dispose,
   }
 }

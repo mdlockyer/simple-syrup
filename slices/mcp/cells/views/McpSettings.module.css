@@ -3,6 +3,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--ui-space-3);
+    padding-top: var(--ui-space-2);
     padding-bottom: var(--ui-space-4);
     min-width: 0;
   }
@@ -33,25 +34,20 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--ui-space-3);
-    padding: var(--ui-space-2) 0 var(--ui-space-1);
   }
 
   .listCount {
-    font: var(--ui-type-caption);
-    color: var(--ui-text-secondary);
-  }
-
-  .serverList {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
+    font: var(--ui-type-micro);
+    font-weight: 500;
+    color: var(--ui-text-muted);
   }
 
   .serverRow {
     display: flex;
     flex-direction: column;
-    gap: var(--ui-space-2);
-    padding: var(--ui-space-2) 0;
+  }
+
+  .serverRow + .serverRow {
     box-shadow: inset 0 1px 0 0 var(--ui-border-subtle);
   }
 
@@ -59,7 +55,6 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--ui-space-2);
     min-width: 0;
   }
 
@@ -67,20 +62,18 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--ui-space-2);
+    gap: var(--ui-space-2-5);
     flex: 1 1 auto;
     min-width: 0;
-    min-height: var(--ui-control-xl);
-    margin-inline-start: calc(var(--ui-space-2) * -1);
-    padding: var(--ui-space-1-5) var(--ui-space-2);
+    min-height: 58px;
+    padding: var(--ui-space-2-5) var(--ui-space-2-5) var(--ui-space-2-5) var(--ui-space-3-5);
     border: none;
-    border-radius: var(--ui-radius-md);
     background: transparent;
     color: var(--ui-text-primary);
     font: inherit;
     text-align: left;
     cursor: pointer;
-    transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
+    transition: background-color var(--ui-duration-fast) var(--ui-ease-standard);
 
     @media (hover: hover) {
       &:hover {
@@ -94,8 +87,15 @@
 
     &:focus-visible {
       outline: 2px solid var(--ui-focus-ring);
-      outline-offset: 2px;
+      outline-offset: -2px;
     }
+  }
+
+  .serverRowSwitch {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    padding-inline: var(--ui-space-1) var(--ui-space-3);
   }
 
   .serverRowText {
@@ -123,8 +123,7 @@
   }
 
   .serverSecondary {
-    font: var(--ui-type-micro);
-    font-weight: 400;
+    font: var(--ui-type-caption);
     color: var(--ui-text-muted);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -140,7 +139,7 @@
   }
 
   .rowBanner {
-    padding-bottom: var(--ui-space-1);
+    padding: 0 var(--ui-space-3) var(--ui-space-3);
   }
 
   .connectingSpinner {
@@ -160,40 +159,33 @@
     }
   }
 
-  /* Drilldown Shared Header */
-  .drillHeader {
-    display: flex;
-    align-items: center;
-    margin-inline-start: calc(var(--ui-space-3) * -1);
-  }
-
-  .backButton {
-    min-width: auto;
-    padding: 0 var(--ui-space-2-5);
-  }
-
-  .viewTitle {
-    margin: 0;
-    font: var(--ui-type-h3);
-    font-weight: 500;
-    color: var(--ui-text-primary);
-    overflow-wrap: anywhere;
-  }
-
   /* View 2 — Server Detail */
-  .detailHero {
+  .detailTitle {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ui-space-2);
+  }
+
+  .detailDescRow {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--ui-space-3);
-    padding-bottom: var(--ui-space-1);
+    min-width: 0;
   }
 
-  .detailIdentity {
+  .detailEndpoint {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .detailStack {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--ui-space-2);
+    flex-direction: column;
+    gap: var(--ui-space-3);
     min-width: 0;
   }
 
@@ -276,43 +268,14 @@
     color: var(--ui-text-muted);
   }
 
-  .disclosureToggle {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ui-space-1-5);
-    align-self: flex-start;
-    min-height: var(--ui-control-sm);
-    margin-inline-start: calc(var(--ui-space-1-5) * -1);
-    padding: var(--ui-space-1) var(--ui-space-1-5);
-    border: none;
-    border-radius: var(--ui-radius-sm);
-    background: transparent;
-    color: var(--ui-text-primary);
-    font: var(--ui-type-label);
-    cursor: pointer;
-    transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
-
-    @media (hover: hover) {
-      &:hover {
-        background-color: var(--ui-interactive-hover);
-      }
-    }
-
-    &:active {
-      background-color: var(--ui-interactive-active);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--ui-focus-ring);
-      outline-offset: 2px;
-    }
+  .disclosureSection {
+    gap: var(--ui-space-2-5);
   }
 
-  .chevron {
+  .disclosureLabel {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    color: var(--ui-text-muted);
+    gap: var(--ui-space-2);
   }
 
   .sectionHeaderStatic {
@@ -332,26 +295,8 @@
     color: var(--ui-text-muted);
   }
 
-  .toolList {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
   .toolRow {
-    display: flex;
     align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--ui-space-3);
-    padding: var(--ui-space-2) 0;
-    box-shadow: inset 0 1px 0 0 var(--ui-border-subtle);
-  }
-
-  .toolMeta {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ui-space-0-5);
-    min-width: 0;
   }
 
   .toolName {
@@ -361,8 +306,11 @@
   }
 
   .toolDesc {
-    font: var(--ui-type-caption);
-    color: var(--ui-text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
   }
 
   .connectionMeta {
@@ -485,20 +433,11 @@
     color: var(--ui-text-muted);
   }
 
-  .jsonPreviewList {
-    display: flex;
-    flex-direction: column;
-    border-radius: var(--ui-radius-md);
-    border: 1px solid var(--ui-border-default);
-    background-color: var(--ui-surface-sunken);
-    overflow: hidden;
-  }
-
   .jsonPreviewItem {
     display: flex;
     flex-direction: column;
     gap: var(--ui-space-1);
-    padding: var(--ui-space-2-5) var(--ui-space-3);
+    padding: var(--ui-space-2-5) var(--ui-space-3-5);
 
     & + & {
       box-shadow: inset 0 1px 0 0 var(--ui-border-subtle);
@@ -543,23 +482,12 @@
   .storedSecrets {
     display: flex;
     flex-direction: column;
-    gap: var(--ui-space-1-5);
-    min-width: 0;
-  }
-
-  .secretKeyList {
-    display: flex;
-    flex-direction: column;
+    gap: var(--ui-space-2);
     min-width: 0;
   }
 
   .secretKeyRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ui-space-2);
-    padding: var(--ui-space-1-5) 0;
-    box-shadow: inset 0 1px 0 0 var(--ui-border-subtle);
+    min-height: 48px;
   }
 
   .secretKeyIdentity {
@@ -598,9 +526,6 @@
   }
 
   @media not all and (min-width: 768px) {
-    .serverRowTrigger,
-    .drillHeader,
-    .disclosureToggle,
     .policyOption,
     .policyOptionSelected {
       margin-inline: 0;
