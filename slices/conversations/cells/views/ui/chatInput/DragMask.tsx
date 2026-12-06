@@ -39,6 +39,12 @@ export const useFileDrop = (onDrop: (files: File[]) => void) => {
       event.preventDefault()
       depth = 0
       setDragging(false)
+      const items = Array.from(event.dataTransfer?.items ?? [])
+      const onlyDirectories =
+        items.length > 0 && items.every((item) => item.webkitGetAsEntry?.()?.isDirectory === true)
+      if (onlyDirectories) {
+        return
+      }
       onDropRef.current(Array.from(event.dataTransfer?.files ?? []))
     }
     document.addEventListener('dragenter', enter)

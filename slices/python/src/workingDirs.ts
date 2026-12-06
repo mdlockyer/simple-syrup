@@ -49,6 +49,31 @@ export const compactPathOf = (dir: string): string => {
   return normalized
 }
 
+/** Compact parent path shown under a folder's basename (null for root or Home). */
+export const parentPathOf = (dir: string): string | null => {
+  const normalized = normalizeDirPath(dir)
+  if (
+    !normalized ||
+    normalized === '/' ||
+    normalized === '\\' ||
+    /^[a-zA-Z]:[/\\]?$/.test(normalized)
+  ) {
+    return null
+  }
+  const sepIndex = Math.max(normalized.lastIndexOf('/'), normalized.lastIndexOf('\\'))
+  if (sepIndex < 0) {
+    return null
+  }
+  if (sepIndex === 0) {
+    return normalized[0] ?? '/'
+  }
+  const parent = normalized.slice(0, sepIndex)
+  if (/^[a-zA-Z]:$/.test(parent)) {
+    return `${parent}${normalized[sepIndex] ?? '\\'}`
+  }
+  return compactPathOf(parent)
+}
+
 const parseRecentDirs = (raw: string | null): string[] => {
   if (!raw) {
     return []
@@ -126,9 +151,11 @@ export type WorkingDirStore = {
   readonly setDefaultDir: (dir: string) => void
   readonly getRememberLastDir: () => boolean
   readonly setRememberLastDir: (next: boolean) => void
+  readonly getActiveSessionId: () => string | null
   readonly getWorkingDir: (sessionId: string | null) => string
   readonly setWorkingDir: (sessionId: string | null, dir: string) => void
   readonly getRecentDirs: (sessionId: string | null) => readonly string[]
+  readonly removeRecentDir: (dir: string) => void
   readonly onActiveSessionChanged: (nextSessionId: string | null) => void
   readonly onSessionCreated: (sessionId: string, isSandboxed: boolean) => void
   readonly onSessionDeleted: (sessionId: string) => void
@@ -261,6 +288,20 @@ export const createWorkingDirStore = (deps: {
     return result
   }
 
+  const removeRecentDir = (raw: string) => {
+    const dir = normalizeDirPath(raw)
+    if (!dir) {
+      return
+    }
+    const next = recentDirs.filter((item) => item !== dir)
+    if (next.length === recentDirs.length) {
+      return
+    }
+    recentDirs = next
+    persistRecentDirs()
+    onChange()
+  }
+
   const onActiveSessionChanged = (nextSessionId: string | null) => {
     const prev = activeSessionId
     if (prev === nextSessionId) {
@@ -318,9 +359,11 @@ export const createWorkingDirStore = (deps: {
     setDefaultDir,
     getRememberLastDir: () => rememberLastDir,
     setRememberLastDir,
+    getActiveSessionId: () => activeSessionId ?? null,
     getWorkingDir,
     setWorkingDir,
     getRecentDirs,
+    removeRecentDir,
     onActiveSessionChanged,
     onSessionCreated,
     onSessionDeleted,

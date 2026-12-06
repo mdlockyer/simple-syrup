@@ -1140,6 +1140,34 @@ export const IconLockOutline12 = () => (
   </svg>
 )
 
+export const IconUnlockOutline12 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={12}
+    height={12}
+    viewBox="0 0 12 12"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <rect
+      x="2.2"
+      y="5.3"
+      width="7.6"
+      height="5.2"
+      rx="1.4"
+      stroke="currentColor"
+      strokeWidth="1.15"
+    />
+    <path
+      d="M3.8 5.3V3.8C3.8 2.58 4.78 1.6 6 1.6C6.95 1.6 7.75 2.19 8.06 3.02"
+      stroke="currentColor"
+      strokeWidth="1.15"
+      strokeLinecap="round"
+    />
+  </svg>
+)
+
 export const IconPhotoOutline14 = () => (
   <svg
     aria-hidden="true"

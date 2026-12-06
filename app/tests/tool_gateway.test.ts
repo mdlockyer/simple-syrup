@@ -1370,7 +1370,7 @@ describe('app wiring: composed ToolRegistry', () => {
 
     // Global Sandbox off flows to preferences & Python host instructions, while research profile stays sandboxed.
     assert.equal(runtime.slices.preferences?.getSandboxEnabled(), false)
-    assert.equal(runtime.slices.preferences?.sandboxSwitch.pillBadge('en-US'), 'Host')
+    assert.equal(runtime.slices.preferences?.sandboxSwitch.pillIndicator('en-US').tone, 'muted')
     assert.equal(runtime.slices.deepResearch?.researchProfile.sandboxed, true)
     assert.equal(runtime.tools.canAgentCall('python'), true)
     assert.equal(runtime.tools.canAgentCall('present_file'), false)

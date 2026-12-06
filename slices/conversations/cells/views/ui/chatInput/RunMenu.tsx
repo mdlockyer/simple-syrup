@@ -56,7 +56,7 @@ export const RunMenu = ({
   const { spec, providerLabel, chooser } = useModelSnapshot()
   const effort = useReasoningEffort((state) => state.effort)
   const reasoning = describeReasoning(spec, effort)
-  const pillBadge = tools.find((tool) => tool.pillBadge)?.pillBadge ?? null
+  const pillIndicator = tools.find((tool) => tool.pillIndicator)?.pillIndicator ?? null
 
   const [open, setOpen] = useState(false)
   const [page, setPage] = useState<Page>('main')
@@ -168,8 +168,8 @@ export const RunMenu = ({
         type="button"
         className={clsx(styles.pill, open && styles.pillOpen)}
         aria-label={
-          pillBadge
-            ? t('runMenuTriggerWithBadge', { model: spec.label, badge: pillBadge })
+          pillIndicator
+            ? t('runMenuTriggerWithBadge', { model: spec.label, badge: pillIndicator.label })
             : t('runMenuTrigger', { model: spec.label })
         }
         aria-haspopup="dialog"
@@ -183,7 +183,19 @@ export const RunMenu = ({
         }}
       >
         <span className={styles.model}>{spec.label}</span>
-        {pillBadge ? <span className={styles.pillBadge}>{pillBadge}</span> : null}
+        {pillIndicator ? (
+          <span
+            className={clsx(
+              styles.pillIndicator,
+              pillIndicator.tone === 'success'
+                ? styles.pillIndicatorSuccess
+                : styles.pillIndicatorMuted
+            )}
+            aria-hidden="true"
+          >
+            {pillIndicator.icon}
+          </span>
+        ) : null}
       </button>
       <MorphMenu
         open={open}

@@ -42,7 +42,7 @@ import {
   type PythonToolDefinition,
 } from './tool.js'
 import { createWorkingDirPicker } from './WorkingDirPicker.js'
-import { createWorkingDirStore } from './workingDirs.js'
+import { createWorkingDirStore, folderNameOf } from './workingDirs.js'
 
 export type { ManagedRuntime }
 export type {
@@ -154,6 +154,8 @@ export type PythonSlice = {
   setWorkingDir(sessionId: string | null, dir: string): void
   /** Recent non-empty directories shown in the composer picker. */
   recentWorkingDirs(sessionId?: string | null): readonly string[]
+  /** Removes a directory from the saved recent working directories list. */
+  removeRecentWorkingDir(dir: string): void
   /** Global default host working directory (`''` = Home). */
   defaultWorkingDir(): string
   /** Updates the global default host working directory (`''` = Home). */
@@ -239,8 +241,21 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
       }
     }) ?? (() => {})
 
+  const unsubFolderDrop =
+    native.onFolderDropped?.((dir) => {
+      if (!enabled || isSandboxEnabled()) {
+        return
+      }
+      workingDirs.setWorkingDir(workingDirs.getActiveSessionId(), dir)
+      const label = folderNameOf(dir) ?? dir
+      notify.show({
+        text: pythonMessages.lazy('workingDirDroppedNotice', { folder: label }),
+      })
+    }) ?? (() => {})
+
   const unsubscribers = [
     unsubSandbox,
+    unsubFolderDrop,
     log.subscribe<ActiveSessionChanged>(
       'ActiveSessionChanged',
       ({ fact }) => {
@@ -466,9 +481,11 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
         getVersion: () => stateVersion,
         subscribe: subscribeSettings,
         isVisible: () => enabled && !isSandboxEnabled(),
+        getDefaultDir: workingDirs.getDefaultDir,
         getWorkingDir: workingDirs.getWorkingDir,
         getRecentDirs: workingDirs.getRecentDirs,
         setWorkingDir: workingDirs.setWorkingDir,
+        removeRecentDir: workingDirs.removeRecentDir,
         pickFolder,
       })
     : () => null
@@ -486,6 +503,7 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
     workingDir: workingDirs.getWorkingDir,
     setWorkingDir: workingDirs.setWorkingDir,
     recentWorkingDirs: (sessionId = null) => workingDirs.getRecentDirs(sessionId),
+    removeRecentWorkingDir: workingDirs.removeRecentDir,
     defaultWorkingDir: workingDirs.getDefaultDir,
     setDefaultWorkingDir: workingDirs.setDefaultDir,
     rememberLastWorkingDir: workingDirs.getRememberLastDir,

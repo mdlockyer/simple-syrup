@@ -2,7 +2,7 @@
   .pill {
     display: inline-flex;
     align-items: center;
-    gap: var(--ui-space-2);
+    gap: var(--ui-space-1-5);
     flex-shrink: 1;
     min-width: 0;
     max-width: 100%;
@@ -59,10 +59,19 @@
     white-space: nowrap;
   }
 
-  .pillBadge {
+  .pillIndicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
-    font: var(--ui-type-caption-strong);
-    color: var(--ui-warning-text);
+  }
+
+  .pillIndicatorSuccess {
+    color: var(--ui-success-text);
+  }
+
+  .pillIndicatorMuted {
+    color: var(--ui-text-muted);
   }
 
   @container (max-width: 440px) {

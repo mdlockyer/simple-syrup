@@ -96,6 +96,76 @@
     overscroll-behavior: contain;
   }
 
+  /* Concentric inner radius (outer 20px minus 6px menu padding = 14px). */
+  .row {
+    border-radius: calc(var(--morph-menu-radius) - var(--ui-space-1-5));
+  }
+
+  .rowWrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    @media (hover: hover) {
+      &:hover .row {
+        background-color: var(--ui-interactive-hover);
+      }
+
+      &:hover .removeButton {
+        opacity: 1;
+      }
+    }
+
+    &:focus-within .removeButton {
+      opacity: 1;
+    }
+  }
+
+  .removableRow {
+    padding-right: calc(var(--ui-space-2-5) + var(--ui-space-6));
+  }
+
+  .removeButton {
+    position: absolute;
+    right: var(--ui-space-1-5);
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-pill);
+    background: transparent;
+    color: var(--ui-text-muted);
+    cursor: pointer;
+    opacity: 0;
+    outline: none;
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-standard),
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--ui-interactive-active);
+        color: var(--ui-text-primary);
+      }
+    }
+
+    &:focus-visible {
+      opacity: 1;
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: 1px;
+    }
+
+    @media (pointer: coarse) {
+      opacity: 1;
+    }
+  }
+
   .empty {
     margin: 0;
     padding: var(--ui-space-2) var(--ui-space-2-5);

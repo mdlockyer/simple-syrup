@@ -83,6 +83,7 @@ export type NativePythonHost = {
   runtimeStatus(): Promise<NativeRuntimeStatus>
   resetRuntime(): Promise<void>
   pickFolder?(defaultDir?: string): Promise<string | null>
+  onFolderDropped?(handler: (path: string) => void): () => void
 }
 
 export type PythonParams = {

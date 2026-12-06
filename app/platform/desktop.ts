@@ -447,6 +447,9 @@ export const pythonStageUpload = (
 export const pickFolder = (defaultDir?: string): Promise<string | null> =>
   invoke<string | null>('pick_folder', { defaultDir: defaultDir ?? null })
 
+export const onFolderDropped = (handler: (path: string) => void): (() => void) =>
+  listenEvent<string>('app://folder-dropped', handler)
+
 export type DesktopPythonPhase = 'installing' | 'starting' | 'running'
 
 export const onPythonPhase = (handler: (phase: DesktopPythonPhase) => void) =>

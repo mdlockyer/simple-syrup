@@ -1386,6 +1386,52 @@ describe('python slice: sandbox/host modes, parallel agent workers, repl-state l
       '/Users/test/Projects',
       '/Users/test/Default',
     ])
+
+    // Removing a recent folder persists across reload.
+    reloaded.removeRecentWorkingDir('/Users/test/Projects')
+    assert.deepEqual(reloaded.recentWorkingDirs(), [
+      '/Users/test/Fresh',
+      '/Users/test/Other',
+      '/Users/test/Default',
+    ])
     reloaded.dispose()
+
+    // Folder drops switch the active chat's working directory only when Sandbox is off.
+    let dropHandler: ((dir: string) => void) | null = null
+    let sandboxOn = true
+    const dropEvents = new EventLog()
+    const noticePort = memoryNoticePort()
+    const dropPython = createPythonSlice({
+      log: dropEvents,
+      native: {
+        ...native,
+        onFolderDropped: (handler) => {
+          dropHandler = handler
+          return () => {
+            dropHandler = null
+          }
+        },
+      },
+      store: memoryStore(),
+      notify: noticePort,
+      sandbox: { get: () => sandboxOn, subscribe: () => () => {} },
+    })
+
+    dropEvents.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: 'chat-drop',
+    })
+    assert.ok(dropHandler)
+    ;(dropHandler as (dir: string) => void)('/Users/test/IgnoredWhileSandboxed')
+    assert.equal(dropPython.workingDir('chat-drop'), '')
+    assert.equal(noticePort.history.length, 0)
+
+    sandboxOn = false
+    ;(dropHandler as (dir: string) => void)('/Users/test/DroppedRepo')
+    assert.equal(dropPython.workingDir('chat-drop'), '/Users/test/DroppedRepo')
+    assert.equal(noticePort.history.length, 1)
+
+    dropPython.dispose()
+    assert.equal(dropHandler, null)
   })
 })

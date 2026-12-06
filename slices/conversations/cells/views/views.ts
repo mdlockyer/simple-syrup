@@ -35,13 +35,20 @@ export type ComposerActionSlot = {
   readonly Overlay?: ComponentType<{ readonly draft: ComposerDraftBridge }>
 }
 
+/** Optional quiet icon indicator shown on the closed run-menu pill. */
+export type ComposerPillIndicator = {
+  readonly icon: ReactNode
+  readonly label: string
+  readonly tone: 'success' | 'muted'
+}
+
 /** Domain-blind toggle switch contributed into the composer's run menu by an optional slice. */
 export type ComposerSwitchSlot = {
   readonly id: string
   readonly icon: ReactNode
   readonly label: (locale: Locale) => string
-  /** Optional quiet ambient cue shown on the closed run-menu pill when active (e.g. "Host"). */
-  readonly pillBadge?: (locale: Locale) => string | null
+  /** Optional quiet ambient indicator shown on the closed run-menu pill. */
+  readonly pillIndicator?: (locale: Locale) => ComposerPillIndicator | null
   readonly isVisible: () => boolean
   readonly isChecked: () => boolean
   readonly subscribe: (listener: () => void) => () => void

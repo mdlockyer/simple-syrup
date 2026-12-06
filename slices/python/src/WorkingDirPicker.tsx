@@ -1,5 +1,7 @@
 import {
+  IconCloseFill14,
   IconFolderOutline14,
+  IconPlusOutline14,
   MenuRow,
   MorphMenu,
   TextField,
@@ -7,7 +9,7 @@ import {
 } from '@simple-syrup/lib-ui'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { pythonMessages } from './messages.js'
-import { compactPathOf, folderNameOf } from './workingDirs.js'
+import { compactPathOf, folderNameOf, parentPathOf } from './workingDirs.js'
 import styles from './WorkingDirPicker.module.css'
 
 /** Above this many folders the list gets a compact filter field (matching ModelList). */
@@ -17,16 +19,20 @@ export type WorkingDirPickerPort = {
   readonly getVersion: () => number
   readonly subscribe: (listener: () => void) => () => void
   readonly isVisible: () => boolean
+  readonly getDefaultDir: () => string
   readonly getWorkingDir: (sessionId: string | null) => string
   readonly getRecentDirs: (sessionId: string | null) => readonly string[]
   readonly setWorkingDir: (sessionId: string | null, dir: string) => void
+  readonly removeRecentDir: (dir: string) => void
   readonly pickFolder: (defaultPath?: string) => Promise<string | null>
 }
 
 type FolderEntry = {
   readonly path: string
   readonly label: string
-  readonly description: string
+  readonly description?: string
+  readonly searchPath: string
+  readonly isHome: boolean
 }
 
 /**
@@ -49,20 +55,28 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
     }
 
     const currentDir = port.getWorkingDir(sessionId)
+    const defaultDir = port.getDefaultDir()
     const homeLabel = t('workingDirHomeLabel')
+    const defaultBadge = t('workingDirDefaultBadge')
     const pillLabel = folderNameOf(currentDir) ?? homeLabel
     const fullPathTitle = currentDir || t('settingsPythonHostDirDefault')
 
     const entries: FolderEntry[] = [
-      ...port.getRecentDirs(sessionId).map((dir) => ({
-        path: dir,
-        label: folderNameOf(dir) ?? dir,
-        description: compactPathOf(dir),
-      })),
+      ...port.getRecentDirs(sessionId).map((dir) => {
+        const parent = parentPathOf(dir)
+        return {
+          path: dir,
+          label: folderNameOf(dir) ?? dir,
+          ...(parent ? { description: parent } : {}),
+          searchPath: compactPathOf(dir),
+          isHome: false,
+        }
+      }),
       {
         path: '',
         label: homeLabel,
-        description: '~',
+        searchPath: '~',
+        isHome: true,
       },
     ]
 
@@ -71,7 +85,7 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
       ? entries.filter(
           (entry) =>
             entry.label.toLowerCase().includes(query) ||
-            entry.description.toLowerCase().includes(query) ||
+            entry.searchPath.toLowerCase().includes(query) ||
             entry.path.toLowerCase().includes(query)
         )
       : entries
@@ -149,15 +163,48 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
             />
           ) : null}
           <div className={styles.list} role="group" aria-label={t('workingDirPickerTitle')}>
-            {filtered.map((entry) => (
-              <MenuRow
-                key={entry.path || '~'}
-                label={entry.label}
-                description={entry.description}
-                selected={entry.path === currentDir}
-                onClick={() => selectDir(entry.path)}
-              />
-            ))}
+            {filtered.map((entry) => {
+              const selected = entry.path === currentDir
+              const isCustomDefault =
+                !entry.isHome && defaultDir !== '' && entry.path === defaultDir
+              const removable = !entry.isHome && !selected && !isCustomDefault
+              const trailing = entry.isHome
+                ? '~'
+                : isCustomDefault && !selected
+                  ? defaultBadge
+                  : undefined
+
+              const row = (
+                <MenuRow
+                  key={entry.path || '~'}
+                  icon={<IconFolderOutline14 />}
+                  label={entry.label}
+                  description={entry.description}
+                  trailing={trailing}
+                  selected={selected}
+                  className={removable ? `${styles.row} ${styles.removableRow}` : styles.row}
+                  onClick={() => selectDir(entry.path)}
+                />
+              )
+
+              if (!removable) {
+                return row
+              }
+
+              return (
+                <div key={entry.path} className={styles.rowWrap}>
+                  {row}
+                  <button
+                    type="button"
+                    className={styles.removeButton}
+                    aria-label={t('workingDirRemove', { folder: entry.label })}
+                    onClick={() => port.removeRecentDir(entry.path)}
+                  >
+                    <IconCloseFill14 />
+                  </button>
+                </div>
+              )
+            })}
             {filtered.length === 0 ? (
               <p className={styles.empty} role="status">
                 {t('workingDirPickerNoMatch', { query: search.trim() })}
@@ -166,8 +213,9 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
           </div>
           <div className={styles.separator} role="separator" />
           <MenuRow
-            icon={<IconFolderOutline14 />}
+            icon={<IconPlusOutline14 />}
             label={t('workingDirPickerChoose')}
+            className={styles.row}
             disabled={picking}
             onClick={() => void chooseFolder()}
           />

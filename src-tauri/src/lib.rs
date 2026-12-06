@@ -45,6 +45,19 @@ const CHECK_FOR_UPDATES_MENU_ID: &str = "check-for-updates";
 const SETTINGS_MENU_ID: &str = "open-settings";
 #[cfg(target_os = "macos")]
 const MENU_ACTION_EVENT: &str = "app://menu-action";
+const FOLDER_DROPPED_EVENT: &str = "app://folder-dropped";
+
+fn extract_single_dropped_dir(paths: &[PathBuf]) -> Option<String> {
+    if paths.len() != 1 {
+        return None;
+    }
+    let path = &paths[0];
+    if !path.is_dir() {
+        return None;
+    }
+    let resolved = std::fs::canonicalize(path).unwrap_or_else(|_| path.clone());
+    Some(resolved.to_string_lossy().into_owned())
+}
 
 const MENU_NEW_CHAT_ID: &str = "new-chat";
 const MENU_SEARCH_CHATS_ID: &str = "search-chats";
@@ -684,7 +697,16 @@ pub fn configure_app_builder(
         .register_uri_scheme_protocol("syrup-mcp-app", mcp::handle_app_protocol)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
-        .plugin(tauri_plugin_opener::init());
+        .plugin(tauri_plugin_opener::init())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event
+                && let Some(dir) = extract_single_dropped_dir(paths)
+            {
+                let _ = window
+                    .app_handle()
+                    .emit_to(MAIN_WEBVIEW_LABEL, FOLDER_DROPPED_EVENT, dir);
+            }
+        });
 
     #[cfg(target_os = "macos")]
     let builder = builder.menu(build_macos_menu).on_menu_event(|app, event| {
@@ -1219,5 +1241,30 @@ mod ipc_tests {
         assert!(
             get_ipc_response(&main, json_request("python_reset", serde_json::json!({}))).is_ok()
         );
+    }
+
+    #[test]
+    fn extracts_single_dropped_directory_only() {
+        let dir =
+            std::env::temp_dir().join(format!("simple-syrup-drop-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("note.txt");
+        std::fs::write(&file, b"hello").unwrap();
+
+        assert!(extract_single_dropped_dir(&[]).is_none());
+        assert!(extract_single_dropped_dir(std::slice::from_ref(&file)).is_none());
+        assert!(extract_single_dropped_dir(&[dir.clone(), file.clone()]).is_none());
+
+        let expected = std::fs::canonicalize(&dir)
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
+        assert_eq!(
+            extract_single_dropped_dir(std::slice::from_ref(&dir)).as_deref(),
+            Some(expected.as_str())
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
