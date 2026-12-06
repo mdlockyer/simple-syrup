@@ -11,20 +11,20 @@ and the app applies the theme to the page.
 
 `createPreferencesSlice({ store, browserLanguage, locale? })` returns:
 
-| Member                                                                                                   | Meaning                                                                       |
-| :------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
-| `getLocale()` / `setLocale(locale)`                                                                      | Read/save the language on this instance's live `LocaleStore`.                 |
-| `getThemePreference()` / `setThemePreference(p)` / `subscribe` / `useThemePreference()`                  | `'light' \| 'dark' \| 'system'`.                                              |
-| `getLocation()` / `setLocation(location \| null)` / `useLocation()`                                      | `{ region, province?, city? }` or `null`.                                     |
-| `getCustomInstructions()` / `setCustomInstructions(text)` / `useCustomInstructions()`                    | Persistent custom instructions string (`''` when unset, capped at 2000).      |
-| `getCustomInstructionsEnabled()` / `setCustomInstructionsEnabled(on)` / `useCustomInstructionsEnabled()` | Pause/resume toggle for custom instructions (`true` by default).              |
-| `getEffectiveCustomInstructions()`                                                                       | Active instructions for the model (`''` when paused or unset).                |
-| `customInstructionsSwitch`                                                                               | Domain-blind composer switch slot (visible only when instructions exist).     |
-| `getSandboxEnabled()` / `setSandboxEnabled(on)` / `useSandboxEnabled()`                                  | Global execution sandbox preference (`simple-syrup:sandbox`, default `true`). |
-| `sandboxSwitch`                                                                                          | Domain-blind composer switch slot with shield / shield-off pill indicator.    |
-| `getLocationLabel(locale)`                                                                               | The location as words for the model, `''` when unset.                         |
-| `usesProvinceLocation`                                                                                   | Whether location is picked as a Chinese province/city (else a country).       |
-| `ThemeSetting`, `LocaleSetting`, `LocationSetting`, `CustomInstructionsSetting`                          | Settings rows.                                                                |
+| Member                                                                                                   | Meaning                                                                         |
+| :------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| `getLocale()` / `setLocale(locale)`                                                                      | Read/save the language on this instance's live `LocaleStore`.                   |
+| `getThemePreference()` / `setThemePreference(p)` / `subscribe` / `useThemePreference()`                  | `'light' \| 'dark' \| 'system'`.                                                |
+| `getLocation()` / `setLocation(location \| null)` / `useLocation()`                                      | `{ region, province?, city? }` or `null`.                                       |
+| `getCustomInstructions()` / `setCustomInstructions(text)` / `useCustomInstructions()`                    | Persistent custom instructions string (`''` when unset, capped at 2000).        |
+| `getCustomInstructionsEnabled()` / `setCustomInstructionsEnabled(on)` / `useCustomInstructionsEnabled()` | Pause/resume toggle for custom instructions (`true` by default).                |
+| `getEffectiveCustomInstructions()`                                                                       | Active instructions for the model (`''` when paused or unset).                  |
+| `customInstructionsSwitch`                                                                               | Domain-blind composer switch slot (visible only when instructions exist).       |
+| `getSandboxEnabled()` / `setSandboxEnabled(on)` / `useSandboxEnabled()`                                  | Global execution sandbox preference (`simple-syrup:sandbox`, default `true`).   |
+| `sandboxSwitch`                                                                                          | Domain-blind composer switch slot with filled lock / swung-open lock indicator. |
+| `getLocationLabel(locale)`                                                                               | The location as words for the model, `''` when unset.                           |
+| `usesProvinceLocation`                                                                                   | Whether location is picked as a Chinese province/city (else a country).         |
+| `ThemeSetting`, `LocaleSetting`, `LocationSetting`, `CustomInstructionsSetting`                          | Settings rows.                                                                  |
 
 `browserLanguage` is the browser's language tag (`navigator.language`).
 
@@ -54,8 +54,8 @@ and the app applies the theme to the page.
    enabled; unset defaults to `true`). `getEffectiveCustomInstructions()` returns `''` while
    paused without altering the stored text. Changes notify subscribers.
 9. **Sandbox mode.** Saved under `simple-syrup:sandbox` (`'false'` when off, removed when on; unset
-   defaults to `true`). `sandboxSwitch` emits a `pillIndicator` (green shield when on, gray slashed
-   shield when off) for the closed run-menu pill.
+   defaults to `true`). `sandboxSwitch` emits a `pillIndicator` (green filled lock when on, gray
+   swung-open lock when off) for the closed run-menu pill.
 10. **Storage unavailable** (the store drops writes): values still change for this session.
 
 ## Facts
