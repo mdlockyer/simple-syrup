@@ -3,11 +3,8 @@ import { defineMessages } from '@simple-syrup/spine/i18n'
 export const browserMessages = defineMessages({
   'zh-CN': {
     browserAddressPlaceholder: '输入网址或搜索内容',
-    browserAllowLocalhostDescription:
-      '开启后模型可在内置浏览器中访问 localhost 与内网服务，存在提示词注入风险。',
-    browserAllowLocalhostLabel: '允许模型访问本地网络地址',
-    browserAllowLocalhostOff: '仅公网（推荐）',
-    browserAllowLocalhostOn: '允许',
+    browserAllowLocalhostDescription: '允许浏览器访问 localhost 与内网页面。',
+    browserAllowLocalhostLabel: '访问本地网络',
     browserBack: '后退',
     browserClearSiteData: '清除网站数据',
     browserCloseTab: '关闭标签页',
@@ -17,11 +14,8 @@ export const browserMessages = defineMessages({
     browserDuplicateTab: '复制标签页',
     browserUrlCopied: '已复制网址',
     browserDownloadBlocked: '内置浏览器出于安全考虑已拦截自动下载',
-    browserToolLabel: '内置浏览器',
-    browserToolDescription: '在右侧面板中打开并与网页交互。',
-    browserLocalhostUnlockedByHost: '沙箱已关闭，当前允许访问 localhost 与内网地址。',
-    browserEmptyDescription:
-      '在上方输入网址，或在「设置 → 工具」中启用内置浏览器，让 Simple Syrup 自动浏览网页。',
+    browserLocalhostUnlockedByHost: '关闭沙箱时自动开启。',
+    browserEmptyDescription: '在上方输入网址，或让 Simple Syrup 自动打开并操作网页。',
     browserEmptyTitle: '内置浏览器',
     browserForward: '前进',
     browserMoreActions: '更多操作',
@@ -44,11 +38,8 @@ export const browserMessages = defineMessages({
   },
   'en-US': {
     browserAddressPlaceholder: 'Enter URL or search',
-    browserAllowLocalhostDescription:
-      'Lets Simple Syrup navigate the built-in browser to localhost and private network addresses.',
-    browserAllowLocalhostLabel: 'Allow model access to localhost',
-    browserAllowLocalhostOff: 'Public only',
-    browserAllowLocalhostOn: 'Allowed',
+    browserAllowLocalhostDescription: 'Visit localhost and local network pages.',
+    browserAllowLocalhostLabel: 'Localhost access',
     browserBack: 'Back',
     browserClearSiteData: 'Clear website data',
     browserCloseTab: 'Close tab',
@@ -59,12 +50,9 @@ export const browserMessages = defineMessages({
     browserUrlCopied: 'URL copied',
     browserDownloadBlocked:
       'Automatic downloads inside the built-in browser are blocked for safety',
-    browserToolLabel: 'Built-in browser',
-    browserToolDescription: 'Open and interact with live pages in the side panel.',
-    browserLocalhostUnlockedByHost:
-      'Sandbox is off, so localhost and private network addresses are allowed.',
+    browserLocalhostUnlockedByHost: 'Always on while Sandbox is off.',
     browserEmptyDescription:
-      'Enter a URL above, or enable Built-in browser in Settings so Simple Syrup can open and control pages here.',
+      'Enter a URL above, or ask Simple Syrup to open and interact with pages here.',
     browserEmptyTitle: 'Built-in browser',
     browserForward: 'Forward',
     browserMoreActions: 'Browser actions',

@@ -1352,11 +1352,16 @@ describe('app wiring: composed ToolRegistry', () => {
     const runtime = createAppRuntime({ store, autoTitle: false })
 
     // Built-in tool toggles live in Settings -> Tools, not the composer RunMenu.
-    for (const id of ['web-research', 'browser', 'python', 'mcp']) {
+    for (const id of ['web-research', 'python', 'mcp']) {
       const toggle = runtime.tools.toggles.find((t) => t.id === id)
       assert.ok(toggle, `${id} toggle registered`)
       assert.equal(toggle.showInComposer, false, `${id} toggle hidden from composer RunMenu`)
     }
+    assert.equal(
+      runtime.tools.toggles.find((t) => t.id === 'browser'),
+      undefined,
+      'browser has no toggle (always available)'
+    )
     assert.equal(
       runtime.tools.toggles.find((t) => t.id === 'deep-research'),
       undefined,

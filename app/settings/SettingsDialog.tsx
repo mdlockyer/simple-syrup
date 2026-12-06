@@ -182,7 +182,8 @@ const SettingsDialogFrame = ({
   const hasAppearance = Boolean(preferences)
   const hasAssistant = Boolean(preferences)
   const hasGeneral = hasAppearance || hasAssistant
-  const hasBuiltInTools = Boolean(webResearch || browser || python || subagents)
+  const hasGeneralTools = Boolean(webResearch || browser || subagents)
+  const hasBuiltInTools = hasGeneralTools || Boolean(python)
   const hasTools = hasBuiltInTools || Boolean(mcp)
 
   const sections: readonly {
@@ -304,12 +305,20 @@ const SettingsDialogFrame = ({
                   pageDescription={t('settingsToolsDescription')}
                   beforeServers={
                     hasBuiltInTools ? (
-                      <SettingSection title={t('settingsSectionBuiltInTools')}>
-                        {webResearch ? <webResearch.ToolSetting /> : null}
-                        {browser ? <browser.ToolSetting /> : null}
-                        {python ? <python.ToolSetting /> : null}
-                        {subagents ? <subagents.SubagentsSetting /> : null}
-                      </SettingSection>
+                      <>
+                        {hasGeneralTools ? (
+                          <SettingSection title={t('settingsSectionBuiltInTools')}>
+                            {webResearch ? <webResearch.ToolSetting /> : null}
+                            {browser ? <browser.ToolSetting /> : null}
+                            {subagents ? <subagents.SubagentsSetting /> : null}
+                          </SettingSection>
+                        ) : null}
+                        {python ? (
+                          <SettingSection title={t('settingsSectionPython')}>
+                            <python.ToolSetting />
+                          </SettingSection>
+                        ) : null}
+                      </>
                     ) : undefined
                   }
                 />
@@ -320,12 +329,18 @@ const SettingsDialogFrame = ({
                     description={t('settingsToolsDescription')}
                   />
                   <div className={styles.sectionsStack}>
-                    <SettingSection title={t('settingsSectionBuiltInTools')}>
-                      {webResearch ? <webResearch.ToolSetting /> : null}
-                      {browser ? <browser.ToolSetting /> : null}
-                      {python ? <python.ToolSetting /> : null}
-                      {subagents ? <subagents.SubagentsSetting /> : null}
-                    </SettingSection>
+                    {hasGeneralTools ? (
+                      <SettingSection title={t('settingsSectionBuiltInTools')}>
+                        {webResearch ? <webResearch.ToolSetting /> : null}
+                        {browser ? <browser.ToolSetting /> : null}
+                        {subagents ? <subagents.SubagentsSetting /> : null}
+                      </SettingSection>
+                    ) : null}
+                    {python ? (
+                      <SettingSection title={t('settingsSectionPython')}>
+                        <python.ToolSetting />
+                      </SettingSection>
+                    ) : null}
                   </div>
                 </>
               )}

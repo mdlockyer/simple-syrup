@@ -28,9 +28,8 @@ export const subagentsMessages = defineMessages({
     boardDirection: '指令',
     boardAssumption: '暂定假设：{text}',
     boardFromLead: '主代理',
-    settingLabel: '允许并行子代理',
-    settingDescription:
-      '允许 Simple Syrup 在需要独立审阅、并行读文件或多线索拆解时派出只读子代理（会增加 API Token 用量）。',
+    settingLabel: '子代理',
+    settingDescription: '并行拆解子任务（会增加 Token 用量）。',
   },
   'en-US': {
     phaseTitle: 'Subagents',
@@ -59,8 +58,7 @@ export const subagentsMessages = defineMessages({
     boardDirection: 'Direction',
     boardAssumption: 'Assuming: {text}',
     boardFromLead: 'Lead',
-    settingLabel: 'Allow parallel subagents',
-    settingDescription:
-      'Let Simple Syrup delegate read-only subtasks in parallel for multi-file analysis, fresh-eyes review, and multi-thread exploration (uses extra API tokens).',
+    settingLabel: 'Subagents',
+    settingDescription: 'Run subtasks in parallel (uses extra tokens).',
   },
 })

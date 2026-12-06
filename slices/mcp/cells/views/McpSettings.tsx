@@ -1052,33 +1052,35 @@ const ServerListView = ({
         action={beforeServers ? undefined : addButton}
       />
 
-      {beforeServers}
+      <div className={styles.sectionsStack}>
+        {beforeServers}
 
-      <SettingSection
-        title={
-          beforeServers
-            ? t('mcpPageTitle')
-            : servers.length === 1
-              ? t('mcpServerCountOne')
-              : t('mcpServerCountMany', { count: servers.length })
-        }
-        action={beforeServers ? addButton : undefined}
-      >
-        {servers.length === 0 ? (
-          <SettingRow label={t('mcpEmptyTitle')} description={t('mcpPageDescription')} />
-        ) : (
-          servers.map((server) => (
-            <ServerListItem
-              key={server.id}
-              server={server}
-              runtime={runtimes[server.id] ?? { phase: 'disconnected' }}
-              client={client}
-              onSelect={onSelect}
-              onOpenOAuthEdit={onOpenOAuthEdit}
-            />
-          ))
-        )}
-      </SettingSection>
+        <SettingSection
+          title={
+            beforeServers
+              ? t('mcpPageTitle')
+              : servers.length === 1
+                ? t('mcpServerCountOne')
+                : t('mcpServerCountMany', { count: servers.length })
+          }
+          action={beforeServers ? addButton : undefined}
+        >
+          {servers.length === 0 ? (
+            <SettingRow label={t('mcpEmptyTitle')} description={t('mcpPageDescription')} />
+          ) : (
+            servers.map((server) => (
+              <ServerListItem
+                key={server.id}
+                server={server}
+                runtime={runtimes[server.id] ?? { phase: 'disconnected' }}
+                client={client}
+                onSelect={onSelect}
+                onOpenOAuthEdit={onOpenOAuthEdit}
+              />
+            ))
+          )}
+        </SettingSection>
+      </div>
     </div>
   )
 }

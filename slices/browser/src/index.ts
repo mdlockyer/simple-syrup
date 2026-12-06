@@ -1,5 +1,4 @@
 import type { ToolCapability } from '@simple-syrup/lib-tools'
-import { IconBrowserOutline14 } from '@simple-syrup/lib-ui'
 import type { BrowserControlTakenOver } from '@simple-syrup/spine/facts/browser'
 import type {
   ActiveSessionChanged,
@@ -14,12 +13,10 @@ import {
   type PanelSlot,
 } from '@simple-syrup/spine/ports'
 import type { EventLog } from '@simple-syrup/spine/runtime'
-import { createElement } from 'react'
 import {
   browserPresenter,
   createBrowserHeaderToggle,
   createBrowserPanel,
-  createBrowserToolSetting,
   createLocalhostSetting,
 } from '../cells/panel/index.js'
 import { createBrowserController, createLocalhostPreference } from '../cells/runtime/index.js'
@@ -45,8 +42,6 @@ export type {
   BrowserToolRunResult,
   SessionBrowserState,
 } from '../kernel/index.js'
-
-const BROWSER_TOGGLE_KEY = 'simple-syrup:browser'
 
 export type BrowserSandboxPort = {
   readonly get: () => boolean
@@ -110,19 +105,6 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
   })
   const tools = createBrowserTools(controller, deps.host, { wait: deps.wait })
 
-  let enabled = deps.store.get(BROWSER_TOGGLE_KEY) !== 'false'
-  const toggleListeners = new Set<() => void>()
-  const setEnabled = (next: boolean) => {
-    if (enabled === next) {
-      return
-    }
-    enabled = next
-    deps.store.set(BROWSER_TOGGLE_KEY, String(next))
-    for (const listener of [...toggleListeners]) {
-      listener()
-    }
-  }
-
   const takeOver = (sessionId: string) => {
     tools.hideCursor(sessionId)
     deps.log.publish<BrowserControlTakenOver>({
@@ -155,21 +137,8 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
 
   const capability: ToolCapability = {
     id: 'browser',
-    toggle: {
-      id: 'browser',
-      label: browserMessages.lazy('browserToggleLabel'),
-      icon: createElement(IconBrowserOutline14),
-      isEnabled: () => enabled,
-      setEnabled,
-      subscribe: (listener) => {
-        toggleListeners.add(listener)
-        return () => {
-          toggleListeners.delete(listener)
-        }
-      },
-      showInComposer: false,
-    },
-    declareTools: ({ enabledCapabilities }) => (enabledCapabilities.browser ? BROWSER_TOOLS : []),
+    declareTools: ({ enabledCapabilities }) =>
+      enabledCapabilities.browser === false ? [] : BROWSER_TOOLS,
     instructions: (names, audience) =>
       audience === 'reply' && [...names].some((name) => BROWSER_TOOL_NAMES.has(name))
         ? BROWSER_TOOL_INSTRUCTIONS
@@ -238,24 +207,17 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
       panel: deps.panel,
       openExternal: deps.openExternal,
     }),
-    LocalhostSetting: createLocalhostSetting(storedLocalhost),
-    ToolSetting: createBrowserToolSetting({
-      isEnabled: () => enabled,
-      setEnabled,
-      subscribe: (listener) => {
-        toggleListeners.add(listener)
-        return () => {
-          toggleListeners.delete(listener)
-        }
-      },
-      allowLocalhost: storedLocalhost,
+    LocalhostSetting: createLocalhostSetting(storedLocalhost, {
+      isSandboxEnabled,
+      subscribeSandbox,
+    }),
+    ToolSetting: createLocalhostSetting(storedLocalhost, {
       isSandboxEnabled,
       subscribeSandbox,
     }),
     dispose: () => {
       tools.dispose()
       storedLocalhost.dispose?.()
-      toggleListeners.clear()
       for (const unsubscribe of unsubscribers) {
         unsubscribe()
       }

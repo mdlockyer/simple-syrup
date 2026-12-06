@@ -71,15 +71,16 @@ export const createRuntimeSetting = (managed: ManagedRuntime) => {
       }
     }
 
+    const displayVersion = runtime?.version.split('+')[0] ?? ''
     const description = loading
       ? t('settingsPythonRuntimeChecking')
       : runtime?.ready
         ? t('settingsPythonRuntimeReady', {
-            version: runtime.version,
+            version: displayVersion,
             packages: runtime.packages.join(', '),
           })
         : runtime
-          ? t('settingsPythonRuntimeNotInstalled', { version: runtime.version })
+          ? t('settingsPythonRuntimeNotInstalled', { version: displayVersion })
           : undefined
 
     return (

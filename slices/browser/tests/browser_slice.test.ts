@@ -1017,27 +1017,27 @@ describe('browser: tool runs, framing, deltas, stale refs, and navigation settle
   })
 })
 
-describe('browser: ToolCapability, toggle, and presenter summary', () => {
-  it('exposes toggle, persists simple-syrup:browser, summarizes actions, and serializes archives', async () => {
+describe('browser: ToolCapability and presenter summary', () => {
+  it('stays always available without a toggle, summarizes actions, and serializes archives', async () => {
     const store = memoryStore()
     const env = setup({ store })
-    const toggle = env.browser.capability.toggle
-    assert.ok(toggle)
-    assert.equal(toggle.isEnabled(), true)
-    toggle.setEnabled(false)
-    assert.equal(toggle.isEnabled(), false)
-    assert.equal(store.get('simple-syrup:browser'), 'false')
-    toggle.setEnabled(true)
-    assert.equal(toggle.isEnabled(), true)
-    assert.equal(store.get('simple-syrup:browser'), 'true')
+    assert.equal(env.browser.capability.toggle, undefined)
 
     assert.equal(
       env.browser.capability.declareTools({
         questionText: '',
-        enabledCapabilities: { browser: true },
+        enabledCapabilities: {},
         declaredToolsSoFar: [],
       }).length,
       11
+    )
+    assert.equal(
+      env.browser.capability.declareTools({
+        questionText: '',
+        enabledCapabilities: { browser: false },
+        declaredToolsSoFar: [],
+      }).length,
+      0
     )
 
     env.browser.start()
@@ -1664,7 +1664,7 @@ describe('browser: randomized tab/visibility/LRU/IPC-recovery model & omnibox bo
 
     const stop = browser.start()
     await flush()
-    assert.equal(browser.capability.toggle?.showInComposer, false)
+    assert.equal(browser.capability.toggle, undefined)
     assert.equal(host.named('setOptions').at(-1)?.args[0], false)
 
     sandboxEnabled = false
