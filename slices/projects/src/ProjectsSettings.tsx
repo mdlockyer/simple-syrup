@@ -316,7 +316,6 @@ export const createProjectsSettings = (deps: {
           <div className={styles.emptyStage}>
             <EmptyState
               title={t('projectsEmptyTitle')}
-              description={t('projectsEmptyDescription')}
               action={
                 <Button
                   variant="primary"

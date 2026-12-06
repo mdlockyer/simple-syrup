@@ -5,7 +5,6 @@ export const projectsMessages = defineMessages({
     projectsPageTitle: '项目',
     projectsPageDescription: '将一个或多个文件夹组合为命名工作区，在关闭沙箱时使用。',
     projectsEmptyTitle: '还没有项目',
-    projectsEmptyDescription: '创建项目以将多个相关文件夹组合在一起，方便在对话中快速切换。',
     projectsAddButton: '新建项目',
     projectsBackLabel: '项目',
     projectsCountOne: '1 个项目',
@@ -38,8 +37,6 @@ export const projectsMessages = defineMessages({
     projectsPageDescription:
       'Group one or more folders into a named workspace when Sandbox is off.',
     projectsEmptyTitle: 'No projects yet',
-    projectsEmptyDescription:
-      'Create a project to group related folders and switch between them from the composer.',
     projectsAddButton: 'New project',
     projectsBackLabel: 'Projects',
     projectsCountOne: '1 project',
