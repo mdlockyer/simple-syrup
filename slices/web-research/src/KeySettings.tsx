@@ -1,14 +1,14 @@
 import {
-  ActionKeyField,
   Badge,
   Button,
-  GroupedList,
-  GroupedRow,
   IconKeyOutline16,
   InlineLink,
+  KeyField,
   SettingInlineConfirm,
+  SettingRow,
+  SettingSection,
   useIsMobile,
-  type ActionKeyFieldPhase,
+  type KeyFieldPhase,
 } from '@simple-syrup/lib-ui'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyVerification } from './firecrawl.js'
@@ -208,7 +208,7 @@ export const KeySettings = ({
   const testing = phase.kind === 'testing'
   const clearing = phase.kind === 'clearing'
   const verified = phase.kind === 'viewing' && phase.verified
-  const fieldPhase: ActionKeyFieldPhase = verifying ? 'busy' : saved ? 'done' : 'idle'
+  const fieldPhase: KeyFieldPhase = verifying ? 'busy' : saved ? 'done' : 'idle'
   const errorMessage = describeFailure(
     phase.kind === 'editing' || phase.kind === 'viewing' || phase.kind === 'confirmingRemove'
       ? phase.error
@@ -225,116 +225,113 @@ export const KeySettings = ({
   }
 
   return (
-    <section className={styles.section}>
-      <div className={styles.sectionHeader}>
-        <span>{tr('firecrawlKeyLabel')}</span>
+    <SettingSection
+      title={tr('firecrawlKeyLabel')}
+      description={tr('firecrawlKeyDescription')}
+      action={
         <InlineLink tone="accent" external onClick={handleOpenConsole}>
           {tr('consoleAction')}
         </InlineLink>
-      </div>
-      <p className={styles.description}>{tr('firecrawlKeyDescription')}</p>
-
+      }
+    >
       {showField ? (
-        <form
-          className={styles.form}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            void editor.submit()
-          }}
-        >
-          <ActionKeyField
-            value={draft}
-            onChange={(next) => editor.setDraft(next)}
-            phase={fieldPhase}
-            error={Boolean(errorMessage)}
-            locked={verifying || saved}
-            submitDisabled={!draft.trim() || verifying || saved}
-            submitLabel={verifying ? tr('keyVerifying') : tr('save')}
-            showKeyLabel={tr('keyShow')}
-            hideKeyLabel={tr('keyHide')}
-            placeholder={tr('firecrawlKeyPlaceholder')}
-            autoFocus={Boolean(apiKey) && editing && !isMobile}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && apiKey) {
-                event.stopPropagation()
-                editor.cancelEdit()
-              }
+        <SettingRow stack>
+          <form
+            className={styles.form}
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault()
+              void editor.submit()
             }}
-          />
-          {errorMessage ? (
-            <div className={styles.statusError} role="alert">
-              {errorMessage}
-            </div>
-          ) : !apiKey ? (
-            <div className={styles.caption}>{tr('firecrawlKeyKeylessStatus')}</div>
-          ) : null}
-          {apiKey ? (
+          >
+            <KeyField
+              leading={<IconKeyOutline16 />}
+              value={draft}
+              onChange={(next) => editor.setDraft(next)}
+              phase={fieldPhase}
+              error={errorMessage}
+              locked={verifying || saved}
+              submitDisabled={!draft.trim() || verifying || saved}
+              actionLabel={tr('save')}
+              busyLabel={tr('keyVerifying')}
+              showKeyLabel={tr('keyShow')}
+              hideKeyLabel={tr('keyHide')}
+              placeholder={tr('firecrawlKeyPlaceholder')}
+              autoFocus={Boolean(apiKey) && editing && !isMobile}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && apiKey) {
+                  event.stopPropagation()
+                  editor.cancelEdit()
+                }
+              }}
+            />
+            {!errorMessage && !apiKey ? (
+              <div className={styles.caption}>{tr('firecrawlKeyKeylessStatus')}</div>
+            ) : null}
+            {apiKey ? (
+              <div className={styles.actions}>
+                <Button
+                  variant="outlined"
+                  size="s"
+                  shape="rounded"
+                  disabled={verifying || saved}
+                  onClick={editor.cancelEdit}
+                >
+                  {tr('cancel')}
+                </Button>
+              </div>
+            ) : null}
+          </form>
+        </SettingRow>
+      ) : (
+        <SettingRow
+          label={
+            <span className={styles.savedIdentity}>
+              <span className={styles.savedIcon} aria-hidden="true">
+                <IconKeyOutline16 />
+              </span>
+              <span className={styles.savedMask}>{maskFirecrawlKey(apiKey)}</span>
+              {verified ? <Badge tone="success">{tr('keyVerified')}</Badge> : null}
+            </span>
+          }
+          status={errorMessage ? { text: errorMessage, error: true } : null}
+          action={
             <div className={styles.actions}>
               <Button
                 variant="outlined"
                 size="s"
-                disabled={verifying || saved}
-                onClick={editor.cancelEdit}
+                shape="rounded"
+                loading={testing}
+                disabled={testing || clearing}
+                onClick={() => void editor.testExisting()}
               >
-                {tr('cancel')}
+                {testing ? tr('keyVerifying') : tr('keyTest')}
               </Button>
+              <Button
+                variant="outlined"
+                size="s"
+                shape="rounded"
+                disabled={testing || clearing}
+                onClick={editor.startEdit}
+              >
+                {tr('keyChange')}
+              </Button>
+              <SettingInlineConfirm
+                confirming={phase.kind === 'confirmingRemove' || clearing}
+                align="end"
+                triggerLabel={tr('keyRemove')}
+                confirmLabel={tr('keyRemoveConfirm')}
+                cancelLabel={tr('cancel')}
+                disabled={testing}
+                busy={clearing}
+                onOpen={editor.openRemoveConfirm}
+                onCancel={editor.cancelRemoveConfirm}
+                onConfirm={() => void editor.clear()}
+              />
             </div>
-          ) : null}
-        </form>
-      ) : (
-        <>
-          <GroupedList>
-            <GroupedRow
-              title={
-                <span className={styles.savedIdentity}>
-                  <span className={styles.savedIcon} aria-hidden="true">
-                    <IconKeyOutline16 />
-                  </span>
-                  <span className={styles.savedMask}>{maskFirecrawlKey(apiKey)}</span>
-                </span>
-              }
-              action={verified ? <Badge tone="success">{tr('keyVerified')}</Badge> : undefined}
-            />
-          </GroupedList>
-          {errorMessage ? (
-            <div className={styles.statusError} role="alert">
-              {errorMessage}
-            </div>
-          ) : null}
-          <div className={styles.actions}>
-            <Button
-              variant="outlined"
-              size="m"
-              disabled={testing || clearing}
-              onClick={editor.startEdit}
-            >
-              {tr('keyChange')}
-            </Button>
-            <Button
-              variant="outlined"
-              size="m"
-              loading={testing}
-              disabled={testing || clearing}
-              onClick={() => void editor.testExisting()}
-            >
-              {testing ? tr('keyVerifying') : tr('keyTest')}
-            </Button>
-            <SettingInlineConfirm
-              confirming={phase.kind === 'confirmingRemove' || clearing}
-              align="start"
-              triggerLabel={tr('keyRemove')}
-              confirmLabel={tr('keyRemoveConfirm')}
-              cancelLabel={tr('cancel')}
-              disabled={testing}
-              busy={clearing}
-              onOpen={editor.openRemoveConfirm}
-              onCancel={editor.cancelRemoveConfirm}
-              onConfirm={() => void editor.clear()}
-            />
-          </div>
-        </>
+          }
+        />
       )}
-    </section>
+    </SettingSection>
   )
 }

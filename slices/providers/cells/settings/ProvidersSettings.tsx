@@ -1,19 +1,22 @@
 import {
-  ActionKeyField,
   Badge,
   Button,
   DrillInPage,
-  GroupedList,
   GroupedRow,
   IconChevronRightOutline14,
+  IconKeyOutline16,
   IconPlusOutline14,
   IconRefreshOutline16,
   IconServerOutline24,
   InlineLink,
+  KeyField,
   PasswordField,
   SegmentedControl,
   Select,
   SettingInlineConfirm,
+  SettingRow,
+  SettingSection,
+  SettingsPageHeader,
   Switch,
   TextField,
   TileButton,
@@ -21,8 +24,8 @@ import {
   boxOf,
   flyNode,
   useEnterOnChange,
-  type ActionKeyFieldPhase,
   type ElementBox,
+  type KeyFieldPhase,
 } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import {
@@ -32,6 +35,7 @@ import {
   useState,
   useSyncExternalStore,
   type MouseEvent,
+  type ReactNode,
 } from 'react'
 import {
   FEATURED_PROVIDER_ORDER,
@@ -80,7 +84,7 @@ const SettingsProviderMark = ({ id }: { readonly id: string }) => {
 }
 
 export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
-  const ProvidersSettings = () => {
+  const ProvidersSettings = ({ footer }: { readonly footer?: ReactNode } = {}) => {
     const t = providersMessages.useTranslate()
     const state = useSyncExternalStore(port.subscribe, port.getState, port.getState)
     const rootRef = useRef<HTMLDivElement>(null)
@@ -91,14 +95,14 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
     const [view, setView] = useState<DrillView>({ kind: 'list' })
     const [quickKey, setQuickKey] = useState('')
     const [chosenProviderId, setChosenProviderId] = useState<string>('')
-    const [quickPhase, setQuickPhase] = useState<ActionKeyFieldPhase>('idle')
+    const [quickPhase, setQuickPhase] = useState<KeyFieldPhase>('idle')
     const [feedback, setFeedback] = useState<{ text: string; error: boolean } | null>(null)
     const [refreshingCatalog, setRefreshingCatalog] = useState(false)
 
     // Drill-in states
     const [modelSearch, setModelSearch] = useState('')
     const [replaceKeyInput, setReplaceKeyInput] = useState('')
-    const [replacePhase, setReplacePhase] = useState<ActionKeyFieldPhase>('idle')
+    const [replacePhase, setReplacePhase] = useState<KeyFieldPhase>('idle')
     const [baseUrlInput, setBaseUrlInput] = useState('')
     const [confirmRemove, setConfirmRemove] = useState(false)
 
@@ -119,7 +123,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
       if (detection.kind === 'ambiguous') {
         return chosenProviderId && detection.candidates.includes(chosenProviderId)
           ? chosenProviderId
-          : (detection.candidates[0] ?? 'openai')
+          : (detection.candidates[0] ?? '')
       }
       return chosenProviderId
     }, [detection, chosenProviderId])
@@ -268,6 +272,8 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
       const isConnected = connectedSet.has(providerId)
       const configured = state.providers[providerId]
       const enabledSet = new Set(configured?.enabledModels ?? [])
+      const savedBaseUrl = configured?.baseUrlOverride ?? ''
+      const baseUrlDirty = baseUrlInput.trim() !== savedBaseUrl.trim()
       const q = modelSearch.trim().toLowerCase()
       const catalogModels = (catalogProvider?.models ?? []).filter((m) =>
         q ? m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q) : true
@@ -277,7 +283,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
         <div ref={rootRef} className={styles.root}>
           <DrillInPage
             variant="inline"
-            backLabel={t('back')}
+            backLabel={t('providersHeading')}
             onBack={() => setView({ kind: 'list' })}
             title={
               <span className={styles.drillTitle}>
@@ -310,130 +316,156 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
               )
             }
           >
-            <div className={styles.formStack}>
-              <form
-                noValidate
-                onSubmit={async (event) => {
-                  event.preventDefault()
-                  if (!replaceKeyInput.trim() || replacePhase !== 'idle') {
-                    return
-                  }
-                  setReplacePhase('busy')
-                  setFeedback(null)
-                  try {
-                    const res = await port.verifyAndConnectProvider(providerId, replaceKeyInput, {
-                      baseUrlOverride: baseUrlInput,
-                    })
-                    if (res.kind === 'valid') {
-                      const count = port.getState().providers[providerId]?.enabledModels.length ?? 0
-                      setReplacePhase('done')
-                      setFeedback({
-                        text: t('quickAddConnected', { provider: providerName, count }),
-                        error: false,
-                      })
-                      window.setTimeout(() => {
-                        setReplaceKeyInput('')
+            <div className={styles.sectionsStack}>
+              <SettingSection title={t('connectionSection')}>
+                <SettingRow stack>
+                  <form
+                    className={styles.keyForm}
+                    noValidate
+                    onSubmit={async (event) => {
+                      event.preventDefault()
+                      if (!replaceKeyInput.trim() || replacePhase !== 'idle') {
+                        return
+                      }
+                      setReplacePhase('busy')
+                      setFeedback(null)
+                      try {
+                        const res = await port.verifyAndConnectProvider(
+                          providerId,
+                          replaceKeyInput,
+                          {
+                            baseUrlOverride: baseUrlInput,
+                          }
+                        )
+                        if (res.kind === 'valid') {
+                          const count =
+                            port.getState().providers[providerId]?.enabledModels.length ?? 0
+                          setReplacePhase('done')
+                          setFeedback({
+                            text: t('quickAddConnected', { provider: providerName, count }),
+                            error: false,
+                          })
+                          window.setTimeout(() => {
+                            setReplaceKeyInput('')
+                            setReplacePhase('idle')
+                          }, 700)
+                        } else {
+                          setReplacePhase('idle')
+                          setFeedback({ text: describeVerifyError(res), error: true })
+                        }
+                      } catch {
                         setReplacePhase('idle')
-                      }, 700)
-                    } else {
-                      setReplacePhase('idle')
-                      setFeedback({ text: describeVerifyError(res), error: true })
-                    }
-                  } catch {
-                    setReplacePhase('idle')
-                  }
-                }}
-              >
-                <ActionKeyField
-                  value={replaceKeyInput}
-                  onChange={(next) => {
-                    setReplaceKeyInput(next)
-                    setFeedback(null)
-                  }}
-                  phase={replacePhase}
-                  error={Boolean(feedback?.error)}
-                  locked={replacePhase !== 'idle'}
-                  submitDisabled={!replaceKeyInput.trim() || replacePhase !== 'idle'}
-                  submitLabel={replacePhase === 'busy' ? t('quickAddConnecting') : t('save')}
-                  placeholder={isConnected ? t('replaceKey') : t('quickAddPlaceholder')}
-                />
-              </form>
-
-              <div ref={feedbackRef} className={styles.feedbackSlot}>
-                {feedback ? (
-                  <div className={feedback.error ? styles.statusError : styles.statusOk}>
-                    {feedback.text}
+                      }
+                    }}
+                  >
+                    <KeyField
+                      label={t('apiKeyLabel')}
+                      leading={<IconKeyOutline16 />}
+                      value={replaceKeyInput}
+                      onChange={(next) => {
+                        setReplaceKeyInput(next)
+                        setFeedback(null)
+                      }}
+                      phase={replacePhase}
+                      error={feedback?.error ? feedback.text : null}
+                      locked={replacePhase !== 'idle'}
+                      submitDisabled={!replaceKeyInput.trim() || replacePhase !== 'idle'}
+                      actionLabel={t('save')}
+                      busyLabel={t('quickAddConnecting')}
+                      placeholder={
+                        isConnected
+                          ? t('replaceProviderKeyPlaceholder', { provider: providerName })
+                          : t('providerKeyPlaceholder', { provider: providerName })
+                      }
+                    />
+                  </form>
+                  <div ref={feedbackRef} className={styles.feedbackSlot}>
+                    {feedback && !feedback.error ? (
+                      <div className={styles.statusOk}>{feedback.text}</div>
+                    ) : null}
                   </div>
-                ) : null}
-              </div>
+                </SettingRow>
 
-              <div className={styles.inlineRow}>
-                <TextField
-                  containerClassName={styles.inlineField}
-                  label={t('baseUrlLabel')}
-                  compact
-                  monospace
-                  value={baseUrlInput}
-                  onChange={(e) => setBaseUrlInput(e.target.value)}
-                  placeholder={meta?.baseUrl ?? t('baseUrlPlaceholder')}
-                />
-                <Button
-                  variant="secondary"
-                  size="s"
-                  onClick={() => port.setProviderBaseUrl(providerId, baseUrlInput)}
-                >
-                  {t('save')}
-                </Button>
-              </div>
+                <SettingRow stack>
+                  <div className={styles.inlineRow}>
+                    <TextField
+                      containerClassName={styles.inlineField}
+                      label={t('baseUrlLabel')}
+                      monospace
+                      value={baseUrlInput}
+                      onChange={(e) => setBaseUrlInput(e.target.value)}
+                      placeholder={meta?.baseUrl ?? t('baseUrlPlaceholder')}
+                    />
+                    <Button
+                      variant={baseUrlDirty ? 'primary' : 'outlined'}
+                      size="m"
+                      shape="rounded"
+                      disabled={!baseUrlDirty}
+                      onClick={() => port.setProviderBaseUrl(providerId, baseUrlInput)}
+                    >
+                      {t('save')}
+                    </Button>
+                  </div>
+                </SettingRow>
+              </SettingSection>
 
               {isConnected ? (
                 <>
-                  <TextField
-                    compact
-                    value={modelSearch}
-                    onChange={(e) => setModelSearch(e.target.value)}
-                    placeholder={t('searchModelsPlaceholder')}
-                  />
-                  <GroupedList className={styles.modelList}>
-                    {catalogModels.length === 0 ? (
-                      <div className={styles.emptyModels}>{t('noModelsFound')}</div>
-                    ) : (
-                      catalogModels.slice(0, 80).map((m) => {
-                        const checked = enabledSet.has(m.id)
-                        return (
-                          <GroupedRow
-                            key={m.id}
-                            title={m.name}
-                            meta={m.id}
-                            action={
-                              <Switch
-                                checked={checked}
-                                onChange={(next) => port.toggleModel(providerId, m.id, next)}
-                                aria-label={m.name}
-                              />
-                            }
-                          />
-                        )
-                      })
-                    )}
-                  </GroupedList>
+                  <SettingSection title={t('modelsSection')}>
+                    <div className={styles.modelSearchBar}>
+                      <TextField
+                        compact
+                        value={modelSearch}
+                        onChange={(e) => setModelSearch(e.target.value)}
+                        placeholder={t('searchModelsPlaceholder')}
+                      />
+                    </div>
+                    <div className={styles.modelList}>
+                      {catalogModels.length === 0 ? (
+                        <div className={styles.emptyModels}>{t('noModelsFound')}</div>
+                      ) : (
+                        catalogModels.slice(0, 80).map((m) => {
+                          const checked = enabledSet.has(m.id)
+                          return (
+                            <GroupedRow
+                              key={m.id}
+                              title={m.name}
+                              meta={m.id}
+                              action={
+                                <Switch
+                                  checked={checked}
+                                  onChange={(next) => port.toggleModel(providerId, m.id, next)}
+                                  aria-label={m.name}
+                                />
+                              }
+                            />
+                          )
+                        })
+                      )}
+                    </div>
+                  </SettingSection>
 
-                  <div className={styles.actionRow}>
-                    <SettingInlineConfirm
-                      confirming={confirmRemove}
-                      triggerLabel={t('removeProvider')}
-                      confirmLabel={t('removeProviderConfirm')}
-                      cancelLabel={t('cancel')}
-                      triggerVariant="dangerOutlined"
-                      align="start"
-                      onOpen={() => setConfirmRemove(true)}
-                      onCancel={() => setConfirmRemove(false)}
-                      onConfirm={async () => {
-                        await port.removeProvider(providerId)
-                        setView({ kind: 'list' })
-                      }}
+                  <SettingSection>
+                    <SettingRow
+                      label={t('removeProvider')}
+                      action={
+                        <SettingInlineConfirm
+                          confirming={confirmRemove}
+                          triggerLabel={t('removeProvider')}
+                          confirmLabel={t('removeProviderConfirm')}
+                          cancelLabel={t('cancel')}
+                          triggerVariant="dangerOutlined"
+                          align="end"
+                          onOpen={() => setConfirmRemove(true)}
+                          onCancel={() => setConfirmRemove(false)}
+                          onConfirm={async () => {
+                            await port.removeProvider(providerId)
+                            setView({ kind: 'list' })
+                          }}
+                        />
+                      }
                     />
-                  </div>
+                  </SettingSection>
                 </>
               ) : null}
             </div>
@@ -454,159 +486,163 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
         <div ref={rootRef} className={styles.root}>
           <DrillInPage
             variant="inline"
-            backLabel={t('back')}
+            backLabel={t('providersHeading')}
             backDisabled={customProbing}
             onBack={() => setView({ kind: 'list' })}
             title={existing ? existing.name : t('addCustomButton')}
           >
-            <div className={styles.formStack}>
-              {!existing ? (
-                <SegmentedControl<LocalPreset>
-                  ariaLabel={t('customHeading')}
-                  size="md"
-                  value={customPreset}
-                  options={[
-                    { value: 'ollama', label: 'Ollama', disabled: customProbing },
-                    { value: 'lmstudio', label: 'LM Studio', disabled: customProbing },
-                    { value: 'custom', label: t('customNameLabel'), disabled: customProbing },
-                  ]}
-                  onChange={(preset) => {
-                    setCustomPreset(preset)
-                    if (preset === 'ollama') {
-                      setCustomName('Ollama')
-                      setCustomUrl(LOCAL_PRESET_URLS.ollama)
-                      setCustomWire('openai')
-                    } else if (preset === 'lmstudio') {
-                      setCustomName('LM Studio')
-                      setCustomUrl(LOCAL_PRESET_URLS.lmstudio)
-                      setCustomWire('openai')
-                    } else {
-                      setCustomName('')
-                      setCustomUrl('')
-                    }
-                  }}
-                />
-              ) : null}
-
-              {isCustomPreset ? (
-                <TextField
-                  label={t('customNameLabel')}
-                  compact
-                  value={customName}
-                  onChange={(e) => setCustomName(e.target.value)}
-                  placeholder={t('customNamePlaceholder')}
-                />
-              ) : null}
-
-              <TextField
-                label={t('customUrlLabel')}
-                type="url"
-                compact
-                monospace
-                value={customUrl}
-                onChange={(e) => setCustomUrl(e.target.value)}
-                placeholder={t('customUrlPlaceholder')}
-              />
-
-              {isCustomPreset ? (
-                <>
-                  <PasswordField
-                    label={t('customKeyLabel')}
-                    monospace={customKey.length > 0}
-                    value={customKey}
-                    onChange={(e) => setCustomKey(e.target.value)}
-                    placeholder={
-                      existingHasKey ? t('customKeySavedPlaceholder') : t('customKeyPlaceholder')
-                    }
-                  />
-                  <div className={styles.selectField}>
-                    <span className={styles.selectLabel}>{t('customWireLabel')}</span>
-                    <Select<WireFormat>
-                      ariaLabel={t('customWireLabel')}
-                      value={customWire}
-                      disabled={customProbing}
-                      options={[...wireOptions]}
-                      onChange={setCustomWire}
+            <div className={styles.sectionsStack}>
+              <SettingSection>
+                <div className={styles.customFormCard}>
+                  {!existing ? (
+                    <SegmentedControl<LocalPreset>
+                      ariaLabel={t('customHeading')}
+                      size="md"
+                      value={customPreset}
+                      options={[
+                        { value: 'ollama', label: 'Ollama', disabled: customProbing },
+                        { value: 'lmstudio', label: 'LM Studio', disabled: customProbing },
+                        { value: 'custom', label: t('customNameLabel'), disabled: customProbing },
+                      ]}
+                      onChange={(preset) => {
+                        setCustomPreset(preset)
+                        if (preset === 'ollama') {
+                          setCustomName('Ollama')
+                          setCustomUrl(LOCAL_PRESET_URLS.ollama)
+                          setCustomWire('openai')
+                        } else if (preset === 'lmstudio') {
+                          setCustomName('LM Studio')
+                          setCustomUrl(LOCAL_PRESET_URLS.lmstudio)
+                          setCustomWire('openai')
+                        } else {
+                          setCustomName('')
+                          setCustomUrl('')
+                        }
+                      }}
                     />
-                  </div>
-                </>
-              ) : null}
+                  ) : null}
 
-              <TextField
-                label={t('customModelsManual')}
-                compact
-                monospace
-                value={customManualModels}
-                onChange={(e) => setCustomManualModels(e.target.value)}
-                placeholder={t('customModelsManualPlaceholder')}
-              />
+                  {isCustomPreset ? (
+                    <TextField
+                      label={t('customNameLabel')}
+                      value={customName}
+                      onChange={(e) => setCustomName(e.target.value)}
+                      placeholder={t('customNamePlaceholder')}
+                    />
+                  ) : null}
 
-              <div ref={feedbackRef} className={styles.feedbackSlot}>
-                {feedback ? (
-                  <div className={feedback.error ? styles.statusError : styles.statusOk}>
-                    {feedback.text}
-                  </div>
-                ) : null}
-              </div>
-
-              <div className={styles.actionRow}>
-                <Button
-                  variant="primary"
-                  size="s"
-                  disabled={!customUrl.trim() || customProbing}
-                  loading={customProbing}
-                  onClick={async () => {
-                    setCustomProbing(true)
-                    setFeedback(null)
-                    try {
-                      const manual = customManualModels
-                        .split(',')
-                        .map((s) => s.trim())
-                        .filter(Boolean)
-                      const resolvedName =
-                        customName.trim() ||
-                        (customPreset === 'ollama'
-                          ? 'Ollama'
-                          : customPreset === 'lmstudio'
-                            ? 'LM Studio'
-                            : '')
-                      const res = await port.probeAndSaveCustomEndpoint({
-                        ...(existing ? { id: existing.id } : {}),
-                        name: resolvedName,
-                        baseUrl: customUrl,
-                        wire: customWire,
-                        apiKey: customKey,
-                        manualModels: manual,
-                      })
-                      if (res.kind !== 'saved') {
-                        setFeedback({ text: describeVerifyError(res), error: true })
-                        return
-                      }
-                      setView({ kind: 'list' })
-                    } finally {
-                      setCustomProbing(false)
-                    }
-                  }}
-                >
-                  {customProbing ? t('customProbing') : t('customProbeButton')}
-                </Button>
-                {existing ? (
-                  <SettingInlineConfirm
-                    confirming={confirmRemove}
-                    triggerLabel={t('removeProvider')}
-                    confirmLabel={t('removeProviderConfirm')}
-                    cancelLabel={t('cancel')}
-                    triggerVariant="dangerOutlined"
-                    align="start"
-                    onOpen={() => setConfirmRemove(true)}
-                    onCancel={() => setConfirmRemove(false)}
-                    onConfirm={async () => {
-                      await port.removeCustomEndpoint(existing.id)
-                      setView({ kind: 'list' })
-                    }}
+                  <TextField
+                    label={t('customUrlLabel')}
+                    type="url"
+                    monospace
+                    value={customUrl}
+                    onChange={(e) => setCustomUrl(e.target.value)}
+                    placeholder={t('customUrlPlaceholder')}
                   />
-                ) : null}
-              </div>
+
+                  {isCustomPreset ? (
+                    <>
+                      <PasswordField
+                        label={t('customKeyLabel')}
+                        monospace={customKey.length > 0}
+                        value={customKey}
+                        onChange={(e) => setCustomKey(e.target.value)}
+                        placeholder={
+                          existingHasKey
+                            ? t('customKeySavedPlaceholder')
+                            : t('customKeyPlaceholder')
+                        }
+                      />
+                      <div className={styles.selectField}>
+                        <span className={styles.selectLabel}>{t('customWireLabel')}</span>
+                        <Select<WireFormat>
+                          ariaLabel={t('customWireLabel')}
+                          value={customWire}
+                          disabled={customProbing}
+                          options={[...wireOptions]}
+                          onChange={setCustomWire}
+                        />
+                      </div>
+                    </>
+                  ) : null}
+
+                  <TextField
+                    label={t('customModelsManual')}
+                    monospace
+                    value={customManualModels}
+                    onChange={(e) => setCustomManualModels(e.target.value)}
+                    placeholder={t('customModelsManualPlaceholder')}
+                  />
+
+                  <div ref={feedbackRef} className={styles.feedbackSlot}>
+                    {feedback ? (
+                      <div className={feedback.error ? styles.statusError : styles.statusOk}>
+                        {feedback.text}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <div className={styles.actionRow}>
+                    <Button
+                      variant="primary"
+                      size="s"
+                      shape="rounded"
+                      disabled={!customUrl.trim() || customProbing}
+                      loading={customProbing}
+                      onClick={async () => {
+                        setCustomProbing(true)
+                        setFeedback(null)
+                        try {
+                          const manual = customManualModels
+                            .split(',')
+                            .map((s) => s.trim())
+                            .filter(Boolean)
+                          const resolvedName =
+                            customName.trim() ||
+                            (customPreset === 'ollama'
+                              ? 'Ollama'
+                              : customPreset === 'lmstudio'
+                                ? 'LM Studio'
+                                : '')
+                          const res = await port.probeAndSaveCustomEndpoint({
+                            ...(existing ? { id: existing.id } : {}),
+                            name: resolvedName,
+                            baseUrl: customUrl,
+                            wire: customWire,
+                            apiKey: customKey,
+                            manualModels: manual,
+                          })
+                          if (res.kind !== 'saved') {
+                            setFeedback({ text: describeVerifyError(res), error: true })
+                            return
+                          }
+                          setView({ kind: 'list' })
+                        } finally {
+                          setCustomProbing(false)
+                        }
+                      }}
+                    >
+                      {customProbing ? t('customProbing') : t('customProbeButton')}
+                    </Button>
+                    {existing ? (
+                      <SettingInlineConfirm
+                        confirming={confirmRemove}
+                        triggerLabel={t('removeProvider')}
+                        confirmLabel={t('removeProviderConfirm')}
+                        cancelLabel={t('cancel')}
+                        triggerVariant="dangerOutlined"
+                        align="start"
+                        onOpen={() => setConfirmRemove(true)}
+                        onCancel={() => setConfirmRemove(false)}
+                        onConfirm={async () => {
+                          await port.removeCustomEndpoint(existing.id)
+                          setView({ kind: 'list' })
+                        }}
+                      />
+                    ) : null}
+                  </div>
+                </div>
+              </SettingSection>
             </div>
           </DrillInPage>
           <div ref={flightLayerRef} className={styles.flightLayer} aria-hidden="true" />
@@ -619,84 +655,15 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
 
     return (
       <div ref={rootRef} className={styles.root}>
-        <form
-          className={styles.quickAddForm}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            void handleQuickConnect()
-          }}
-        >
-          <ActionKeyField
-            value={quickKey}
-            onChange={(next) => {
-              setQuickKey(next)
-              setFeedback(null)
-            }}
-            phase={quickPhase}
-            error={Boolean(feedback?.error)}
-            locked={quickPhase !== 'idle'}
-            submitDisabled={!quickKey.trim() || !effectiveProviderId || quickPhase !== 'idle'}
-            submitLabel={quickPhase === 'busy' ? t('quickAddConnecting') : t('quickAddConnect')}
-            placeholder={t('quickAddPlaceholder')}
-            leading={
-              quickKey.trim() && effectiveProviderId ? (
-                <span className={styles.leadingMark} data-quick-mark="">
-                  <SettingsProviderMark id={effectiveProviderId} />
-                </span>
-              ) : undefined
-            }
-          />
-
-          {detection.kind === 'exact' ? (
-            <div className={styles.detectedRow}>
-              <Badge tone="accent">
-                {t('quickAddDetected', {
-                  provider: KNOWN_PROVIDERS[detection.providerId]?.name ?? detection.providerId,
-                })}
-              </Badge>
-            </div>
-          ) : quickKey.trim() ? (
-            <div className={styles.detectedRow}>
-              <span>{t('quickAddPickProvider')}</span>
-              {(detection.kind === 'ambiguous'
-                ? detection.candidates
-                : FEATURED_PROVIDER_ORDER
-              ).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={clsx(
-                    styles.candidateChip,
-                    effectiveProviderId === id && styles.candidateChipActive
-                  )}
-                  onClick={() => setChosenProviderId(id)}
-                >
-                  <span className={styles.chipMark}>
-                    <SettingsProviderMark id={id} />
-                  </span>
-                  <span>{KNOWN_PROVIDERS[id]?.name ?? id}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          <div ref={feedbackRef} className={styles.feedbackSlot}>
-            {feedback ? (
-              <div className={feedback.error ? styles.statusError : styles.statusOk}>
-                {feedback.text}
-              </div>
-            ) : null}
-          </div>
-        </form>
-
-        {connectedFeatured.length > 0 ? (
-          <section className={styles.section}>
-            <div className={styles.sectionHeader}>
-              <span>{t('connectedHeading')}</span>
+        <SettingsPageHeader
+          title={t('providersHeading')}
+          description={t('providersDescription')}
+          action={
+            connectedFeatured.length > 0 ? (
               <Button
                 variant="ghost"
                 size="s"
+                shape="rounded"
                 icon={<IconRefreshOutline16 />}
                 disabled={refreshingCatalog}
                 onClick={async () => {
@@ -710,8 +677,85 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
               >
                 {refreshingCatalog ? t('refreshingCatalog') : t('refreshCatalog')}
               </Button>
+            ) : undefined
+          }
+        />
+
+        <div className={styles.sectionsStack}>
+          <form
+            className={styles.quickAddForm}
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault()
+              void handleQuickConnect()
+            }}
+          >
+            <KeyField
+              value={quickKey}
+              onChange={(next) => {
+                setQuickKey(next)
+                setFeedback(null)
+              }}
+              phase={quickPhase}
+              error={feedback?.error ? feedback.text : null}
+              locked={quickPhase !== 'idle'}
+              submitDisabled={!quickKey.trim() || !effectiveProviderId || quickPhase !== 'idle'}
+              actionLabel={t('connectAction')}
+              busyLabel={t('quickAddConnecting')}
+              placeholder={t('quickAddPlaceholder')}
+              leading={
+                quickKey.trim() && effectiveProviderId ? (
+                  <span className={styles.leadingMark} data-quick-mark="">
+                    <SettingsProviderMark id={effectiveProviderId} />
+                  </span>
+                ) : (
+                  <IconKeyOutline16 />
+                )
+              }
+            />
+
+            {detection.kind === 'exact' ? (
+              <div className={styles.detectedRow}>
+                <Badge tone="accent">
+                  {t('quickAddDetected', {
+                    provider: KNOWN_PROVIDERS[detection.providerId]?.name ?? detection.providerId,
+                  })}
+                </Badge>
+              </div>
+            ) : quickKey.trim() ? (
+              <div className={styles.detectedRow}>
+                <span>{t('quickAddPickProvider')}</span>
+                {(detection.kind === 'ambiguous'
+                  ? detection.candidates
+                  : FEATURED_PROVIDER_ORDER
+                ).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={clsx(
+                      styles.candidateChip,
+                      effectiveProviderId === id && styles.candidateChipActive
+                    )}
+                    onClick={() => setChosenProviderId(id)}
+                  >
+                    <span className={styles.chipMark}>
+                      <SettingsProviderMark id={id} />
+                    </span>
+                    <span>{KNOWN_PROVIDERS[id]?.name ?? id}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            <div ref={feedbackRef} className={styles.feedbackSlot}>
+              {feedback && !feedback.error ? (
+                <div className={styles.statusOk}>{feedback.text}</div>
+              ) : null}
             </div>
-            <GroupedList>
+          </form>
+
+          {connectedFeatured.length > 0 ? (
+            <SettingSection title={t('connectedHeading')}>
               {connectedFeatured.map((id) => {
                 const count = state.providers[id]?.enabledModels.length ?? 0
                 return (
@@ -738,70 +782,68 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
                   </button>
                 )
               })}
-            </GroupedList>
-          </section>
-        ) : null}
-
-        {availableFeatured.length > 0 ? (
-          <section className={styles.section}>
-            <div className={styles.sectionHeader}>
-              <span>{t('availableHeading')}</span>
-            </div>
-            <TileGrid className={styles.availableGrid}>
-              {availableFeatured.map((id) => (
-                <TileButton
-                  key={id}
-                  icon={<SettingsProviderMark id={id} />}
-                  label={KNOWN_PROVIDERS[id]?.name ?? id}
-                  onClick={(event) => openProviderDrill(id, event)}
-                />
-              ))}
-            </TileGrid>
-          </section>
-        ) : null}
-
-        <section className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <span>{t('customHeading')}</span>
-          </div>
-          {state.customEndpoints.length > 0 ? (
-            <GroupedList>
-              {state.customEndpoints.map((ep) => (
-                <button
-                  key={ep.id}
-                  type="button"
-                  className={styles.providerRowButton}
-                  onClick={() => openCustomDrill(ep)}
-                >
-                  <span className={styles.providerRowMain}>
-                    <span className={styles.rowMark}>
-                      <IconServerOutline24 />
-                    </span>
-                    <span className={styles.providerMeta}>
-                      <span className={styles.providerName}>{ep.name}</span>
-                      <span className={styles.providerSub}>
-                        {t('modelsCount', { count: ep.enabledModels.length })}
-                      </span>
-                    </span>
-                  </span>
-                  <span className={styles.providerTrailing}>
-                    <IconChevronRightOutline14 />
-                  </span>
-                </button>
-              ))}
-            </GroupedList>
+            </SettingSection>
           ) : null}
-          <div className={styles.actionRow}>
-            <Button
-              variant="secondary"
-              size="s"
-              icon={<IconPlusOutline14 />}
-              onClick={() => openCustomDrill(null)}
-            >
-              {t('addCustomButton')}
-            </Button>
-          </div>
-        </section>
+
+          {availableFeatured.length > 0 ? (
+            <SettingSection title={t('availableHeading')}>
+              <div className={styles.tileCardBody}>
+                <TileGrid className={styles.availableGrid}>
+                  {availableFeatured.map((id) => (
+                    <TileButton
+                      key={id}
+                      icon={<SettingsProviderMark id={id} />}
+                      label={KNOWN_PROVIDERS[id]?.name ?? id}
+                      onClick={(event) => openProviderDrill(id, event)}
+                    />
+                  ))}
+                </TileGrid>
+              </div>
+            </SettingSection>
+          ) : null}
+
+          <SettingSection
+            title={t('customHeading')}
+            grouped={state.customEndpoints.length > 0}
+            action={
+              <Button
+                variant="ghost"
+                size="s"
+                shape="rounded"
+                icon={<IconPlusOutline14 />}
+                onClick={() => openCustomDrill(null)}
+              >
+                {t('addCustomButton')}
+              </Button>
+            }
+          >
+            {state.customEndpoints.map((ep) => (
+              <button
+                key={ep.id}
+                type="button"
+                className={styles.providerRowButton}
+                onClick={() => openCustomDrill(ep)}
+              >
+                <span className={styles.providerRowMain}>
+                  <span className={styles.rowMark}>
+                    <IconServerOutline24 />
+                  </span>
+                  <span className={styles.providerMeta}>
+                    <span className={styles.providerName}>{ep.name}</span>
+                    <span className={styles.providerSub}>
+                      {t('modelsCount', { count: ep.enabledModels.length })}
+                    </span>
+                  </span>
+                </span>
+                <span className={styles.providerTrailing}>
+                  <IconChevronRightOutline14 />
+                </span>
+              </button>
+            ))}
+          </SettingSection>
+
+          {footer}
+        </div>
 
         <div ref={flightLayerRef} className={styles.flightLayer} aria-hidden="true" />
       </div>

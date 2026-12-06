@@ -333,8 +333,7 @@ const SettingsWindowBody = ({
         <TabPanel value="apiKey" className={styles.content}>
           <div className={styles.contentTopDrag} data-tauri-drag-region="" />
           <div className={styles.contentInner}>
-            <ProvidersSettings />
-            <webResearch.KeySettings editor={firecrawlEditor} />
+            <ProvidersSettings footer={<webResearch.KeySettings editor={firecrawlEditor} />} />
           </div>
         </TabPanel>
 

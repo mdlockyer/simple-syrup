@@ -2,7 +2,15 @@ import { defineMessages } from '@simple-syrup/spine/i18n'
 
 export const providersMessages = defineMessages({
   'zh-CN': {
-    quickAddPlaceholder: '粘贴任意 API Key（自动识别提供商）',
+    providersHeading: '模型与密钥',
+    providersDescription: '连接云端模型提供商或本地兼容服务。',
+    connectionSection: '连接设置',
+    modelsSection: '可用模型',
+    apiKeyLabel: 'API 密钥',
+    connectAction: '连接',
+    providerKeyPlaceholder: '粘贴你的 {provider} API 密钥',
+    replaceProviderKeyPlaceholder: '粘贴新的 {provider} API 密钥',
+    quickAddPlaceholder: '粘贴任意 API 密钥（自动识别提供商）',
     quickAddConnect: '验证并连接',
     quickAddConnecting: '正在验证…',
     quickAddDetected: '已识别为 {provider}',
@@ -53,6 +61,14 @@ export const providersMessages = defineMessages({
     refreshingCatalog: '刷新中…',
   },
   'en-US': {
+    providersHeading: 'Providers',
+    providersDescription: 'Connect model providers or local servers.',
+    connectionSection: 'Connection',
+    modelsSection: 'Models',
+    apiKeyLabel: 'API key',
+    connectAction: 'Connect',
+    providerKeyPlaceholder: 'Paste your {provider} API key',
+    replaceProviderKeyPlaceholder: 'Paste a new {provider} API key',
     quickAddPlaceholder: 'Paste any API key to auto-detect provider',
     quickAddConnect: 'Verify and connect',
     quickAddConnecting: 'Verifying…',
