@@ -96,6 +96,7 @@ export const createSettingsWindowRuntime = () => {
   const webResearch = createFirecrawlKeySettings({
     fetch: desktopFetch,
     secret: bridge.firecrawlSecret,
+    openExternal: openExternalUrl,
   })
 
   const subagents = createSubagentsSettingRow(bridge.store)
