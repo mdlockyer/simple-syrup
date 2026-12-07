@@ -1,4 +1,9 @@
-import { Markdown, MermaidDiagram, useHighlightedHtml } from '@simple-syrup/lib-markdown'
+import {
+  Markdown,
+  MermaidDiagram,
+  renderMermaid,
+  useHighlightedHtml,
+} from '@simple-syrup/lib-markdown'
 import { FileGlyph, fileGlyphKindFromExt } from '@simple-syrup/lib-ui'
 import type { WorkspaceViews } from '@simple-syrup/slice-workspace-files'
 
@@ -12,6 +17,15 @@ export const workspaceViews: WorkspaceViews = {
   },
   Mermaid: function PreviewMermaid({ code }) {
     return <MermaidDiagram code={code} loading={false} />
+  },
+  renderMermaidSvg: async (code) => {
+    const dark =
+      typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark'
+    const svg = await renderMermaid(code, dark, () => false)
+    if (!svg) {
+      throw new Error('Mermaid diagram could not be rendered.')
+    }
+    return svg
   },
   useHighlight: (text, language) => useHighlightedHtml(text, language, MAX_HIGHLIGHT_CHARS),
   FileIcon: function WorkspaceFileIcon({ ext }) {

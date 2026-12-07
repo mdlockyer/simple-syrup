@@ -11,7 +11,13 @@ import type {
 } from '@simple-syrup/spine/facts/session'
 import { EventLog } from '@simple-syrup/spine/runtime'
 import { memoryBlobStore } from '@simple-syrup/test-support'
-import { createWorkspaceFilesSlice, type PreviewHost } from '@simple-syrup/slice-workspace-files'
+import {
+  createWorkspaceFilesSlice,
+  type PreviewCaptureRequest,
+  type PreviewCaptureResult,
+  type PreviewHost,
+  type SessionWorkspaceHost,
+} from '@simple-syrup/slice-workspace-files'
 
 // ---------- fakes ----------
 
@@ -146,25 +152,29 @@ const seeded = (seed: number) => {
 // ---------- tests ----------
 
 describe('workspace-files: tool declaration & capability metadata', () => {
-  it('declares present_file, edit_file, read_file, list_files with read vs artifact effects', () => {
+  it('declares write_file, present_file, edit_file, read_file, list_files, preview_screenshot with accurate effects', () => {
     const { files } = setup()
     assert.equal(files.capability.id, 'workspace-files')
     assert.deepEqual(
       files.capability
         .declareTools({ questionText: '', enabledCapabilities: {}, declaredToolsSoFar: [] })
         .map((tool) => tool.name),
-      ['present_file', 'edit_file', 'read_file', 'list_files']
+      ['write_file', 'present_file', 'edit_file', 'read_file', 'list_files', 'preview_screenshot']
     )
     assert.equal(files.capability.effectOf('read_file'), 'read')
     assert.equal(files.capability.effectOf('list_files'), 'read')
+    assert.equal(files.capability.effectOf('preview_screenshot'), 'read')
+    assert.equal(files.capability.effectOf('write_file'), 'session')
     assert.equal(files.capability.effectOf('present_file'), 'artifact')
     assert.equal(files.capability.effectOf('edit_file'), 'artifact')
+    assert.equal(files.capability.handles('write_file'), true)
     assert.equal(files.capability.handles('edit_file'), true)
     assert.equal(files.capability.handles('list_files'), true)
+    assert.equal(files.capability.handles('preview_screenshot'), true)
     assert.equal(files.capability.handles('python'), false)
     assert.match(
       files.capability.instructions(new Set(['present_file']), 'reply') ?? '',
-      /`present_file`, `edit_file`, `read_file`, `list_files`/
+      /`write_file`, `edit_file`, `read_file`, `list_files`, `preview_screenshot`, `present_file`/
     )
     files.dispose()
   })
@@ -692,15 +702,22 @@ describe('workspace-files: preview panel state, Spine facts, compaction ledger, 
 
     assert.equal(files.capability.effectOf('read_file'), 'read')
     assert.equal(files.capability.effectOf('list_files'), 'read')
+    assert.equal(files.capability.effectOf('preview_screenshot'), 'read')
+    assert.equal(files.capability.effectOf('write_file'), 'session')
     assert.equal(files.capability.effectOf('present_file'), 'artifact')
     assert.equal(files.capability.effectOf('edit_file'), 'artifact')
 
     assert.ok(files.capability.describe?.('read_file', 'agent'))
     assert.ok(files.capability.describe?.('list_files', 'agent'))
+    assert.ok(files.capability.describe?.('preview_screenshot', 'agent'))
+    assert.equal(files.capability.describe?.('write_file', 'agent'), null)
     assert.equal(files.capability.describe?.('present_file', 'agent'), null)
     assert.equal(files.capability.describe?.('edit_file', 'agent'), null)
 
-    const agentPrompt = files.capability.instructions(new Set(['read_file', 'list_files']), 'agent')
+    const agentPrompt = files.capability.instructions(
+      new Set(['read_file', 'list_files', 'preview_screenshot']),
+      'agent'
+    )
     assert.ok(agentPrompt && agentPrompt.includes('read-only'))
     assert.ok(!agentPrompt.includes('—'))
     assert.equal(files.capability.instructions(new Set(['present_file']), 'agent'), null)
@@ -711,7 +728,7 @@ describe('workspace-files: preview panel state, Spine facts, compaction ledger, 
       makeCtx('s1', 'r1')
     )
     assert.equal(emptyRes.status, 'ok')
-    assert.match(emptyRes.content, /No workspace artifacts or user attachments/)
+    assert.match(emptyRes.content, /No workspace files, drafts, or user attachments/)
 
     // Mixed workspace artifact + text upload + binary PDF upload
     publishFiles('s1', [
@@ -756,6 +773,200 @@ describe('workspace-files: preview panel state, Spine facts, compaction ledger, 
     assert.match(listRes.content, /docs\/brief\.md.*v2.*readable via read_file/)
     assert.match(listRes.content, /pricing\.csv.*readable via read_file/)
     assert.match(listRes.content, /contract\.pdf.*not readable via read_file/)
+    files.dispose()
+  })
+
+  it('supports write_file -> preview_screenshot -> edit_file -> path-only present_file workflow and cleans up on SessionDeleted', async () => {
+    const panel = fakePanel('s1')
+    const log = new EventLog()
+    const blobs = memoryBlobStore()
+    const captureCalls: PreviewCaptureRequest[] = []
+    const deletedSessions: (string | undefined)[] = []
+    const hostFallbackReads: { path: string; dirs?: readonly string[] }[] = []
+
+    const store = new Map<string, Map<string, Uint8Array>>()
+    const customWorkspace: SessionWorkspaceHost = {
+      list: async (sid) =>
+        [...(store.get(sid)?.entries() ?? [])].map(([path, bytes]) => ({
+          path,
+          size: bytes.byteLength,
+          mimeType: path.endsWith('.html')
+            ? 'text/html'
+            : path.endsWith('.mmd')
+              ? 'text/vnd.mermaid'
+              : path.endsWith('.png')
+                ? 'image/png'
+                : 'text/plain',
+        })),
+      read: async (sid, path, fallbackDirs) => {
+        const hit = store.get(sid)?.get(path)
+        if (hit) {
+          return new Uint8Array(hit)
+        }
+        if (fallbackDirs && fallbackDirs.length > 0) {
+          hostFallbackReads.push({ path, dirs: fallbackDirs })
+          if (path === 'host-chart.png') {
+            return new Uint8Array([137, 80, 78, 71])
+          }
+        }
+        return null
+      },
+      write: async (sid, path, bytes) => {
+        let map = store.get(sid)
+        if (!map) {
+          map = new Map()
+          store.set(sid, map)
+        }
+        map.set(path, new Uint8Array(bytes))
+        return { path, size: bytes.byteLength, mimeType: 'text/plain' }
+      },
+      deleteSession: async (sid) => {
+        deletedSessions.push(sid)
+        if (sid) {
+          store.delete(sid)
+        } else {
+          store.clear()
+        }
+      },
+    }
+
+    let counter = 0
+    const files = createWorkspaceFilesSlice({
+      log,
+      panel: panel.slot,
+      workspace: customWorkspace,
+      getHostDirs: () => ['/Users/me/project'],
+      host: {
+        ...fakePreviewHost,
+        capture: async (req): Promise<PreviewCaptureResult> => {
+          captureCalls.push(req)
+          return {
+            dataUrl: 'data:image/jpeg;base64,/9j/TEST',
+            width: req.width ?? 1280,
+            height: req.height ?? 800,
+            scrollWidth: 1280,
+            scrollHeight: 1440,
+            consoleErrors: req.entryPath === 'dashboard.html' ? ['Error: missing legend'] : [],
+          }
+        },
+      },
+      blobs,
+      saveFile: async () => {},
+      copyText: async () => true,
+      views: {
+        ...noViews,
+        renderMermaidSvg: async (code) => `<svg data-src="${code.trim()}"></svg>`,
+      },
+      newId: () => `id${++counter}`,
+    })
+
+    // 1. write_file writes draft to outputs/ without delivering a presented file card.
+    const draftRes = await files.capability.run(
+      {
+        id: 'w1',
+        name: 'write_file',
+        input: { path: 'dashboard.html', content: '<h1>Draft</h1><img src="chart.png">' },
+      },
+      makeCtx('s1', 'r1')
+    )
+    assert.equal(draftRes.status, 'ok')
+    assert.equal(draftRes.files, undefined)
+    assert.equal(panel.shown.has('s1'), false)
+
+    // list_files lists the draft separately from presented artifacts.
+    const listDraft = await files.capability.run(
+      { id: 'l1', name: 'list_files', input: {} },
+      makeCtx('s1', 'r1')
+    )
+    assert.match(listDraft.content, /Draft files in outputs/)
+    assert.match(listDraft.content, /dashboard\.html/)
+
+    // 2. preview_screenshot renders the draft HTML and returns images + previewImages + console errors.
+    const shotRes = await files.capability.run(
+      {
+        id: 's1-shot',
+        name: 'preview_screenshot',
+        input: { path: 'dashboard.html', width: 900, height: 600, scroll_y: 200 },
+      },
+      makeCtx('s1', 'r1')
+    )
+    assert.equal(shotRes.status, 'ok')
+    assert.deepEqual(shotRes.images, ['data:image/jpeg;base64,/9j/TEST'])
+    assert.deepEqual(shotRes.previewImages, ['data:image/jpeg;base64,/9j/TEST'])
+    assert.match(shotRes.content, /900x600/)
+    assert.match(shotRes.content, /1280x1440/)
+    assert.match(shotRes.content, /missing legend/)
+    assert.equal(captureCalls[0]?.entryPath, 'dashboard.html')
+    assert.equal(captureCalls[0]?.scrollY, 200)
+
+    // 3. edit_file on an unpresented draft edits outputs/ silently without presenting.
+    const editDraft = await files.capability.run(
+      {
+        id: 'e1',
+        name: 'edit_file',
+        input: {
+          path: 'dashboard.html',
+          edits: [{ old_text: '<h1>Draft</h1>', new_text: '<h1>Final</h1>' }],
+        },
+      },
+      makeCtx('s1', 'r1')
+    )
+    assert.equal(editDraft.status, 'ok')
+    assert.equal(editDraft.files, undefined)
+    assert.match(editDraft.content, /Updated draft/)
+
+    // 4. present_file with path only publishes the edited file from outputs/.
+    const presRes = await files.capability.run(
+      { id: 'p1', name: 'present_file', input: { path: 'dashboard.html', title: 'Q4 Dashboard' } },
+      makeCtx('s1', 'r1')
+    )
+    assert.equal(presRes.status, 'ok')
+    assert.equal(presRes.files?.length, 1)
+    const presentedFile = presRes.files?.[0]
+    assert.ok(presentedFile)
+    assert.equal(presentedFile.path, 'dashboard.html')
+    assert.equal(presentedFile.version, 1)
+    const savedBlob = await blobs.get(presentedFile.id)
+    assert.equal(await savedBlob?.text(), '<h1>Final</h1><img src="chart.png">')
+
+    // 5. present_file falls back to hostDirs when Sandbox is off and mirrors into outputs/.
+    const hostPres = await files.capability.run(
+      { id: 'p2', name: 'present_file', input: { path: 'host-chart.png' } },
+      makeCtx('s1', 'r1')
+    )
+    assert.equal(hostPres.status, 'ok')
+    assert.equal(hostPres.files?.[0]?.mimeType, 'image/png')
+    assert.equal(hostFallbackReads.length, 1)
+    assert.ok(store.get('s1')?.has('host-chart.png'))
+
+    // 6. Mermaid preview_screenshot renders via renderMermaidSvg and passes image/svg+xml.
+    await files.capability.run(
+      { id: 'w2', name: 'write_file', input: { path: 'flow.mmd', content: 'graph TD; A-->B;' } },
+      makeCtx('s1', 'r1')
+    )
+    const mmdShot = await files.capability.run(
+      { id: 's2-shot', name: 'preview_screenshot', input: { path: 'flow.mmd' } },
+      makeCtx('s1', 'r1')
+    )
+    assert.equal(mmdShot.status, 'ok')
+    assert.equal(captureCalls.at(-1)?.mimeType, 'image/svg+xml')
+
+    // 7. Plain text files are rejected by preview_screenshot with guidance to use read_file.
+    await files.capability.run(
+      { id: 'w3', name: 'write_file', input: { path: 'notes.txt', content: 'hello' } },
+      makeCtx('s1', 'r1')
+    )
+    const txtShot = await files.capability.run(
+      { id: 's3-shot', name: 'preview_screenshot', input: { path: 'notes.txt' } },
+      makeCtx('s1', 'r1')
+    )
+    assert.equal(txtShot.status, 'error')
+    assert.match(txtShot.content, /read_file/)
+
+    // 8. SessionDeleted cleans up the session's outputs workspace.
+    log.publish<SessionDeleted>({ type: 'SessionDeleted', sessionId: 's1' })
+    assert.deepEqual(deletedSessions, ['s1'])
+
     files.dispose()
   })
 })

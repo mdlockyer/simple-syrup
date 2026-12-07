@@ -392,11 +392,11 @@ export type TurnLifecycleHooks = {
     readonly readReplyState: () => unknown
     readonly writeReplyState: (next: unknown, options?: { readonly persist?: boolean }) => void
   }): { readonly syntheticCall: ToolCallRecord } | null
-  /** Called when a reply turn settles (done, user stop, API error, or round limit). */
+  /** Called when a reply turn settles (done, user stop, or API error). */
   onTurnSettled?(ctx: {
     readonly sessionId: string
     readonly replyId: string
-    readonly reason: 'done' | 'user' | 'interrupted' | 'roundLimit'
+    readonly reason: 'done' | 'user' | 'interrupted'
     readonly readReplyState: () => unknown
     readonly writeReplyState: (next: unknown, options?: { readonly persist?: boolean }) => void
     readonly enabledCapabilities?: Readonly<Record<string, boolean>>

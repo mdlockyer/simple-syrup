@@ -134,13 +134,14 @@ export const computeAnchoredPosition = ({
 
   const resolvedSide = resolveSide(spaceAbove, spaceBelow, side, minSpace)
   const available = Math.max(0, resolvedSide === 'top' ? spaceAbove : spaceBelow)
-  const height = Math.max(40, Math.min(options.maxHeight, available, floating.scrollHeight + 2))
+  const cap = Math.max(40, Math.min(options.maxHeight, available))
+  const height = Math.max(40, Math.min(cap, Math.max(floating.height, floating.scrollHeight + 2)))
   const rawTop = resolvedSide === 'top' ? anchor.top - offset - height : anchor.bottom + offset
   const left = computeLeft()
   return {
     top: clampVertical(rawTop, height, viewport.height),
     left,
-    maxHeight: height,
+    maxHeight: cap,
     resolvedSide,
   }
 }

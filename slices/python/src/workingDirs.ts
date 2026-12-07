@@ -81,29 +81,18 @@ export const compactPathOf = (dir: string): string => {
   return normalized
 }
 
-/** Compact parent path shown under a folder's basename (null for root or Home). */
-export const parentPathOf = (dir: string): string | null => {
-  const normalized = normalizeDirPath(dir)
-  if (
-    !normalized ||
-    normalized === '/' ||
-    normalized === '\\' ||
-    /^[a-zA-Z]:[/\\]?$/.test(normalized)
-  ) {
-    return null
+/**
+ * Splits a display path before its last separator, so a menu row can shorten the leading folders
+ * and keep the last one readable (`~/Repositories` + `/deepseek-chat`). The separator stays with
+ * the leaf, so a shortened head reads `~/Library/Appl…/outputs`. A path with no separator, or a
+ * root such as `/`, is all leaf.
+ */
+export const splitPathLeaf = (path: string): { readonly head: string; readonly leaf: string } => {
+  const sepIndex = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
+  if (sepIndex <= 0 || sepIndex === path.length - 1) {
+    return { head: '', leaf: path }
   }
-  const sepIndex = Math.max(normalized.lastIndexOf('/'), normalized.lastIndexOf('\\'))
-  if (sepIndex < 0) {
-    return null
-  }
-  if (sepIndex === 0) {
-    return normalized[0] ?? '/'
-  }
-  const parent = normalized.slice(0, sepIndex)
-  if (/^[a-zA-Z]:$/.test(parent)) {
-    return `${parent}${normalized[sepIndex] ?? '\\'}`
-  }
-  return compactPathOf(parent)
+  return { head: path.slice(0, sepIndex), leaf: path.slice(sepIndex) }
 }
 
 const sameWorkspaceDirs = (a: ResolvedWorkspace, b: ResolvedWorkspace): boolean =>

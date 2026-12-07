@@ -40,6 +40,8 @@ import type {
   McpProgressPayload,
   McpProtocolEra,
   McpReadResourceResult,
+  McpRoot,
+  McpRootsPort,
   McpSecretPatch,
   McpSecretSummary,
   McpServerRecord,
@@ -82,6 +84,7 @@ export type CreateMcpSliceDeps = {
   readonly host: McpHost
   readonly store: KeyValueStore
   readonly sandbox?: McpSandboxPort
+  readonly roots?: McpRootsPort
   readonly blobs?: BlobStore
   readonly panel: PanelSlot
   readonly openExternal: (url: string) => Promise<void>
@@ -192,6 +195,8 @@ export type {
   McpProgressPayload,
   McpProtocolEra,
   McpReadResourceResult,
+  McpRoot,
+  McpRootsPort,
   McpSecretPatch,
   McpSecretSummary,
   McpServerRecord,

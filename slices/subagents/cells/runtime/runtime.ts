@@ -29,7 +29,7 @@ import { runAgent, type AgentOutcome, type RunAgentInput } from './runAgent.js'
 import { buildSubagentOrientation, createChildPostTool } from './tools.js'
 
 type StopReason = Extract<AgentRunState, { status: 'stopped' }>['reason']
-const STOP_REASONS: readonly StopReason[] = ['user', 'lead', 'interrupted', 'roundLimit']
+const STOP_REASONS: readonly StopReason[] = ['user', 'lead', 'interrupted']
 
 const stopReasonOf = (signal: AbortSignal): StopReason =>
   STOP_REASONS.find((reason) => reason === signal.reason) ?? 'user'

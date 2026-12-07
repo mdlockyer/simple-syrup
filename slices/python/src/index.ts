@@ -157,9 +157,13 @@ export type PythonSlice = {
   /** Composer toolbar folder pill (visible only when Sandbox is off and Python is enabled). */
   readonly WorkingDirPicker: ComponentType<{ readonly sessionId: string | null }>
   /** Effective host working directory for a chat (`null` = new-chat draft; `''` = Home). */
+  /** Whether single-folder drops currently switch the host working directory (Python on, Sandbox off). */
+  acceptsFolderDrop(): boolean
   workingDir(sessionId: string | null): string
   /** Effective host workspace (standalone folder or named multi-folder project) for a chat. */
   workspace(sessionId: string | null): ResolvedWorkspace
+  /** Subscribes to workspace, project, or sandbox state changes affecting active folders. */
+  subscribeWorkspace(listener: () => void): () => void
   /** Environment context lines describing the chat's active host folder/project (empty when sandboxed or disabled). */
   environmentDetails(sessionId: string): readonly string[]
   /** Sets the host working directory for a chat (`null` = new-chat draft; `''` = Home). */
@@ -245,12 +249,23 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
     }
   }
 
+  let dragPreviewDir: string | null = null
+  const setDragPreviewDir = (next: string | null) => {
+    if (next !== dragPreviewDir) {
+      dragPreviewDir = next
+      emitSettings()
+    }
+  }
+
   let lastSandbox = isSandboxEnabled()
   const unsubSandbox =
     sandbox?.subscribe(() => {
       const next = isSandboxEnabled()
       if (next !== lastSandbox) {
         lastSandbox = next
+        if (next) {
+          dragPreviewDir = null
+        }
         emitSettings()
         void kernel.reset(true).catch(() => {})
       }
@@ -258,6 +273,7 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
 
   const unsubFolderDrop =
     native.onFolderDropped?.((dir) => {
+      setDragPreviewDir(null)
       if (!enabled || isSandboxEnabled()) {
         return
       }
@@ -268,9 +284,15 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
       })
     }) ?? (() => {})
 
+  const unsubFolderDragPreview =
+    native.onFolderDragPreview?.((dir) => {
+      setDragPreviewDir(dir && enabled && !isSandboxEnabled() ? dir : null)
+    }) ?? (() => {})
+
   const unsubscribers = [
     unsubSandbox,
     unsubFolderDrop,
+    unsubFolderDragPreview,
     log.subscribe<ActiveSessionChanged>(
       'ActiveSessionChanged',
       ({ fact }) => {
@@ -500,6 +522,7 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
         getVersion: () => stateVersion,
         subscribe: subscribeSettings,
         isVisible: () => enabled && !isSandboxEnabled(),
+        getDragPreviewDir: () => dragPreviewDir,
         getDefaultDir: workingDirs.getDefaultDir,
         getWorkspace: workingDirs.getWorkspace,
         getProjects: workingDirs.getProjects,
@@ -539,8 +562,10 @@ export const createPythonSlice = (deps: PythonSliceDeps): PythonSlice => {
     RuntimeSetting,
     ToolSetting,
     WorkingDirPicker,
+    acceptsFolderDrop: () => enabled && !isSandboxEnabled(),
     workingDir: workingDirs.getWorkingDir,
     workspace: workingDirs.getWorkspace,
+    subscribeWorkspace: subscribeSettings,
     environmentDetails,
     setWorkingDir: workingDirs.setWorkingDir,
     setProject: workingDirs.setProject,

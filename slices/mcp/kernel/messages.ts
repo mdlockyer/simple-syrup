@@ -61,7 +61,8 @@ export const mcpMessages = defineMessages({
     mcpWorkingDirValue: '工作目录：{cwd}',
     mcpApprovalPolicyLabel: '工具确认方式',
     mcpPolicyAskChanges: '修改前询问',
-    mcpPolicyAskChangesDesc: '只读工具自动运行；写入文件或执行命令前先向你确认。',
+    mcpPolicyAskChangesDesc:
+      '服务器声明为只读的工具会自动运行，写入或命令类操作会先向你确认。外部 MCP 服务器运行在应用沙箱之外；若不信任服务器，请改用「每次都询问」。',
     mcpPolicyAskAlways: '每次都询问',
     mcpPolicyAskAlwaysDesc: '每次调用工具前都向你确认。',
     mcpPolicyAllowAll: '全部自动运行',
@@ -113,7 +114,7 @@ export const mcpMessages = defineMessages({
     mcpFieldCommand: '启动命令',
     mcpFieldCommandHint: '例如：npx -y @modelcontextprotocol/server-filesystem /path/to/dir',
     mcpFieldCwd: '工作目录（可选）',
-    mcpFieldCwdHint: '运行该命令时的绝对路径文件夹',
+    mcpFieldCwdHint: '命令启动时的文件夹路径（支持 ~）；留空时默认使用你的主目录',
     mcpFieldEnv: '环境变量（可选）',
     mcpFieldEnvHint:
       '每行一项，格式为 KEY=value；含 Token、Key 或 Secret 的变量将私密存于本地磁盘。',
@@ -234,7 +235,7 @@ export const mcpMessages = defineMessages({
     mcpApprovalPolicyLabel: 'Tool approval',
     mcpPolicyAskChanges: 'Ask before changes',
     mcpPolicyAskChangesDesc:
-      'Read-only tools run automatically. Actions that write files or run commands ask first.',
+      'Tools the server marks read-only run automatically; actions that write files or run commands ask first. External MCP servers run outside Simple Syrup’s sandbox, so choose Ask every time for untrusted servers.',
     mcpPolicyAskAlways: 'Ask every time',
     mcpPolicyAskAlwaysDesc: 'Ask for confirmation before every tool call.',
     mcpPolicyAllowAll: 'Run automatically',
@@ -290,7 +291,8 @@ export const mcpMessages = defineMessages({
     mcpFieldCommand: 'Command',
     mcpFieldCommandHint: 'For example: npx -y @modelcontextprotocol/server-filesystem /path/to/dir',
     mcpFieldCwd: 'Working directory (optional)',
-    mcpFieldCwdHint: 'Absolute folder path where the command starts',
+    mcpFieldCwdHint:
+      'Folder path where the command starts (supports ~). Defaults to your Home folder if left blank.',
     mcpFieldEnv: 'Environment variables (optional)',
     mcpFieldEnvHint:
       'One per line as KEY=value. Tokens, keys, and secrets are saved privately on disk.',

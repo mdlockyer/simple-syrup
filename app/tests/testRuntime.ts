@@ -208,6 +208,14 @@ const stubPreviewHost = (): PreviewHost => ({
   setVisible: async () => undefined,
   reload: async () => undefined,
   takeSnapshot: async () => ({ dataUrl: 'data:image/png;base64,', width: 1, height: 1 }),
+  capture: async (req) => ({
+    dataUrl: 'data:image/jpeg;base64,',
+    width: req.width ?? 1280,
+    height: req.height ?? 800,
+    scrollWidth: req.width ?? 1280,
+    scrollHeight: req.height ?? 800,
+    consoleErrors: [],
+  }),
   openDevtools: async () => undefined,
   onContextMenu: () => () => undefined,
 })

@@ -95,6 +95,8 @@ export {
   type McpReadResourceResult,
   type McpResourceSpec,
   type McpResourceTemplateSpec,
+  type McpRoot,
+  type McpRootsPort,
   type McpSecretPatch,
   type McpSecretSummary,
   type McpServerCapabilities,

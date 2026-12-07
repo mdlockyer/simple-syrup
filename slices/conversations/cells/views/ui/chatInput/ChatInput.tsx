@@ -14,6 +14,8 @@ import {
   isSessionStreaming,
   prepareDraftMessage,
   useTranslate,
+  type AddDraftFilesOptions,
+  type TranslationMessage,
 } from '../../../../kernel/index.js'
 import type {
   ComposerActionSlot,
@@ -31,9 +33,9 @@ import {
   type ComposerToolSwitch,
 } from './ComposerMenu.js'
 import { DraftAttachments } from './DraftAttachments.js'
-import { DragMask, useFileDrop } from './DragMask.js'
 import { MarkdownComposer, type MarkdownComposerHandle } from './MarkdownComposer.js'
 import { RunMenu } from './RunMenu.js'
+import { useFileDrop } from './useFileDrop.js'
 
 const useCapabilityToggles = (tools: ToolRegistry): ComposerToolSwitch[] => {
   const locale = useLocale()
@@ -230,11 +232,11 @@ const Input = ({
   }, [ensureApiKey, getChatState])
 
   const acceptFiles = useCallback(
-    (files: File[]) => {
+    (files: File[], options?: AddDraftFilesOptions) => {
       if (files.length === 0 || isHistoryReplacing(getChatState()) || !ensureApiKey()) {
         return
       }
-      const error = drafts.addDraftFiles(sessionId, files)
+      const error = drafts.addDraftFiles(sessionId, files, options)
       if (error) {
         showNotice(error)
       }
@@ -343,7 +345,20 @@ const Input = ({
     },
     [drafts, getChatState, sessionId]
   )
-  const dragging = useFileDrop(acceptFiles)
+  const showDropNotice = useCallback(
+    (message: TranslationMessage) => {
+      showNotice(message)
+    },
+    [showNotice]
+  )
+  const dragActive = useFileDrop({
+    fileDrop: deps.ui.fileDrop,
+    getCurrentCount: () => drafts.getDraft(sessionId).attachments.length,
+    maxFileSizeMBFor: uploads.maxFileSizeMBFor,
+    canAccept: () => !isHistoryReplacing(getChatState()) && ensureApiKey(),
+    onCommitFiles: acceptFiles,
+    onNotice: showDropNotice,
+  })
 
   const busy = streaming || compacting
   const canSend = !importingHistory && !busy && draftReady
@@ -400,7 +415,8 @@ const Input = ({
         </div>
       ) : null}
       <div
-        className={styles.wrapper}
+        className={clsx(styles.wrapper, dragActive && styles.wrapperDragOver)}
+        data-drag-active={dragActive ? 'true' : undefined}
         onClick={(event) => {
           if (event.target === event.currentTarget) {
             composerRef.current?.focus({ preventScroll: true })
@@ -451,7 +467,6 @@ const Input = ({
             </button>
           )}
         </div>
-        {dragging ? <DragMask /> : null}
       </div>
       <input
         ref={fileInputRef}

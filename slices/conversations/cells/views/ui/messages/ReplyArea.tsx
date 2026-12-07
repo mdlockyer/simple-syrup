@@ -705,7 +705,7 @@ export const DeliveredFileCard = ({
 
   const ext = getExtension(file.name)
   const versionTag = file.version !== undefined && file.version > 1 ? `v${file.version}` : undefined
-  const subtitle = [ext, formatSize(file.size), versionTag].filter(Boolean).join(' · ')
+  const subtitle = [ext, formatSize(file.size), versionTag].filter(Boolean).join(' ')
 
   return (
     <FileCard

@@ -33,6 +33,8 @@ import {
   type McpPendingDock,
   type McpPickerRequest,
   type McpProgressPayload,
+  type McpRoot,
+  type McpRootsPort,
   type McpSecretPatch,
   type McpSecretSummary,
   type McpServerRecord,
@@ -58,6 +60,7 @@ export type CreateMcpClientDeps = {
   readonly log: EventLog
   readonly host: McpHost
   readonly store: KeyValueStore
+  readonly roots?: McpRootsPort
   readonly blobs?: BlobStore
   readonly panel: PanelSlot
   readonly openExternal: (url: string) => Promise<void>
@@ -149,6 +152,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
 
   let activeSessionId: string | null = null
   let disposed = false
+  let lastRootsKey: string | null = null
   const sessionGrants = new Map<string, Set<string>>()
   const progressHandlers = new Map<string, (phase: string, detail?: string) => void>()
   const connectEpochs = new Map<string, number>()
@@ -738,14 +742,33 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
     }
   )
 
+  const syncRoots = () => {
+    if (disposed || !host.setRoots || !deps.roots) {
+      return
+    }
+    const next: readonly McpRoot[] = deps.roots.getRoots(activeSessionId)
+    const key = JSON.stringify(next)
+    if (key === lastRootsKey) {
+      return
+    }
+    lastRootsKey = key
+    void host.setRoots(next).catch(() => undefined)
+  }
+
   // Subscribe to Spine lifecycle facts.
   const unsubActive = deps.log.subscribe<ActiveSessionChanged>(
     'ActiveSessionChanged',
     ({ fact }) => {
       activeSessionId = fact.sessionId
+      syncRoots()
     },
     { replaySticky: true }
   )
+
+  const unsubRoots =
+    deps.roots?.subscribe(() => {
+      syncRoots()
+    }) ?? (() => {})
 
   const unsubDeleted = deps.log.subscribe<SessionDeleted>('SessionDeleted', ({ fact }) => {
     sessionGrants.delete(fact.sessionId)
@@ -1092,6 +1115,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
   }
 
   const hydrate = async (): Promise<void> => {
+    syncRoots()
     const enabledServers = useStore.getState().servers.filter((srv) => srv.enabled)
     await Promise.allSettled(enabledServers.map((srv) => connectServer(srv.id)))
   }
@@ -1105,6 +1129,7 @@ export const createMcpClient = (deps: CreateMcpClientDeps) => {
     unsubHostListChanged()
     unsubLegacyElicitation()
     unsubActive()
+    unsubRoots()
     unsubDeleted()
     unsubReplaced()
     for (const dock of Object.values(useStore.getState().pendingDockBySession)) {

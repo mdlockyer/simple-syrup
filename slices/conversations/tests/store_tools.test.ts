@@ -255,22 +255,35 @@ describe('conversations store: the tool-call loop', () => {
     }
   })
 
-  it('ends a turn whose model never stops calling tools', { timeout: 20_000 }, async () => {
-    const env = await makeEnv()
-    try {
-      env.respondWith(() => ({ calls: [{ name: 'click_page', input: { n: 0 } }] }))
-      env.runToolsWith(async () => ({ content: 'clicked', status: 'ok' }))
-      const before = env.requests.length
-      await turn(env, 'loop forever')
-      const reply = lastReply(env)
-      assert.notEqual(reply.status, 'pending')
-      assert.notEqual(reply.status, 'streaming')
-      assert.ok(env.requests.length > before + 1, 'it did loop')
-      assert.deepEqual(env.slice.getState().replying, [])
-    } finally {
-      env.slice.dispose()
+  it(
+    'continues past 50 tool rounds without capping and stops cleanly on user stop',
+    { timeout: 20_000 },
+    async () => {
+      const env = await makeEnv()
+      try {
+        let rounds = 0
+        env.respondWith(() => {
+          rounds += 1
+          return { calls: [{ name: 'click_page', input: { n: rounds } }] }
+        })
+        env.runToolsWith(async (_call, ctx) => {
+          if (rounds >= 60) {
+            env.slice.stopReply(ctx.sessionId)
+            return { content: 'stopped', status: 'aborted' }
+          }
+          return { content: 'clicked', status: 'ok' }
+        })
+        const before = env.requests.length
+        await turn(env, 'run many rounds')
+        const reply = lastReply(env)
+        assert.equal(reply.status, 'stopped')
+        assert.ok(env.requests.length >= before + 60, 'ran past the old 50-round cap')
+        assert.deepEqual(env.slice.getState().replying, [])
+      } finally {
+        env.slice.dispose()
+      }
     }
-  })
+  )
 
   it('gives a run on-screen state and live progress updates', async () => {
     const env = await makeEnv()

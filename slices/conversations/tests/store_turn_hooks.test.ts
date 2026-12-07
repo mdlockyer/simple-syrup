@@ -320,13 +320,12 @@ describe('conversations store: TurnLifecycleHooks and Spine facts', () => {
     env.slice.dispose()
   })
 
-  it('invokes onTurnSettled exactly once across user abort, roundLimit, interrupted, and done, and preserves Round-0 continueReply in forkMessages', async () => {
+  it('invokes onTurnSettled exactly once across user abort, >50 tool rounds, interrupted, and done, and preserves Round-0 continueReply in forkMessages', async () => {
     const settledEvents: string[] = []
     const forkSnapshots: unknown[][] = []
     const env = createStoreEnv({
       toolNames: ['step_tool', 'fork_child'],
       effects: { step_tool: 'read', fork_child: 'spawn' },
-      params: { toolRoundLimit: 1 },
       turnHooks: {
         onTurnSettled: ({ reason }) => {
           settledEvents.push(reason)
@@ -344,13 +343,20 @@ describe('conversations store: TurnLifecycleHooks and Spine facts', () => {
     await say(env, null, 'Abort once check')
     assert.deepEqual(settledEvents, ['user'])
 
-    // 2. Round limit invokes onTurnSettled('roundLimit') exactly once.
+    // 2. Replies can exceed 50 tool rounds without hitting a round cap and settle as 'done'.
     settledEvents.length = 0
-    env.respondWith(() => ({ calls: [{ name: 'step_tool', input: {} }] }))
+    let deepRound = 0
+    env.respondWith(() => {
+      deepRound += 1
+      return deepRound <= 55
+        ? { calls: [{ name: 'step_tool', input: { step: deepRound } }] }
+        : { text: 'Completed 55 rounds.' }
+    })
     env.runToolsWith(async () => ({ content: 'ok', status: 'ok' }))
     env.slice.commands.newChat()
-    await say(env, null, 'Round limit check')
-    assert.deepEqual(settledEvents, ['roundLimit'])
+    await say(env, null, 'Unbounded tool rounds check')
+    assert.equal(deepRound, 56)
+    assert.deepEqual(settledEvents, ['done'])
 
     // 3. Provider interruption invokes onTurnSettled('interrupted') once.
     settledEvents.length = 0

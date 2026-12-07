@@ -399,6 +399,8 @@ const PreviewPanelContent = ({
         return (
           <HtmlPreview
             bytes={activeLoaded.bytes ?? new Uint8Array()}
+            sessionId={activeSessionId ?? undefined}
+            entryPath={activeEntry.path}
             viewport={activeViewport}
             onViewportCommit={(next) =>
               activeSessionId && setPreviewViewport(activeSessionId, activeItem.key, next)
@@ -430,7 +432,13 @@ const PreviewPanelContent = ({
           />
         ) : null
       case 'pdf':
-        return <PdfPreview bytes={activeLoaded.bytes ?? new Uint8Array()} />
+        return (
+          <PdfPreview
+            bytes={activeLoaded.bytes ?? new Uint8Array()}
+            sessionId={activeSessionId ?? undefined}
+            entryPath={activeEntry.path}
+          />
+        )
       case 'binary':
       default:
         return (

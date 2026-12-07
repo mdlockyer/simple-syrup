@@ -57,6 +57,7 @@ objc2-app-kit = { version = "0.3.2", default-features = false, features = [
   "NSApplication",
   "NSButton",
   "NSControl",
+  "NSCursor",
   "NSEvent",
   "NSImage",
   "NSImageRep",
@@ -72,7 +73,9 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = [
   "NSData",
   "NSDictionary",
   "NSError",
+  "NSGeometry",
   "NSString",
+  "NSURL",
   "NSValue",
 ] }
 objc2-web-kit = { version = "0.3.2", default-features = false, features = [

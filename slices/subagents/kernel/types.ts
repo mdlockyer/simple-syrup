@@ -97,7 +97,7 @@ export type AgentRunState =
     }
   | {
       readonly status: 'stopped'
-      readonly reason: 'user' | 'lead' | 'interrupted' | 'roundLimit'
+      readonly reason: 'user' | 'lead' | 'interrupted'
     }
 
 export type AgentRun = {

@@ -39,11 +39,14 @@ singletons; designed for clean-slate regeneration from this `SPEC.md`, `spine/`,
    - `Menu`/`Select` use native `<button type="button">` items, `ArrowUp`/`ArrowDown`/`Home`/`End`/
      `Escape`, `<hr>` separators, and `OverlayPort` locks.
    - `Tooltip` satisfies WCAG 1.4.13 (hover + focus, hoverable content, `Escape` dismissal).
-   - `MorphMenu` unfolds from a shared corner of its trigger box/radius with clipped content, fades
-     trigger contents while open, continues seamlessly from in-flight close shapes, fades at full
-     size under reduced motion, and requires triggers not to scale on press.
+   - `MorphMenu` sits beside its trigger, never over it (`MORPH_GAP` away, one pair of edges
+     lined up), so the trigger stays visible and toggles the menu closed. Its background unfolds
+     with clipped content from a seed the size and radius of the trigger resting on the trigger's
+     near edge, folds back toward that seed on close and is fully transparent before reaching
+     it, continues seamlessly from in-flight shapes, fades at full size under reduced motion, and
+     requires triggers not to scale on press.
      A `page` key change while open re-forms the background from the old page's box to the new
-     page's around the shared corner (continuing from any in-flight shape), clips a static,
+     page's around the corner nearest the trigger (continuing from any in-flight shape), clips a static,
      `inert`, `aria-hidden` copy of the old page (keeping its hover/pressed fills) to it while that
      copy fades and drifts away as the new page fades in from the same instant (no blank frame), and
      slides the new page's rows in from the side of travel (deeper pages from the right); under
@@ -108,6 +111,7 @@ singletons; designed for clean-slate regeneration from this `SPEC.md`, `spine/`,
 | `VIEWPORT_PADDING`                          | `8` px                                | Minimum clearance between floating overlays and viewport edges |
 | Tooltip / Popover / Dialog-Toast            | `100` / `140` / `160` ms              | Hover delay and exit durations                                 |
 | `MorphMenu` open / close                    | `180` / `120` ms (unmount `140` ms)   | Spring open (~1.5% overshoot, width `130 ms`) and fold close   |
+| `MORPH_GAP`                                 | `6` px                                | Space between a `MorphMenu` and its trigger                    |
 | `MorphMenu` page change                     | `240` ms, shift `20` px, blur `2` px  | Re-form spring (damping `0.9`); cross-fade `140` / `200` ms    |
 | Notice plain / link duration                | `3000` / `5000` ms                    | Auto-dismiss timeouts                                          |
 | Hover glide cooldown                        | `120` ms                              | Cooling window across inter-item gaps                          |

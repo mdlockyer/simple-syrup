@@ -51,6 +51,10 @@ pub struct SandboxConfig {
     pub staging_dir: Option<PathBuf>,
     /// Optional per-session read-only uploads directory.
     pub uploads_dir: Option<PathBuf>,
+    /// Optional per-session outputs directory shared with file tools and preview.
+    pub outputs_dir: Option<PathBuf>,
+    /// When true, `outputs_dir` is mounted read-only (used for ephemeral subagent workers).
+    pub outputs_read_only: bool,
     /// Optional project directories exposed to host-mode Python via `SYRUP_PROJECT_DIRS`.
     pub project_dirs: Vec<PathBuf>,
     /// Maximum single file size writable inside the sandbox (`RLIMIT_FSIZE`).
@@ -72,6 +76,8 @@ impl SandboxConfig {
             workspace_dir,
             staging_dir: None,
             uploads_dir: None,
+            outputs_dir: None,
+            outputs_read_only: false,
             project_dirs: Vec::new(),
             max_file_size_bytes: 100 * 1024 * 1024,
             max_open_files: 256,
@@ -233,8 +239,29 @@ impl SandboxedWorker {
                 canon_uploads = Some(resolved);
             }
 
-            let ro_list: Vec<PathBuf> = ro_paths.into_iter().collect();
+            let mut canon_outputs: Option<PathBuf> = None;
             let mut rw_paths: Vec<PathBuf> = vec![workspace_dir.clone()];
+            if let Some(ref outputs) = config.outputs_dir {
+                std::fs::create_dir_all(outputs).map_err(|e| format!("create outputs dir: {e}"))?;
+                let resolved = std::fs::canonicalize(outputs)
+                    .map_err(|e| format!("canonicalize outputs dir: {e}"))?;
+                if config.outputs_read_only {
+                    ro_paths.insert(resolved.clone());
+                } else {
+                    rw_paths.push(resolved.clone());
+                }
+                // Expose an `outputs` symlink only inside the ephemeral sandboxed scratch dir;
+                // never pollute a host repository working directory with a symlink.
+                if mode == ExecutionMode::Sandboxed {
+                    let link_path = workspace_dir.join("outputs");
+                    let _ = std::fs::remove_file(&link_path);
+                    std::os::unix::fs::symlink(&resolved, &link_path)
+                        .map_err(|e| format!("symlink workspace outputs dir: {e}"))?;
+                }
+                canon_outputs = Some(resolved);
+            }
+
+            let ro_list: Vec<PathBuf> = ro_paths.into_iter().collect();
             if config.staging_dir.is_some() && !staging_dir.starts_with(&workspace_dir) {
                 rw_paths.push(staging_dir.clone());
             }
@@ -314,6 +341,9 @@ impl SandboxedWorker {
             }
             if let Some(ref uploads) = canon_uploads {
                 cmd.env("SYRUP_UPLOADS_DIR", uploads);
+            }
+            if let Some(ref outputs) = canon_outputs {
+                cmd.env("SYRUP_OUTPUTS_DIR", outputs);
             }
             if mode == ExecutionMode::Host && !config.project_dirs.is_empty() {
                 let dir_strings: Vec<String> = config
@@ -1872,5 +1902,65 @@ present_file('existing.txt')
         let _ = std::fs::remove_dir_all(dir_a);
         let _ = std::fs::remove_dir_all(dir_b);
         let _ = std::fs::remove_dir_all(staging_dir);
+    }
+
+    #[test]
+    fn sandboxed_outputs_dir_allows_lead_writes_and_blocks_readonly_subagent_writes() {
+        let (exe, ro) = resolve_test_python();
+        let ws_lead = temp_workspace("out-lead-ws");
+        let ws_agent = temp_workspace("out-agent-ws");
+        let outputs_dir = temp_workspace("out-shared");
+        std::fs::create_dir_all(&outputs_dir).unwrap();
+
+        let mut lead_cfg = SandboxConfig::new(exe.clone(), ws_lead.clone());
+        lead_cfg.read_only_paths = ro.clone();
+        lead_cfg.outputs_dir = Some(outputs_dir.clone());
+        lead_cfg.outputs_read_only = false;
+
+        let mut lead = SandboxedWorker::spawn(lead_cfg).expect("lead worker should start");
+        let r = lead
+            .run_cell(
+                "import os\nwith open(os.path.join(outputs_dir(), 'note.txt'), 'w') as f:\n    f.write('from-lead')\n(open('outputs/note.txt').read(), os.path.realpath('outputs') == os.path.realpath(outputs_dir()))",
+                Duration::from_secs(10),
+            )
+            .unwrap();
+        assert_eq!(r.error, None, "lead write to outputs_dir should succeed: {:?}", r.error);
+        assert_eq!(r.result.as_deref(), Some("('from-lead', True)"));
+        let names: Vec<&str> = r.globals.iter().map(|g| g.name.as_str()).collect();
+        assert!(!names.contains(&"outputs_dir"));
+
+        let mut agent_cfg = SandboxConfig::new(exe, ws_agent.clone());
+        agent_cfg.read_only_paths = ro;
+        agent_cfg.outputs_dir = Some(outputs_dir.clone());
+        agent_cfg.outputs_read_only = true;
+
+        let mut agent = SandboxedWorker::spawn(agent_cfg).expect("agent worker should start");
+        let read_r = agent
+            .run_cell("open('outputs/note.txt').read()", Duration::from_secs(10))
+            .unwrap();
+        assert_eq!(read_r.error, None);
+        assert_eq!(read_r.result.as_deref(), Some("'from-lead'"));
+
+        let write_r = agent
+            .run_cell(
+                "open(outputs_dir() + '/blocked.txt', 'w').write('nope')",
+                Duration::from_secs(10),
+            )
+            .unwrap();
+        assert!(
+            write_r.error.is_some(),
+            "read-only subagent must be blocked from writing into outputs_dir"
+        );
+        assert!(!outputs_dir.join("blocked.txt").exists());
+
+        drop(lead);
+        drop(agent);
+        assert!(
+            outputs_dir.join("note.txt").is_file(),
+            "dropping sandboxed workers must never delete shared outputs_dir"
+        );
+        let _ = std::fs::remove_dir_all(ws_lead);
+        let _ = std::fs::remove_dir_all(ws_agent);
+        let _ = std::fs::remove_dir_all(outputs_dir);
     }
 }

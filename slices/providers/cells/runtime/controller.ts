@@ -250,6 +250,7 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
           fetch: deps.fetch,
           getApiKey,
           models: params.models,
+          allowEmptyKey: params.allowEmptyKey,
           extraHeaders: params.extraHeaders,
           billingUrl: params.billingUrl,
         })

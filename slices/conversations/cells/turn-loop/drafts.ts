@@ -5,6 +5,7 @@ import {
   isImage,
   resolveMimeType,
   validateFiles,
+  type AddDraftFilesOptions,
   type Draft,
   type DraftAttachment,
   type DraftsPort,
@@ -51,7 +52,11 @@ export const createDraftsController = (
       .catch(() => {})
   }
 
-  const addDraftFiles = (sessionId: string | null, files: File[]): TranslationMessage | null => {
+  const addDraftFiles = (
+    sessionId: string | null,
+    files: File[],
+    options?: AddDraftFilesOptions
+  ): TranslationMessage | null => {
     if (files.length === 0) {
       return null
     }
@@ -60,13 +65,18 @@ export const createDraftsController = (
     if (error) {
       return error
     }
-    const added = files.map((file): DraftAttachment => {
+    const animateEnter = options?.animateEnter ?? true
+    const added = files.map((file, index): DraftAttachment => {
       const image = isImage(resolveMimeType(file))
+      const suppliedThumb = options?.thumbnails?.[index] ?? null
+      const previewUrl = image ? URL.createObjectURL(file) : suppliedThumb
       return {
         id: newId(),
         file,
         isImage: image,
-        previewUrl: image ? URL.createObjectURL(file) : null,
+        previewUrl,
+        ownsPreviewUrl: image && previewUrl !== null,
+        animateEnter,
       }
     })
     updateDraft(sessionId, (draft) => ({ ...draft, attachments: [...draft.attachments, ...added] }))
@@ -85,7 +95,7 @@ export const createDraftsController = (
     if (cancel) {
       uploads.cancelUpload(attachment.id)
     }
-    if (attachment.previewUrl) {
+    if (attachment.previewUrl && attachment.ownsPreviewUrl !== false) {
       URL.revokeObjectURL(attachment.previewUrl)
     }
   }

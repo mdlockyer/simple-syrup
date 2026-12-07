@@ -13,13 +13,21 @@ import type {
 import {
   EDIT_FILE_TOOL_NAME,
   LIST_FILES_TOOL_NAME,
+  PREVIEW_SCREENSHOT_TOOL_NAME,
   READ_FILE_TOOL_NAME,
+  WRITE_FILE_TOOL_NAME,
   workspaceMessages,
 } from '../../kernel/index.js'
 import styles from './FileActivity.module.css'
 
 type FileActionPayload = {
-  readonly tool: 'present_file' | 'edit_file' | 'read_file' | 'list_files'
+  readonly tool:
+    | 'write_file'
+    | 'present_file'
+    | 'edit_file'
+    | 'read_file'
+    | 'list_files'
+    | 'preview_screenshot'
   readonly path: string
   readonly title?: string
   readonly version?: number
@@ -38,13 +46,17 @@ const readAction = (
       ? (call.input as { path?: unknown; title?: unknown })
       : null
   const tool =
-    call.name === EDIT_FILE_TOOL_NAME
-      ? 'edit_file'
-      : call.name === READ_FILE_TOOL_NAME
-        ? 'read_file'
-        : call.name === LIST_FILES_TOOL_NAME
-          ? 'list_files'
-          : 'present_file'
+    call.name === WRITE_FILE_TOOL_NAME
+      ? 'write_file'
+      : call.name === EDIT_FILE_TOOL_NAME
+        ? 'edit_file'
+        : call.name === READ_FILE_TOOL_NAME
+          ? 'read_file'
+          : call.name === LIST_FILES_TOOL_NAME
+            ? 'list_files'
+            : call.name === PREVIEW_SCREENSHOT_TOOL_NAME
+              ? 'preview_screenshot'
+              : 'present_file'
   return {
     tool,
     path: typeof input?.path === 'string' ? input.path : tool === 'list_files' ? '' : 'file',
@@ -62,14 +74,19 @@ const FileStepDetail = ({ entry, sessionId, openFile }: ActivityStepDetailProps)
     action.tool === 'list_files'
       ? t('activityFileListed')
       : t(
-          action.tool === 'edit_file'
-            ? 'activityFileEdited'
-            : action.tool === 'read_file'
-              ? 'activityFileRead'
-              : 'activityFilePresented',
+          action.tool === 'write_file'
+            ? 'activityFileWritten'
+            : action.tool === 'edit_file'
+              ? 'activityFileEdited'
+              : action.tool === 'read_file'
+                ? 'activityFileRead'
+                : action.tool === 'preview_screenshot'
+                  ? 'activityFileInspected'
+                  : 'activityFilePresented',
           { path: action.title || action.path }
         )
   const fileRef = result?.files?.[0]
+  const images = result?.previewImages?.length ? result.previewImages : (result?.images ?? [])
   const failed = Boolean(result && result.status !== 'ok' && result.status !== 'running')
 
   return (
@@ -84,6 +101,18 @@ const FileStepDetail = ({ entry, sessionId, openFile }: ActivityStepDetailProps)
       </div>
       {action.title && action.path && action.title !== action.path ? (
         <div className={styles.path}>{action.path}</div>
+      ) : null}
+      {images.length > 0 ? (
+        <div className={styles.previewImages}>
+          {images.map((src, index) => (
+            <img
+              key={`${call.id}-img-${index}`}
+              src={src}
+              alt={action.title || action.path}
+              className={styles.previewImage}
+            />
+          ))}
+        </div>
       ) : null}
       {failed && result?.content?.trim() ? (
         <Banner tone="error" compact role="note">

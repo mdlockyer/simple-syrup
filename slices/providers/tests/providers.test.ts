@@ -1063,4 +1063,67 @@ describe('slices/providers keyHints and verifyProvider', () => {
 
     slice.dispose()
   })
+
+  it('routes activeModel to keyless custom endpoints using the anthropic wire format', async () => {
+    const store = memoryStore()
+    const secrets = memorySecrets({ anthropic: 'sk-ant-real-key' })
+    const seenHeaders: Array<{ url: string; apiKey: string | null }> = []
+
+    const fetchFn: HttpFetch = async (input, init) => {
+      const url = String(input)
+      if (url.includes('models.dev')) {
+        return new Response(null, { status: 304 })
+      }
+      const headers = new Headers(init?.headers)
+      seenHeaders.push({ url, apiKey: headers.get('x-api-key') })
+      return new Response(
+        'event: message_start\ndata: {"type":"message_start","message":{"id":"m1","type":"message","role":"assistant","content":[],"model":"qwen4-35b","stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1,"output_tokens":1}}}\n\nevent: message_stop\ndata: {"type":"message_stop"}\n\n',
+        { status: 200, headers: { 'content-type': 'text/event-stream' } }
+      )
+    }
+
+    const slice = createProvidersSlice({ store, fetch: fetchFn, secrets })
+    await slice.hydrate()
+    const router = slice.createRouter()
+
+    const endpoint = await slice.saveCustomEndpoint(
+      {
+        name: 'Slipstream',
+        baseUrl: 'http://127.0.0.1:8080',
+        wire: 'anthropic',
+        discoveredModels: ['Qwen4-35B-A3B'],
+        enabledModels: ['Qwen4-35B-A3B'],
+        allowEmptyKey: true,
+      },
+      null
+    )
+    const qualified = `${endpoint.id}/Qwen4-35B-A3B`
+    slice.setActiveModel(qualified)
+
+    assert.equal(slice.getState().activeModel, qualified)
+    assert.equal(router.isConfigured(), true)
+    assert.equal(router.defaultModel, qualified)
+    assert.equal(router.label, 'Slipstream')
+    assert.equal(router.modelSpec(router.defaultModel).label, 'Qwen4-35B-A3B')
+
+    const received: unknown[] = []
+    for await (const event of router.streamMessage(
+      {
+        model: qualified,
+        system: '',
+        tools: [],
+        messages: [{ role: 'user', content: 'hi' }],
+        max_tokens: 64,
+      },
+      new AbortController().signal
+    )) {
+      received.push(event)
+    }
+    assert.ok(received.length > 0)
+    assert.equal(seenHeaders.length, 1)
+    assert.equal(seenHeaders[0]?.url, 'http://127.0.0.1:8080/v1/messages')
+    assert.equal(seenHeaders[0]?.apiKey, null)
+
+    slice.dispose()
+  })
 })

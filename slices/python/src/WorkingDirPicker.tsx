@@ -14,7 +14,7 @@ import { pythonMessages } from './messages.js'
 import {
   compactPathOf,
   folderNameOf,
-  parentPathOf,
+  splitPathLeaf,
   type ProjectSummary,
   type ResolvedWorkspace,
 } from './workingDirs.js'
@@ -27,6 +27,7 @@ export type WorkingDirPickerPort = {
   readonly getVersion: () => number
   readonly subscribe: (listener: () => void) => () => void
   readonly isVisible: () => boolean
+  readonly getDragPreviewDir?: () => string | null
   readonly getDefaultDir: () => string
   readonly getWorkspace: (sessionId: string | null) => ResolvedWorkspace
   readonly getProjects: () => readonly ProjectSummary[]
@@ -39,32 +40,30 @@ export type WorkingDirPickerPort = {
 
 type FolderEntry = {
   readonly path: string
-  readonly label: string
-  readonly description?: string
-  readonly searchPath: string
-  readonly isHome: boolean
+  /** The path as the row shows it: `~/Repositories/deepseek-chat`. */
+  readonly shown: string
 }
 
-const formatProjectSubtitle = (
-  dirs: readonly string[],
-  t: ReturnType<typeof pythonMessages.useTranslate>
-): string => {
-  const first = dirs[0]
-  if (!first) {
-    return ''
-  }
-  if (dirs.length === 1) {
-    return compactPathOf(first)
-  }
-  return t('workingDirProjectDirsMore', {
-    first: folderNameOf(first) ?? first,
-    count: dirs.length - 1,
-  })
+/**
+ * A folder row's label: the whole path on one line. When the row is too narrow, the leading
+ * folders shorten to an ellipsis first, so the folder itself stays readable.
+ */
+const PathLabel = ({ path }: { readonly path: string }) => {
+  const { head, leaf } = splitPathLeaf(path)
+  return (
+    <span className={styles.path}>
+      {head ? <span className={styles.pathHead}>{head}</span> : null}
+      <span className={styles.pathLeaf}>{leaf}</span>
+    </span>
+  )
 }
 
 /**
  * Quiet folder/project pill placed beside `+` under the composer when Sandbox is off.
- * Opens a `MorphMenu` styled identically to the model picker, listing Projects + recent folders + Home + picker.
+ * Opens a `MorphMenu` styled like the model picker: projects by name (their folders on hover),
+ * then recent folders as paths followed by Home (named, matching the pill), then Choose folder
+ * on its own below the scrolling list. A recent folder that is a project's only folder is listed
+ * once, as the project, unless it is the chat's folder or the default.
  */
 export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
   const WorkingDirPicker = ({ sessionId }: { readonly sessionId: string | null }) => {
@@ -98,36 +97,39 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
     }
 
     const workspace = port.getWorkspace(sessionId)
+    const dragPreviewDir = port.getDragPreviewDir?.() ?? null
     const defaultDir = port.getDefaultDir()
     const projects = port.getProjects()
     const homeLabel = t('workingDirHomeLabel')
     const defaultBadge = t('workingDirDefaultBadge')
-    const isProjectActive = workspace.kind === 'project'
-    const pillLabel = isProjectActive
-      ? workspace.projectName
-      : (folderNameOf(workspace.dir) ?? homeLabel)
-    const fullPathTitle = isProjectActive
-      ? `${workspace.projectName}\n${workspace.dirs.map(compactPathOf).join('\n')}`
-      : workspace.dir || t('settingsPythonHostDirDefault')
+    const isProjectActive = dragPreviewDir === null && workspace.kind === 'project'
+    const pillLabel =
+      dragPreviewDir !== null
+        ? (folderNameOf(dragPreviewDir) ?? homeLabel)
+        : isProjectActive
+          ? workspace.projectName
+          : (folderNameOf(workspace.dir) ?? homeLabel)
+    const fullPathTitle =
+      dragPreviewDir !== null
+        ? compactPathOf(dragPreviewDir)
+        : isProjectActive
+          ? `${workspace.projectName}\n${workspace.dirs.map(compactPathOf).join('\n')}`
+          : workspace.dir || t('settingsPythonHostDirDefault')
 
-    const entries: FolderEntry[] = [
-      ...port.getRecentDirs(sessionId).map((dir) => {
-        const parent = parentPathOf(dir)
-        return {
-          path: dir,
-          label: folderNameOf(dir) ?? dir,
-          ...(parent ? { description: parent } : {}),
-          searchPath: compactPathOf(dir),
-          isHome: false,
-        }
-      }),
-      {
-        path: '',
-        label: homeLabel,
-        searchPath: '~',
-        isHome: true,
-      },
-    ]
+    const projectFolders = new Set(
+      projects.flatMap((project) =>
+        project.dirs.length === 1 && project.dirs[0] ? [compactPathOf(project.dirs[0])] : []
+      )
+    )
+    const entries: FolderEntry[] = port
+      .getRecentDirs(sessionId)
+      .map((dir) => ({ path: dir, shown: compactPathOf(dir) }))
+      .filter(
+        (entry) =>
+          !projectFolders.has(entry.shown) ||
+          (workspace.kind === 'dir' && entry.path === workspace.dir) ||
+          (defaultDir !== '' && entry.path === defaultDir)
+      )
 
     const query = search.trim().toLowerCase()
     const filteredProjects = query
@@ -144,13 +146,16 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
     const filteredFolders = query
       ? entries.filter(
           (entry) =>
-            entry.label.toLowerCase().includes(query) ||
-            entry.searchPath.toLowerCase().includes(query) ||
-            entry.path.toLowerCase().includes(query)
+            entry.shown.toLowerCase().includes(query) || entry.path.toLowerCase().includes(query)
         )
       : entries
 
-    const totalItems = projects.length + entries.length
+    const homeShown = !query || homeLabel.toLowerCase().includes(query) || '~'.includes(query)
+    const folderGroupShown = filteredFolders.length > 0 || homeShown
+    const noMatch = filteredProjects.length === 0 && !folderGroupShown
+
+    // Home counts toward the filter threshold like any other row.
+    const totalItems = projects.length + entries.length + 1
     const hasFilter = totalItems > FILTER_THRESHOLD
 
     const handleOpenChange = (next: boolean) => {
@@ -191,7 +196,14 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
         <button
           ref={anchorRef}
           type="button"
-          className={open ? `${styles.pill} ${styles.pillOpen}` : styles.pill}
+          className={
+            dragPreviewDir !== null
+              ? `${styles.pill} ${styles.pillDropPreview}`
+              : open
+                ? `${styles.pill} ${styles.pillOpen}`
+                : styles.pill
+          }
+          data-drag-preview={dragPreviewDir !== null ? 'true' : undefined}
           title={fullPathTitle}
           aria-label={t('workingDirTrigger', { folder: pillLabel })}
           aria-haspopup="dialog"
@@ -210,7 +222,7 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
           anchorRef={anchorRef}
           side="top"
           align="start"
-          measureKey={`${filteredProjects.length}:${filteredFolders.length}:${hasFilter ? 1 : 0}`}
+          measureKey={`${filteredProjects.length}:${filteredFolders.length}:${homeShown ? 1 : 0}:${hasFilter ? 1 : 0}`}
           autoFocusSurface
           role="dialog"
           ariaLabel={t('workingDirPickerTitle')}
@@ -249,7 +261,7 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
                         <MenuRow
                           key={project.id}
                           label={project.name}
-                          description={formatProjectSubtitle(project.dirs, t)}
+                          title={project.dirs.map(compactPathOf).join('\n')}
                           selected={selected}
                           className={styles.row}
                           {...hoverGlideItem()}
@@ -258,66 +270,66 @@ export const createWorkingDirPicker = (port: WorkingDirPickerPort) => {
                       )
                     })}
                   </div>
-                  {filteredFolders.length > 0 ? (
-                    <div className={styles.separator} role="separator" />
-                  ) : null}
+                  {folderGroupShown ? <div className={styles.separator} role="separator" /> : null}
                 </>
               ) : null}
-              {filteredFolders.length > 0 ? (
-                <>
-                  <div className={styles.sectionLabel}>{foldersTitle}</div>
-                  <div role="group" aria-label={foldersTitle}>
-                    {filteredFolders.map((entry) => {
-                      const selected = workspace.kind === 'dir' && entry.path === workspace.dir
-                      const isCustomDefault =
-                        !entry.isHome && defaultDir !== '' && entry.path === defaultDir
-                      const removable = !entry.isHome && !selected && !isCustomDefault
-                      const trailing = entry.isHome
-                        ? '~'
-                        : isCustomDefault && !selected
-                          ? defaultBadge
-                          : undefined
+              {folderGroupShown ? (
+                <div role="group" aria-label={foldersTitle}>
+                  {filteredFolders.map((entry) => {
+                    const selected = workspace.kind === 'dir' && entry.path === workspace.dir
+                    const isCustomDefault = defaultDir !== '' && entry.path === defaultDir
+                    const removable = !selected && !isCustomDefault
+                    const trailing = isCustomDefault && !selected ? defaultBadge : undefined
 
-                      if (!removable) {
-                        return (
-                          <MenuRow
-                            key={entry.path || '~'}
-                            label={entry.label}
-                            description={entry.description}
-                            trailing={trailing}
-                            selected={selected}
-                            className={styles.row}
-                            {...hoverGlideItem()}
-                            onClick={() => selectDir(entry.path)}
-                          />
-                        )
-                      }
-
+                    if (!removable) {
                       return (
-                        <div key={entry.path} className={styles.rowWrap} {...hoverGlideItem()}>
-                          <MenuRow
-                            label={entry.label}
-                            description={entry.description}
-                            trailing={trailing}
-                            selected={selected}
-                            className={`${styles.row} ${styles.removableRow}`}
-                            onClick={() => selectDir(entry.path)}
-                          />
-                          <button
-                            type="button"
-                            className={styles.removeButton}
-                            aria-label={t('workingDirRemove', { folder: entry.label })}
-                            onClick={() => port.removeRecentDir(entry.path)}
-                          >
-                            <IconCloseFill14 />
-                          </button>
-                        </div>
+                        <MenuRow
+                          key={entry.path}
+                          label={<PathLabel path={entry.shown} />}
+                          title={entry.shown}
+                          trailing={trailing}
+                          selected={selected}
+                          className={styles.row}
+                          {...hoverGlideItem()}
+                          onClick={() => selectDir(entry.path)}
+                        />
                       )
-                    })}
-                  </div>
-                </>
+                    }
+
+                    return (
+                      <div key={entry.path} className={styles.rowWrap} {...hoverGlideItem()}>
+                        <MenuRow
+                          label={<PathLabel path={entry.shown} />}
+                          title={entry.shown}
+                          trailing={trailing}
+                          selected={selected}
+                          className={`${styles.row} ${styles.removableRow}`}
+                          onClick={() => selectDir(entry.path)}
+                        />
+                        <button
+                          type="button"
+                          className={styles.removeButton}
+                          aria-label={t('workingDirRemove', { folder: entry.shown })}
+                          onClick={() => port.removeRecentDir(entry.path)}
+                        >
+                          <IconCloseFill14 />
+                        </button>
+                      </div>
+                    )
+                  })}
+                  {homeShown ? (
+                    <MenuRow
+                      label={homeLabel}
+                      title={compactPathOf('')}
+                      selected={workspace.kind === 'dir' && workspace.dir === ''}
+                      className={styles.row}
+                      {...hoverGlideItem()}
+                      onClick={() => selectDir('')}
+                    />
+                  ) : null}
+                </div>
               ) : null}
-              {filteredProjects.length === 0 && filteredFolders.length === 0 ? (
+              {noMatch ? (
                 <p className={styles.empty} role="status">
                   {t('workingDirPickerNoMatch', { query: search.trim() })}
                 </p>

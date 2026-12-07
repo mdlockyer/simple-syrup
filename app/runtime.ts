@@ -28,6 +28,7 @@ import {
   createConversationsSlice,
   type ChatFile,
   type ConversationsSlice,
+  type NativeFileDropPort,
   type SessionStore,
   type SettingsSection,
   type StreamTrace,
@@ -60,6 +61,7 @@ import {
 import {
   createWorkspaceFilesSlice,
   type PreviewHost,
+  type SessionWorkspaceHost,
   type WorkspaceFilesSlice,
 } from '@simple-syrup/slice-workspace-files'
 import { createLocaleStore, type LocaleStore } from '@simple-syrup/spine/i18n'
@@ -91,6 +93,7 @@ export type EnabledSlices = {
 export type DesktopHostAdapters = {
   readonly browserHost: BrowserHost
   readonly previewHost: PreviewHost
+  readonly sessionWorkspace?: SessionWorkspaceHost
   readonly mcpHost: McpHost
   readonly pythonNative: NativePythonHost
   readonly localScrape: LocalScraper
@@ -101,6 +104,7 @@ export type DesktopHostAdapters = {
   readonly openExternal: (url: string) => Promise<void>
   readonly editAction?: EditActionHandler | null
   readonly onMenuAction?: (handler: (action: DesktopMenuAction) => void) => () => void
+  readonly fileDrop?: Omit<NativeFileDropPort, 'handlesFolderDrop'>
 }
 
 export type AppRuntimeConfig = {
@@ -143,17 +147,17 @@ export const COMPOSITION_PROMPT_NOTES: readonly CompositionPromptNote[] = [
   {
     requires: ['python', 'workspace-files'],
     audience: 'reply',
-    text: 'Python and Workspace Files: user attachments and the latest version of files created with `present_file` or `edit_file` are available read-only under `uploads_dir()` (also `uploads/` inside the sandbox). Files saved through `present_file()` in Python are delivered into the chat and open in the File Preview panel automatically.',
+    text: 'Python and Workspace Files: both share this chat’s per-session `outputs/` directory (`outputs_dir()` in Python, plus an `outputs/` symlink when Sandbox is on), while user attachments are mounted read-only under `uploads_dir()`. Python can save charts, CSVs, JSON, or images directly into `outputs/`, HTML files in `outputs/` can reference them by relative path (such as `<img src="chart.png">`), and you can visually inspect them with `preview_screenshot` before calling `present_file` (or call Python’s `present_file()` directly).',
   },
   {
     requires: ['browser', 'workspace-files'],
     audience: 'reply',
-    text: 'Local deliverables vs Built-in Browser: never point `browser_navigate` at `file://` or `data:` URLs to preview HTML, Markdown, SVG, or charts you generated. Deliver local documents with `present_file` and update them with `edit_file` so they open in the dedicated File Preview panel.',
+    text: 'Local deliverables vs Built-in Browser: never point `browser_navigate` at `file://` or `data:` URLs to preview HTML, Markdown, SVG, or charts you generated. Write drafts into `outputs/`, inspect them visually with `preview_screenshot`, and deliver finished local documents with `present_file` so they open in the dedicated File Preview panel.',
   },
   {
     requires: ['subagents', 'workspace-files'],
     audience: 'reply',
-    text: 'Subagents and Workspace Files: clean-context subagents can discover and inspect UTF-8 text attachments and workspace artifacts with `list_files` and `read_file`. Name the exact file paths in `task` whenever you know them. For binary PDFs or image attachments, use `context: "fork"` so the subagent sees the conversation attachments directly.',
+    text: 'Subagents and Workspace Files: clean-context subagents have read-only access to `outputs/` and attachments via `list_files`, `read_file`, and `preview_screenshot`. Name the exact file paths in `task` whenever you know them. For binary PDFs or image attachments when spawning a subagent, either let the subagent call `preview_screenshot` or use `context: "fork"` so it sees the conversation attachments directly.',
   },
   {
     requires: ['deep-research', 'ask-user'],
@@ -178,7 +182,7 @@ export const COMPOSITION_PROMPT_NOTES: readonly CompositionPromptNote[] = [
   {
     requires: ['mcp', 'workspace-files'],
     audience: 'reply',
-    text: "Workspace Files vs External MCP Tools: `present_file`, `edit_file`, `read_file`, and `list_files` operate only on the chat app's local preview store (rendered in the File Preview side panel and saved inside this conversation). External `mcp__*` tools operate on whatever real files, repositories, or services the user's MCP servers expose. Never assume a file written through an MCP server appears in `list_files`, or that `present_file` writes to disk.",
+    text: "Workspace Files vs External MCP Tools: `write_file`, `edit_file`, `read_file`, `list_files`, `preview_screenshot`, and `present_file` operate on this chat session's private `outputs/` workspace and File Preview panel. External `mcp__*` tools operate on whatever external files, repositories, or services the user's MCP servers expose. Never assume a file written through an MCP server appears in `list_files`, or that `write_file` modifies an external MCP repository.",
   },
   {
     requires: ['mcp', 'python'],
@@ -340,11 +344,26 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       })
     : null
 
+  const workspaceHostDirs = python
+    ? (sessionId: string): readonly string[] => {
+        if (sandboxPort?.get() ?? true) {
+          return []
+        }
+        const ws = python.workspace(sessionId)
+        if (ws.kind === 'project') {
+          return ws.dirs
+        }
+        return ws.dir ? [ws.dir] : []
+      }
+    : undefined
+
   const workspaceFiles: WorkspaceFilesSlice | null = enabled.workspaceFiles
     ? createWorkspaceFilesSlice({
         log,
         panel: rightPanel.createSlot('preview'),
         host: desktop.previewHost,
+        workspace: desktop.sessionWorkspace,
+        getHostDirs: workspaceHostDirs,
         blobs,
         saveFile,
         copyText: copy,
@@ -369,6 +388,32 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
 
   const askUser: AskUserSlice | null = enabled.askUser ? createAskUserSlice({ log }) : null
 
+  const mcpRootsPort = python
+    ? {
+        getRoots: (sessionId: string | null) => {
+          if (sandboxPort?.get() ?? true) {
+            return []
+          }
+          const ws = python.workspace(sessionId)
+          if (ws.kind === 'project') {
+            return ws.dirs.map((dir) => ({
+              path: dir,
+              ...(ws.dirs.length === 1 ? { name: ws.projectName } : {}),
+            }))
+          }
+          return [{ path: ws.dir || '~' }]
+        },
+        subscribe: (listener: () => void) => {
+          const unsubWs = python.subscribeWorkspace(listener)
+          const unsubSb = sandboxPort?.subscribe(listener) ?? (() => {})
+          return () => {
+            unsubWs()
+            unsubSb()
+          }
+        },
+      }
+    : undefined
+
   const mcp: McpSlice | null = enabled.mcp
     ? createMcpSlice({
         log,
@@ -377,6 +422,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         blobs,
         panel: rightPanel.createSlot('mcp-app'),
         sandbox: sandboxPort,
+        roots: mcpRootsPort,
         openExternal,
         sendFollowUp: (sessionId, text) => {
           conversations.commands.setDraft(sessionId, text)
@@ -489,6 +535,12 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       composerLeading: python ? [python.WorkingDirPicker] : undefined,
       composerSwitches: preferences ? [preferences.sandboxSwitch] : undefined,
       slashCommands: mcp?.slashCommands,
+      fileDrop: desktop.fileDrop
+        ? {
+            ...desktop.fileDrop,
+            handlesFolderDrop: python ? python.acceptsFolderDrop : undefined,
+          }
+        : undefined,
       openFile: workspaceFiles
         ? (sessionId: string, file: ChatFile) => {
             if (file.kind === 'delivered') {

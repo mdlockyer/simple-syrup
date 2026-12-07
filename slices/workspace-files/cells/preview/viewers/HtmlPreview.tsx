@@ -7,16 +7,22 @@ import { NativePreviewSurface } from './NativePreviewSurface.js'
  */
 export const HtmlPreview = ({
   bytes,
+  sessionId,
+  entryPath,
   viewport,
   onViewportCommit,
 }: {
   bytes: Uint8Array
+  sessionId?: string
+  entryPath?: string
   viewport: ViewportSpec | null
   onViewportCommit?: (next: ViewportSpec) => void
 }) => (
   <NativePreviewSurface
     bytes={bytes}
     mimeType="text/html"
+    sessionId={sessionId}
+    entryPath={entryPath}
     viewport={viewport}
     onViewportCommit={onViewportCommit}
   />

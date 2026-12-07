@@ -127,7 +127,7 @@ def present_file(path, name=None, mime_type=None):
         raise ValueError("present_file: at most 10 files per call")
     display_name = name or os.path.basename(src) or "file"
     guessed = mime_type or mimetypes.guess_type(display_name)[0] or "application/octet-stream"
-    os.makedirs(__presented_dir, exist_ok=True)
+    os.makedirs(__presented_dir, mode=0o700, exist_ok=True)
     staged_name = f"{len(__presented):02d}_{os.path.basename(display_name)}"
     staged_path = os.path.join(__presented_dir, staged_name)
     shutil.copyfile(src, staged_path)
@@ -147,6 +147,11 @@ def uploads_dir():
     return os.environ.get("SYRUP_UPLOADS_DIR") or os.path.join(os.getcwd(), "uploads")
 
 
+def outputs_dir():
+    """Return the per-session outputs directory shared with file tools and File Preview."""
+    return os.environ.get("SYRUP_OUTPUTS_DIR") or os.path.join(os.getcwd(), "outputs")
+
+
 def project_dirs():
     """Return the active project directories (or [cwd] when no project is selected)."""
     raw = os.environ.get("SYRUP_PROJECT_DIRS")
@@ -163,12 +168,14 @@ def project_dirs():
 __main_ns["show"] = show
 __main_ns["present_file"] = present_file
 __main_ns["uploads_dir"] = uploads_dir
+__main_ns["outputs_dir"] = outputs_dir
 __main_ns["project_dirs"] = project_dirs
 
 __PREBOUND_HELPERS = {
     "show": show,
     "present_file": present_file,
     "uploads_dir": uploads_dir,
+    "outputs_dir": outputs_dir,
     "project_dirs": project_dirs,
 }
 
@@ -270,11 +277,27 @@ def __compile_cell(code):
     return compiled, has_trailing_expr
 
 
+def __clear_presented_dir():
+    if not os.path.isdir(__presented_dir):
+        return
+    try:
+        with os.scandir(__presented_dir) as it:
+            for entry in it:
+                try:
+                    if entry.is_dir(follow_symlinks=False):
+                        shutil.rmtree(entry.path, ignore_errors=True)
+                    else:
+                        os.unlink(entry.path)
+                except OSError:
+                    pass
+    except OSError:
+        pass
+
+
 def __run_cell(code, loop):
     __shown.clear()
     __presented.clear()
-    if os.path.isdir(__presented_dir):
-        shutil.rmtree(__presented_dir, ignore_errors=True)
+    __clear_presented_dir()
     __main_ns.pop(RESULT_VAR, None)
 
     out_buf = _CappedStringIO(MAX_STDOUT_CHARS)

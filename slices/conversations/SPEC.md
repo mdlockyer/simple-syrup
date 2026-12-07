@@ -69,9 +69,9 @@ IndexedDB `simple-syrup-sessions`), optional `tools` (`ToolRegistry`), optional 
    the current tool batch (preserving Round-0 `continueReply` context when present) with
    `includeInProgressThinking: false` so parallel forks never carry dangling `tool_use` blocks or
    lead thinking signatures. Abort cancels queued calls cleanly.
-4. **Turn lifecycle hooks.** `onTurnEndWithoutToolCalls` may inject a synthetic tool call (bounded
-   by `toolRoundLimit`); `onTurnSettled` runs once per turn on `done`/`user`/`interrupted`/`roundLimit`
-   with the turn's `enabledCapabilities`; `onReplyHydrated` normalizes persisted `capabilityState[id]`.
+4. **Turn lifecycle hooks.** `onTurnEndWithoutToolCalls` may inject a synthetic tool call;
+   `onTurnSettled` runs once per turn on `done`/`user`/`interrupted` with the turn's
+   `enabledCapabilities`; `onReplyHydrated` normalizes persisted `capabilityState[id]`.
 5. **Static prompt.** `system` is assembled via `buildReplySystemPrompt` (core assistant identity +
    `tools.instructions(names, 'reply', enabledCapabilities)` + optional static `User preferences`
    tail from `getCustomInstructions()`, frozen once at turn start across all tool rounds), free of
@@ -90,7 +90,11 @@ IndexedDB `simple-syrup-sessions`), optional `tools` (`ToolRegistry`), optional 
    value readout in the section header, and is omitted along with its section for a model that does not reason. The stored preset (`simple-syrup:reasoning-effort`, legacy
    `simple-syrup:thinking: 'false'` reads as `0`) changes only when the user moves the slider;
    switching models clamps it for display only. The pill shows the model's name and nothing
-   else (no reasoning glyph, no tool icons); its accessible name starts with that name.
+   else (no reasoning glyph, no tool icons); its accessible name starts with that name. File drags
+   target the composer itself (glowing on drag enter, pre-warming macOS Quick Look thumbnails via
+   optional `ui.fileDrop`, and inserting tiles on drop rather than showing a full-screen overlay),
+   and draft and sent attachments share unified 64px square/wide tiles with delayed (300ms) upload
+   spinners.
 7. **Branches.** Messages form a tree: send appends to the visible leaf; edit/regenerate create
    sibling branches; switching versions updates `selectedChildId` and re-publishes
    `SessionFilesChanged`.
@@ -181,7 +185,6 @@ IndexedDB `simple-syrup-sessions`), optional `tools` (`ToolRegistry`), optional 
 | Name                                                   | Default                                           |
 | :----------------------------------------------------- | :------------------------------------------------ |
 | Loaded chat details in memory (LRU)                    | `5` (plus active, streaming, and unsaved)         |
-| Tool rounds per turn (`toolRoundLimit`)                | `50`                                              |
 | Concurrent `read` calls (`maxParallelReadCalls`)       | `6`                                               |
 | Network retries per turn / file re-uploads per request | `2` / `2` (`retryBaseDelayMs`: 1 s × 2ⁿ)          |
 | Attachments per message / size / concurrency           | `50` / `64 MB` / `3`                              |

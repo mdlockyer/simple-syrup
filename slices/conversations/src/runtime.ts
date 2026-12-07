@@ -67,6 +67,7 @@ import {
   canResumeToolLoop,
   computeCompactionPolicy,
   createId,
+  dataUrlToBlob,
   excerptOfPrompt,
   extractSessionSearchEntry,
   extractVisibleFileDescriptors,
@@ -96,6 +97,7 @@ import {
   sessionTitle,
   settleReply,
   sortArchivedSessions,
+  thumbnailBlobId,
   toHistoryPrefixMessages,
   translate,
   trimAfterLastToolResult,
@@ -117,7 +119,6 @@ export type ConversationsParams = ReplyRunnerParams
 
 export const DEFAULT_CONVERSATIONS_PARAMS: ConversationsParams = {
   maxParallelReadCalls: 6,
-  toolRoundLimit: 50,
   networkRetryLimit: 2,
   fileReuploadLimit: 2,
   retryBaseDelayMs: 1000,
@@ -1207,7 +1208,11 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       }
       const orphanedBlobs = await sessionStore.deleteSession(id)
       if (orphanedBlobs.length > 0) {
-        await deps.blobs.delete(orphanedBlobs).catch(reportStorageError('delete orphaned blobs'))
+        const allOrphaned = [
+          ...orphanedBlobs,
+          ...orphanedBlobs.map((blobId) => thumbnailBlobId(blobId)),
+        ]
+        await deps.blobs.delete(allOrphaned).catch(reportStorageError('delete orphaned blobs'))
       }
       if (publishedFileSessions.delete(id)) {
         deps.log.tombstone('SessionFilesChanged', id)
@@ -1446,10 +1451,17 @@ export const createConversationsRuntime = (deps: ConversationsDeps) => {
       updatedAt: now,
     }))
     if (files.length > 0) {
-      pendingBlobs.set(sessionId, [
-        ...(pendingBlobs.get(sessionId) ?? []),
-        ...files.map(({ id, blob }) => ({ id, blob })),
-      ])
+      const nextEntries: BlobEntry[] = []
+      for (const file of files) {
+        nextEntries.push({ id: file.id, blob: file.blob })
+        if (file.thumbnailDataUrl) {
+          const thumbBlob = dataUrlToBlob(file.thumbnailDataUrl)
+          if (thumbBlob) {
+            nextEntries.push({ id: thumbnailBlobId(file.id), blob: thumbBlob })
+          }
+        }
+      }
+      pendingBlobs.set(sessionId, [...(pendingBlobs.get(sessionId) ?? []), ...nextEntries])
     }
     publishSessionFiles(sessionId)
     persist(sessionId)

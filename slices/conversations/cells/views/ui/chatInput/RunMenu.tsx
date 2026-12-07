@@ -38,7 +38,8 @@ const useModelSnapshot = () => {
 }
 
 /**
- * Pill under the composer's right edge and the menu it grows into: what will run the next turn.
+ * Pill under the composer's right edge and the menu that opens above it: what will run the next
+ * turn.
  *
  * The pill shows only the model's name; everything else lives in the menu, which holds the model
  * (a row that opens the model page when the model can be changed), the numeric reasoning effort

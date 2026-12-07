@@ -329,6 +329,15 @@ fn run_smoke_sequence(app: &tauri::AppHandle, rx: &Receiver<SmokeMessage>) -> Re
         &main,
         "menu-settings",
         r#"
+    const waitFor = async (pred, label) => {
+      const end = Date.now() + 5000;
+      while (Date.now() < end) {
+        const value = pred();
+        if (value) return value;
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      throw new Error('Timed out waiting for ' + label);
+    };
     await waitFor(() => document.querySelector('dialog[open]') !== null, 'settings dialog open');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     const dlg = document.querySelector('dialog[open]');
@@ -371,6 +380,47 @@ fn run_smoke_sequence(app: &tauri::AppHandle, rx: &Receiver<SmokeMessage>) -> Re
     )?;
     wait_for_step(rx, "preview-hide")?;
     println!("[smoke] ok: file-preview-child-webview");
+
+    // 5b. Per-session outputs/ workspace + offscreen preview_capture with relative asset & console error.
+    eval_step(
+        &main,
+        "preview-capture",
+        r#"
+    const css = new TextEncoder().encode('body { background: #1e3a8a; color: #ffffff; }');
+    await invoke('workspace_write_file', css, {
+      headers: { 'x-session-id': 'smoke-cap', 'x-path': 'styles.css' },
+    });
+    const htmlDoc = new TextEncoder().encode(
+      '<!doctype html><html><head><link rel="stylesheet" href="styles.css"></head><body><h1>Captured</h1><script>console.error("smoke-console-err");</script></body></html>'
+    );
+    await invoke('workspace_write_file', htmlDoc, {
+      headers: { 'x-session-id': 'smoke-cap', 'x-path': 'index.html' },
+    });
+    const cap = await invoke('preview_capture', {
+      sessionId: 'smoke-cap',
+      entryPath: 'index.html',
+      bytesBase64: null,
+      mimeType: 'text/html',
+      width: 640,
+      height: 400,
+      scrollY: 0,
+      waitMs: 100,
+      maxWidth: 640,
+    });
+    if (!cap || typeof cap.dataUrl !== 'string' || !cap.dataUrl.startsWith('data:image/jpeg;base64,')) {
+      throw new Error('preview_capture did not return a JPEG dataUrl');
+    }
+    if (cap.width <= 0 || cap.height <= 0) {
+      throw new Error('preview_capture returned invalid dimensions: ' + JSON.stringify(cap));
+    }
+    if (!Array.isArray(cap.consoleErrors) || !cap.consoleErrors.some((e) => e.includes('smoke-console-err'))) {
+      throw new Error('preview_capture missed console.error diagnostic: ' + JSON.stringify(cap.consoleErrors));
+    }
+    await invoke('workspace_delete_session', { sessionId: 'smoke-cap' });
+"#,
+    )?;
+    wait_for_step(rx, "preview-capture")?;
+    println!("[smoke] ok: session-workspace-and-offscreen-preview-capture");
 
     // 6. Real `browser-tab-*` child webview, macOS autoresize, and loopback SSRF block.
     eval_step(

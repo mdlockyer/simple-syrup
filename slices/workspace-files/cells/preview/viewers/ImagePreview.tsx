@@ -87,7 +87,7 @@ export const ImagePreview = ({
       </div>
       <div className={styles.imageFooter}>
         <span>
-          {dimensions ? `${dimensions.width} × ${dimensions.height} · ` : ''}
+          {dimensions ? `${dimensions.width} × ${dimensions.height}, ` : ''}
           {formatSize(size)}
         </span>
         <Chip onClick={onToggleActualSize}>

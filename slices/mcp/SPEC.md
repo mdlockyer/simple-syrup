@@ -29,9 +29,13 @@ Owns storage keys: `simple-syrup:mcp-servers`, `simple-syrup:mcp-enabled`, `simp
 
 ## Behavioural invariants
 
-1. **Dual-era protocol fidelity.** Probes `2026-07-28` `server/discover` first; falls back cleanly to
-   `initialize` + `notifications/initialized` for `2025-11-25` / `2025-06-18` / `2025-03-26` servers.
-   Honors `ttlMs` cache hints on `tools/list`, `resources/list`, and `prompts/list`.
+1. **Dual-era protocol fidelity & MCP Roots.** Probes `2026-07-28` `server/discover` first; falls
+   back cleanly to `initialize` + `notifications/initialized` for `2025-11-25` / `2025-06-18` /
+   `2025-03-26` servers. Honors `ttlMs` cache hints on `tools/list`, `resources/list`, and
+   `prompts/list`. Advertises `roots: { listChanged: true }`, syncs active workspace roots through
+   optional `roots?: McpRootsPort` (`[]` when Sandbox is on), answers `roots/list` directly in the
+   native host, and emits `notifications/roots/list_changed` when roots change. Local `stdio`
+   servers default blank `cwd` to `$HOME` and expand `~`.
 2. **Deterministic 64-char wire names, deferred schemas, & native `summary` safety.** Maps every
    enabled server tool to a unique `^[a-zA-Z0-9_-]{1,64}$` name (`mcp__<serverSlug>__<toolSlug>`
    with deterministic FNV-1a suffix on overflow or collision), sorted by `(serverId, originalToolName)`

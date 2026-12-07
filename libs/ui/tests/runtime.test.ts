@@ -187,4 +187,32 @@ describe('lib-ui computeAnchoredPosition invariants', () => {
       }
     }
   })
+
+  it('keeps maxHeight-constrained top menus above the trigger without flipping or shrinking the cap to the previous page', () => {
+    const anchor = { left: 720, right: 860, top: 430, bottom: 466, width: 140, height: 36 }
+    const viewport = { width: 1200, height: 920 }
+    // spaceAbove = 430 - 6 - 8 = 416; spaceBelow = 920 - 466 - 6 - 8 = 440.
+    // Page 1 (short, 230px): sits above the anchor with maxHeight equal to available space above.
+    const page1 = computeAnchoredPosition({
+      anchor,
+      floating: { width: 296, height: 230, scrollHeight: 228 },
+      viewport,
+      options: { side: 'top', align: 'end', offset: 6, maxHeight: 640 },
+    })
+    assert.equal(page1.resolvedSide, 'top')
+    assert.equal(page1.maxHeight, 416)
+    assert.equal(page1.top, anchor.top - 6 - 230)
+
+    // Page 2 (tall, 454px > spaceAbove): stays on 'top', caps to 416px, and never overlaps the anchor.
+    const page2 = computeAnchoredPosition({
+      anchor,
+      floating: { width: 296, height: 416, scrollHeight: 454 },
+      viewport,
+      options: { side: 'top', align: 'end', offset: 6, maxHeight: 640 },
+    })
+    assert.equal(page2.resolvedSide, 'top')
+    assert.equal(page2.maxHeight, 416)
+    assert.equal(page2.top, VIEWPORT_PADDING)
+    assert.equal(page2.top + page2.maxHeight, anchor.top - 6)
+  })
 })

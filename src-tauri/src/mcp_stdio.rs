@@ -8,6 +8,7 @@
 //! - Bounds captured `stderr` to `MAX_MCP_STDERR_BYTES` for on-demand Settings diagnostics.
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -21,8 +22,8 @@ use tokio::sync::{Mutex as AsyncMutex, oneshot};
 use crate::mcp_types::{
     MAX_MCP_STDERR_BYTES, MCP_CLIENT_NAME, MCP_CLIENT_VERSION, MCP_LEGACY_PROTOCOL_VERSIONS,
     McpConnectResult, McpLegacyElicitationPayload, McpListChangedPayload, McpProgressPayload,
-    McpProtocolEra, client_capabilities_value, modern_client_meta, parse_server_capabilities,
-    parse_server_info,
+    McpProtocolEra, McpRoot, client_capabilities_value, modern_client_meta,
+    parse_server_capabilities, parse_server_info,
 };
 
 const STDIO_RPC_TIMEOUT: Duration = Duration::from_secs(120);
@@ -174,6 +175,28 @@ fn signal_child_group(pid: u32, sig: libc::c_int) {
     }
 }
 
+pub(crate) fn resolve_stdio_cwd(cwd: Option<&str>) -> Result<Option<PathBuf>, String> {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    if let Some(raw) = cwd.map(str::trim).filter(|s| !s.is_empty()) {
+        let candidate = match raw {
+            "~" => home.ok_or_else(|| "HOME is not set".to_string())?,
+            path if path.starts_with("~/") => {
+                let base = home.ok_or_else(|| "HOME is not set".to_string())?;
+                base.join(&path[2..])
+            }
+            path => PathBuf::from(path),
+        };
+        if !candidate.is_dir() {
+            return Err(format!(
+                "Local MCP working directory does not exist: {}",
+                candidate.display()
+            ));
+        }
+        return Ok(Some(candidate));
+    }
+    Ok(home.filter(|h| h.is_dir()))
+}
+
 impl StdioServerHandle {
     fn spawn_process(
         server_id: String,
@@ -181,12 +204,14 @@ impl StdioServerHandle {
         args: &[String],
         env: &HashMap<String, String>,
         cwd: Option<&str>,
+        roots: Arc<Mutex<Vec<McpRoot>>>,
         emitter: StdioEventEmitter,
     ) -> Result<Self, String> {
         let trimmed_cmd = command.trim();
         if trimmed_cmd.is_empty() {
             return Err("Local MCP server command cannot be empty".to_string());
         }
+        let resolved_cwd = resolve_stdio_cwd(cwd)?;
         let mut cmd = Command::new(trimmed_cmd);
         cmd.args(args)
             .stdin(Stdio::piped())
@@ -200,7 +225,7 @@ impl StdioServerHandle {
         for (k, v) in env {
             cmd.env(k, v);
         }
-        if let Some(dir) = cwd.map(str::trim).filter(|s| !s.is_empty()) {
+        if let Some(dir) = resolved_cwd {
             cmd.current_dir(dir);
         }
         #[cfg(unix)]
@@ -248,6 +273,8 @@ impl StdioServerHandle {
         let pending_clone = Arc::clone(&pending);
         let sid_clone = server_id;
         let emitter_clone = emitter;
+        let stdin_for_reader = Arc::clone(&stdin_arc);
+        let roots_for_reader = Arc::clone(&roots);
         tokio::spawn(async move {
             let mut lines = BufReader::new(stdout).lines();
             while let Ok(Some(line)) = lines.next_line().await {
@@ -261,7 +288,25 @@ impl StdioServerHandle {
                 // Server notification or server-initiated legacy request.
                 if let Some(method) = msg.get("method").and_then(Value::as_str) {
                     if let Some(rpc_id) = msg.get("id").cloned() {
-                        if method == "elicitation/create" {
+                        if method == "roots/list" {
+                            let snapshot = roots_for_reader
+                                .lock()
+                                .map(|guard| guard.clone())
+                                .unwrap_or_default();
+                            let reply = serde_json::json!({
+                                "jsonrpc": "2.0",
+                                "id": rpc_id,
+                                "result": {
+                                    "roots": snapshot
+                                }
+                            });
+                            if let Ok(mut encoded) = serde_json::to_string(&reply) {
+                                encoded.push('\n');
+                                let mut guard = stdin_for_reader.lock().await;
+                                let _ = guard.write_all(encoded.as_bytes()).await;
+                                let _ = guard.flush().await;
+                            }
+                        } else if method == "elicitation/create" {
                             let params = msg.get("params").unwrap_or(&Value::Null);
                             let mode = params
                                 .get("mode")
@@ -387,6 +432,7 @@ impl StdioServerHandle {
         args: &[String],
         env: &HashMap<String, String>,
         cwd: Option<&str>,
+        roots: Arc<Mutex<Vec<McpRoot>>>,
         emitter: StdioEventEmitter,
     ) -> Result<(Arc<Self>, McpConnectResult), StdioConnectError> {
         let mut handle = Self::spawn_process(
@@ -395,6 +441,7 @@ impl StdioServerHandle {
             args,
             env,
             cwd,
+            Arc::clone(&roots),
             Arc::clone(&emitter),
         )
         .map_err(|message| StdioConnectError {
@@ -460,11 +507,12 @@ impl StdioServerHandle {
                 if code == -32000 {
                     let prior_stderr = handle.stderr_snapshot();
                     handle.shutdown().await;
-                    handle = Self::spawn_process(server_id, command, args, env, cwd, emitter)
-                        .map_err(|message| StdioConnectError {
-                            message,
-                            stderr: prior_stderr,
-                        })?;
+                    handle =
+                        Self::spawn_process(server_id, command, args, env, cwd, roots, emitter)
+                            .map_err(|message| StdioConnectError {
+                                message,
+                                stderr: prior_stderr,
+                            })?;
                 }
 
                 let mut last_err: Option<(i64, String)> = None;
@@ -656,6 +704,11 @@ impl StdioServerHandle {
             })),
         )
         .await
+    }
+
+    pub async fn notify_roots_list_changed(&self) -> Result<(), String> {
+        self.send_notification("notifications/roots/list_changed", None)
+            .await
     }
 
     pub async fn send_notification(

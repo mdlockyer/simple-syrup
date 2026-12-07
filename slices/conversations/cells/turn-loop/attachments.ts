@@ -1,6 +1,7 @@
 import { isRetryableApiError, type ModelProvider } from '@simple-syrup/lib-agent'
 import { create } from 'zustand'
 import {
+  MAX_SIZE_MB,
   describeUploadError,
   describeUploadQuota,
   validateFiles,
@@ -151,6 +152,8 @@ export const createUploadsController = (provider: ModelProvider): UploadsPort =>
     onUploadNotice,
     validate: (files: File[], currentCount: number) =>
       validateFiles(files, currentCount, provider.attachments?.maxFileSizeMB),
+    maxFileSizeMBFor: (name: string, isImageFile: boolean) =>
+      provider.attachments?.maxFileSizeMB?.(name, isImageFile) ?? MAX_SIZE_MB,
     dispose,
   }
 }

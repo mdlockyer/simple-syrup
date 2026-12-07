@@ -13,6 +13,7 @@
 //!   through `tauri-plugin-opener`; the webview ignores them.
 
 mod browser;
+mod file_drop;
 mod mcp;
 mod mcp_http;
 mod mcp_oauth;
@@ -26,6 +27,7 @@ mod python;
 mod python_runtime;
 mod python_sandbox;
 mod scraper;
+mod session_workspace;
 #[cfg(target_os = "macos")]
 mod updater;
 
@@ -45,19 +47,6 @@ const CHECK_FOR_UPDATES_MENU_ID: &str = "check-for-updates";
 const SETTINGS_MENU_ID: &str = "open-settings";
 #[cfg(target_os = "macos")]
 const MENU_ACTION_EVENT: &str = "app://menu-action";
-const FOLDER_DROPPED_EVENT: &str = "app://folder-dropped";
-
-fn extract_single_dropped_dir(paths: &[PathBuf]) -> Option<String> {
-    if paths.len() != 1 {
-        return None;
-    }
-    let path = &paths[0];
-    if !path.is_dir() {
-        return None;
-    }
-    let resolved = std::fs::canonicalize(path).unwrap_or_else(|_| path.clone());
-    Some(resolved.to_string_lossy().into_owned())
-}
 
 const MENU_NEW_CHAT_ID: &str = "new-chat";
 const MENU_SEARCH_CHATS_ID: &str = "search-chats";
@@ -643,7 +632,12 @@ pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
         preview::preview_set_visible,
         preview::preview_reload,
         preview::preview_take_snapshot,
+        preview::preview_capture,
         preview::preview_open_devtools,
+        session_workspace::workspace_list_files,
+        session_workspace::workspace_read_file,
+        session_workspace::workspace_write_file,
+        session_workspace::workspace_delete_session,
         python::python_run,
         python::python_interrupt,
         python::python_reset,
@@ -662,12 +656,15 @@ pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
         mcp::mcp_complete,
         mcp::mcp_task_action,
         mcp::mcp_respond_legacy_elicitation,
+        mcp::mcp_set_roots,
         mcp::mcp_set_secrets,
         mcp::mcp_clear_secrets,
         mcp::mcp_oauth_start,
         mcp::mcp_oauth_cancel,
         mcp::mcp_get_diagnostics,
-        mcp::mcp_stage_app_html
+        mcp::mcp_stage_app_html,
+        file_drop::read_dropped_file,
+        file_drop::file_thumbnail
     ];
     handler(invoke)
 }
@@ -686,25 +683,42 @@ pub fn configure_app_builder(
         python::PythonState::default()
     };
 
+    let workspace_state = if smoke_mode {
+        session_workspace::SessionWorkspaceState::with_root(
+            std::env::temp_dir().join(format!("simple-syrup-smoke-sessions-{}", std::process::id())),
+        )
+    } else {
+        session_workspace::SessionWorkspaceState::default()
+    };
+
     let builder = builder
         .manage(browser::BrowserState::default())
+        .manage(file_drop::FileDropState::default())
         .manage(mcp::McpState::default())
         .manage(preview::PreviewState::default())
         .manage(provider_setup::ProviderSetupState::default())
         .manage(python_state)
         .manage(scraper::ScraperState::default())
+        .manage(workspace_state)
         .register_uri_scheme_protocol("syrup-preview", preview::handle_protocol)
         .register_uri_scheme_protocol("syrup-mcp-app", mcp::handle_app_protocol)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .on_window_event(|window, event| {
-            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event
-                && let Some(dir) = extract_single_dropped_dir(paths)
+            if let tauri::WindowEvent::DragDrop(drag_event) = event {
+                file_drop::handle_drag_drop_event(window, drag_event);
+            } else if matches!(
+                event,
+                tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed
+            ) && window.label() == MAIN_WEBVIEW_LABEL
             {
-                let _ = window
-                    .app_handle()
-                    .emit_to(MAIN_WEBVIEW_LABEL, FOLDER_DROPPED_EVENT, dir);
+                preview::destroy_capture_window(window.app_handle());
+            }
+        })
+        .on_webview_event(|webview, event| {
+            if let tauri::WebviewEvent::DragDrop(drag_event) = event {
+                file_drop::handle_webview_drag_drop_event(webview, drag_event);
             }
         });
 
@@ -755,6 +769,7 @@ pub fn run() {
         .expect("error while building the Simple Syrup app");
     app.run(|handle, event| {
         if matches!(event, tauri::RunEvent::Exit) {
+            preview::destroy_capture_window(handle);
             handle.state::<mcp::McpState>().shutdown_all();
         }
     });
@@ -916,9 +931,16 @@ mod ipc_tests {
     }
 
     fn build_mock_app() -> tauri::App<tauri::test::MockRuntime> {
+        let mock_sessions_root = std::env::temp_dir().join(format!(
+            "simple-syrup-mock-sessions-{}",
+            std::process::id()
+        ));
         mock_builder()
             .manage(python::PythonState::without_managed_download())
             .manage(mcp::McpState::default())
+            .manage(session_workspace::SessionWorkspaceState::with_root(
+                mock_sessions_root,
+            ))
             .invoke_handler(tauri::generate_handler![
                 get_firecrawl_api_key,
                 set_firecrawl_api_key,
@@ -932,6 +954,10 @@ mod ipc_tests {
                 python::python_stage_upload,
                 python::python_runtime_status,
                 python::python_runtime_reset,
+                session_workspace::workspace_list_files,
+                session_workspace::workspace_read_file,
+                session_workspace::workspace_write_file,
+                session_workspace::workspace_delete_session,
                 mcp::mcp_connect,
                 mcp::mcp_disconnect,
                 mcp::mcp_list_primitives,
@@ -942,6 +968,7 @@ mod ipc_tests {
                 mcp::mcp_complete,
                 mcp::mcp_task_action,
                 mcp::mcp_respond_legacy_elicitation,
+                mcp::mcp_set_roots,
                 mcp::mcp_set_secrets,
                 mcp::mcp_clear_secrets,
                 mcp::mcp_oauth_start,
@@ -1111,6 +1138,7 @@ mod ipc_tests {
                     "mcp_respond_legacy_elicitation",
                     serde_json::json!({ "serverId": "srv_1", "rpcId": 1, "response": {} }),
                 ),
+                json_request("mcp_set_roots", serde_json::json!({ "roots": [] })),
                 json_request(
                     "mcp_set_secrets",
                     serde_json::json!({
@@ -1144,6 +1172,23 @@ mod ipc_tests {
                 json_request(
                     "mcp_stage_app_html",
                     serde_json::json!({ "html": "<p>hi</p>", "csp": "default-src 'none'" }),
+                ),
+                json_request(
+                    "workspace_list_files",
+                    serde_json::json!({ "sessionId": "s1" }),
+                ),
+                json_request(
+                    "workspace_read_file",
+                    serde_json::json!({ "sessionId": "s1", "path": "a.txt" }),
+                ),
+                raw_request(
+                    "workspace_write_file",
+                    b"evil".to_vec(),
+                    &[("x-session-id", "s1"), ("x-path", "a.txt")],
+                ),
+                json_request(
+                    "workspace_delete_session",
+                    serde_json::json!({ "sessionId": "s1" }),
                 ),
             ] {
                 let err = get_ipc_response(webview, req)
@@ -1237,34 +1282,67 @@ mod ipc_tests {
         assert_eq!(files.len(), 1);
         assert_eq!(files[0]["name"], "out.txt");
 
+        // Cells that do not call `present_file()` must succeed without failing on staging dir cleanup,
+        // in both Sandboxed and Host execution modes.
+        let plain_sandbox_body = get_ipc_response(
+            &main,
+            json_request(
+                "python_run",
+                serde_json::json!({
+                    "code": "import os\nprint(os.path.isdir(os.environ['SYRUP_STAGING_DIR']))\n1 + 1",
+                    "sessionId": "ipc-test-session",
+                    "sandboxed": true,
+                    "timeoutMs": 30000
+                }),
+            ),
+        )
+        .expect("sandboxed python_run without present_file should succeed");
+        let plain_sandbox_json: serde_json::Value = plain_sandbox_body.deserialize().unwrap();
+        assert_eq!(plain_sandbox_json["error"], serde_json::Value::Null);
+        assert_eq!(plain_sandbox_json["stdout"], "True\n");
+        assert_eq!(plain_sandbox_json["result"], "2");
+        assert_eq!(
+            plain_sandbox_json["files"]
+                .as_array()
+                .expect("files array")
+                .len(),
+            0
+        );
+
+        let host_dir =
+            std::env::temp_dir().join(format!("simple-syrup-ipc-host-py-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&host_dir);
+        std::fs::create_dir_all(&host_dir).unwrap();
+        let plain_host_body = get_ipc_response(
+            &main,
+            json_request(
+                "python_run",
+                serde_json::json!({
+                    "code": "import os\nprint(os.path.isdir(os.environ['SYRUP_STAGING_DIR']))\n3 * 7",
+                    "sessionId": "ipc-test-session",
+                    "sandboxed": false,
+                    "workingDir": host_dir.to_string_lossy(),
+                    "timeoutMs": 30000
+                }),
+            ),
+        )
+        .expect("host python_run without present_file should succeed");
+        let plain_host_json: serde_json::Value = plain_host_body.deserialize().unwrap();
+        assert_eq!(plain_host_json["error"], serde_json::Value::Null);
+        assert_eq!(plain_host_json["stdout"], "True\n");
+        assert_eq!(plain_host_json["result"], "21");
+        assert_eq!(
+            plain_host_json["files"]
+                .as_array()
+                .expect("files array")
+                .len(),
+            0
+        );
+        let _ = std::fs::remove_dir_all(&host_dir);
+
         // Reset clears session state cleanly.
         assert!(
             get_ipc_response(&main, json_request("python_reset", serde_json::json!({}))).is_ok()
         );
-    }
-
-    #[test]
-    fn extracts_single_dropped_directory_only() {
-        let dir =
-            std::env::temp_dir().join(format!("simple-syrup-drop-test-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("note.txt");
-        std::fs::write(&file, b"hello").unwrap();
-
-        assert!(extract_single_dropped_dir(&[]).is_none());
-        assert!(extract_single_dropped_dir(std::slice::from_ref(&file)).is_none());
-        assert!(extract_single_dropped_dir(&[dir.clone(), file.clone()]).is_none());
-
-        let expected = std::fs::canonicalize(&dir)
-            .unwrap()
-            .to_string_lossy()
-            .into_owned();
-        assert_eq!(
-            extract_single_dropped_dir(std::slice::from_ref(&dir)).as_deref(),
-            Some(expected.as_str())
-        );
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

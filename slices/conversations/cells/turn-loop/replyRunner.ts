@@ -70,8 +70,6 @@ export const SYSTEM_PROMPT = [
     'Long conversations are compacted into a checkpoint automatically when context approaches the model limit (between turns or between tool rounds), or when the user asks to compact. A checkpoint keeps a structured summary, recent messages verbatim, and a factual ledger of uploaded files, saved workspace artifacts, gathered sources, and answered decisions, while dropping raw older tool outputs, earlier attachments, and pre-checkpoint hidden reasoning. State settled conclusions, key numbers, and important decisions plainly in your reply prose as you work so they survive compaction cleanly; if you ever need exact raw content from an earlier saved file or webpage after a checkpoint, re-read it with the appropriate tool rather than guessing.',
 ].join('\n\n')
 
-const DEFAULT_TOOL_ROUND_LIMIT = 50
-
 export type ReplyRequest = {
   readonly history: Message[]
   readonly question: UserMessage
@@ -80,7 +78,6 @@ export type ReplyRequest = {
 
 export type ReplyRunnerParams = {
   readonly maxParallelReadCalls: number
-  readonly toolRoundLimit: number
   readonly networkRetryLimit: number
   readonly fileReuploadLimit: number
   readonly retryBaseDelayMs: number
@@ -507,7 +504,6 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
     })
 
     let reply = initial
-    let settledByRoundLimit = false
     let lastTurnContext: {
       model: ChatModel
       system: string
@@ -543,7 +539,6 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
     }
     sessionPort.registerFlush(sessionId, flush)
 
-    const toolRoundLimit = Math.max(1, host.params.toolRoundLimit || DEFAULT_TOOL_ROUND_LIMIT)
     let toolRound =
       !request.continueReply && initial.blocks.some((block) => block.type === 'tool_use') ? 1 : 0
 
@@ -572,7 +567,7 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
       }
     }
 
-    const settleTurnHooks = (reason: 'done' | 'user' | 'interrupted' | 'roundLimit') => {
+    const settleTurnHooks = (reason: 'done' | 'user' | 'interrupted') => {
       const enabledCapabilities = initial.enabledCapabilities ?? {}
       for (const { capabilityId, hooks } of host.tools.turnHooks) {
         hooks.onTurnSettled?.({
@@ -976,14 +971,6 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
         try {
           const calls = pendingToolCalls(reply)
           if (calls.length > 0) {
-            if (toolRound >= toolRoundLimit) {
-              settledByRoundLimit = true
-              reply = settleReply(reply, 'error', Date.now(), {
-                kind: 'protocol',
-                message: `Stopped after ${toolRoundLimit} rounds of tool calls in one reply.`,
-              })
-              break
-            }
             const batchStopReason = reply.stopReason
             const hadMaxTokensTruncation =
               batchStopReason === 'max_tokens' && calls.some(hasMalformedToolInput)
@@ -1228,14 +1215,6 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
               }
             }
             if (syntheticCall) {
-              if (toolRound >= toolRoundLimit) {
-                settledByRoundLimit = true
-                reply = settleReply(reply, 'error', Date.now(), {
-                  kind: 'protocol',
-                  message: `Stopped after ${toolRoundLimit} rounds of tool calls in one reply.`,
-                })
-                break
-              }
               reply = {
                 ...reply,
                 blocks: [...reply.blocks, syntheticCall],
@@ -1374,13 +1353,8 @@ export const createReplyRunner = (host: TurnSessionGateway) => {
         }
       }
     } finally {
-      const reason = settledByRoundLimit
-        ? 'roundLimit'
-        : reply.status === 'done'
-          ? 'done'
-          : controller.signal.aborted
-            ? 'user'
-            : 'interrupted'
+      const reason =
+        reply.status === 'done' ? 'done' : controller.signal.aborted ? 'user' : 'interrupted'
       settleTurnHooks(reason)
       sessionPort.registerFlush(sessionId, null)
       cancelScheduledFrame()

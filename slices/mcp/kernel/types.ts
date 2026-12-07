@@ -280,10 +280,22 @@ export type McpLegacyElicitationPayload = {
   readonly elicitationId?: string | null
 }
 
+export type McpRoot = {
+  readonly uri?: string
+  readonly path?: string
+  readonly name?: string
+}
+
+export type McpRootsPort = {
+  readonly getRoots: (sessionId: string | null) => readonly McpRoot[]
+  readonly subscribe: (listener: () => void) => () => void
+}
+
 /** Transport host port implemented by desktop Tauri IPC (`desktopMcpHost`). */
 export type McpHost = {
   connect(serverId: string, config: McpTransportConfig): Promise<McpConnectResult>
   disconnect(serverId: string): Promise<void>
+  setRoots?(roots: readonly McpRoot[]): Promise<void>
   listPrimitives(
     serverId: string,
     config: McpTransportConfig,

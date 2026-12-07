@@ -30,6 +30,7 @@ use crate::python_runtime::{
 use crate::python_sandbox::{
     ExecutionMode, GlobalSummary, SandboxConfig, SandboxedWorker, StagedFile,
 };
+use crate::session_workspace::{SessionWorkspaceState, write_file_in_dir};
 
 const PHASE_EVENT: &str = "python://phase";
 const DEFAULT_TIMEOUT_MS: u64 = 120_000;
@@ -95,6 +96,9 @@ struct SessionUploads {
 
 impl SessionUploads {
     fn create(dir: PathBuf, last_used: u64) -> Result<Self, String> {
+        if dir.exists() {
+            let _ = set_dir_mode(&dir, 0o700);
+        }
         std::fs::create_dir_all(&dir).map_err(|e| format!("create uploads dir: {e}"))?;
         let canonical =
             std::fs::canonicalize(&dir).map_err(|e| format!("canonicalize uploads dir: {e}"))?;
@@ -527,19 +531,24 @@ fn resolve_python_runtime(app_data_dir: Option<&Path>) -> Result<ResolvedPython,
 }
 
 fn read_staged_files(
-    workspace_dir: &Path,
+    staging_dir: &Path,
     staged: &[StagedFile],
+    mirror_outputs_dir: Option<&Path>,
+    seq_counter: &AtomicU64,
 ) -> Result<Vec<PresentedFilePayload>, String> {
-    let canonical_ws = std::fs::canonicalize(workspace_dir)
-        .map_err(|e| format!("canonicalize workspace dir: {e}"))?;
+    if staged.is_empty() {
+        return Ok(Vec::new());
+    }
+    let canonical_stage =
+        std::fs::canonicalize(staging_dir).map_err(|e| format!("canonicalize staging dir: {e}"))?;
     let mut files = Vec::with_capacity(staged.len().min(MAX_PRESENTED_FILES));
     for entry in staged.iter().take(MAX_PRESENTED_FILES) {
         let path = Path::new(&entry.staged_path);
         let canonical =
             std::fs::canonicalize(path).map_err(|e| format!("staged file {}: {e}", entry.name))?;
-        if !canonical.starts_with(&canonical_ws) {
+        if !canonical.starts_with(&canonical_stage) {
             return Err(format!(
-                "staged file {} resolves outside the sandbox workspace",
+                "staged file {} resolves outside the staging directory",
                 entry.name
             ));
         }
@@ -556,6 +565,12 @@ fn read_staged_files(
         }
         let bytes = std::fs::read(&canonical)
             .map_err(|e| format!("read staged file {}: {e}", entry.name))?;
+        if let Some(outputs_dir) = mirror_outputs_dir {
+            let seq = seq_counter.fetch_add(1, Ordering::Relaxed);
+            if let Err(err) = write_file_in_dir(outputs_dir, &entry.name, &bytes, seq) {
+                log::warn!("failed to mirror python presented file '{}' to outputs: {err}", entry.name);
+            }
+        }
         files.push(PresentedFilePayload {
             name: entry.name.clone(),
             mime_type: entry.mime_type.clone(),
@@ -578,15 +593,6 @@ fn allocate_staging_dir(manager: &PythonManager) -> PathBuf {
     let seq = manager.workspace_seq.fetch_add(1, Ordering::Relaxed);
     std::env::temp_dir().join(format!(
         "simple-syrup-python-stage-{}-{}",
-        std::process::id(),
-        seq
-    ))
-}
-
-fn allocate_uploads_dir(manager: &PythonManager) -> PathBuf {
-    let seq = manager.workspace_seq.fetch_add(1, Ordering::Relaxed);
-    std::env::temp_dir().join(format!(
-        "simple-syrup-python-uploads-{}-{}",
         std::process::id(),
         seq
     ))
@@ -646,6 +652,7 @@ fn resolve_host_working_dir(raw: Option<&str>) -> Result<PathBuf, String> {
 fn ensure_session_uploads_dir(
     manager: &PythonManager,
     session_id: &Option<String>,
+    uploads_dir: PathBuf,
 ) -> Result<PathBuf, String> {
     let key = session_key(session_id);
     let now = manager.next_use_seq();
@@ -665,8 +672,7 @@ fn ensure_session_uploads_dir(
     {
         map.remove(&oldest_key);
     }
-    let dir = allocate_uploads_dir(manager);
-    let created = SessionUploads::create(dir, now)?;
+    let created = SessionUploads::create(uploads_dir, now)?;
     let path = created.dir.clone();
     map.insert(key, created);
     Ok(path)
@@ -711,8 +717,10 @@ fn signal_process_group(_pgid: i32, _sig: i32) -> Result<(), String> {
 /// and optional `x-logical-path` (percent-encoded). Returns the sanitized filename mounted inside `uploads/`.
 #[tauri::command]
 pub async fn python_stage_upload<R: tauri::Runtime>(
+    app: AppHandle<R>,
     webview: Webview<R>,
     state: State<'_, PythonState>,
+    workspace: State<'_, SessionWorkspaceState>,
     request: Request<'_>,
 ) -> Result<String, String> {
     ensure_main_webview(&webview)?;
@@ -726,9 +734,10 @@ pub async fn python_stage_upload<R: tauri::Runtime>(
     let file_name = decode_header(&request, "x-file-name").unwrap_or_else(|| "file".to_string());
     let logical_path = decode_header(&request, "x-logical-path");
     let manager = Arc::clone(&state.manager);
+    let key = session_key(&session_id);
+    let uploads_root = workspace.ensure_uploads_dir(&app, &key)?;
 
     tauri::async_runtime::spawn_blocking(move || {
-        let key = session_key(&session_id);
         let now = manager.next_use_seq();
         let mut map = manager
             .uploads
@@ -743,8 +752,7 @@ pub async fn python_stage_upload<R: tauri::Runtime>(
             {
                 map.remove(&oldest_key);
             }
-            let dir = allocate_uploads_dir(&manager);
-            map.insert(key.clone(), SessionUploads::create(dir, now)?);
+            map.insert(key.clone(), SessionUploads::create(uploads_root, now)?);
         }
         let uploads = map.get_mut(&key).expect("session uploads initialized");
         uploads.last_used = now;
@@ -784,6 +792,7 @@ pub async fn python_run<R: tauri::Runtime>(
     app: AppHandle<R>,
     webview: Webview<R>,
     state: State<'_, PythonState>,
+    workspace: State<'_, SessionWorkspaceState>,
     code: String,
     session_id: Option<String>,
     timeout_ms: Option<u64>,
@@ -804,6 +813,9 @@ pub async fn python_run<R: tauri::Runtime>(
         ExecutionMode::Host
     };
     let worker_key = resolve_worker_key(&worker_id, &session_id);
+    let sess_key = session_key(&session_id);
+    let session_uploads_root = workspace.ensure_uploads_dir(&app, &sess_key)?;
+    let session_outputs_root = workspace.ensure_outputs_dir(&app, &sess_key)?;
     let manager = Arc::clone(&state.manager);
     let app_data_dir = if manager.skip_managed_download {
         None
@@ -869,12 +881,15 @@ pub async fn python_run<R: tauri::Runtime>(
                     .expect("host working dir resolved"),
             };
             let staging_dir = allocate_staging_dir(&manager);
-            let uploads_dir = ensure_session_uploads_dir(&manager, &session_id)?;
+            let uploads_dir =
+                ensure_session_uploads_dir(&manager, &session_id, session_uploads_root.clone())?;
             let mut config = SandboxConfig::new(runtime.executable, target_working_dir);
             config.mode = mode;
             config.read_only_paths = runtime.read_only_paths;
             config.staging_dir = Some(staging_dir);
             config.uploads_dir = Some(uploads_dir);
+            config.outputs_dir = Some(session_outputs_root.clone());
+            config.outputs_read_only = slot.is_ephemeral;
             config.project_dirs = requested_project_dirs.clone();
             let worker = SandboxedWorker::spawn(config)?;
             let canonical_ws = worker.workspace_dir().to_path_buf();
@@ -910,7 +925,13 @@ pub async fn python_run<R: tauri::Runtime>(
                     .as_ref()
                     .map(|a| a.staging_dir.clone())
                     .unwrap_or_default();
-                let files = read_staged_files(&staging_dir, &outcome.files)?;
+                let mirror_outputs = (!slot.is_ephemeral).then_some(session_outputs_root.as_path());
+                let files = read_staged_files(
+                    &staging_dir,
+                    &outcome.files,
+                    mirror_outputs,
+                    &manager.workspace_seq,
+                )?;
                 Ok(PythonRunResponse {
                     stdout: outcome.stdout,
                     result: outcome.result,
@@ -1217,11 +1238,14 @@ mod tests {
             staged_path: outside.to_string_lossy().into_owned(),
             size: 6,
         }];
-        let err = read_staged_files(&ws, &staged).unwrap_err();
-        assert!(err.contains("outside the sandbox workspace"));
+        let seq = AtomicU64::new(1);
+        let outputs_mirror = base.join("outputs");
+        std::fs::create_dir_all(&outputs_mirror).unwrap();
+        let err = read_staged_files(&ws, &staged, Some(&outputs_mirror), &seq).unwrap_err();
+        assert!(err.contains("outside the staging directory"));
 
-        // Use canonicalized workspace path (matching what the sandboxed worker emits on macOS,
-        // where /var -> /private/var) so the symlink lexically starts with canonical_ws.
+        // Use canonicalized staging path (matching what the sandboxed worker emits on macOS,
+        // where /var -> /private/var) so the symlink lexically starts with canonical_stage.
         let canonical_ws = std::fs::canonicalize(&ws).unwrap();
         let valid = canonical_ws.join("inside.txt");
         std::fs::write(&valid, b"ok").unwrap();
@@ -1233,10 +1257,16 @@ mod tests {
                 staged_path: valid.to_string_lossy().into_owned(),
                 size: 2,
             }],
+            Some(&outputs_mirror),
+            &seq,
         )
-        .expect("legitimate in-workspace staged file must succeed");
+        .expect("legitimate in-staging file must succeed");
         assert_eq!(ok_files.len(), 1);
         assert_eq!(ok_files[0].name, "inside.txt");
+        assert_eq!(
+            std::fs::read(outputs_mirror.join("inside.txt")).unwrap(),
+            b"ok"
+        );
 
         #[cfg(unix)]
         {
@@ -1248,14 +1278,26 @@ mod tests {
                 staged_path: link.to_string_lossy().into_owned(),
                 size: 6,
             }];
-            let sym_err = read_staged_files(&ws, &symlink_staged).unwrap_err();
+            let sym_err =
+                read_staged_files(&ws, &symlink_staged, Some(&outputs_mirror), &seq).unwrap_err();
             assert!(
-                sym_err.contains("outside the sandbox workspace"),
-                "symlink escape inside workspace must be rejected via canonicalize, got: {sym_err}"
+                sym_err.contains("outside the staging directory"),
+                "symlink escape inside staging dir must be rejected via canonicalize, got: {sym_err}"
             );
         }
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn read_staged_files_returns_empty_without_requiring_staging_dir() {
+        let missing =
+            std::env::temp_dir().join(format!("simple-syrup-missing-stage-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&missing);
+        let seq = AtomicU64::new(1);
+        let files = read_staged_files(&missing, &[], None, &seq)
+            .expect("empty staged list must succeed even if staging dir is absent");
+        assert!(files.is_empty());
     }
 
     #[test]

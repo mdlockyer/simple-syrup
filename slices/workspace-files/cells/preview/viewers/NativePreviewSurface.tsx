@@ -9,17 +9,21 @@ import styles from '../PreviewPanel.module.css'
 export const NativePreviewSurface = ({
   bytes,
   mimeType,
+  sessionId,
+  entryPath,
   viewport,
   onViewportCommit,
   banner,
 }: {
   bytes: Uint8Array
   mimeType: 'text/html' | 'application/pdf'
+  sessionId?: string
+  entryPath?: string
   viewport: ViewportSpec | null
   onViewportCommit?: (next: ViewportSpec) => void
   banner?: React.ReactNode
 }) => {
-  const { host, panel, state: previewState } = useWorkspace()
+  const { host, panel, state: previewState, hydrateOutputs } = useWorkspace()
   const viewportRef = useRef<HTMLDivElement>(null)
   const panelAnimating = panel.useLayout((layout) => layout.animating)
   const panelResizing = panel.useLayout((layout) => layout.resizing)
@@ -53,7 +57,19 @@ export const NativePreviewSurface = ({
     let cancelled = false
     setError(null)
     setSnapshot(null)
-    void host.setContent(bytes, mimeType).catch((err: unknown) => {
+    void (async () => {
+      if (mimeType === 'text/html' && sessionId && hydrateOutputs) {
+        await hydrateOutputs(sessionId).catch(() => {})
+      }
+      if (cancelled) {
+        return
+      }
+      await host.setContent(
+        bytes,
+        mimeType,
+        sessionId || entryPath ? { sessionId, entryPath } : undefined
+      )
+    })().catch((err: unknown) => {
       if (!cancelled) {
         setError(err instanceof Error ? err.message : String(err))
       }
@@ -61,7 +77,7 @@ export const NativePreviewSurface = ({
     return () => {
       cancelled = true
     }
-  }, [host, bytes, mimeType])
+  }, [host, bytes, mimeType, sessionId, entryPath, hydrateOutputs])
 
   // 订阅弹窗/菜单覆盖锁与拖拽悬停：隐藏前抓取快照，防止原生 Webview 遮挡浮层或留白
   useEffect(() => {

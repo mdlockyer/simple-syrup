@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import type {
   ActiveSessionChanged,
   ReplyLifecycleChanged,
@@ -1398,23 +1400,46 @@ describe('python slice: sandbox/host modes, parallel agent workers, repl-state l
 
     // Folder drops switch the active chat's working directory only when Sandbox is off.
     let dropHandler: ((dir: string) => void) | null = null
+    let previewHandler: ((dir: string | null) => void) | null = null
     let sandboxOn = true
+    const sandboxListeners = new Set<() => void>()
+    const setSandbox = (next: boolean) => {
+      sandboxOn = next
+      for (const listener of sandboxListeners) {
+        listener()
+      }
+    }
     const dropEvents = new EventLog()
     const noticePort = memoryNoticePort()
     const dropPython = createPythonSlice({
       log: dropEvents,
       native: {
         ...native,
+        pickFolder: async () => null,
         onFolderDropped: (handler) => {
           dropHandler = handler
           return () => {
             dropHandler = null
           }
         },
+        onFolderDragPreview: (handler) => {
+          previewHandler = handler
+          return () => {
+            previewHandler = null
+          }
+        },
       },
       store: memoryStore(),
       notify: noticePort,
-      sandbox: { get: () => sandboxOn, subscribe: () => () => {} },
+      sandbox: {
+        get: () => sandboxOn,
+        subscribe: (listener) => {
+          sandboxListeners.add(listener)
+          return () => {
+            sandboxListeners.delete(listener)
+          }
+        },
+      },
     })
 
     dropEvents.publishSticky<ActiveSessionChanged>('unit', {
@@ -1422,17 +1447,38 @@ describe('python slice: sandbox/host modes, parallel agent workers, repl-state l
       sessionId: 'chat-drop',
     })
     assert.ok(dropHandler)
+    assert.ok(previewHandler)
+    assert.equal(dropPython.acceptsFolderDrop(), false)
+    ;(previewHandler as (dir: string | null) => void)('/Users/test/tiptop')
+    assert.equal(
+      renderToStaticMarkup(createElement(dropPython.WorkingDirPicker, { sessionId: 'chat-drop' })),
+      ''
+    )
     ;(dropHandler as (dir: string) => void)('/Users/test/IgnoredWhileSandboxed')
     assert.equal(dropPython.workingDir('chat-drop'), '')
     assert.equal(noticePort.history.length, 0)
 
-    sandboxOn = false
+    setSandbox(false)
+    assert.equal(dropPython.acceptsFolderDrop(), true)
+    ;(previewHandler as (dir: string | null) => void)('/Users/test/tiptop')
+    const previewHtml = renderToStaticMarkup(
+      createElement(dropPython.WorkingDirPicker, { sessionId: 'chat-drop' })
+    )
+    assert.match(previewHtml, /data-drag-preview="true"/)
+    assert.match(previewHtml, />tiptop</)
+    assert.doesNotMatch(previewHtml, /Work in/)
+    ;(previewHandler as (dir: string | null) => void)(null)
+    const clearedHtml = renderToStaticMarkup(
+      createElement(dropPython.WorkingDirPicker, { sessionId: 'chat-drop' })
+    )
+    assert.doesNotMatch(clearedHtml, /data-drag-preview="true"/)
     ;(dropHandler as (dir: string) => void)('/Users/test/DroppedRepo')
     assert.equal(dropPython.workingDir('chat-drop'), '/Users/test/DroppedRepo')
     assert.equal(noticePort.history.length, 1)
 
     dropPython.dispose()
     assert.equal(dropHandler, null)
+    assert.equal(previewHandler, null)
   })
 
   it('binds chats to multi-folder projects, passes projectDirs, injects environment details, and falls back on delete', async () => {

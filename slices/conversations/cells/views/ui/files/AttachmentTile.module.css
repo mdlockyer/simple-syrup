@@ -1,0 +1,405 @@
+@layer slice {
+  .tile {
+    --tile-radius: var(--ui-radius-md);
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    height: 64px;
+    border-radius: var(--tile-radius);
+    background-color: var(--ui-surface-raised-1);
+    box-shadow: var(--ui-elevation-1);
+    color: var(--ui-text-primary);
+    user-select: none;
+    transition:
+      opacity var(--ui-duration-normal) var(--ui-ease-panel),
+      transform var(--ui-duration-normal) var(--ui-ease-panel),
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      box-shadow var(--ui-duration-fast) var(--ui-ease-standard);
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover .remove {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+  }
+
+  .animateEnter {
+    animation: tile-in var(--ui-duration-normal) var(--ui-ease-panel) both;
+  }
+
+  @keyframes tile-in {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+
+  /* ===== Shape variants ===== */
+  .square {
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    overflow: hidden;
+    justify-content: center;
+    background-color: var(--ui-surface-skeleton);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px var(--ui-border-subtle);
+      pointer-events: none;
+    }
+  }
+
+  .squareScaled {
+    width: var(--message-file-image-size, 64px);
+    height: var(--message-file-image-size, 64px);
+  }
+
+  .wide {
+    min-width: 172px;
+    max-width: 232px;
+    padding: 0 var(--ui-space-3) 0 var(--ui-space-2-5);
+    gap: var(--ui-space-2-5);
+  }
+
+  .wideEditable {
+    padding-right: var(--ui-space-8);
+  }
+
+  /* ===== Clickable / active states ===== */
+  .clickable {
+    cursor: pointer;
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        box-shadow: var(--ui-elevation-2);
+      }
+
+      &.wide:hover {
+        background-color: var(--ui-surface-raised-2);
+      }
+
+      &.square:hover .thumbImgLoaded {
+        transform: scale(1.03);
+      }
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .active {
+    background-color: var(--ui-accent-subtle);
+    box-shadow:
+      0 0 0 1px var(--ui-accent-border),
+      var(--ui-elevation-1);
+
+    @media (hover: hover) and (pointer: fine) {
+      &.wide.clickable:hover {
+        background-color: var(--ui-accent-subtle-hover);
+      }
+    }
+  }
+
+  /* ===== Error states ===== */
+  .failed {
+    box-shadow:
+      0 0 0 1px var(--ui-danger-border),
+      var(--ui-elevation-1);
+
+    .detail {
+      color: var(--ui-danger-text);
+    }
+  }
+
+  /* ===== Square thumbnail content ===== */
+  .thumbPlaceholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: var(--ui-text-muted);
+  }
+
+  .thumbPending {
+    animation: thumb-pulse 1.2s var(--ui-ease-standard) infinite alternate;
+  }
+
+  @keyframes thumb-pulse {
+    from {
+      opacity: 0.55;
+    }
+    to {
+      opacity: 0.9;
+    }
+  }
+
+  .thumbImg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    opacity: 0;
+    transition:
+      opacity var(--ui-duration-normal) var(--ui-ease-fade),
+      transform var(--ui-duration-normal) var(--ui-ease-panel);
+  }
+
+  .thumbImgDoc {
+    object-position: top center;
+    background-color: var(--ui-surface-paper);
+  }
+
+  .thumbImgLoaded {
+    opacity: 1;
+  }
+
+  /* ===== Wide tile content ===== */
+  .iconWell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--ui-radius-sm);
+    background-color: var(--ui-surface-canvas);
+    box-shadow: var(--ui-elevation-1);
+    color: var(--ui-text-muted);
+  }
+
+  .retryIcon svg {
+    width: 16px;
+    height: 16px;
+    color: var(--ui-text-secondary);
+  }
+
+  .meta {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--ui-space-0-5);
+    min-width: 0;
+  }
+
+  .name {
+    overflow: hidden;
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .detail {
+    overflow: hidden;
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ===== Square upload / failure overlays ===== */
+  .uploadingOverlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ui-surface-scrim);
+    animation: fade-in var(--ui-duration-fast) var(--ui-ease-fade) both;
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border-radius: var(--ui-radius-pill);
+    border: 2px solid var(--ui-border-on-scrim);
+    border-top-color: var(--ui-text-on-scrim);
+    animation: spin var(--ui-duration-spin) linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .failedOverlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    padding: 0 var(--ui-space-1);
+    cursor: pointer;
+    color: var(--ui-text-on-scrim);
+    background-color: var(--ui-surface-scrim-strong);
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .failedOverlayStatic {
+    justify-content: flex-end;
+    padding-bottom: var(--ui-space-2);
+    cursor: default;
+    background-color: var(--ui-surface-scrim);
+  }
+
+  .failedReason {
+    display: -webkit-box;
+    overflow: hidden;
+    max-width: 100%;
+    margin-top: var(--ui-space-0-5);
+    font: var(--ui-type-micro);
+    text-align: center;
+    word-break: break-word;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  /*
+   * Remove button: 24x24 hit target (WCAG 2.2 AA) housing a delicate 20x20 frosted surface inset
+   * 4px from the tile's 12px corner (8px optical radius). Uses Simple Syrup's glass/overlay
+   * elevation material instead of heavy dark chrome so it blends cleanly in light and dark modes.
+   */
+  .remove {
+    position: absolute;
+    top: var(--ui-space-0-5);
+    right: var(--ui-space-0-5);
+    z-index: var(--ui-z-base);
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-text-secondary);
+    cursor: pointer;
+    opacity: 0;
+    transform: scale(0.92);
+    outline: none;
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-standard),
+      transform var(--ui-duration-fast) var(--ui-ease-panel),
+      color var(--ui-duration-fast) var(--ui-ease-standard);
+
+    svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 2px;
+      border-radius: var(--ui-radius-sm);
+      background-color: transparent;
+      transition:
+        background-color var(--ui-duration-fast) var(--ui-ease-standard),
+        box-shadow var(--ui-duration-fast) var(--ui-ease-standard);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: var(--ui-text-primary);
+      }
+
+      &:hover::before {
+        background-color: var(--ui-interactive-active);
+      }
+    }
+
+    &:active {
+      transform: scale(0.93);
+    }
+
+    &:focus-visible {
+      opacity: 1;
+      transform: scale(1);
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: -1px;
+    }
+
+    @media (hover: none) {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .removeOnMedia {
+    color: var(--ui-text-secondary);
+
+    &::before {
+      background-color: var(--ui-surface-glass);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: var(--ui-elevation-1);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: var(--ui-text-primary);
+      }
+
+      &:hover::before {
+        background-color: var(--ui-surface-overlay);
+        box-shadow: var(--ui-elevation-2);
+      }
+    }
+  }
+
+  .removeInvalid {
+    opacity: 1;
+    transform: scale(1);
+    color: var(--ui-danger-on-solid);
+
+    &::before {
+      background-color: var(--ui-danger-solid);
+      box-shadow: var(--ui-elevation-1);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: var(--ui-danger-on-solid);
+      }
+
+      &:hover::before {
+        background-color: var(--ui-danger-solid-hover);
+      }
+    }
+  }
+}

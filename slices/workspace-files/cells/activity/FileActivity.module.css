@@ -45,4 +45,20 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+
+  .previewImages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1-5);
+  }
+
+  .previewImage {
+    display: block;
+    max-width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: var(--ui-radius-sm);
+    border: 1px solid var(--ui-border-default);
+    background: var(--ui-surface-sunken);
+  }
 }
