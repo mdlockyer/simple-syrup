@@ -284,14 +284,25 @@ export type DraftAttachment = {
   animateEnter?: boolean
 }
 
-/** What the attachment preview can show for a draft attachment: its image, its PDF, or nothing. */
-export type DraftPreviewKind = 'image' | 'pdf'
+/** What the attachment preview can show for a draft attachment: its image, PDF or Markdown. */
+export type DraftPreviewKind = 'image' | 'pdf' | 'markdown'
+
+/** Largest Markdown file the preview reads and renders whole (SPEC: Markdown preview size). */
+export const MARKDOWN_PREVIEW_MAX_BYTES = 1024 * 1024
+
+const MARKDOWN_EXTS = new Set(['md', 'markdown'])
 
 export const draftPreviewKind = (attachment: DraftAttachment): DraftPreviewKind | null => {
   if (attachment.isImage && attachment.previewUrl !== null) {
     return 'image'
   }
-  return getFileExt(attachment.file.name) === 'pdf' ? 'pdf' : null
+  const ext = getFileExt(attachment.file.name)
+  if (ext === 'pdf') {
+    return 'pdf'
+  }
+  return MARKDOWN_EXTS.has(ext) && attachment.file.size <= MARKDOWN_PREVIEW_MAX_BYTES
+    ? 'markdown'
+    : null
 }
 
 export type Draft = { text: string; attachments: DraftAttachment[] }

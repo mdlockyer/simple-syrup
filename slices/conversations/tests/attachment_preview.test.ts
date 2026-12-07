@@ -84,6 +84,24 @@ describe('draft attachment preview', () => {
     assert.match(tag, /tabindex="0"/)
   })
 
+  it('opens a Markdown tile up to 1 MB', async () => {
+    const notes = new File(['# Notes\n\nBody.\n'], 'notes.md', { type: 'text/markdown' })
+    const tag = tileTag(await draftHtml('inline', [notes]), 'notes.md')
+    assert.match(tag, /role="button"/)
+    assert.match(tag, /tabindex="0"/)
+
+    const atLimit = new File(['# Long'], 'limit.markdown', { type: 'text/markdown' })
+    Object.defineProperty(atLimit, 'size', { value: 1024 * 1024 })
+    assert.match(tileTag(await draftHtml('inline', [atLimit]), 'limit.markdown'), /role="button"/)
+  })
+
+  it('leaves a Markdown file over 1 MB closed', async () => {
+    const big = new File(['# Big'], 'big.md', { type: 'text/markdown' })
+    Object.defineProperty(big, 'size', { value: 1024 * 1024 + 1 })
+    const tag = tileTag(await draftHtml('inline', [big]), 'big.md')
+    assert.doesNotMatch(tag, /role="button"/)
+  })
+
   it('leaves other files closed', async () => {
     const tag = tileTag(await draftHtml('inline', [code()]), 'example.ts')
     assert.doesNotMatch(tag, /role="button"/)
