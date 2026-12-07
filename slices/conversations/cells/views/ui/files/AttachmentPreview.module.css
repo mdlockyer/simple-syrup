@@ -1,5 +1,9 @@
 @layer slice {
-  /* The whole window: a modal dialog with no chrome, closed by any click outside a PDF. */
+  /*
+   * The whole window: a modal dialog with no chrome, closed by any click outside a document
+   * sheet. The pointer stays the plain arrow, as in Quick Look: a zoom-out glass would promise a
+   * zoom that never happens, and the scrim is a background, not a control.
+   */
   .viewer {
     position: fixed;
     inset: 0;
@@ -13,7 +17,7 @@
     overflow: hidden;
     background: transparent;
     outline: none;
-    cursor: zoom-out;
+    cursor: default;
 
     &::backdrop {
       background: transparent;
