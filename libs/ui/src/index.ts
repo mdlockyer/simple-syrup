@@ -170,6 +170,21 @@ export {
   type MinimapResizeSurface,
   type MinimapSection,
 } from './Minimap.js'
+export {
+  computeMinimapMediaDrawRects,
+  layoutMinimapMap,
+  shapeMinimapSection,
+  type MinimapMedia,
+  type MinimapMediaDrawRects,
+  type MinimapSectionContent,
+  type MinimapSectionShape,
+} from './minimapGeometry.js'
+export {
+  paintMinimap,
+  type MinimapCanvasContext,
+  type MinimapPaint,
+  type MinimapPalette,
+} from './minimapPaint.js'
 export { readingLineY, sectionAt } from './readingLine.js'
 export {
   createReaderScroll,

@@ -1,4 +1,5 @@
 import {
+  computeMinimapMediaDrawRects,
   minimapBlockDetail,
   minimapLineDetail,
   mixRect,
@@ -51,8 +52,32 @@ const lineInk = (c: Rgba, e: number) => tint(c, lerp(0.4, 0.85, e))
 const barInk = (c: Rgba, e: number) => tint(c, lerp(0.24, 0.5, e))
 const slabInk = (c: Rgba, e: number) => tint(c, lerp(0.16, 0.38, e))
 
+export type MinimapCanvasContext = Pick<
+  CanvasRenderingContext2D,
+  | 'clearRect'
+  | 'fillRect'
+  | 'beginPath'
+  | 'roundRect'
+  | 'fill'
+  | 'stroke'
+  | 'moveTo'
+  | 'lineTo'
+  | 'setLineDash'
+  | 'save'
+  | 'restore'
+  | 'clip'
+  | 'drawImage'
+  | 'fillStyle'
+  | 'strokeStyle'
+  | 'lineWidth'
+  | 'lineCap'
+  | 'globalAlpha'
+  | 'imageSmoothingEnabled'
+  | 'imageSmoothingQuality'
+>
+
 export type MinimapPaint = {
-  readonly ctx: CanvasRenderingContext2D
+  readonly ctx: MinimapCanvasContext
   readonly width: number
   readonly height: number
   readonly map: MinimapMap
@@ -130,9 +155,10 @@ export const paintMinimap = (p: MinimapPaint) => {
     }
 
     const merged =
-      shape.blocks.length === 0
+      shape.blocks.length === 0 && shape.media.length === 0
         ? minimapBlockDetail(scaleAt((shape.bodyTop + shape.bodyBottom) / 2)) <= 0
-        : shape.blocks.every((b) => minimapBlockDetail(scaleAt(b.block.y + b.block.h / 2)) <= 0)
+        : shape.blocks.every((b) => minimapBlockDetail(scaleAt(b.block.y + b.block.h / 2)) <= 0) &&
+          shape.media.every((m) => minimapBlockDetail(scaleAt(m.y + m.h / 2)) <= 0)
     if (merged) {
       fill(span(SLAB_X, SLAB_W, shape.bodyTop, shape.bodyBottom), slabColour)
     } else {
@@ -179,6 +205,60 @@ export const paintMinimap = (p: MinimapPaint) => {
             mixRect(tile, span(SLAB_X, SLAB_W, runShape.slabTop, runShape.slabBottom), toSlab),
             blend(blend(colour, barColour, toBar), slabColour, toSlab),
             (stroke / 2) * (1 - toBar)
+          )
+        }
+      }
+
+      for (const media of shape.media) {
+        const scale = scaleAt(media.y + media.h / 2)
+        const detail = minimapBlockDetail(scale)
+        if (detail <= 0.01) {
+          continue
+        }
+        const r = span(media.x, media.w, media.y, media.y + media.h)
+        const w = Math.max(1, r.w)
+        const h = Math.max(1, r.y1 - r.y0)
+        const radius = clamp(media.radius * scale, 0.75, Math.min(2.5, w / 2, h / 2))
+        const drawRects =
+          media.source && media.sourceWidth && media.sourceHeight
+            ? computeMinimapMediaDrawRects(media, { x: r.x, y: r.y0, w, h })
+            : null
+        if (media.source && drawRects) {
+          ctx.save()
+          ctx.globalAlpha = lerp(0.62, 0.94, e) * detail
+          ctx.beginPath()
+          ctx.roundRect(r.x, r.y0, w, h, radius)
+          ctx.clip()
+          ctx.imageSmoothingEnabled = true
+          ctx.imageSmoothingQuality = 'high'
+          ctx.drawImage(
+            media.source,
+            drawRects.sx,
+            drawRects.sy,
+            drawRects.sw,
+            drawRects.sh,
+            drawRects.dx,
+            drawRects.dy,
+            drawRects.dw,
+            drawRects.dh
+          )
+          ctx.restore()
+          ctx.strokeStyle = css(tint(palette.windowBorder, lerp(0.3, 0.65, e) * detail))
+          ctx.lineWidth = 0.5
+          ctx.beginPath()
+          ctx.roundRect(
+            r.x + 0.25,
+            r.y0 + 0.25,
+            Math.max(0.5, w - 0.5),
+            Math.max(0.5, h - 0.5),
+            radius
+          )
+          ctx.stroke()
+        } else {
+          fill(
+            { x: r.x, w, y0: r.y0, y1: r.y0 + h },
+            tint(barInk(toRgba(media.color), e), detail),
+            radius
           )
         }
       }

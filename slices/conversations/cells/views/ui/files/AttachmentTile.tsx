@@ -48,6 +48,10 @@ export type AttachmentTileProps = {
   readonly onRemove?: () => void
   readonly onOpen?: () => void
   readonly onContextMenu?: MouseEventHandler<HTMLElement>
+  /** Receives the tile's root element, so the attachment preview can grow out of it. */
+  readonly tileRef?: (element: HTMLElement | null) => void
+  /** Leaves an empty slot while the tile's file is out in the attachment preview. */
+  readonly contentHidden?: boolean
 }
 
 /**
@@ -71,6 +75,8 @@ export const AttachmentTile = ({
   onRemove,
   onOpen,
   onContextMenu,
+  tileRef,
+  contentHidden = false,
 }: AttachmentTileProps) => {
   const t = useTranslate()
   const showSpinner = useDelayedTrue(status === 'uploading', SPINNER_DELAY_MS)
@@ -87,7 +93,8 @@ export const AttachmentTile = ({
   const imgLoaded = imgValid && loadedUrl === thumbnailUrl
 
   if (variant === 'square') {
-    const canOpen = status === 'done' && onOpen !== undefined
+    // A tile opens while it uploads: the preview shows the local file, not the uploaded copy.
+    const canOpen = status !== 'error' && onOpen !== undefined
     const squareTitle = error ?? name
 
     const innerContent = (
@@ -164,6 +171,7 @@ export const AttachmentTile = ({
     if (canOpen && !onRemove) {
       return (
         <button
+          ref={tileRef}
           type="button"
           className={clsx(
             styles.tile,
@@ -171,7 +179,8 @@ export const AttachmentTile = ({
             squareSizeVar && styles.squareScaled,
             styles.clickable,
             active && styles.active,
-            animateEnter && styles.animateEnter
+            animateEnter && styles.animateEnter,
+            contentHidden && styles.contentHidden
           )}
           title={squareTitle}
           aria-label={`${t('previewActionView')}: ${name}`}
@@ -185,6 +194,7 @@ export const AttachmentTile = ({
 
     return (
       <div
+        ref={tileRef}
         role={canOpen ? 'button' : undefined}
         tabIndex={canOpen ? 0 : undefined}
         className={clsx(
@@ -194,7 +204,8 @@ export const AttachmentTile = ({
           canOpen && styles.clickable,
           active && styles.active,
           failed && styles.failed,
-          animateEnter && styles.animateEnter
+          animateEnter && styles.animateEnter,
+          contentHidden && styles.contentHidden
         )}
         title={squareTitle}
         aria-label={canOpen ? `${t('previewActionView')}: ${name}` : (error ?? name)}
@@ -230,10 +241,11 @@ export const AttachmentTile = ({
     detail = error ?? t('uploadFileStatusFailed')
   }
 
-  const onClick = failed ? onRetry : status === 'done' ? onOpen : undefined
+  const onClick = failed ? onRetry : onOpen
 
   return (
     <div
+      ref={tileRef}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
       className={clsx(
@@ -243,7 +255,8 @@ export const AttachmentTile = ({
         onClick && styles.clickable,
         active && styles.active,
         failed && (onRemove || onRetry) && styles.failed,
-        animateEnter && styles.animateEnter
+        animateEnter && styles.animateEnter,
+        contentHidden && styles.contentHidden
       )}
       title={failed ? (onRetry ? retryLabel : detail) : error ? `${name}: ${error}` : name}
       onClick={onClick}

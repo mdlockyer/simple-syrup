@@ -39,6 +39,42 @@ export type MinimapDecoration = {
   readonly h: number
 }
 
+/** A visual media element (image or canvas) measured from the section's top. */
+export type MinimapMedia = {
+  readonly x: number
+  readonly w: number
+  readonly y: number
+  readonly h: number
+  /** Full unclipped rendered box size in CSS px, for aspect-preserving `object-fit`. */
+  readonly elementWidth: number
+  readonly elementHeight: number
+  /** Visible vertical slice in `[0, 1]` when clipped by an ancestor (e.g. an animating disclosure). */
+  readonly srcTop: number
+  readonly srcBottom: number
+  readonly objectFit: 'fill' | 'cover' | 'contain'
+  /** Vertical alignment in `[0, 1]` for `cover`/`contain` (`0` = top, `0.5` = center, `1` = bottom). */
+  readonly objectPositionY: number
+  readonly radius: number
+  /** Fallback fill colour when no bitmap is loaded yet or when zoomed out to a slab. */
+  readonly color: string
+  /** Optional live bitmap source drawn on the minimap canvas. */
+  readonly source?: CanvasImageSource
+  readonly sourceWidth?: number
+  readonly sourceHeight?: number
+}
+
+/** Source crop and destination rect in canvas px for painting a `MinimapMedia` bitmap. */
+export type MinimapMediaDrawRects = {
+  readonly sx: number
+  readonly sy: number
+  readonly sw: number
+  readonly sh: number
+  readonly dx: number
+  readonly dy: number
+  readonly dw: number
+  readonly dh: number
+}
+
 /** What starts a section (for a chat, the prompt bubble) and its own lines of text. */
 export type MinimapMarker = {
   readonly x: number
@@ -55,6 +91,7 @@ export type MinimapSectionContent = {
   readonly runs: readonly MinimapRun[]
   readonly blocks: readonly MinimapBlock[]
   readonly decorations: readonly MinimapDecoration[]
+  readonly media?: readonly MinimapMedia[]
   readonly marker: MinimapMarker | undefined
 }
 
@@ -261,6 +298,7 @@ export type MinimapSectionShape = {
   readonly height: number
   readonly blocks: readonly MinimapBlockShape[]
   readonly decorations: readonly MinimapDecoration[]
+  readonly media: readonly MinimapMedia[]
   /** The section's body: from below its marker to just above the next section. */
   readonly bodyTop: number
   readonly bodyBottom: number
@@ -299,11 +337,103 @@ const average = (parts: readonly { readonly color: Rgba; readonly weight: number
  * line's bar tile from its top to the next line's, so fully merged the tiles cover the body
  * exactly once. `toRgba` turns a CSS colour into RGBA.
  */
+/**
+ * Computes source crop and destination rects for painting a `MinimapMedia` bitmap into `dest`,
+ * honouring `object-fit`, vertical `object-position`, and vertical ancestor clipping.
+ */
+export const computeMinimapMediaDrawRects = (
+  media: MinimapMedia,
+  dest: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+): MinimapMediaDrawRects | null => {
+  const sw0 = media.sourceWidth ?? 0
+  const sh0 = media.sourceHeight ?? 0
+  const ew = media.elementWidth
+  const eh = media.elementHeight
+  const srcTop = clamp(media.srcTop, 0, 1)
+  const srcBottom = clamp(media.srcBottom, 0, 1)
+  const slice = srcBottom - srcTop
+  if (sw0 <= 0 || sh0 <= 0 || ew <= 0 || eh <= 0 || dest.w <= 0 || dest.h <= 0 || slice <= 1e-4) {
+    return null
+  }
+  const posY = clamp(media.objectPositionY, 0, 1)
+  const srcAspect = sw0 / sh0
+  const boxAspect = ew / eh
+
+  if (media.objectFit === 'cover') {
+    let cropX = 0
+    let cropY = 0
+    let cropW = sw0
+    let cropH = sh0
+    if (srcAspect > boxAspect) {
+      cropW = sh0 * boxAspect
+      cropX = (sw0 - cropW) / 2
+    } else if (srcAspect < boxAspect) {
+      cropH = sw0 / boxAspect
+      cropY = (sh0 - cropH) * posY
+    }
+    return {
+      sx: cropX,
+      sy: cropY + cropH * srcTop,
+      sw: cropW,
+      sh: cropH * slice,
+      dx: dest.x,
+      dy: dest.y,
+      dw: dest.w,
+      dh: dest.h,
+    }
+  }
+
+  if (media.objectFit === 'contain') {
+    let boxX = 0
+    let boxY = 0
+    let boxW = 1
+    let boxH = 1
+    if (srcAspect > boxAspect) {
+      boxH = boxAspect / srcAspect
+      boxY = (1 - boxH) * posY
+    } else if (srcAspect < boxAspect) {
+      boxW = srcAspect / boxAspect
+      boxX = (1 - boxW) / 2
+    }
+    const visTop = Math.max(srcTop, boxY)
+    const visBottom = Math.min(srcBottom, boxY + boxH)
+    if (visBottom <= visTop + 1e-4 || boxH <= 1e-4) {
+      return null
+    }
+    const localTop = (visTop - boxY) / boxH
+    const localBottom = (visBottom - boxY) / boxH
+    const destTop = (visTop - srcTop) / slice
+    const destBottom = (visBottom - srcTop) / slice
+    return {
+      sx: 0,
+      sy: sh0 * localTop,
+      sw: sw0,
+      sh: sh0 * (localBottom - localTop),
+      dx: dest.x + dest.w * boxX,
+      dy: dest.y + dest.h * destTop,
+      dw: dest.w * boxW,
+      dh: dest.h * (destBottom - destTop),
+    }
+  }
+
+  return {
+    sx: 0,
+    sy: sh0 * srcTop,
+    sw: sw0,
+    sh: sh0 * slice,
+    dx: dest.x,
+    dy: dest.y,
+    dw: dest.w,
+    dh: dest.h,
+  }
+}
+
 export const shapeMinimapSection = (
   content: MinimapSectionContent,
   toRgba: (color: string) => Rgba
 ): MinimapSectionShape => {
   const { blocks, runs, marker, height, decorations } = content
+  const media = content.media ?? []
   const runsByBlock = blocks.map((): MinimapRun[] => [])
   for (const run of runs) {
     runsByBlock[run.block]?.push(run)
@@ -353,7 +483,9 @@ export const shapeMinimapSection = (
     return { block, runs: shaped, slabTop, slabBottom, color }
   })
   const color = average(
-    shapes.map((shape) => ({ color: shape.color, weight: shape.block.w * shape.block.h }))
+    shapes.length > 0
+      ? shapes.map((shape) => ({ color: shape.color, weight: shape.block.w * shape.block.h }))
+      : media.map((item) => ({ color: toRgba(item.color), weight: item.w * item.h }))
   )
-  return { height, blocks: shapes, decorations, bodyTop, bodyBottom, marker, color }
+  return { height, blocks: shapes, decorations, media, bodyTop, bodyBottom, marker, color }
 }
