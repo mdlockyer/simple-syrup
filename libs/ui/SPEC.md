@@ -84,14 +84,16 @@ singletons; designed for clean-slate regeneration from this `SPEC.md`, `spine/`,
    `durationMs` on close, cancels exit timers on reopen, and unmounts immediately when
    `durationMs <= 0` or reduced motion matches.
 10. **Minimap (`Minimap`).** Draws a theme-aware `aria-hidden` canvas of `[sectionSelector]`
-    children with `[markerSelector]` highlights, clipped-container culling, per-section incremental
-    remeasurement, progressive LOD (lines → blocks → slabs, never mixing lines and slabs), a
-    spring-following focus lens that keeps the window sized and fills the rail exactly, dashed
-    `dividerBefore` rules, and a surface veil outside the viewport window. Clicks emit
-    `onSeek(top, 'glide')`; window drags emit `onSeek(top, 'drag')` + `onDragEnd`. A sibling
-    `<nav aria-label>` exposes roving-tabindex native buttons (`aria-current="location"`,
-    `ArrowUp`/`ArrowDown`/`Home`/`End`/`Enter`). Keeps clear of scrollbars, hides below its gutter
-    threshold via `onShownChange`, and jumps in place under reduced motion.
+    children with `[markerSelector]` highlights, inline image/canvas thumbnails (honouring
+    `object-fit`, vertical `object-position`, and async `load` updates) and large diagram card fills,
+    clipped-container culling, per-section incremental remeasurement, progressive LOD (lines →
+    blocks → slabs, never mixing lines and slabs), a spring-following focus lens that keeps the
+    window sized and fills the rail exactly, dashed `dividerBefore` rules, and a surface veil
+    outside the viewport window. Clicks emit `onSeek(top, 'glide')`; window drags emit
+    `onSeek(top, 'drag')` + `onDragEnd`. A sibling `<nav aria-label>` exposes roving-tabindex
+    native buttons (`aria-current="location"`, `ArrowUp`/`ArrowDown`/`Home`/`End`/`Enter`). Keeps
+    clear of scrollbars, hides below its gutter threshold via `onShownChange`, and jumps in place
+    under reduced motion.
 11. **Reading line, auto-follow & scroll glide.** `readingLineY` moves monotonically top → middle →
     bottom across scroll progress so every section is current somewhere (non-scrolling content reads
     at end). `createReaderScroll` distinguishes reader scrolling (drag or within

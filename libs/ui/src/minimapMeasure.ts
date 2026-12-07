@@ -3,6 +3,7 @@ import {
   type MinimapBlock,
   type MinimapDecoration,
   type MinimapMarker,
+  type MinimapMedia,
   type MinimapRun,
   type MinimapSectionShape,
   type Rgba,
@@ -41,6 +42,38 @@ const BLOCKS = 'p,li,dt,dd,td,th,h1,h2,h3,h4,h5,h6,pre,blockquote,figcaption,sum
 const GROUPS = 'table,pre,blockquote'
 const HEADINGS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6'])
 const TRANSPARENT = new Set(['transparent', 'rgba(0, 0, 0, 0)'])
+/** Minimum CSS px size for media elements so favicons and inline UI icons are ignored. */
+const MIN_MEDIA_PX = 20
+/** Minimum CSS px size for standalone SVG diagrams (e.g. Mermaid) to get a card fill. */
+const MIN_DIAGRAM_SVG_PX = 48
+
+const parseObjectFit = (value: string): MinimapMedia['objectFit'] => {
+  if (value === 'cover') {
+    return 'cover'
+  }
+  if (value === 'contain' || value === 'scale-down') {
+    return 'contain'
+  }
+  return 'fill'
+}
+
+const parseObjectPositionY = (value: string): number => {
+  const tokens = value.trim().split(/\s+/)
+  const token = tokens[1] ?? tokens[0] ?? '50%'
+  if (token === 'top') {
+    return 0
+  }
+  if (token === 'bottom') {
+    return 1
+  }
+  if (token.endsWith('%')) {
+    const pct = Number.parseFloat(token)
+    if (Number.isFinite(pct)) {
+      return Math.min(1, Math.max(0, pct / 100))
+    }
+  }
+  return 0.5
+}
 
 const pixel = typeof document === 'undefined' ? null : document.createElement('canvas')
 const pixelContext = pixel?.getContext('2d', { willReadFrequently: true }) ?? null
@@ -218,7 +251,9 @@ const measureSection = (
   }))
 
   const decorations: MinimapDecoration[] = []
+  const media: MinimapMedia[] = []
   const rectOf = (el: Element) => el.getBoundingClientRect()
+  const paintedFillTargets = new Set<Element>()
   for (const child of children) {
     for (const pre of child.querySelectorAll('pre')) {
       // The code block's background is on the pre or the nearest wrapper that paints one.
@@ -226,7 +261,8 @@ const measureSection = (
       while (painted && painted !== child && TRANSPARENT.has(styleOf(painted).backgroundColor)) {
         painted = painted.parentElement
       }
-      if (painted && painted !== child) {
+      if (painted && painted !== child && !paintedFillTargets.has(painted)) {
+        paintedFillTargets.add(painted)
         const r = rectOf(painted)
         decorations.push({
           kind: 'fill',
@@ -236,6 +272,46 @@ const measureSection = (
           y: toY(r.top),
           h: r.height,
         })
+      }
+    }
+    for (const svg of child.querySelectorAll('svg')) {
+      if (
+        svg.closest('[aria-hidden="true"]') ||
+        svg.closest('button') ||
+        svg.closest(markerSelector) ||
+        svg.closest('pre')
+      ) {
+        continue
+      }
+      const r = rectOf(svg)
+      if (r.width < MIN_DIAGRAM_SVG_PX || r.height < MIN_DIAGRAM_SVG_PX) {
+        continue
+      }
+      const [visibleTop, visibleBottom] = bandOf(svg)
+      const clipTop = Math.max(r.top, visibleTop)
+      const clipBottom = Math.min(r.bottom, visibleBottom)
+      if (clipBottom - clipTop < 1) {
+        continue
+      }
+      let painted: Element | null = svg
+      while (painted && painted !== child && TRANSPARENT.has(styleOf(painted).backgroundColor)) {
+        painted = painted.parentElement
+      }
+      if (painted && painted !== child && !paintedFillTargets.has(painted)) {
+        paintedFillTargets.add(painted)
+        const pr = rectOf(painted)
+        const pTop = Math.max(pr.top, visibleTop)
+        const pBottom = Math.min(pr.bottom, visibleBottom)
+        if (pBottom - pTop >= 1) {
+          decorations.push({
+            kind: 'fill',
+            color: styleOf(painted).backgroundColor,
+            x: toX(pr.left),
+            w: pr.width / frame.width,
+            y: toY(pTop),
+            h: pBottom - pTop,
+          })
+        }
       }
     }
     for (const row of child.querySelectorAll('tr')) {
@@ -268,6 +344,59 @@ const measureSection = (
         })
       }
     }
+    for (const el of child.querySelectorAll('img,canvas')) {
+      if (el.closest('[aria-hidden="true"]') || el.closest(markerSelector)) {
+        continue
+      }
+      const elStyle = styleOf(el)
+      if (elStyle.display === 'none' || elStyle.visibility === 'hidden') {
+        continue
+      }
+      const r = rectOf(el)
+      if (r.width < MIN_MEDIA_PX || r.height < MIN_MEDIA_PX) {
+        continue
+      }
+      const left = Math.max(r.left, frame.left)
+      const right = Math.min(r.right, frame.left + frame.width)
+      if (right - left < 1) {
+        continue
+      }
+      const [visibleTop, visibleBottom] = bandOf(el)
+      const clipTop = Math.max(r.top, visibleTop)
+      const clipBottom = Math.min(r.bottom, visibleBottom)
+      if (clipBottom - clipTop < 1) {
+        continue
+      }
+      let source: CanvasImageSource | undefined
+      let sourceWidth: number | undefined
+      let sourceHeight: number | undefined
+      if (el instanceof HTMLImageElement) {
+        if (el.complete && el.naturalWidth > 0 && el.naturalHeight > 0) {
+          source = el
+          sourceWidth = el.naturalWidth
+          sourceHeight = el.naturalHeight
+        }
+      } else if (el instanceof HTMLCanvasElement && el.width > 0 && el.height > 0) {
+        source = el
+        sourceWidth = el.width
+        sourceHeight = el.height
+      }
+      media.push({
+        x: toX(left),
+        w: (right - left) / frame.width,
+        y: toY(clipTop),
+        h: clipBottom - clipTop,
+        elementWidth: r.width,
+        elementHeight: r.height,
+        srcTop: (clipTop - r.top) / r.height,
+        srcBottom: (clipBottom - r.top) / r.height,
+        objectFit: parseObjectFit(elStyle.objectFit),
+        objectPositionY: parseObjectPositionY(elStyle.objectPosition),
+        radius: Number.parseFloat(elStyle.borderTopLeftRadius) || 0,
+        color: elStyle.color,
+        ...(source && sourceWidth && sourceHeight ? { source, sourceWidth, sourceHeight } : {}),
+      })
+    }
   }
 
   let marker: MinimapMarker | undefined
@@ -292,7 +421,7 @@ const measureSection = (
     }
   }
 
-  return { height, runs, blocks, decorations, marker }
+  return { height, runs, blocks, decorations, media, marker }
 }
 
 /**
@@ -369,31 +498,44 @@ export const createMinimapReader = ({
     }
   }
 
+  const markDirtyFromNode = (target: Node | null) => {
+    let node: Node | null = target
+    while (node && node.parentNode !== content) {
+      node = node.parentNode
+    }
+    const anchor = node instanceof Element ? sectionOf.get(node) : undefined
+    if (anchor) {
+      dirty.add(anchor)
+    }
+  }
+
   const mutations = new MutationObserver((records) => {
     for (const record of records) {
       if (record.target === content && record.type === 'childList') {
         structureDirty = true
         continue
       }
-      let node: Node | null = record.target
-      while (node && node.parentNode !== content) {
-        node = node.parentNode
-      }
-      const anchor = node instanceof Element ? sectionOf.get(node) : undefined
-      if (anchor) {
-        dirty.add(anchor)
-      }
+      markDirtyFromNode(record.target)
     }
     onChange('content')
   })
-  // `data-phase` is how disclosures switch clipping on while they open or close.
+  // `data-phase` is how disclosures switch clipping on while they open or close; `src` catches image swaps.
   mutations.observe(content, {
     childList: true,
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ['data-phase', 'open'],
+    attributeFilter: ['data-phase', 'open', 'src'],
   })
+
+  // Image `load` events don't bubble; capture them so thumbnails paint as soon as decoding finishes.
+  const onImageLoad = (event: Event) => {
+    if (event.target instanceof HTMLImageElement) {
+      markDirtyFromNode(event.target)
+      onChange('content')
+    }
+  }
+  content.addEventListener('load', onImageLoad, true)
 
   const read = (): MinimapDocument => {
     if (structureDirty) {
@@ -434,6 +576,7 @@ export const createMinimapReader = ({
     dispose: () => {
       resize.disconnect()
       mutations.disconnect()
+      content.removeEventListener('load', onImageLoad, true)
       cache.clear()
     },
   }
