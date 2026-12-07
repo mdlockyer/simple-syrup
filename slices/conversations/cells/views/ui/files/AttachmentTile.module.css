@@ -113,6 +113,20 @@
     }
   }
 
+  /*
+   * The tile's file is out in the attachment preview: an empty slot stays behind (no lift, no
+   * press scale) so the preview has an unmoving box to grow from and shrink back into.
+   */
+  .contentHidden {
+    transform: none;
+    transition: none;
+    box-shadow: none;
+
+    > * {
+      visibility: hidden;
+    }
+  }
+
   /* ===== Error states ===== */
   .failed {
     box-shadow:

@@ -4,14 +4,16 @@ import {
   useContextMenu,
   type MenuOption,
 } from '@simple-syrup/lib-ui'
-import { memo, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import {
+  draftPreviewKind,
   useTranslate,
   useTranslate as useConversationsTranslate,
   type DraftAttachment,
   type UploadTask,
 } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'
+import { AttachmentPreview, type PreviewItem } from '../files/AttachmentPreview.js'
 import { AttachmentTile } from '../files/AttachmentTile.js'
 import styles from './ChatInput.module.css'
 
@@ -19,7 +21,8 @@ const UPLOADING: UploadTask = { status: 'uploading' }
 
 /**
  * Horizontally scrolling 64px attachment tray inside the composer, with dynamic soft edge fades
- * whenever the row overflows.
+ * whenever the row overflows. Image and PDF tiles open the attachment preview, which owns nothing
+ * but its motion: which attachment is open lives here.
  */
 export const DraftAttachments = memo(function DraftAttachments({
   items,
@@ -31,8 +34,26 @@ export const DraftAttachments = memo(function DraftAttachments({
   onRemove: (id: string) => void
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
+  const tilesRef = useRef(new Map<string, HTMLElement>())
   const [fadeLeft, setFadeLeft] = useState(false)
   const [fadeRight, setFadeRight] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
+
+  const previewItems = useMemo(
+    () =>
+      items.flatMap((item): PreviewItem[] => {
+        const kind = draftPreviewKind(item)
+        return kind
+          ? [{ id: item.id, name: item.file.name, kind, file: item.file, url: item.previewUrl }]
+          : []
+      }),
+    [items]
+  )
+  // An attachment removed while open (say the draft was cleared) simply has no preview.
+  const previewId =
+    openId !== null && previewItems.some((item) => item.id === openId) ? openId : null
+  const tileOf = useCallback((id: string) => tilesRef.current.get(id) ?? null, [])
+  const closePreview = useCallback(() => setOpenId(null), [])
 
   const syncEdgeFades = useCallback(() => {
     const el = scrollerRef.current
@@ -63,31 +84,57 @@ export const DraftAttachments = memo(function DraftAttachments({
   }
 
   return (
-    <div
-      ref={scrollerRef}
-      className={styles.attachments}
-      data-fade-left={fadeLeft ? 'true' : undefined}
-      data-fade-right={fadeRight ? 'true' : undefined}
-      onScroll={syncEdgeFades}
-    >
-      {items.map((item) => (
-        <AttachmentItem
-          key={item.id}
-          item={item}
-          onRetry={() => onRetry(item.id)}
-          onRemove={() => onRemove(item.id)}
+    <>
+      <div
+        ref={scrollerRef}
+        className={styles.attachments}
+        data-fade-left={fadeLeft ? 'true' : undefined}
+        data-fade-right={fadeRight ? 'true' : undefined}
+        onScroll={syncEdgeFades}
+      >
+        {items.map((item) => (
+          <AttachmentItem
+            key={item.id}
+            item={item}
+            previewing={previewId === item.id}
+            tileRef={(element) => {
+              if (element) {
+                tilesRef.current.set(item.id, element)
+              } else {
+                tilesRef.current.delete(item.id)
+              }
+            }}
+            onOpen={draftPreviewKind(item) ? () => setOpenId(item.id) : undefined}
+            onRetry={() => onRetry(item.id)}
+            onRemove={() => onRemove(item.id)}
+          />
+        ))}
+      </div>
+      {previewId !== null ? (
+        <AttachmentPreview
+          items={previewItems}
+          openId={previewId}
+          tileOf={tileOf}
+          onShow={setOpenId}
+          onClosed={closePreview}
         />
-      ))}
-    </div>
+      ) : null}
+    </>
   )
 })
 
 const AttachmentItem = ({
   item,
+  previewing,
+  tileRef,
+  onOpen,
   onRetry,
   onRemove,
 }: {
   item: DraftAttachment
+  previewing: boolean
+  tileRef: (element: HTMLElement | null) => void
+  onOpen: (() => void) | undefined
   onRetry: () => void
   onRemove: () => void
 }) => {
@@ -136,6 +183,9 @@ const AttachmentItem = ({
       status={status}
       error={error}
       animateEnter={item.animateEnter !== false}
+      contentHidden={previewing}
+      tileRef={tileRef}
+      onOpen={onOpen}
       onRetry={retry}
       onRemove={onRemove}
       onContextMenu={openAttachmentMenu}

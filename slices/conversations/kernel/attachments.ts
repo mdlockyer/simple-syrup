@@ -284,6 +284,16 @@ export type DraftAttachment = {
   animateEnter?: boolean
 }
 
+/** What the attachment preview can show for a draft attachment: its image, its PDF, or nothing. */
+export type DraftPreviewKind = 'image' | 'pdf'
+
+export const draftPreviewKind = (attachment: DraftAttachment): DraftPreviewKind | null => {
+  if (attachment.isImage && attachment.previewUrl !== null) {
+    return 'image'
+  }
+  return getFileExt(attachment.file.name) === 'pdf' ? 'pdf' : null
+}
+
 export type Draft = { text: string; attachments: DraftAttachment[] }
 
 export type DraftsState = { drafts: Map<string | null, Draft> }
