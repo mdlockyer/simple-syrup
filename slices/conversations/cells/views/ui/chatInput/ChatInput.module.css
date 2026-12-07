@@ -114,11 +114,17 @@
       var(--ui-glow-brand-strong);
   }
 
+  /*
+   * A scroller clips to its padding box on both axes, and a tile's focus ring reaches 4px past
+   * the tile (2px outline at a 2px offset). The bottom padding is 4px so the ring is never cut;
+   * the -2px margin keeps the composer's spacing what it was with 2px.
+   */
   .attachments {
     display: flex;
     align-items: center;
     gap: var(--ui-space-2);
-    padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-0-5);
+    padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-1);
+    margin-bottom: calc(-1 * var(--ui-space-0-5));
     overflow-x: auto;
     scrollbar-width: none;
     cursor: default;
