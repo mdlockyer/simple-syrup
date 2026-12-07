@@ -180,6 +180,7 @@ export type AnthropicProviderDeps = {
   readonly getApiKey: () => string | null
   readonly models: readonly ModelSpec[]
   readonly defaultModel?: ModelId
+  readonly allowEmptyKey?: boolean
   readonly anthropicVersion?: string
   readonly extraHeaders?: Readonly<Record<string, string>>
   readonly billingUrl?: string
@@ -208,7 +209,7 @@ export const createAnthropicProvider = (deps: AnthropicProviderDeps): ModelProvi
     label,
     defaultModel: deps.defaultModel ?? deps.models[0]?.id ?? '',
     models: deps.models,
-    isConfigured: () => Boolean(deps.getApiKey()?.trim()),
+    isConfigured: () => Boolean(deps.allowEmptyKey || deps.getApiKey()?.trim()),
     modelSpec,
     classifyError: classifyApiError,
     ...(deps.billingUrl ? { billingUrl: deps.billingUrl } : {}),
@@ -251,7 +252,7 @@ export const createAnthropicProvider = (deps: AnthropicProviderDeps): ModelProvi
         headers: {
           'Content-Type': 'application/json',
           Accept: 'text/event-stream',
-          'x-api-key': apiKey,
+          ...(apiKey ? { 'x-api-key': apiKey } : {}),
           'anthropic-version': version,
           // Requests leave the app with an Origin header (the webview's, or the one the desktop
           // HTTP plugin always adds), so Anthropic treats them as browser requests and answers

@@ -53,6 +53,9 @@
       "path": "../../slices/preferences"
     },
     {
+      "path": "../../slices/projects"
+    },
+    {
       "path": "../../slices/providers"
     },
     {

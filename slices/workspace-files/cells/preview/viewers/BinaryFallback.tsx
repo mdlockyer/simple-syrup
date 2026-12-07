@@ -23,7 +23,7 @@ export const BinaryFallback = ({
 }) => {
   const t = workspaceMessages.useTranslate()
   const ext = getExtension(name)
-  const meta = [ext || mimeType, formatSize(size)].filter(Boolean).join(' · ')
+  const meta = [ext || mimeType, formatSize(size)].filter(Boolean).join(' ')
 
   return (
     <div className={styles.fallbackState}>

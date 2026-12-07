@@ -9,6 +9,12 @@ export type PythonPhase = 'installing' | 'starting' | 'running'
 
 export type PresentedFile = { name: string; mimeType: string; data: Uint8Array }
 
+export type PythonGlobalSummary = {
+  readonly name: string
+  readonly typeName: string
+  readonly preview: string
+}
+
 export type PythonRunResult = {
   status: 'ok' | 'error' | 'aborted'
   /** 回传给模型的文本 */
@@ -17,13 +23,24 @@ export type PythonRunResult = {
   images: string[]
   /** present_file() 交给用户下载的文件 */
   files: PresentedFile[]
+  /** 持久命名空间中的顶层用户变量摘要（供压缩账本使用） */
+  globals?: readonly PythonGlobalSummary[]
   durationMs: number
 }
 
 export type PythonUpload = {
   id: string
   name: string
+  /** Optional logical artifact path so updated workspace files overwrite in place. */
+  logicalPath?: string
   loadBlob: () => Promise<Blob | undefined>
+}
+
+export type NativeRunOptions = {
+  readonly workerId?: string
+  readonly sandboxed?: boolean
+  readonly workingDir?: string
+  readonly projectDirs?: readonly string[]
 }
 
 export type NativeRunResponse = {
@@ -35,6 +52,7 @@ export type NativeRunResponse = {
   images: string[]
   dropped: number
   files: { name: string; mimeType: string; dataBase64: string }[]
+  globals?: PythonGlobalSummary[]
 }
 
 export type NativeRuntimeStatus = {
@@ -44,21 +62,30 @@ export type NativeRuntimeStatus = {
   packages: string[]
 }
 
-/** The desktop host's sandboxed CPython, injected by the app shell. */
+/** The desktop host's CPython worker manager, injected by the app shell. */
 export type NativePythonHost = {
-  run(code: string, sessionId: string | undefined, timeoutMs: number): Promise<NativeRunResponse>
-  interrupt(): Promise<void>
-  reset(): Promise<void>
+  run(
+    code: string,
+    sessionId: string | undefined,
+    timeoutMs: number,
+    options?: NativeRunOptions
+  ): Promise<NativeRunResponse>
+  interrupt(workerId?: string): Promise<void>
+  reset(options?: { readonly workerId?: string; readonly sessionId?: string }): Promise<void>
   stageUpload(
     sessionId: string | undefined,
     fileId: string,
     name: string,
-    bytes: Uint8Array
+    bytes: Uint8Array,
+    logicalPath?: string
   ): Promise<unknown>
   /** Subscribes to engine phase changes; returns an unsubscribe function. */
   onPhase(handler: (phase: PythonPhase) => void): () => void
   runtimeStatus(): Promise<NativeRuntimeStatus>
   resetRuntime(): Promise<void>
+  pickFolder?(defaultDir?: string): Promise<string | null>
+  onFolderDropped?(handler: (path: string) => void): () => void
+  onFolderDragPreview?(handler: (path: string | null) => void): () => void
 }
 
 export type PythonParams = {
@@ -84,6 +111,10 @@ export type KernelDeps = {
 export type RunOptions = {
   signal: AbortSignal
   sessionId?: string
+  workerId?: string
+  sandboxed?: boolean
+  workingDir?: string
+  projectDirs?: readonly string[]
   uploads?: PythonUpload[]
   onPhase?: (phase: PythonPhase) => void
 }
@@ -152,18 +183,28 @@ type PendingRestartNotice =
 export const createKernel = (deps: KernelDeps) => {
   const { native, now, params } = deps
 
-  /** 当前独占内核状态（变量、文件）的会话 ID */
+  /** 当前最后一次执行的会话 ID（兼容 ownerSessionId 探针） */
   let ownerSessionId: string | null = null
-  /** 当前会话已同步到桌面端只读 uploads/ 的附件 ID */
+  /** 已同步到桌面端只读 uploads/ 的附件 ID（按 sessionId 分组） */
   const syncedUploads = new Set<string>()
+  /** 已经实际启动过持久 REPL 的会话集合，避免删除无关会话时误触原生重置 */
+  const activeSessions = new Set<string>()
   /** 上一次调用被终止导致内核重启，仅对原会话的下一次结果附加提示（SPEC Invariants 3-4） */
   let pendingNotice: PendingRestartNotice = { kind: 'none' }
-  /** 主线程串行队列，避免多会话并发调用时状态互相覆盖 */
-  let runQueue: Promise<void> = Promise.resolve()
+  /** 各 worker 独立的串行队列：同一会话/代理按序执行，不同并行子代理互不阻塞 */
+  const runQueues = new Map<string, Promise<void>>()
+  /** 最近一次每个会话持久 REPL 的顶层变量摘要（供压缩账本输出 <repl-state>） */
+  const globalsBySession = new Map<string, readonly PythonGlobalSummary[]>()
+  let lastLeadGlobals: readonly PythonGlobalSummary[] = []
   /** 在途的原生重置任务：后续执行须等待其完成，避免与重置并发竞态 */
   let pendingReset: Promise<void> | null = null
   /** 若上次原生重置失败，下一次执行前必须先重试重置，避免旧会话状态泄漏 */
   let dirtyReset = false
+
+  const workerKeyFor = (options: Pick<RunOptions, 'workerId' | 'sessionId'>): string =>
+    options.workerId?.trim() || `session:${options.sessionId ?? 'default'}`
+
+  const isAgentWorker = (workerKey: string): boolean => workerKey.startsWith('agent:')
 
   const noticeFor = (sessionId: string | undefined): PendingRestartNotice =>
     sessionId !== undefined ? { kind: 'session', sessionId } : { kind: 'any' }
@@ -184,6 +225,9 @@ export const createKernel = (deps: KernelDeps) => {
       try {
         await native.reset()
         syncedUploads.clear()
+        activeSessions.clear()
+        globalsBySession.clear()
+        lastLeadGlobals = []
         dirtyReset = false
         if (priorOwner !== null) {
           pendingNotice = notify ? noticeFor(priorOwner) : { kind: 'none' }
@@ -207,20 +251,74 @@ export const createKernel = (deps: KernelDeps) => {
     return tracked
   }
 
+  const resetWorker = async (workerId: string): Promise<void> => {
+    try {
+      await native.reset({ workerId })
+    } catch (error) {
+      deps.onHostError?.('reset', errorMessageOf(error))
+    } finally {
+      runQueues.delete(workerId)
+    }
+  }
+
   const clearSession = (sessionId: string): Promise<void> => {
+    globalsBySession.delete(sessionId)
+    for (const key of [...syncedUploads]) {
+      if (key.startsWith(`${sessionId}:`)) {
+        syncedUploads.delete(key)
+      }
+    }
     if (
       ownerSessionId === sessionId ||
       (pendingNotice.kind === 'session' && pendingNotice.sessionId === sessionId)
     ) {
       return reset(false)
     }
-    return Promise.resolve()
+    if (!activeSessions.has(sessionId)) {
+      return Promise.resolve()
+    }
+    activeSessions.delete(sessionId)
+    return native.reset({ sessionId }).catch((error: unknown) => {
+      deps.onHostError?.('reset', errorMessageOf(error))
+    })
   }
 
   const truncate = (text: string) =>
     text.length > params.outputLimit
       ? `${text.slice(0, params.outputLimit)}\n… [output truncated: ${text.length - params.outputLimit} more characters]`
       : text
+
+  const formatBoundedText = (stdout: string, result: string | null, error: string | null) => {
+    const cleanStdout = stdout.replace(/\n$/, '')
+    const combined = [cleanStdout, result, error]
+      .filter((part): part is string => !!part)
+      .join('\n')
+    if (!combined) {
+      return '(no output)'
+    }
+    if (combined.length <= params.outputLimit) {
+      return combined
+    }
+    // Preserve error/traceback intact at the bottom whenever stdout overflows outputLimit.
+    if (error) {
+      const errorText =
+        error.length > params.outputLimit
+          ? `${error.slice(0, params.outputLimit)}\n… [output truncated: ${error.length - params.outputLimit} more characters]`
+          : error
+      const head = [cleanStdout, result].filter((part): part is string => !!part).join('\n')
+      if (!head) {
+        return errorText
+      }
+      const reserveMarker = '\n… [stdout truncated]\n\n'
+      const headBudget = params.outputLimit - errorText.length - reserveMarker.length
+      if (headBudget <= 0) {
+        return errorText
+      }
+      const dropped = Math.max(0, head.length - headBudget)
+      return `${head.slice(0, headBudget)}\n… [stdout truncated: ${dropped} more characters]\n\n${errorText}`
+    }
+    return truncate(combined)
+  }
 
   const formatToolOutput = (
     stdout: string,
@@ -230,8 +328,6 @@ export const createKernel = (deps: KernelDeps) => {
     dropped: number,
     files: PresentedFile[]
   ) => {
-    const parts = [stdout.replace(/\n$/, ''), result, error]
-    const text = parts.filter((part): part is string => !!part).join('\n')
     const imageNote =
       (images.length
         ? `\n[${images.length} image${images.length === 1 ? '' : 's'} attached below]`
@@ -244,7 +340,7 @@ export const createKernel = (deps: KernelDeps) => {
           .map((file) => `${file.name} (${formatBytes(file.data.byteLength)})`)
           .join(', ')}]`
       : ''
-    return truncate(text || '(no output)') + imageNote + fileNote
+    return formatBoundedText(stdout, result, error) + imageNote + fileNote
   }
 
   const syncNativeUploads = async (
@@ -278,7 +374,7 @@ export const createKernel = (deps: KernelDeps) => {
         if (signal.aborted) {
           return failures
         }
-        await host.stageUpload(sessionId, upload.id, upload.name, bytes)
+        await host.stageUpload(sessionId, upload.id, upload.name, bytes, upload.logicalPath)
         syncedUploads.add(key)
       } catch (error) {
         if (signal.aborted) {
@@ -293,8 +389,11 @@ export const createKernel = (deps: KernelDeps) => {
   const executeNative = async (
     host: NativePythonHost,
     code: string,
-    { signal, sessionId, uploads, onPhase }: RunOptions
+    options: RunOptions
   ): Promise<PythonRunResult> => {
+    const { signal, sessionId, uploads, onPhase, sandboxed, workingDir, projectDirs } = options
+    const workerKey = workerKeyFor(options)
+    const agentWorker = isAgentWorker(workerKey)
     if (signal.aborted) {
       return abortedResult('Interrupted.')
     }
@@ -310,6 +409,9 @@ export const createKernel = (deps: KernelDeps) => {
         await host.reset()
         dirtyReset = false
         syncedUploads.clear()
+        activeSessions.clear()
+        globalsBySession.clear()
+        lastLeadGlobals = []
         ownerSessionId = null
         pendingNotice = { kind: 'none' }
       } catch (error) {
@@ -324,14 +426,17 @@ export const createKernel = (deps: KernelDeps) => {
         }
       }
     }
-    if (sessionId !== undefined && ownerSessionId !== null && ownerSessionId !== sessionId) {
-      pendingNotice = { kind: 'none' }
-      syncedUploads.clear()
+    if (!agentWorker) {
+      if (sessionId !== undefined && ownerSessionId !== null && ownerSessionId !== sessionId) {
+        pendingNotice = { kind: 'none' }
+        syncedUploads.clear()
+      }
+      if (sessionId !== undefined) {
+        ownerSessionId = sessionId
+        activeSessions.add(sessionId)
+      }
     }
-    if (sessionId !== undefined) {
-      ownerSessionId = sessionId
-    }
-    const notice = consumeNotice(sessionId)
+    const notice = agentWorker ? false : consumeNotice(sessionId)
     let uploadWarning = ''
     const prefix = (text: string) => {
       const headers = [notice ? RESTART_NOTICE : '', uploadWarning].filter(Boolean)
@@ -343,7 +448,7 @@ export const createKernel = (deps: KernelDeps) => {
     let interruptTask: Promise<void> | null = null
     const onAbort = () => {
       aborted = true
-      interruptTask = host.interrupt().catch((error: unknown) => {
+      interruptTask = host.interrupt(options.workerId).catch((error: unknown) => {
         interruptError = errorMessageOf(error)
         deps.onHostError?.('interrupt', interruptError)
       })
@@ -369,16 +474,46 @@ export const createKernel = (deps: KernelDeps) => {
         )
       }
       uploadWarning = formatUploadWarning(uploadFailures)
-      const response = await host.run(code, sessionId, params.runTimeoutMs)
+      const nativeOptions: NativeRunOptions | undefined =
+        options.workerId !== undefined ||
+        sandboxed !== undefined ||
+        workingDir !== undefined ||
+        projectDirs !== undefined
+          ? {
+              ...(options.workerId !== undefined ? { workerId: options.workerId } : {}),
+              ...(sandboxed !== undefined ? { sandboxed } : {}),
+              ...(workingDir !== undefined ? { workingDir } : {}),
+              ...(projectDirs !== undefined ? { projectDirs } : {}),
+            }
+          : undefined
+      const response = nativeOptions
+        ? await host.run(code, sessionId, params.runTimeoutMs, nativeOptions)
+        : await host.run(code, sessionId, params.runTimeoutMs)
       const files: PresentedFile[] = response.files.map((file) => ({
         name: file.name,
         mimeType: file.mimeType,
         data: base64ToBytes(file.dataBase64),
       }))
+      const globals = response.globals
+      if (!agentWorker) {
+        if (response.restarted) {
+          if (sessionId) {
+            globalsBySession.delete(sessionId)
+          }
+          lastLeadGlobals = []
+        } else if (globals) {
+          if (sessionId) {
+            globalsBySession.set(sessionId, globals)
+          }
+          lastLeadGlobals = globals
+        }
+      }
 
       if (aborted || response.interrupted) {
         if (response.restarted) {
-          pendingNotice = noticeFor(sessionId)
+          if (!agentWorker) {
+            pendingNotice = noticeFor(sessionId)
+          }
           return abortedResult(
             await settleInterruptNote('Interrupted by the user; the kernel was restarted.'),
             now() - startedAt
@@ -400,12 +535,15 @@ export const createKernel = (deps: KernelDeps) => {
           ),
           images: response.images,
           files,
+          ...(globals ? { globals } : {}),
           durationMs: now() - startedAt,
         }
       }
 
       if (response.restarted) {
-        pendingNotice = noticeFor(sessionId)
+        if (!agentWorker) {
+          pendingNotice = noticeFor(sessionId)
+        }
         return {
           status: 'error',
           text: prefix(
@@ -432,6 +570,7 @@ export const createKernel = (deps: KernelDeps) => {
         ),
         images: response.images,
         files,
+        ...(globals ? { globals } : {}),
         durationMs: now() - startedAt,
       }
     } catch (error) {
@@ -451,12 +590,14 @@ export const createKernel = (deps: KernelDeps) => {
     }
   }
 
-  /** 在持久内核中执行一段代码；按调用顺序串行执行，结果总是 resolve */
+  /** 在持久内核中执行一段代码；同一 worker 内按调用顺序串行执行，不同子代理并发执行，结果总是 resolve */
   const run = (code: string, options: RunOptions): Promise<PythonRunResult> => {
     const { signal } = options
     if (signal.aborted) {
       return Promise.resolve(abortedResult('Interrupted.'))
     }
+    const queueKey = options.workerId ? workerKeyFor(options) : '__lead__'
+    const prevQueue = runQueues.get(queueKey) ?? Promise.resolve()
     return new Promise((resolve) => {
       let started = false
       const onQueuedAbort = () => {
@@ -465,7 +606,7 @@ export const createKernel = (deps: KernelDeps) => {
         }
       }
       signal.addEventListener('abort', onQueuedAbort, { once: true })
-      const task = runQueue.then(() => {
+      const task = prevQueue.then(() => {
         signal.removeEventListener('abort', onQueuedAbort)
         if (signal.aborted) {
           return abortedResult('Interrupted by the user.')
@@ -473,10 +614,16 @@ export const createKernel = (deps: KernelDeps) => {
         started = true
         return executeNative(native, code, options)
       })
-      runQueue = task.then(
+      const nextQueue = task.then(
         () => {},
         () => {}
       )
+      runQueues.set(queueKey, nextQueue)
+      void nextQueue.finally(() => {
+        if (runQueues.get(queueKey) === nextQueue) {
+          runQueues.delete(queueKey)
+        }
+      })
       void task.then(resolve)
     })
   }
@@ -484,7 +631,10 @@ export const createKernel = (deps: KernelDeps) => {
   return {
     run,
     reset,
+    resetWorker,
     clearSession,
     ownerSessionId: () => ownerSessionId,
+    getSessionGlobals: (sessionId?: string): readonly PythonGlobalSummary[] =>
+      (sessionId ? globalsBySession.get(sessionId) : undefined) ?? lastLeadGlobals,
   }
 }

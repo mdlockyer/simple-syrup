@@ -4,6 +4,7 @@ import {
   IconDownloadOutline16,
   IconUploadOutline14,
   SettingRow,
+  SettingSection,
 } from '@simple-syrup/lib-ui'
 import { useLocale, type Locale } from '@simple-syrup/spine/i18n'
 import type { NoticePort } from '@simple-syrup/spine/ports'
@@ -178,86 +179,98 @@ export const createDataSettingsViews = (actions: DataSettingsActions) => {
 
     return (
       <>
-        <SettingRow
-          label={t('historyImport')}
-          description={t('historyImportDescription')}
-          status={
-            importState.status
-              ? {
-                  text: t(
-                    importState.status.key,
-                    importState.status.reason
-                      ? { message: importState.status.reason(locale) }
-                      : importState.status.params
-                  ),
-                  error: importState.status.error,
-                }
-              : null
-          }
-          action={
-            <>
+        <SettingSection title={t('backupSection')}>
+          <SettingRow
+            label={t('historyImport')}
+            description={t('historyImportDescription')}
+            status={
+              importState.status
+                ? {
+                    text: t(
+                      importState.status.key,
+                      importState.status.reason
+                        ? { message: importState.status.reason(locale) }
+                        : importState.status.params
+                    ),
+                    error: importState.status.error,
+                  }
+                : null
+            }
+            action={
+              <>
+                <Button
+                  variant="outlined"
+                  size="s"
+                  shape="rounded"
+                  className={styles.uploadButton}
+                  disabled={busy}
+                  onClick={() => inputRef.current?.click()}
+                >
+                  <IconUploadOutline14 />
+                  {t('upload')}
+                </Button>
+                <input
+                  ref={inputRef}
+                  type="file"
+                  accept=".zip,application/zip,application/x-zip-compressed"
+                  hidden
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (file) {
+                      importState.select(file)
+                    }
+                  }}
+                />
+              </>
+            }
+          />
+          <SettingRow
+            label={t('exportAllLabel')}
+            description={t('historyExportDescription')}
+            status={
+              exportStatus
+                ? {
+                    text: t(
+                      exportStatus.key,
+                      exportStatus.reason
+                        ? { message: exportStatus.reason(locale) }
+                        : exportStatus.params
+                    ),
+                    error: exportStatus.error,
+                  }
+                : null
+            }
+            action={
               <Button
                 variant="outlined"
-                size="m"
-                className={styles.uploadButton}
-                disabled={busy}
-                onClick={() => inputRef.current?.click()}
+                size="s"
+                shape="rounded"
+                disabled={busy || exportBusy || empty}
+                onClick={() => void onExport()}
               >
-                <IconUploadOutline14 />
-                {t('upload')}
+                <IconDownloadOutline16 />
+                {t('exportAllDownload')}
               </Button>
-              <input
-                ref={inputRef}
-                type="file"
-                accept=".zip,application/zip,application/x-zip-compressed"
-                hidden
-                onChange={(event) => {
-                  const file = event.target.files?.[0]
-                  event.target.value = ''
-                  if (file) {
-                    importState.select(file)
-                  }
-                }}
-              />
-            </>
-          }
-        />
-        <SettingRow
-          label={t('exportAllLabel')}
-          description={t('historyExportDescription')}
-          status={
-            exportStatus
-              ? {
-                  text: t(
-                    exportStatus.key,
-                    exportStatus.reason
-                      ? { message: exportStatus.reason(locale) }
-                      : exportStatus.params
-                  ),
-                  error: exportStatus.error,
-                }
-              : null
-          }
-          action={
-            <Button
-              variant="outlined"
-              size="m"
-              disabled={busy || exportBusy || empty}
-              onClick={() => void onExport()}
-            >
-              <IconDownloadOutline16 />
-              {t('exportAllDownload')}
-            </Button>
-          }
-        />
-        <SettingRow
-          label={t('deleteAllSessions')}
-          action={
-            <Button variant="dangerOutlined" size="m" disabled={busy} onClick={deleteState.open}>
-              {t('delete')}
-            </Button>
-          }
-        />
+            }
+          />
+        </SettingSection>
+        <SettingSection title={t('dangerSection')}>
+          <SettingRow
+            label={t('deleteAllSessions')}
+            action={
+              <Button
+                variant="dangerOutlined"
+                size="s"
+                shape="rounded"
+                disabled={busy}
+                onClick={deleteState.open}
+              >
+                {t('delete')}
+              </Button>
+            }
+          />
+        </SettingSection>
       </>
     )
   }

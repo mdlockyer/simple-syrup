@@ -32,7 +32,6 @@ import { createConversationsRuntime, type ConversationsDeps } from './runtime.js
 
 export type { ConversationsDeps, ConversationsParams } from './runtime.js'
 export type { ActivitySelection, ActivityTarget, TurnSnapshot }
-export { createArchivedChatsViews }
 export type {
   ArchivedChatsSettingsController,
   ArchivedChatsSettingsPort,
@@ -48,6 +47,9 @@ export type {
   ComposerDraftBridge,
   ComposerModelChooserSlot,
   ComposerSwitchSlot,
+  NativeDraggedFile,
+  NativeFileDragEvent,
+  NativeFileDropPort,
   SettingsSection,
   SiderMode,
   SlashCommandItem,

@@ -1,54 +1,205 @@
 @layer components {
+  .settingsHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--ui-space-4);
+    margin-bottom: var(--ui-space-5);
+  }
+
+  .settingsHeaderText {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1);
+    min-width: 0;
+  }
+
+  .settingsTitle {
+    margin: 0;
+    font: var(--ui-type-h2);
+    letter-spacing: var(--ui-tracking-tight);
+    color: var(--ui-text-primary);
+  }
+
+  .settingsDescription {
+    margin: 0;
+    font: var(--ui-type-label);
+    color: var(--ui-text-secondary);
+  }
+
+  .settingsHeaderAction {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: var(--ui-space-2);
+  }
+
+  .settingSection {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-2);
+    min-width: 0;
+  }
+
+  .settingSectionHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+    padding: 0 var(--ui-space-0-5);
+  }
+
+  .settingSectionTitle {
+    margin: 0;
+    font: var(--ui-type-micro);
+    font-weight: 500;
+    color: var(--ui-text-muted);
+  }
+
+  .settingSectionAction {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: var(--ui-space-2);
+  }
+
+  .settingSectionDescription {
+    margin: 0;
+    padding: 0 var(--ui-space-0-5);
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    line-height: var(--ui-leading-sm);
+    color: var(--ui-text-muted);
+  }
+
+  .settingCard {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--ui-radius-md);
+    background-color: var(--ui-surface-canvas);
+    box-shadow: var(--ui-elevation-1);
+  }
+
   .settingGroup {
     display: flex;
     flex-direction: column;
     min-width: 0;
   }
 
+  /* One row for every settings list: a 32px control with 12px above and below. */
   .settingRow {
+    position: relative;
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    gap: var(--ui-space-2);
+    justify-content: space-between;
+    gap: var(--ui-space-4);
     flex-shrink: 0;
-    min-height: 60px;
+    min-height: 56px;
     padding: var(--ui-space-3) 0;
     color: var(--ui-text-primary);
     font: var(--ui-type-label);
 
-    & + & {
-      box-shadow: inset 0 1px 0 0 var(--ui-border-subtle);
+    & + &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 1px;
+      background-color: var(--ui-border-subtle);
+      pointer-events: none;
+    }
+  }
+
+  .settingCard > .settingRow {
+    padding: var(--ui-space-3) var(--ui-space-4);
+
+    /* Inside a card the divider stops at the content edge, clear of the rounded corners. */
+    & + &::before {
+      right: var(--ui-space-4);
+      left: var(--ui-space-4);
     }
   }
 
   .settingRowStack {
     flex-direction: column;
     align-items: stretch;
+    justify-content: flex-start;
+    min-height: 0;
     gap: var(--ui-space-2-5);
+    padding: var(--ui-space-4) 0;
+  }
+
+  .settingCard > .settingRowStack {
+    padding: var(--ui-space-4);
+  }
+
+  .settingLinkRow {
+    width: 100%;
+    border: none;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--ui-duration-fast) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background-color: var(--ui-interactive-hover);
+      }
+    }
+
+    &:active:not(:disabled) {
+      background-color: var(--ui-interactive-active);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+  }
+
+  .settingLinkTrailing {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    flex-shrink: 0;
+  }
+
+  .settingLinkMeta {
+    font: var(--ui-type-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-muted);
+  }
+
+  .settingLinkChevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ui-text-muted);
   }
 
   .settingText {
     display: flex;
     flex: 1 0 0;
     flex-direction: column;
-    gap: var(--ui-space-1);
+    gap: var(--ui-space-0-5);
     min-width: 0;
-    padding-right: var(--ui-space-12);
-  }
-
-  .settingRowStack .settingText {
-    padding-right: 0;
   }
 
   .settingLabel {
-    font: var(--ui-type-label);
+    font: var(--ui-type-label-strong);
     color: var(--ui-text-primary);
   }
 
   .settingDescription {
-    font: var(--ui-type-micro);
-    font-weight: 400;
-    line-height: var(--ui-leading-sm);
+    font: var(--ui-type-caption);
     color: var(--ui-text-muted);
   }
 
@@ -123,11 +274,5 @@
     align-items: center;
     flex-shrink: 0;
     gap: var(--ui-space-1);
-  }
-
-  @media not all and (min-width: 768px) {
-    .settingText {
-      padding-right: var(--ui-space-2);
-    }
   }
 }

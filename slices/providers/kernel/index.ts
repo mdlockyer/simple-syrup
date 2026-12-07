@@ -2,7 +2,6 @@ export {
   FEATURED_PROVIDER_ORDER,
   KNOWN_PROVIDERS,
   catalogModelToSpec,
-  ensureBuiltinCatalogProviders,
   findCatalogModel,
   makeQualifiedModelId,
   parseLiveModelsDevCatalog,
@@ -18,6 +17,7 @@ export {
   SETUP_PROVIDERS,
   detectProviderFromKey,
   detectSetupKey,
+  maskProviderKey,
   type KeyDetection,
 } from './detect.js'
 export {

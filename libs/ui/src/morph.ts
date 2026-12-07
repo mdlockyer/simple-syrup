@@ -4,8 +4,9 @@
  *
  * Coordinates are CSS insets (top, right, bottom, left) of the menu's background layer, measured
  * from the menu's padding box. The menu has a 1px border, so the full menu is an inset of -1px on
- * every side, and the trigger's box is the full menu pulled in on the two sides away from the
- * corner the menu shares with the trigger.
+ * every side. The menu sits MORPH_GAP px beyond its trigger, never over it, with one pair of edges
+ * lined up with the trigger's; the corner of the menu nearest the trigger is the one the
+ * background grows from and folds back into.
  */
 
 export type MorphSide = 'top' | 'bottom'
@@ -31,7 +32,10 @@ export type MorphMotion = {
 /** The background layer's inset when it covers the whole menu, border included. */
 export const MORPH_EDGE = -1
 
-/** How long a closing MorphMenu stays mounted while it folds back into its trigger. */
+/** Space between the trigger and the menu that opens above (or below) it, in px. */
+export const MORPH_GAP = 6
+
+/** How long a closing MorphMenu stays mounted while it folds back toward its trigger. */
 export const MORPH_CLOSE_MS = 140
 
 export const MORPH_FADE_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
@@ -51,27 +55,18 @@ export const easeOutCubic = (t: number) => 1 - (1 - t) ** 3
 /**
  * Open: the menu spreads sideways on a firm spring (about 0.6% overshoot, 130ms) slightly ahead
  * of growing vertically on a slightly livelier one (about 1.5%, 180ms), so it unfolds out of the
- * trigger rather than scaling. Both are about 90% of the way there by 65ms. Close: height folds
- * first (100ms), then width (120ms), both easing out, so it narrows back into the trigger.
+ * seed (see seedShape) rather than scaling. Both are about 90% of the way there by 65ms. Close:
+ * height folds first (100ms), then width (120ms), both easing out, so it narrows back to the seed.
  */
 export const MORPH_OPEN: MorphMotion = { yMs: 180, y: spring(0.8), xMs: 130, x: spring(0.85) }
 export const MORPH_CLOSE: MorphMotion = { yMs: 100, y: easeOutCubic, xMs: 120, x: easeOutCubic }
-
-/**
- * Shared icons (see MorphMenu): opening, they fly over the open's 180ms on a near-critical
- * spring (damping 0.9: 78% of the way by 72ms, 99% by 144ms, overshoot under 0.01%), so they
- * settle onto their row without the bounce the menu's livelier unfold spring would give a small
- * glyph; closing, they ease out over the close's width fold (120ms).
- */
-export const MORPH_ICON_SPRING = spring(0.9)
-export const MORPH_ICON_CLOSE_EASE = 'cubic-bezier(0.33, 1, 0.68, 1)'
 
 /** Spring for elements marked `data-morph-pop`, which pop in once the menu has formed. */
 export const MORPH_POP = spring(0.6)
 
 /**
  * Page change, for a menu that drills into a second page and back: the background re-forms from
- * the old page's box to the new page's around the corner it shares with the trigger, both axes
+ * the old page's box to the new page's around the corner nearest the trigger, both axes
  * on one near-critical spring (damping 0.9: no visible overshoot) over 240ms, so a taller page
  * grows away from the trigger without the open's bounce.
  *
@@ -105,12 +100,14 @@ export const menuShape = (radius: number): MorphShape => ({
 })
 
 /**
- * The trigger's box inside the menu. The menu opens over the trigger with one corner shared:
- * `side` says whether the menu extends above (`top`) or below (`bottom`) the trigger, and
- * `align` says which edges line up, the left ones (`start`) or the right ones (`end`).
- * Sizes are border-box sizes.
+ * Where the background starts opening and ends closing: a box the trigger's size and corner
+ * radius, resting on the trigger's near edge, so the menu rises out of the trigger without ever
+ * covering it. `side` says whether the menu sits above (`top`) or below (`bottom`) the trigger,
+ * and `align` says which edges line up, the left ones (`start`) or the right ones (`end`).
+ * Sizes are border-box sizes. The near edge's inset is negative: the seed starts in the gap
+ * between the menu and the trigger.
  */
-export const triggerShape = (
+export const seedShape = (
   menu: { width: number; height: number },
   trigger: { width: number; height: number; radius: number },
   side: MorphSide,
@@ -119,8 +116,8 @@ export const triggerShape = (
   const spareX = Math.max(0, menu.width - trigger.width)
   const spareY = Math.max(0, menu.height - trigger.height)
   return {
-    top: MORPH_EDGE + (side === 'top' ? spareY : 0),
-    bottom: MORPH_EDGE + (side === 'top' ? 0 : spareY),
+    top: MORPH_EDGE + (side === 'top' ? spareY + MORPH_GAP : -MORPH_GAP),
+    bottom: MORPH_EDGE + (side === 'top' ? -MORPH_GAP : spareY + MORPH_GAP),
     left: MORPH_EDGE + (align === 'end' ? spareX : 0),
     right: MORPH_EDGE + (align === 'end' ? 0 : spareX),
     radius: Math.min(trigger.radius, trigger.width / 2, trigger.height / 2),
@@ -129,7 +126,7 @@ export const triggerShape = (
 
 /**
  * Re-expresses a shape measured in a menu of size `from` in a menu of size `to`, keeping the
- * corner the menu shares with its trigger in place: the two edges at that corner keep their
+ * corner of the menu nearest its trigger in place: the two edges at that corner keep their
  * insets and the two far edges move by the change in size. A shape from a larger menu gets
  * negative insets on its far edges, which is how the background starts outside a page that
  * shrank. `rebaseShape(menuShape(r), previousSize, size, side, align)` is the previous page's

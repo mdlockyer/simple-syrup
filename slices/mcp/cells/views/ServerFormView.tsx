@@ -1,5 +1,4 @@
 import {
-  Badge,
   Banner,
   Button,
   Disclosure,
@@ -510,6 +509,41 @@ export const ServerFormView = ({
     </div>
   )
 
+  const canReadClipboard =
+    typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function'
+
+  const handlePasteClipboard = async () => {
+    if (!canReadClipboard) {
+      return
+    }
+    try {
+      const text = await navigator.clipboard.readText()
+      if (text.trim()) {
+        setSmartInput(text)
+        clearFieldError('smartInput')
+        setSubmitError(null)
+      }
+    } catch {
+      // Clipboard permission denied or unavailable; ignore quietly.
+    }
+  }
+
+  const smartRows = Math.min(10, Math.max(1, smartInput ? smartInput.split('\n').length : 1))
+
+  const smartLabelAction = detectedBadgeText ? (
+    <span className={styles.detectedLabel} role="status" aria-live="polite">
+      {detectedBadgeText}
+    </span>
+  ) : canReadClipboard ? (
+    <button
+      type="button"
+      className={styles.labelTextAction}
+      onClick={() => void handlePasteClipboard()}
+    >
+      {t('mcpPasteAction')}
+    </button>
+  ) : null
+
   return (
     <div className={styles.root}>
       <DrillInPage
@@ -531,13 +565,14 @@ export const ServerFormView = ({
             <>
               <TextAreaField
                 label={t('mcpSmartInputLabel')}
+                labelAction={smartLabelAction}
                 hint={t('mcpSmartInputHint')}
                 monospace
-                rows={3}
+                rows={smartRows}
+                boxClassName={styles.smartTextareaBox}
+                className={styles.smartTextarea}
                 autoFocus
-                placeholder={
-                  'https://mcp.example.com/mcp\nnpx -y @modelcontextprotocol/server-filesystem /path'
-                }
+                placeholder="https://mcp.example.com/mcp"
                 value={smartInput}
                 error={errors.smartInput ?? null}
                 onChange={(event) => {
@@ -549,15 +584,19 @@ export const ServerFormView = ({
                   if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
                     event.preventDefault()
                     handleSubmit()
+                    return
+                  }
+                  if (
+                    event.key === 'Enter' &&
+                    !event.shiftKey &&
+                    !smartInput.includes('\n') &&
+                    detectedKind !== 'json'
+                  ) {
+                    event.preventDefault()
+                    handleSubmit()
                   }
                 }}
               />
-
-              {detectedBadgeText ? (
-                <div className={styles.detectedRow} role="status" aria-live="polite">
-                  <Badge tone="neutral">{detectedBadgeText}</Badge>
-                </div>
-              ) : null}
 
               {detectedKind === 'json' && parsedJsonPreview?.ok ? (
                 <div className={styles.jsonPreview} aria-label={t('mcpJsonPreviewHeading')}>
@@ -576,11 +615,11 @@ export const ServerFormView = ({
                         <div key={`${item.server.name}-${idx}`} className={styles.jsonPreviewItem}>
                           <div className={styles.jsonPreviewHead}>
                             <span className={styles.jsonPreviewName}>{item.server.name}</span>
-                            <Badge tone="neutral">
+                            <span className={styles.jsonPreviewTransport}>
                               {item.server.config.transport === 'http'
                                 ? t('mcpJsonTransportRemote')
                                 : t('mcpJsonTransportLocal')}
-                            </Badge>
+                            </span>
                           </div>
                           <div className={styles.jsonPreviewEndpoint}>{endpoint}</div>
                           {secretKeys.length > 0 ? (
@@ -599,25 +638,30 @@ export const ServerFormView = ({
                     <p className={styles.safePolicyNote}>{t('mcpJsonSafePolicyNote')}</p>
                   ) : null}
                 </div>
-              ) : null}
+              ) : (
+                <TextField
+                  label={t('mcpFieldName')}
+                  hint={t('mcpFieldNameHint')}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              )}
 
-              {detectedKind === 'remote' || detectedKind === 'local' ? (
-                <>
-                  <TextField
-                    label={t('mcpFieldName')}
-                    hint={t('mcpFieldNameHint')}
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                  />
-                  <Disclosure
-                    className={styles.disclosureBlock}
-                    label={t('mcpMoreOptions')}
-                    open={moreOpen}
-                    onOpenChange={setMoreOpen}
-                  >
-                    {detectedKind === 'remote' ? renderRemoteOptions() : renderLocalOptions()}
-                  </Disclosure>
-                </>
+              {detectedKind !== 'json' ? (
+                <Disclosure
+                  className={styles.disclosureBlock}
+                  label={t('mcpMoreOptions')}
+                  open={moreOpen}
+                  onOpenChange={setMoreOpen}
+                >
+                  {detectedKind === 'remote' ? (
+                    renderRemoteOptions()
+                  ) : detectedKind === 'local' ? (
+                    renderLocalOptions()
+                  ) : (
+                    <p className={styles.mutedNote}>{t('mcpMoreOptionsEmptyHint')}</p>
+                  )}
+                </Disclosure>
               ) : null}
             </>
           ) : (
@@ -733,10 +777,7 @@ export const ServerFormView = ({
           ) : null}
 
           <div className={styles.formActions}>
-            <Button variant="outlined" size="m" disabled={saving} onClick={handleRequestBack}>
-              {t('mcpCancel')}
-            </Button>
-            <Button variant="primary" size="m" type="submit" loading={saving}>
+            <Button variant="primary" size="s" shape="rounded" type="submit" loading={saving}>
               {primarySubmitLabel}
             </Button>
           </div>

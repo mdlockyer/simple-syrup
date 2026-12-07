@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { AgentToolResultEvidence } from '@simple-syrup/lib-tools'
-import { memoryStore } from '@simple-syrup/test-support'
 import { createDeepResearchSlice } from '@simple-syrup/slice-deep-research'
 
 const seeded = (seed: number) => {
@@ -15,62 +14,58 @@ const seeded = (seed: number) => {
   }
 }
 
-describe('deep-research: toggle lifecycle and profile declaration', () => {
-  it('defaults on, persists simple-syrup:deep-research without auto-disarm, and declares the research profile only when enabled', () => {
-    const store = memoryStore()
-    const slice = createDeepResearchSlice({ store })
+describe('deep-research: toggle-less capability lifecycle and profile declaration', () => {
+  it('exposes the sandboxed research profile automatically when web-research is enabled and hides it when web-research is off', () => {
+    const slice = createDeepResearchSlice()
 
     assert.equal(slice.capability.id, 'deep-research')
-    assert.equal(slice.isEnabled(), true)
+    assert.equal(slice.capability.toggle, undefined, 'Deep Research is not a sticky mode toggle')
     assert.equal(slice.capability.turnHooks, undefined)
     assert.equal(
       slice.capability.declareAgentProfiles?.({
         questionText: 'test',
-        enabledCapabilities: { 'deep-research': false },
+        enabledCapabilities: { 'web-research': false },
         declaredToolsSoFar: [],
       }).length,
       0
     )
     assert.equal(
-      slice.capability.instructions(new Set(), 'reply', { 'deep-research': false }),
+      slice.capability.instructions(new Set(['web_search']), 'reply', { 'web-research': false }),
       null
+    )
+    assert.equal(
+      slice.capability.instructions(new Set(), 'reply', { 'web-research': true }),
+      null,
+      'omits instructions when no tools are declared'
     )
 
     const profiles = slice.capability.declareAgentProfiles?.({
       questionText: 'broad survey',
-      enabledCapabilities: { 'deep-research': true },
+      enabledCapabilities: { 'web-research': true },
       declaredToolsSoFar: [],
     })
     assert.equal(profiles?.length, 1)
     assert.equal(profiles?.[0]?.id, 'research')
+    assert.equal(profiles?.[0]?.sandboxed, true, 'research subagents always stay sandboxed')
+    assert.ok(
+      profiles?.[0]?.tools?.includes('python'),
+      'research subagents include python inside the sandbox'
+    )
 
-    const instructions = slice.capability.instructions(new Set(), 'reply', {
-      'deep-research': true,
-    })
+    const instructions = slice.capability.instructions(
+      new Set(['web_search', 'subagent']),
+      'reply',
+      {
+        'web-research': true,
+      }
+    )
     assert.ok(instructions && instructions.includes('Deep Research'))
     assert.ok(!instructions.includes('—'), 'workflow instructions contain zero em dashes')
-    assert.equal(slice.capability.instructions(new Set(), 'agent', { 'deep-research': true }), null)
+    assert.equal(
+      slice.capability.instructions(new Set(['web_search']), 'agent', { 'web-research': true }),
+      null
+    )
 
-    let notifications = 0
-    const unsub = slice.subscribe(() => {
-      notifications += 1
-    })
-    slice.setEnabled(false)
-    assert.equal(slice.isEnabled(), false)
-    assert.equal(store.get('simple-syrup:deep-research'), 'false')
-    assert.equal(notifications, 1)
-
-    // A fresh instance reading the same store honors the persisted off state.
-    const reloaded = createDeepResearchSlice({ store })
-    assert.equal(reloaded.isEnabled(), false)
-    reloaded.dispose()
-
-    slice.setEnabled(true)
-    assert.equal(slice.isEnabled(), true)
-    assert.equal(store.get('simple-syrup:deep-research'), 'true')
-    assert.equal(notifications, 2)
-
-    unsub()
     slice.dispose()
   })
 })
@@ -78,13 +73,13 @@ describe('deep-research: toggle lifecycle and profile declaration', () => {
 describe('deep-research: research profile validation & stateless quote verification', () => {
   it('validates task/objective, scales effort limits, and has zero em dashes in prompts/schemas', () => {
     const slice = createDeepResearchSlice({
-      store: memoryStore(),
       params: { maxRounds: 12, maxToolCalls: 16 },
     })
     const profile = slice.researchProfile
 
     assert.equal(profile.id, 'research')
     assert.equal(profile.context, 'clean')
+    assert.equal(profile.sandboxed, true)
     assert.equal(profile.finishMode, 'tool')
     assert.equal(profile.finish?.name, 'finish_research')
     assert.ok(!profile.system.includes('—'))
@@ -120,7 +115,7 @@ describe('deep-research: research profile validation & stateless quote verificat
   })
 
   it('verifies quotes statelessly against web_scrape toolResults (randomized) and rejects snippet-only web_search results', async () => {
-    const slice = createDeepResearchSlice({ store: memoryStore() })
+    const slice = createDeepResearchSlice()
     const words = [
       'quantum',
       'revenue',

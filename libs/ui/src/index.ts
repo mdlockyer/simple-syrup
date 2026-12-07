@@ -60,6 +60,7 @@ export {
   Button,
   LinkButton,
   type ButtonProps,
+  type ButtonShape,
   type ButtonSize,
   type ButtonVariant,
   type LinkButtonProps,
@@ -141,12 +142,18 @@ export {
   PanelHeader,
   SettingGroup,
   SettingInlineConfirm,
+  SettingLinkRow,
   SettingRow,
+  SettingSection,
+  SettingsPageHeader,
   type PanelHeaderProps,
   type SettingGroupProps,
   type SettingInlineConfirmProps,
+  type SettingLinkRowProps,
   type SettingRowProps,
+  type SettingSectionProps,
   type SettingStatus,
+  type SettingsPageHeaderProps,
 } from './Layout.js'
 export {
   HoverGlide,
@@ -222,6 +229,7 @@ export {
   type ActionKeyFieldPhase,
   type ActionKeyFieldProps,
 } from './ActionKeyField.js'
+export { KeyField, type KeyFieldPhase, type KeyFieldProps } from './KeyField.js'
 export {
   MOTION_FADE_EASE,
   MOTION_FLIGHT_EASE,

@@ -38,7 +38,8 @@ const useModelSnapshot = () => {
 }
 
 /**
- * Pill under the composer's right edge and the menu it grows into: what will run the next turn.
+ * Pill under the composer's right edge and the menu that opens above it: what will run the next
+ * turn.
  *
  * The pill shows only the model's name; everything else lives in the menu, which holds the model
  * (a row that opens the model page when the model can be changed), the numeric reasoning effort
@@ -56,6 +57,7 @@ export const RunMenu = ({
   const { spec, providerLabel, chooser } = useModelSnapshot()
   const effort = useReasoningEffort((state) => state.effort)
   const reasoning = describeReasoning(spec, effort)
+  const pillIndicator = tools.find((tool) => tool.pillIndicator)?.pillIndicator ?? null
 
   const [open, setOpen] = useState(false)
   const [page, setPage] = useState<Page>('main')
@@ -106,34 +108,27 @@ export const RunMenu = ({
           <span className={styles.modelDetail}>{modelDetail}</span>
         </div>
       )}
-      <div className={styles.separator} role="separator" />
-      <div className={clsx(styles.reasoning, !reasoning && styles.reasoningOff)}>
-        <div className={styles.reasoningHead}>
-          <span className={styles.reasoningTitle}>{t('reasoningEffortLabel')}</span>
-          <span className={styles.reasoningValue} aria-hidden="true">
-            {reasoning ? reasoning.value : t('reasoningUnavailable')}
-          </span>
-        </div>
-        <DetentSlider
-          fill
-          min={reasoning?.min ?? 0}
-          max={reasoning?.max ?? 0}
-          value={reasoning?.value ?? 0}
-          readout={false}
-          disabled={!reasoning}
-          ariaLabel={t('reasoningEffortLabel')}
-          onChange={setReasoningEffort}
-        />
-        {reasoning ? null : (
-          <p className={styles.reasoningHint}>
-            {t('reasoningHintUnsupported', { model: spec.label })}
-          </p>
-        )}
-      </div>
+      {reasoning ? (
+        <>
+          <div className={styles.separator} role="separator" />
+          <div className={styles.reasoning}>
+            <span className={styles.reasoningTitle}>{t('reasoningEffortLabel')}</span>
+            <DetentSlider
+              fill
+              trackMin={0}
+              min={reasoning.min}
+              max={reasoning.max}
+              value={reasoning.value}
+              readout={false}
+              ariaLabel={t('reasoningEffortLabel')}
+              onChange={setReasoningEffort}
+            />
+          </div>
+        </>
+      ) : null}
       {tools.length > 0 ? (
         <>
           <div className={styles.separator} role="separator" />
-          <div className={styles.sectionLabel}>{t('toolsMenuLabel')}</div>
           {tools.map((tool) => (
             <Switch
               key={tool.key}
@@ -173,7 +168,11 @@ export const RunMenu = ({
         ref={anchorRef}
         type="button"
         className={clsx(styles.pill, open && styles.pillOpen)}
-        aria-label={t('runMenuTrigger', { model: spec.label })}
+        aria-label={
+          pillIndicator
+            ? t('runMenuTriggerWithBadge', { model: spec.label, badge: pillIndicator.label })
+            : t('runMenuTrigger', { model: spec.label })
+        }
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={disabled}
@@ -185,6 +184,19 @@ export const RunMenu = ({
         }}
       >
         <span className={styles.model}>{spec.label}</span>
+        {pillIndicator ? (
+          <span
+            className={clsx(
+              styles.pillIndicator,
+              pillIndicator.tone === 'success'
+                ? styles.pillIndicatorSuccess
+                : styles.pillIndicatorMuted
+            )}
+            aria-hidden="true"
+          >
+            {pillIndicator.icon}
+          </span>
+        ) : null}
       </button>
       <MorphMenu
         open={open}
@@ -192,7 +204,7 @@ export const RunMenu = ({
         anchorRef={anchorRef}
         side="top"
         align="end"
-        measureKey={tools.length}
+        measureKey={`${tools.length}:${reasoning ? 1 : 0}`}
         page={{ key: shownPage, depth: PAGE_DEPTH[shownPage] }}
         autoFocusSurface
         role="dialog"

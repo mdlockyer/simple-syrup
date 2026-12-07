@@ -29,9 +29,25 @@
     --_p-neutral-1000: oklch(0.15 0.006 267);
 
     /*
-     * Interface blue: everything the user can press, and the user's own prompts. 700 is #3964FE
-     * (white text 4.7:1); 800 is its hover blue #2D55E4. The light steps are held to the sRGB
-     * gamut, which is narrow for blue at high lightness. 200 is the dark-mode prompt surface.
+     * Brand coral (pink-leaning coral at hue 17): everything the user can press, focus rings,
+     * active nav, switches, and sliders. 700 clears 4.5:1 with white text; 800 is its hover step
+     * and light-mode accent text (>= 4.8:1 on raised surfaces and accent-subtle). 400/500 also
+     * drive the brand mark.
+     */
+    --_p-coral-50: oklch(0.978 0.01 17);
+    --_p-coral-100: oklch(0.95 0.022 17);
+    --_p-coral-300: oklch(0.855 0.075 17);
+    --_p-coral-400: oklch(0.775 0.12 17);
+    --_p-coral-500: oklch(0.668 0.168 17);
+    --_p-coral-600: oklch(0.63 0.18 17);
+    --_p-coral-700: oklch(0.588 0.185 17);
+    --_p-coral-800: oklch(0.535 0.175 17);
+    --_p-coral-900: oklch(0.295 0.065 17);
+    --_p-coral-950: oklch(0.245 0.05 17);
+
+    /*
+     * Marker blue: user prompt bubbles and minimap section markers. Kept distinct from the coral
+     * interactive accent so user turns keep their familiar soft-blue surface in both themes.
      */
     --_p-blue-50: oklch(0.975 0.011 267);
     --_p-blue-100: oklch(0.95 0.022 267);
@@ -68,8 +84,6 @@
     --_p-green-900: oklch(0.3 0.07 140);
 
     --_p-azure-500: oklch(0.62 0.16 252);
-    --_p-coral-400: oklch(0.755 0.125 36);
-    --_p-coral-500: oklch(0.665 0.155 36);
     --_p-teal-500: oklch(0.66 0.123 175);
     --_p-orange-500: oklch(0.72 0.16 58);
     --_p-purple-500: oklch(0.6 0.19 295);
@@ -94,6 +108,9 @@
     --ui-surface-scrim-strong: light-dark(oklch(0.15 0.006 267 / 0.6), oklch(0 0 0 / 0.72));
     --ui-surface-glass: light-dark(oklch(1 0 0 / 0.76), oklch(0.205 0.005 267 / 0.76));
     --ui-surface-switch-off: light-dark(var(--_p-neutral-500), var(--_p-neutral-600));
+    /* The selected segment of a segmented control. Dark mode steps well above the input fill so
+       the thumb stands clear of a translucent track. */
+    --ui-surface-thumb: light-dark(var(--_p-neutral-0), var(--_p-neutral-750));
 
     /* Translucent state layers over any surface */
     --ui-interactive-hover: light-dark(oklch(0.15 0.006 267 / 0.05), oklch(1 0 0 / 0.07));
@@ -106,7 +123,7 @@
     --ui-text-disabled: light-dark(var(--_p-neutral-400), var(--_p-neutral-600));
     --ui-text-on-scrim: var(--_p-neutral-0);
     --ui-text-on-inverse: var(--_p-neutral-50);
-    --ui-text-on-inverse-link: var(--_p-blue-300);
+    --ui-text-on-inverse-link: var(--_p-coral-300);
 
     /* Borders */
     --ui-border-subtle: light-dark(oklch(0.15 0.006 267 / 0.06), oklch(1 0 0 / 0.06));
@@ -116,14 +133,13 @@
     --ui-border-control: light-dark(var(--_p-neutral-500), var(--_p-neutral-600));
     --ui-border-on-scrim: oklch(1 0 0 / 0.4);
 
-    /* Accent — the only colour that means "you can act on this". */
-    --ui-accent-solid: var(--_p-blue-700);
-    --ui-accent-solid-hover: var(--_p-blue-800);
-    --ui-accent-subtle: light-dark(var(--_p-blue-50), var(--_p-blue-950));
-    --ui-accent-subtle-hover: light-dark(var(--_p-blue-100), var(--_p-blue-900));
-    /* Light text uses 800: 700 is 4.4:1 on the raised greys and the accent-subtle fill. */
-    --ui-accent-text: light-dark(var(--_p-blue-800), var(--_p-blue-400));
-    --ui-accent-border: var(--_p-blue-600);
+    /* Accent — brand coral for everything the user can press or select. */
+    --ui-accent-solid: var(--_p-coral-700);
+    --ui-accent-solid-hover: var(--_p-coral-800);
+    --ui-accent-subtle: light-dark(var(--_p-coral-50), var(--_p-coral-950));
+    --ui-accent-subtle-hover: light-dark(var(--_p-coral-100), var(--_p-coral-900));
+    --ui-accent-text: light-dark(var(--_p-coral-800), var(--_p-coral-400));
+    --ui-accent-border: var(--_p-coral-600);
     --ui-accent-on-solid: var(--_p-neutral-0);
 
     /* Status — same slots as the accent */
@@ -144,7 +160,7 @@
     --ui-warning-text: light-dark(var(--_p-amber-700), var(--_p-amber-400));
 
     /* Focus */
-    --ui-focus-ring: light-dark(var(--_p-blue-700), var(--_p-blue-400));
+    --ui-focus-ring: light-dark(var(--_p-coral-700), var(--_p-coral-400));
     --ui-focus-ring-danger: light-dark(var(--_p-red-600), var(--_p-red-400));
 
     /* Non-text indicators */
@@ -179,8 +195,15 @@
     --ui-brand-mark: light-dark(var(--_p-coral-500), var(--_p-coral-400));
 
     /* Brand glow: a faint coral pool under the first-run key field instead of a ring. The strong
-       step is the focused field: deeper and a little wider. Dark surfaces absorb more of the
-       colour, so dark mode mixes in more of it. One layer each, so the two ease into each other. */
+       step is the focused field: deeper and a little wider. Subtle is a quieter focused glow for
+       everyday surfaces like the chat composer. Dark surfaces absorb more of the colour, so dark
+       mode mixes in more of it. One layer each, so the steps ease into each other. */
+    --ui-glow-brand-none: 0 8px 22px -10px transparent;
+    --ui-glow-brand-subtle: 0 8px 22px -10px
+      light-dark(
+        color-mix(in oklch, var(--ui-brand-mark) 14%, transparent),
+        color-mix(in oklch, var(--ui-brand-mark) 22%, transparent)
+      );
     --ui-glow-brand: 0 8px 24px -10px
       light-dark(
         color-mix(in oklch, var(--ui-brand-mark) 20%, transparent),
@@ -208,6 +231,9 @@
       0 2px 6px light-dark(oklch(0.15 0.006 267 / 0.04), oklch(0 0 0 / 0.2));
     --ui-elevation-2:
       0 0 0 1px light-dark(oklch(0.15 0.006 267 / 0.06), oklch(1 0 0 / 0.08)),
+      0 2px 6px light-dark(oklch(0.15 0.006 267 / 0.06), oklch(0 0 0 / 0.3)),
+      0 8px 24px light-dark(oklch(0.15 0.006 267 / 0.08), oklch(0 0 0 / 0.4));
+    --ui-elevation-float:
       0 2px 6px light-dark(oklch(0.15 0.006 267 / 0.06), oklch(0 0 0 / 0.3)),
       0 8px 24px light-dark(oklch(0.15 0.006 267 / 0.08), oklch(0 0 0 / 0.4));
     --ui-elevation-3:

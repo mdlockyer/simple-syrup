@@ -278,4 +278,43 @@ describe('preferences: storage unavailable', () => {
     prefs.setLocation({ region: 'JP' })
     assert.equal(calls, 1, 'subscribers must not fire after dispose()')
   })
+
+  it('persists simple-syrup:sandbox (default on) and exposes lock/unlock pill indicator', () => {
+    const { prefs, store } = slice()
+
+    assert.equal(prefs.getSandboxEnabled(), true)
+    assert.equal(prefs.sandboxSwitch.isVisible(), true)
+    assert.equal(prefs.sandboxSwitch.isChecked(), true)
+    const onIndicator = prefs.sandboxSwitch.pillIndicator('en-US')
+    assert.equal(onIndicator.tone, 'success')
+    assert.equal(onIndicator.label, 'Sandbox on')
+
+    let notifications = 0
+    const unsub = prefs.sandboxSwitch.subscribe(() => {
+      notifications += 1
+    })
+
+    prefs.sandboxSwitch.onToggle()
+    assert.equal(notifications, 1)
+    assert.equal(prefs.getSandboxEnabled(), false)
+    assert.equal(store.get('simple-syrup:sandbox'), 'false')
+    assert.equal(prefs.sandboxSwitch.isChecked(), false)
+    const offIndicator = prefs.sandboxSwitch.pillIndicator('en-US')
+    assert.equal(offIndicator.tone, 'muted')
+    assert.equal(offIndicator.label, 'Sandbox off')
+
+    const reloaded = slice({ 'simple-syrup:sandbox': 'false' }).prefs
+    assert.equal(reloaded.getSandboxEnabled(), false)
+    assert.equal(reloaded.sandboxSwitch.pillIndicator('en-US').tone, 'muted')
+
+    prefs.setSandboxEnabled(true)
+    assert.equal(notifications, 2)
+    assert.equal(prefs.getSandboxEnabled(), true)
+    assert.equal(store.get('simple-syrup:sandbox'), null)
+    assert.equal(prefs.sandboxSwitch.pillIndicator('en-US').tone, 'success')
+
+    unsub()
+    prefs.dispose()
+    reloaded.dispose()
+  })
 })

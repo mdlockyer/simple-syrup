@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import type {
+  ActiveSessionChanged,
+  ReplyLifecycleChanged,
+  SessionCreated,
   SessionDeleted,
   SessionFilesChanged,
   SessionHistoryReplaced,
@@ -365,11 +370,11 @@ describe('python slice: managed runtime and tool', () => {
     assert.deepEqual(fake.log, ['resetRuntime', 'reset'])
   })
 
-  it('describes the sandboxed local Python REPL tool', () => {
+  it('describes the persistent local Python REPL tool', () => {
     const tool = setup().python.tool
 
     assert.equal(tool.name, 'python')
-    assert.match(tool.description, /sandboxed Python 3 REPL on the local machine/)
+    assert.match(tool.description, /persistent Python 3 REPL on the local machine/)
     assert.deepEqual(tool.input_schema.required, ['code'])
   })
 
@@ -390,18 +395,22 @@ describe('python slice: managed runtime and tool', () => {
       newId: () => `gen-${++counter}`,
     })
 
-    // Toggle persistence under simple-syrup:python
+    // Toggle persistence under simple-syrup:python (defaults on in Settings -> Tools)
     const toggle = python.capability.toggle
     assert.ok(toggle)
-    assert.equal(toggle.isEnabled(), false)
+    assert.equal(toggle.isEnabled(), true)
     let notified = 0
     const unsub = toggle.subscribe(() => {
       notified += 1
     })
+    toggle.setEnabled(false)
+    assert.equal(toggle.isEnabled(), false)
+    assert.equal(store.get('simple-syrup:python'), 'false')
+    assert.equal(notified, 1)
     toggle.setEnabled(true)
     assert.equal(toggle.isEnabled(), true)
     assert.equal(store.get('simple-syrup:python'), 'true')
-    assert.equal(notified, 1)
+    assert.equal(notified, 2)
     unsub()
 
     assert.deepEqual(
@@ -796,13 +805,19 @@ describe('python slice: randomized kernel queue, ownership, restart notice, stag
             const body = expectNotice
               ? res.content.slice(res.content.indexOf('\n\n') + 2)
               : res.content
-            const rawParts = [
-              call.stdoutLen > 0 ? 'a'.repeat(call.stdoutLen) : '',
-              call.hasError ? 'E' : '',
-            ].filter(Boolean)
-            const rawText = rawParts.join('\n') || '(no output)'
+            const stdoutPart = call.stdoutLen > 0 ? 'a'.repeat(call.stdoutLen) : ''
+            const errorPart = call.hasError ? 'E' : ''
+            const rawText = [stdoutPart, errorPart].filter(Boolean).join('\n') || '(no output)'
             if (rawText.length <= LIMIT) {
               assert.equal(body, rawText, `${where} (${call.code}): exact non-truncated output`)
+            } else if (call.hasError) {
+              const reserveMarker = '\n… [stdout truncated]\n\n'
+              const headBudget = LIMIT - errorPart.length - reserveMarker.length
+              const expected =
+                headBudget <= 0 || !stdoutPart
+                  ? errorPart
+                  : `${stdoutPart.slice(0, headBudget)}\n… [stdout truncated: ${Math.max(0, stdoutPart.length - headBudget)} more characters]\n\n${errorPart}`
+              assert.equal(body, expected, `${where} (${call.code}): error-preserving truncation`)
             } else {
               assert.equal(
                 body,
@@ -1028,6 +1043,588 @@ describe('python slice: native failure reporting (SPEC 5, 8, 9)', () => {
     assert.equal(result.status, 'aborted')
     assert.match(result.text, /failed to signal the native Python worker: EPERM signaling worker/)
     assert.ok(notices.history.some((n) => n.tone === 'error'))
+
+    python.dispose()
+  })
+})
+
+describe('python slice: sandbox/host modes, parallel agent workers, repl-state ledger, & logicalPath staging', () => {
+  it('honors global sandbox off for lead and general agents while forcing sandboxed=true for caller.sandboxed agents', async () => {
+    let sandboxEnabled = false
+    const sandboxListeners = new Set<() => void>()
+    const seenRuns: Array<{
+      code: string
+      workerId?: string
+      sandboxed?: boolean
+      workingDir?: string
+    }> = []
+    const resetCalls: Array<{ sessionId?: string; workerId?: string } | undefined> = []
+    const stagedCalls: Array<{ name: string; logicalPath?: string }> = []
+    const gateA = deferred<NativeRunResponse>()
+    const gateB = deferred<NativeRunResponse>()
+    let inFlight = 0
+    let peakInFlight = 0
+
+    const fake = createFakeHost()
+    const host: NativePythonHost = {
+      ...fake.host,
+      run: async (code, _sessionId, _timeoutMs, opts) => {
+        seenRuns.push({
+          code,
+          workerId: opts?.workerId,
+          sandboxed: opts?.sandboxed,
+          workingDir: opts?.workingDir,
+        })
+        inFlight += 1
+        peakInFlight = Math.max(peakInFlight, inFlight)
+        try {
+          if (code === 'agent-a') {
+            return await gateA.promise
+          }
+          if (code === 'agent-b') {
+            return await gateB.promise
+          }
+          return response({
+            stdout: 'ok\n',
+            globals: [{ name: 'df', typeName: 'DataFrame', preview: '3x2 [a, b]' }],
+          })
+        } finally {
+          inFlight -= 1
+        }
+      },
+      reset: async (opts) => {
+        resetCalls.push(opts)
+      },
+      stageUpload: async (_sessionId, _fileId, name, _bytes, logicalPath) => {
+        stagedCalls.push({ name, logicalPath })
+        return `uploads/${logicalPath ?? name}`
+      },
+    }
+
+    const events = new EventLog()
+    const store = memoryStore({ 'simple-syrup:python-host-cwd': '/tmp/project' })
+    const blobs = memoryBlobStore()
+    await blobs.put([{ id: 'doc-1', blob: new Blob(['hello'], { type: 'text/plain' }) }])
+
+    const python = createPythonSlice({
+      log: events,
+      native: host,
+      store,
+      blobs,
+      sandbox: {
+        get: () => sandboxEnabled,
+        subscribe: (fn) => {
+          sandboxListeners.add(fn)
+          return () => sandboxListeners.delete(fn)
+        },
+      },
+      now: () => 0,
+    })
+
+    // Instructions adapt to host vs sandboxed and contain zero em dashes.
+    const hostInst = python.capability.instructions(new Set(['python']), 'reply') ?? ''
+    assert.match(hostInst, /sandboxing turned off/)
+    assert.ok(!hostInst.includes('—'))
+    const agentHostInst = python.capability.instructions(new Set(['python']), 'agent') ?? ''
+    assert.ok(agentHostInst.length > 0 && !agentHostInst.includes('—'))
+
+    assert.equal(python.capability.canAgentCall?.('python'), true)
+    assert.equal(python.capability.toggle?.showInComposer, false)
+
+    // Stage workspace file with logicalPath.
+    events.publishSticky<SessionFilesChanged>('s1', {
+      type: 'SessionFilesChanged',
+      sessionId: 's1',
+      files: [
+        {
+          kind: 'delivered',
+          fileId: 'doc-1',
+          name: 'report.md',
+          path: 'docs/report.md',
+          size: 5,
+          mimeType: 'text/markdown',
+          producer: 'workspace-files',
+          messageId: 'm1',
+          createdAt: 1,
+        },
+      ],
+    })
+
+    const baseCtx = {
+      sessionId: 's1',
+      replyId: 'r1',
+      signal: new AbortController().signal,
+      citedUrls: new Map<string, number>(),
+      isActive: () => true,
+      onProgress: () => undefined,
+      readReplyState: () => undefined,
+      writeReplyState: () => undefined,
+    }
+
+    // Lead call runs unsandboxed with configured host workingDir and records globals for compaction ledger.
+    const leadRes = await python.capability.run(
+      { id: 'c-lead', name: 'python', input: { code: 'x = 1' } },
+      { ...baseCtx, caller: { kind: 'reply' } }
+    )
+    assert.equal(leadRes.status, 'ok')
+    assert.deepEqual(stagedCalls, [{ name: 'report.md', logicalPath: 'docs/report.md' }])
+    assert.equal(seenRuns[0]?.sandboxed, false)
+    assert.equal(seenRuns[0]?.workingDir, '/tmp/project')
+
+    const ledger = python.capability.buildCompactionLedger?.(
+      [
+        {
+          call: { id: 'c-lead', name: 'python', input: { code: 'x = 1' } },
+          result: { tool_use_id: 'c-lead', status: 'ok', content: 'ok' },
+        },
+      ],
+      []
+    )
+    const ledgerText = ledger?.lines.join('\n') ?? ''
+    assert.ok(
+      ledgerText.includes('Live REPL variables:') &&
+        ledgerText.includes('`df` (DataFrame): 3x2 [a, b]')
+    )
+
+    // Two subagents (one sandboxed research agent, one host general agent) run concurrently.
+    const pA = python.capability.run(
+      { id: 'c-a', name: 'python', input: { code: 'agent-a' } },
+      {
+        ...baseCtx,
+        caller: { kind: 'agent', profile: 'research', runId: 'run-a', sandboxed: true },
+      }
+    )
+    const pB = python.capability.run(
+      { id: 'c-b', name: 'python', input: { code: 'agent-b' } },
+      { ...baseCtx, caller: { kind: 'agent', profile: 'general', runId: 'run-b' } }
+    )
+    await Promise.resolve()
+    await Promise.resolve()
+    assert.equal(peakInFlight, 2, 'parallel subagents execute concurrently on isolated workers')
+
+    gateA.resolve(response({ stdout: 'a\n' }))
+    gateB.resolve(response({ stdout: 'b\n' }))
+    await Promise.all([pA, pB])
+
+    const runA = seenRuns.find((r) => r.code === 'agent-a')
+    const runB = seenRuns.find((r) => r.code === 'agent-b')
+    assert.equal(runA?.workerId, 'agent:run-a')
+    assert.equal(
+      runA?.sandboxed,
+      true,
+      'research subagent stays sandboxed even when global sandbox is off'
+    )
+    assert.equal(runA?.workingDir, undefined)
+    assert.equal(runB?.workerId, 'agent:run-b')
+    assert.equal(runB?.sandboxed, false, 'general subagent follows global host mode')
+    assert.equal(runB?.workingDir, '/tmp/project')
+
+    // Settling the reply cleans up ephemeral agent:* workers.
+    events.publish<ReplyLifecycleChanged>({
+      type: 'ReplyLifecycleChanged',
+      sessionId: 's1',
+      messageId: 'm1',
+      phase: 'settled',
+    })
+    await Promise.resolve()
+    const cleanedIds = resetCalls
+      .map((c) => c?.workerId)
+      .filter(Boolean)
+      .sort()
+    assert.deepEqual(cleanedIds, ['agent:run-a', 'agent:run-b'])
+
+    // Switching sandbox back on restores sandboxed instructions.
+    sandboxEnabled = true
+    for (const fn of sandboxListeners) {
+      fn()
+    }
+    const sandboxInst = python.capability.instructions(new Set(['python']), 'reply') ?? ''
+    assert.match(sandboxInst, /sandboxed local Python 3 REPL/)
+    assert.ok(!sandboxInst.includes('—'))
+
+    python.dispose()
+  })
+
+  it('tracks per-chat working folders, recent folders, and new-chat last-folder inheritance', async () => {
+    const events = new EventLog()
+    const store = memoryStore()
+    const seenRuns: Array<{ sessionId?: string; workingDir?: string; sandboxed?: boolean }> = []
+    const resetCalls: Array<{ sessionId?: string; workerId?: string } | undefined> = []
+
+    const native: NativePythonHost = {
+      run: async (_code, sessionId, _timeoutMs, opts) => {
+        seenRuns.push({
+          sessionId,
+          workingDir: opts?.workingDir,
+          sandboxed: opts?.sandboxed,
+        })
+        return response({ stdout: 'ok\n' })
+      },
+      interrupt: async () => {},
+      reset: async (opts) => {
+        resetCalls.push(opts)
+      },
+      stageUpload: async () => {},
+      onPhase: () => () => {},
+      runtimeStatus: async () => ({ ready: true, version: '3.13', venvPython: null, packages: [] }),
+      resetRuntime: async () => {},
+      pickFolder: async () => null,
+    }
+
+    const python = createPythonSlice({
+      log: events,
+      native,
+      store,
+      sandbox: { get: () => false, subscribe: () => () => {} },
+    })
+
+    const runIn = (sessionId: string) =>
+      python.capability.run(
+        { id: `c-${sessionId}`, name: 'python', input: { code: '1+1' } },
+        {
+          sessionId,
+          replyId: 'r1',
+          signal: new AbortController().signal,
+          caller: { kind: 'reply' },
+          citedUrls: new Map(),
+          isActive: () => true,
+          onProgress: () => {},
+          readReplyState: () => undefined,
+          writeReplyState: () => {},
+        }
+      )
+
+    // Default starts at Home (''); setting default adds to recent list.
+    assert.equal(python.defaultWorkingDir(), '')
+    python.setDefaultWorkingDir('/Users/test/Default///')
+    assert.equal(python.defaultWorkingDir(), '/Users/test/Default')
+    assert.equal(python.workingDir('s1'), '/Users/test/Default')
+    assert.deepEqual(python.recentWorkingDirs(), ['/Users/test/Default'])
+
+    // Per-chat folders isolate sessions and allow explicit Home ('') override.
+    python.setWorkingDir('s1', '/Users/test/Projects/')
+    python.setWorkingDir('s2', '')
+    assert.equal(python.workingDir('s1'), '/Users/test/Projects')
+    assert.equal(python.workingDir('s2'), '')
+    assert.deepEqual(python.recentWorkingDirs('s1'), [
+      '/Users/test/Projects',
+      '/Users/test/Default',
+    ])
+
+    await runIn('s1')
+    await runIn('s2')
+    assert.equal(seenRuns[0]?.workingDir, '/Users/test/Projects')
+    assert.equal(seenRuns[1]?.workingDir, undefined, 'explicit Home omits workingDir override')
+
+    // Changing an active chat's folder clears its worker so the next run respawns in the new dir.
+    resetCalls.length = 0
+    python.setWorkingDir('s1', '/Users/test/Other')
+    await Promise.resolve()
+    assert.deepEqual(resetCalls, [{ sessionId: 's1' }])
+
+    // With rememberLastWorkingDir OFF, clicking New Chat from s1 uses the default folder.
+    assert.equal(python.rememberLastWorkingDir(), false)
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: 's1',
+    })
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: null,
+    })
+    assert.equal(python.workingDir(null), '/Users/test/Default')
+
+    // With rememberLastWorkingDir ON, clicking New Chat from s1 pre-sets s1's folder.
+    python.setRememberLastWorkingDir(true)
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: 's1',
+    })
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: null,
+    })
+    assert.equal(python.workingDir(null), '/Users/test/Other')
+
+    // Sending on New Chat snapshots the pre-set folder onto the created session.
+    events.publish<SessionCreated>({ type: 'SessionCreated', sessionId: 's3' })
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: 's3',
+    })
+    assert.equal(python.workingDir('s3'), '/Users/test/Other')
+    await runIn('s3')
+    assert.equal(seenRuns[2]?.workingDir, '/Users/test/Other')
+
+    // Deleting active session s3 clears its override without losing last-used dir.
+    events.publish<SessionDeleted>({ type: 'SessionDeleted', sessionId: 's3' })
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: null,
+    })
+    assert.equal(python.workingDir(null), '/Users/test/Other')
+
+    // Explicitly changing the new-chat draft folder overrides before SessionCreated.
+    python.setWorkingDir(null, '/Users/test/Fresh')
+    assert.equal(python.workingDir(null), '/Users/test/Fresh')
+    events.publish<SessionCreated>({ type: 'SessionCreated', sessionId: 's4' })
+    assert.equal(python.workingDir('s4'), '/Users/test/Fresh')
+
+    // Persistence survives slice recreation.
+    python.dispose()
+    const reloaded = createPythonSlice({
+      log: new EventLog(),
+      native,
+      store,
+      sandbox: { get: () => false, subscribe: () => () => {} },
+    })
+    assert.equal(reloaded.defaultWorkingDir(), '/Users/test/Default')
+    assert.equal(reloaded.rememberLastWorkingDir(), true)
+    assert.equal(reloaded.workingDir('s4'), '/Users/test/Fresh')
+    assert.equal(reloaded.workingDir(null), '/Users/test/Fresh')
+    assert.deepEqual(reloaded.recentWorkingDirs(), [
+      '/Users/test/Fresh',
+      '/Users/test/Other',
+      '/Users/test/Projects',
+      '/Users/test/Default',
+    ])
+
+    // Removing a recent folder persists across reload.
+    reloaded.removeRecentWorkingDir('/Users/test/Projects')
+    assert.deepEqual(reloaded.recentWorkingDirs(), [
+      '/Users/test/Fresh',
+      '/Users/test/Other',
+      '/Users/test/Default',
+    ])
+    reloaded.dispose()
+
+    // Folder drops switch the active chat's working directory only when Sandbox is off.
+    let dropHandler: ((dir: string) => void) | null = null
+    let previewHandler: ((dir: string | null) => void) | null = null
+    let sandboxOn = true
+    const sandboxListeners = new Set<() => void>()
+    const setSandbox = (next: boolean) => {
+      sandboxOn = next
+      for (const listener of sandboxListeners) {
+        listener()
+      }
+    }
+    const dropEvents = new EventLog()
+    const noticePort = memoryNoticePort()
+    const dropPython = createPythonSlice({
+      log: dropEvents,
+      native: {
+        ...native,
+        pickFolder: async () => null,
+        onFolderDropped: (handler) => {
+          dropHandler = handler
+          return () => {
+            dropHandler = null
+          }
+        },
+        onFolderDragPreview: (handler) => {
+          previewHandler = handler
+          return () => {
+            previewHandler = null
+          }
+        },
+      },
+      store: memoryStore(),
+      notify: noticePort,
+      sandbox: {
+        get: () => sandboxOn,
+        subscribe: (listener) => {
+          sandboxListeners.add(listener)
+          return () => {
+            sandboxListeners.delete(listener)
+          }
+        },
+      },
+    })
+
+    dropEvents.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: 'chat-drop',
+    })
+    assert.ok(dropHandler)
+    assert.ok(previewHandler)
+    assert.equal(dropPython.acceptsFolderDrop(), false)
+    ;(previewHandler as (dir: string | null) => void)('/Users/test/tiptop')
+    assert.equal(
+      renderToStaticMarkup(createElement(dropPython.WorkingDirPicker, { sessionId: 'chat-drop' })),
+      ''
+    )
+    ;(dropHandler as (dir: string) => void)('/Users/test/IgnoredWhileSandboxed')
+    assert.equal(dropPython.workingDir('chat-drop'), '')
+    assert.equal(noticePort.history.length, 0)
+
+    setSandbox(false)
+    assert.equal(dropPython.acceptsFolderDrop(), true)
+    ;(previewHandler as (dir: string | null) => void)('/Users/test/tiptop')
+    const previewHtml = renderToStaticMarkup(
+      createElement(dropPython.WorkingDirPicker, { sessionId: 'chat-drop' })
+    )
+    assert.match(previewHtml, /data-drag-preview="true"/)
+    assert.match(previewHtml, />tiptop</)
+    assert.doesNotMatch(previewHtml, /Work in/)
+    ;(previewHandler as (dir: string | null) => void)(null)
+    const clearedHtml = renderToStaticMarkup(
+      createElement(dropPython.WorkingDirPicker, { sessionId: 'chat-drop' })
+    )
+    assert.doesNotMatch(clearedHtml, /data-drag-preview="true"/)
+    ;(dropHandler as (dir: string) => void)('/Users/test/DroppedRepo')
+    assert.equal(dropPython.workingDir('chat-drop'), '/Users/test/DroppedRepo')
+    assert.equal(noticePort.history.length, 1)
+
+    dropPython.dispose()
+    assert.equal(dropHandler, null)
+    assert.equal(previewHandler, null)
+  })
+
+  it('binds chats to multi-folder projects, passes projectDirs, injects environment details, and falls back on delete', async () => {
+    let projectsList: { id: string; name: string; dirs: string[] }[] = [
+      {
+        id: 'proj-1',
+        name: 'Simple Syrup',
+        dirs: ['/Users/test/deepseek-chat', '/Users/test/csa'],
+      },
+    ]
+    const projectListeners = new Set<() => void>()
+    const emitProjects = () => {
+      for (const listener of projectListeners) {
+        listener()
+      }
+    }
+
+    const runs: { workingDir?: string; projectDirs?: readonly string[]; sandboxed?: boolean }[] = []
+    let resetCalls = 0
+    const fake = createFakeHost()
+    const native: NativePythonHost = {
+      ...fake.host,
+      reset: async () => {
+        resetCalls += 1
+      },
+      run: async (_code, _sessionId, _timeoutMs, opts) => {
+        runs.push({
+          workingDir: opts?.workingDir,
+          projectDirs: opts?.projectDirs,
+          sandboxed: opts?.sandboxed,
+        })
+        return response({ stdout: 'ok\n' })
+      },
+    }
+
+    let sandboxOn = false
+    const events = new EventLog()
+    const store = memoryStore()
+    const python = createPythonSlice({
+      log: events,
+      native,
+      store,
+      sandbox: { get: () => sandboxOn, subscribe: () => () => {} },
+      projects: {
+        list: () => projectsList,
+        get: (id) => projectsList.find((p) => p.id === id),
+        subscribe: (listener) => {
+          projectListeners.add(listener)
+          return () => {
+            projectListeners.delete(listener)
+          }
+        },
+      },
+    })
+
+    python.setRememberLastWorkingDir(true)
+    python.setProject('s1', 'proj-1')
+    assert.deepEqual(python.workspace('s1'), {
+      kind: 'project',
+      projectId: 'proj-1',
+      projectName: 'Simple Syrup',
+      dir: '/Users/test/deepseek-chat',
+      dirs: ['/Users/test/deepseek-chat', '/Users/test/csa'],
+    })
+    // Selecting a project does not pollute recent standalone folders.
+    assert.deepEqual(python.recentWorkingDirs('s1'), [])
+
+    // Environment details report project name + working dir + additional dirs when unsandboxed.
+    assert.deepEqual(python.environmentDetails('s1'), [
+      'Project: Simple Syrup',
+      'Working directory: /Users/test/deepseek-chat',
+      'Additional project directories:',
+      '- /Users/test/csa',
+    ])
+
+    const makeCtx = (sessionId: string) => ({
+      sessionId,
+      replyId: 'r1',
+      caller: { kind: 'reply' as const },
+      signal: new AbortController().signal,
+      citedUrls: new Map<string, number>(),
+      isActive: () => true,
+      readReplyState: () => undefined,
+      writeReplyState: () => {},
+      onProgress: () => {},
+    })
+
+    // Host run forwards primary dir as workingDir and all dirs as projectDirs.
+    await python.capability.run({ id: 'c1', name: 'python', input: { code: '1+1' } }, makeCtx('s1'))
+    assert.deepEqual(runs.at(-1), {
+      workingDir: '/Users/test/deepseek-chat',
+      projectDirs: ['/Users/test/deepseek-chat', '/Users/test/csa'],
+      sandboxed: false,
+    })
+
+    // Remember last folder preserves the project on New Chat.
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: 's1',
+    })
+    events.publishSticky<ActiveSessionChanged>('unit', {
+      type: 'ActiveSessionChanged',
+      sessionId: null,
+    })
+    assert.equal(python.workspace(null).kind, 'project')
+    events.publish<SessionCreated>({ type: 'SessionCreated', sessionId: 's2' })
+    assert.equal(python.workspace('s2').kind, 'project')
+
+    // Editing a project's dirs updates bound sessions and resets active session worker.
+    const resetsBeforeEdit = resetCalls
+    projectsList = [
+      {
+        id: 'proj-1',
+        name: 'Simple Syrup 2',
+        dirs: ['/Users/test/csa', '/Users/test/deepseek-chat'],
+      },
+    ]
+    emitProjects()
+    assert.ok(resetCalls > resetsBeforeEdit)
+    assert.equal(python.workingDir('s1'), '/Users/test/csa')
+    assert.deepEqual(python.environmentDetails('s1'), [
+      'Project: Simple Syrup 2',
+      'Working directory: /Users/test/csa',
+      'Additional project directories:',
+      '- /Users/test/deepseek-chat',
+    ])
+
+    // Deleting the project falls back bound chats to the last known primary folder.
+    projectsList = []
+    emitProjects()
+    assert.deepEqual(python.workspace('s1'), {
+      kind: 'dir',
+      dir: '/Users/test/csa',
+      dirs: ['/Users/test/csa'],
+    })
+    assert.deepEqual(python.environmentDetails('s1'), ['Working directory: /Users/test/csa'])
+
+    // Sandboxed mode omits environmentDetails and does not pass workingDir/projectDirs.
+    sandboxOn = true
+    assert.deepEqual(python.environmentDetails('s1'), [])
+    await python.capability.run({ id: 'c2', name: 'python', input: { code: '2+2' } }, makeCtx('s1'))
+    assert.deepEqual(runs.at(-1), {
+      workingDir: undefined,
+      projectDirs: undefined,
+      sandboxed: true,
+    })
 
     python.dispose()
   })

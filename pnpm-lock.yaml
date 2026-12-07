@@ -89,6 +89,9 @@ importers:
       '@simple-syrup/slice-preferences':
         specifier: workspace:*
         version: link:../slices/preferences
+      '@simple-syrup/slice-projects':
+        specifier: workspace:*
+        version: link:../slices/projects
       '@simple-syrup/slice-providers':
         specifier: workspace:*
         version: link:../slices/providers
@@ -437,6 +440,22 @@ importers:
       clsx:
         specifier: 2.1.1
         version: 2.1.1
+      react:
+        specifier: 18.3.1
+        version: 18.3.1
+    devDependencies:
+      '@simple-syrup/test-support':
+        specifier: workspace:*
+        version: link:../../test-support
+
+  slices/projects:
+    dependencies:
+      '@simple-syrup/lib-ui':
+        specifier: workspace:*
+        version: link:../../libs/ui
+      '@simple-syrup/spine':
+        specifier: workspace:*
+        version: link:../../spine
       react:
         specifier: 18.3.1
         version: 18.3.1

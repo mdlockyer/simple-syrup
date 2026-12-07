@@ -22,9 +22,9 @@ import {
   allocateCustomEndpointId,
   catalogModelToSpec,
   detectProviderFromKey,
-  ensureBuiltinCatalogProviders,
   findCatalogModel,
   listEnabledModelOptions,
+  maskProviderKey,
   parseLiveModelsDevCatalog,
   parsePersistedConfig,
   pickCuratedDefaultModels,
@@ -86,6 +86,10 @@ export type ProvidersController = {
     apiKey: string,
     options?: { readonly baseUrlOverride?: string; readonly signal?: AbortSignal }
   ) => Promise<ProviderVerifyResult>
+  readonly verifyProvider: (
+    providerId: string,
+    options?: { readonly signal?: AbortSignal }
+  ) => Promise<ProviderVerifyResult>
   readonly removeProvider: (providerId: string) => Promise<void>
   readonly toggleModel: (providerId: string, modelId: string, enabled: boolean) => void
   readonly setProviderBaseUrl: (providerId: string, baseUrl: string) => void
@@ -141,9 +145,9 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
       typeof cached.updatedAt === 'number'
     ) {
       catalogEtag = cached.etag
-      return { catalog: ensureBuiltinCatalogProviders(cached.catalog), updatedAt: cached.updatedAt }
+      return { catalog: cached.catalog, updatedAt: cached.updatedAt }
     }
-    return { catalog: ensureBuiltinCatalogProviders(MODELS_DEV_SNAPSHOT), updatedAt: null }
+    return { catalog: MODELS_DEV_SNAPSHOT, updatedAt: null }
   }
 
   const initialConfig = parsePersistedConfig(deps.store.get(PROVIDERS_CONFIG_KEY))
@@ -153,10 +157,19 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
     ready: false,
     activeModel: deps.store.get(PROVIDERS_ACTIVE_MODEL_KEY) || null,
     connectedProviderIds: [],
+    keyHints: {},
     providers: initialConfig.providers,
     customEndpoints: initialConfig.customEndpoints,
     catalog: initialCatalog.catalog,
     catalogUpdatedAt: initialCatalog.updatedAt,
+  }
+
+  const buildKeyHints = (): Readonly<Record<string, string>> => {
+    const hints: Record<string, string> = {}
+    for (const [id, key] of apiKeys.entries()) {
+      hints[id] = maskProviderKey(key)
+    }
+    return hints
   }
 
   const emit = () => {
@@ -237,6 +250,7 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
           fetch: deps.fetch,
           getApiKey,
           models: params.models,
+          allowEmptyKey: params.allowEmptyKey,
           extraHeaders: params.extraHeaders,
           billingUrl: params.billingUrl,
         })
@@ -460,6 +474,7 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
     setState({
       ready: true,
       connectedProviderIds: connectedIds,
+      keyHints: buildKeyHints(),
       providers: reconciled.providers,
       activeModel: reconciled.activeModel,
     })
@@ -524,11 +539,36 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
       {
         providers: reconciled.providers,
         connectedProviderIds: connectedIds,
+        keyHints: buildKeyHints(),
         activeModel: reconciled.activeModel,
       },
       providerId
     )
     return result
+  }
+
+  const verifyProvider = async (
+    providerId: string,
+    options?: { readonly signal?: AbortSignal }
+  ): Promise<ProviderVerifyResult> => {
+    const storedKey = apiKeys.get(providerId)
+    if (!storedKey) {
+      return { kind: 'invalid' }
+    }
+    const existing = state.providers[providerId]
+    const baseUrl = resolveProviderBaseUrl(providerId, state.catalog, existing?.baseUrlOverride)
+    if (!baseUrl) {
+      return { kind: 'failed', message: `Unknown provider endpoint for ${providerId}` }
+    }
+    const wire = resolveProviderWire(providerId, state.catalog)
+    return verifyProviderEndpoint({
+      fetchFn: deps.fetch,
+      providerId,
+      baseUrl,
+      wire,
+      apiKey: storedKey,
+      signal: options?.signal,
+    })
   }
 
   const removeProvider = async (providerId: string): Promise<void> => {
@@ -544,6 +584,7 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
       {
         providers: reconciled.providers,
         connectedProviderIds: connectedIds,
+        keyHints: buildKeyHints(),
         activeModel: reconciled.activeModel,
       },
       providerId
@@ -641,6 +682,7 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
       {
         customEndpoints: reconciled.customEndpoints,
         connectedProviderIds: connectedIds,
+        keyHints: buildKeyHints(),
         activeModel: reconciled.activeModel,
       },
       id
@@ -698,6 +740,7 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
       {
         customEndpoints: reconciled.customEndpoints,
         connectedProviderIds: connectedIds,
+        keyHints: buildKeyHints(),
         activeModel: reconciled.activeModel,
       },
       id
@@ -757,6 +800,7 @@ export const createProvidersController = (deps: ProvidersControllerDeps): Provid
     setActiveModel,
     detectProviderFromKey,
     verifyAndConnectProvider,
+    verifyProvider,
     removeProvider,
     toggleModel,
     setProviderBaseUrl,

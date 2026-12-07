@@ -1,13 +1,10 @@
 import {
-  IconCloseFill14,
   IconRefreshOutline16,
   IconTrashOutline16,
-  Tooltip,
   useContextMenu,
   type MenuOption,
 } from '@simple-syrup/lib-ui'
-import clsx from 'clsx'
-import { memo, type MouseEvent } from 'react'
+import { memo, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import {
   useTranslate,
   useTranslate as useConversationsTranslate,
@@ -15,12 +12,15 @@ import {
   type UploadTask,
 } from '../../../../kernel/index.js'
 import { useConversations } from '../../context.js'
-import { FileCard } from '../files/FileCard.js'
+import { AttachmentTile } from '../files/AttachmentTile.js'
 import styles from './ChatInput.module.css'
 
 const UPLOADING: UploadTask = { status: 'uploading' }
 
-/** 列表只随草稿附件变化更新；每张卡片独立订阅自己的上传状态。 */
+/**
+ * Horizontally scrolling 64px attachment tray inside the composer, with dynamic soft edge fades
+ * whenever the row overflows.
+ */
 export const DraftAttachments = memo(function DraftAttachments({
   items,
   onRetry,
@@ -30,11 +30,46 @@ export const DraftAttachments = memo(function DraftAttachments({
   onRetry: (id: string) => void
   onRemove: (id: string) => void
 }) {
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const [fadeLeft, setFadeLeft] = useState(false)
+  const [fadeRight, setFadeRight] = useState(false)
+
+  const syncEdgeFades = useCallback(() => {
+    const el = scrollerRef.current
+    if (!el) {
+      return
+    }
+    const maxScroll = el.scrollWidth - el.clientWidth
+    setFadeLeft(el.scrollLeft > 2)
+    setFadeRight(maxScroll - el.scrollLeft > 2)
+  }, [])
+
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el) {
+      return
+    }
+    syncEdgeFades()
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => syncEdgeFades())
+    observer?.observe(el)
+    return () => {
+      observer?.disconnect()
+    }
+  }, [syncEdgeFades, items.length])
+
   if (items.length === 0) {
     return null
   }
+
   return (
-    <div className={styles.attachments}>
+    <div
+      ref={scrollerRef}
+      className={styles.attachments}
+      data-fade-left={fadeLeft ? 'true' : undefined}
+      data-fade-right={fadeRight ? 'true' : undefined}
+      onScroll={syncEdgeFades}
+    >
       {items.map((item) => (
         <AttachmentItem
           key={item.id}
@@ -65,8 +100,7 @@ const AttachmentItem = ({
   const error = task.status === 'error' ? tc(task.error.key, task.error.params) : undefined
   const retry = task.status === 'error' && task.retryable ? onRetry : undefined
   const failed = status === 'error'
-  const retryLabel = t('uploadRetry', { message: error ?? t('uploadFileStatusFailed') })
-  const showReason = failed && error !== undefined && error !== t('uploadFileStatusFailed')
+
   const openAttachmentMenu = (event: MouseEvent) => {
     const options: MenuOption[] = [
       ...(failed && retry
@@ -89,42 +123,19 @@ const AttachmentItem = ({
     ]
     contextMenu.open(event, options, { ariaLabel: item.file.name })
   }
-  return item.previewUrl ? (
-    <div
-      className={clsx(styles.attachment, failed && styles.attachmentFailed)}
-      title={error ?? item.file.name}
-      onContextMenu={openAttachmentMenu}
-    >
-      <img src={item.previewUrl} alt={item.file.name} />
-      {status === 'uploading' ? <div className={styles.uploading} /> : null}
-      {failed && retry ? (
-        <Tooltip content={retryLabel}>
-          <button type="button" className={styles.failed} aria-label={retryLabel} onClick={retry}>
-            <IconRefreshOutline16 />
-            {showReason ? <span className={styles.failedReason}>{error}</span> : null}
-          </button>
-        </Tooltip>
-      ) : null}
-      {failed && !retry ? (
-        <div className={clsx(styles.failed, styles.failedStatic)} aria-label={error}>
-          {showReason ? <span className={styles.failedReason}>{error}</span> : null}
-        </div>
-      ) : null}
-      <button
-        type="button"
-        className={clsx(styles.remove, failed && !retry && styles.invalidRemove)}
-        aria-label={t('delete')}
-        onClick={onRemove}
-      >
-        <IconCloseFill14 />
-      </button>
-    </div>
-  ) : (
-    <FileCard
+
+  const variant = item.previewUrl ? 'square' : 'wide'
+
+  return (
+    <AttachmentTile
       name={item.file.name}
       size={item.file.size}
+      variant={variant}
+      thumbnailUrl={item.previewUrl}
+      isPhoto={item.isImage}
       status={status}
       error={error}
+      animateEnter={item.animateEnter !== false}
       onRetry={retry}
       onRemove={onRemove}
       onContextMenu={openAttachmentMenu}

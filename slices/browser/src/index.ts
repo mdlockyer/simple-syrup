@@ -1,5 +1,4 @@
 import type { ToolCapability } from '@simple-syrup/lib-tools'
-import { IconBrowserOutline14 } from '@simple-syrup/lib-ui'
 import type { BrowserControlTakenOver } from '@simple-syrup/spine/facts/browser'
 import type {
   ActiveSessionChanged,
@@ -14,7 +13,6 @@ import {
   type PanelSlot,
 } from '@simple-syrup/spine/ports'
 import type { EventLog } from '@simple-syrup/spine/runtime'
-import { createElement } from 'react'
 import {
   browserPresenter,
   createBrowserHeaderToggle,
@@ -45,7 +43,10 @@ export type {
   SessionBrowserState,
 } from '../kernel/index.js'
 
-const BROWSER_TOGGLE_KEY = 'simple-syrup:browser'
+export type BrowserSandboxPort = {
+  readonly get: () => boolean
+  readonly subscribe: (listener: () => void) => () => void
+}
 
 export type BrowserSliceDeps = {
   readonly log: EventLog
@@ -55,6 +56,8 @@ export type BrowserSliceDeps = {
   readonly panel: PanelSlot
   /** Persists the localhost-access choice and `simple-syrup:browser` toggle. */
   readonly store: KeyValueStore
+  /** Optional global sandbox port: when off, localhost access is allowed automatically. */
+  readonly sandbox?: BrowserSandboxPort
   /** Opens a URL outside the app (system browser). */
   readonly openExternal: (url: string) => Promise<void>
   /** Ephemeral user feedback port; defaults to a safe no-op for headless callers. */
@@ -65,12 +68,26 @@ export type BrowserSliceDeps = {
 }
 
 export const createBrowserSlice = (deps: BrowserSliceDeps) => {
-  const allowLocalhost = createLocalhostPreference(deps.store)
+  const storedLocalhost = createLocalhostPreference(deps.store)
+  const isSandboxEnabled = () => deps.sandbox?.get() ?? true
+  const subscribeSandbox = (listener: () => void) =>
+    deps.sandbox ? deps.sandbox.subscribe(listener) : () => {}
+  const effectiveLocalhost = {
+    get: () => !isSandboxEnabled() || storedLocalhost.get(),
+    subscribe: (listener: () => void) => {
+      const unsubPref = storedLocalhost.subscribe(listener)
+      const unsubSandbox = subscribeSandbox(listener)
+      return () => {
+        unsubPref()
+        unsubSandbox()
+      }
+    },
+  }
   const notice = deps.notify ?? noopNoticePort
   const controller = createBrowserController({
     host: deps.host,
     panel: deps.panel,
-    allowLocalhost,
+    allowLocalhost: effectiveLocalhost,
     openExternal: deps.openExternal,
     notify: {
       navigationBlocked: (url, reason) =>
@@ -87,19 +104,6 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
     wait: deps.wait,
   })
   const tools = createBrowserTools(controller, deps.host, { wait: deps.wait })
-
-  let enabled = deps.store.get(BROWSER_TOGGLE_KEY) === 'true'
-  const toggleListeners = new Set<() => void>()
-  const setEnabled = (next: boolean) => {
-    if (enabled === next) {
-      return
-    }
-    enabled = next
-    deps.store.set(BROWSER_TOGGLE_KEY, String(next))
-    for (const listener of [...toggleListeners]) {
-      listener()
-    }
-  }
 
   const takeOver = (sessionId: string) => {
     tools.hideCursor(sessionId)
@@ -133,20 +137,8 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
 
   const capability: ToolCapability = {
     id: 'browser',
-    toggle: {
-      id: 'browser',
-      label: browserMessages.lazy('browserToggleLabel'),
-      icon: createElement(IconBrowserOutline14),
-      isEnabled: () => enabled,
-      setEnabled,
-      subscribe: (listener) => {
-        toggleListeners.add(listener)
-        return () => {
-          toggleListeners.delete(listener)
-        }
-      },
-    },
-    declareTools: ({ enabledCapabilities }) => (enabledCapabilities.browser ? BROWSER_TOOLS : []),
+    declareTools: ({ enabledCapabilities }) =>
+      enabledCapabilities.browser === false ? [] : BROWSER_TOOLS,
     instructions: (names, audience) =>
       audience === 'reply' && [...names].some((name) => BROWSER_TOOL_NAMES.has(name))
         ? BROWSER_TOOL_INSTRUCTIONS
@@ -215,25 +207,20 @@ export const createBrowserSlice = (deps: BrowserSliceDeps) => {
       panel: deps.panel,
       openExternal: deps.openExternal,
     }),
-    LocalhostSetting: createLocalhostSetting(allowLocalhost),
+    LocalhostSetting: createLocalhostSetting(storedLocalhost, {
+      isSandboxEnabled,
+      subscribeSandbox,
+    }),
+    ToolSetting: createLocalhostSetting(storedLocalhost, {
+      isSandboxEnabled,
+      subscribeSandbox,
+    }),
     dispose: () => {
       tools.dispose()
-      allowLocalhost.dispose?.()
-      toggleListeners.clear()
+      storedLocalhost.dispose?.()
       for (const unsubscribe of unsubscribers) {
         unsubscribe()
       }
-    },
-  }
-}
-
-/** Standalone Settings row for the native Settings window (owns its preference subscription). */
-export const createBrowserLocalhostSetting = (store: KeyValueStore) => {
-  const preference = createLocalhostPreference(store)
-  return {
-    LocalhostSetting: createLocalhostSetting(preference),
-    dispose: () => {
-      preference.dispose?.()
     },
   }
 }

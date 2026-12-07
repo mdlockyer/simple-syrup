@@ -3,7 +3,9 @@ import {
   IconEditOutline16,
   IconFollowsystemOutline16,
   IconLightOutline16,
-  RadioCardGroup,
+  IconLockFill14,
+  IconLockOpenOutline14,
+  SegmentedControl,
   Select,
   SettingInlineConfirm,
   SettingRow,
@@ -69,6 +71,12 @@ export const createViews = (preferences: Preferences) => {
       preferences.getCustomInstructionsEnabled,
       preferences.getCustomInstructionsEnabled
     )
+  const useSandboxEnabled = () =>
+    useSyncExternalStore(
+      preferences.subscribe,
+      preferences.getSandboxEnabled,
+      preferences.getSandboxEnabled
+    )
 
   const customInstructionsSwitch = {
     id: 'custom-instructions',
@@ -81,25 +89,54 @@ export const createViews = (preferences: Preferences) => {
       preferences.setCustomInstructionsEnabled(!preferences.getCustomInstructionsEnabled()),
   } as const
 
+  const sandboxSwitch = {
+    id: 'sandbox',
+    label: (locale: Locale) => preferencesMessages.translate(locale, 'sandboxLabel'),
+    pillIndicator: (locale: Locale) =>
+      preferences.getSandboxEnabled()
+        ? {
+            icon: <IconLockFill14 />,
+            label: preferencesMessages.translate(locale, 'sandboxOnStatus'),
+            tone: 'success' as const,
+          }
+        : {
+            icon: <IconLockOpenOutline14 />,
+            label: preferencesMessages.translate(locale, 'sandboxOffStatus'),
+            tone: 'muted' as const,
+          },
+    isVisible: () => true,
+    isChecked: () => preferences.getSandboxEnabled(),
+    subscribe: preferences.subscribe,
+    onToggle: () => preferences.setSandboxEnabled(!preferences.getSandboxEnabled()),
+  } as const
+
   const ThemeSetting = () => {
     const t = preferencesMessages.useTranslate()
     const themePreference = useThemePreference()
     const label = t('themeLabel')
     return (
-      <div className={styles.theme}>
-        <div className={styles.themeLabel}>{label}</div>
-        <RadioCardGroup
-          ariaLabel={label}
-          className={styles.themeOptions}
-          value={themePreference}
-          options={themeOptions.map((option) => ({
-            value: option.value,
-            label: t(option.label),
-            icon: option.icon,
-          }))}
-          onChange={preferences.setThemePreference}
-        />
-      </div>
+      <SettingRow
+        label={label}
+        action={
+          <SegmentedControl
+            ariaLabel={label}
+            size="md"
+            value={themePreference}
+            options={themeOptions.map((option) => ({
+              value: option.value,
+              label: (
+                <span className={styles.themeSegmentLabel}>
+                  <span className={styles.themeSegmentIcon} aria-hidden="true">
+                    {option.icon}
+                  </span>
+                  <span>{t(option.label)}</span>
+                </span>
+              ),
+            }))}
+            onChange={preferences.setThemePreference}
+          />
+        }
+      />
     )
   }
 
@@ -387,7 +424,9 @@ export const createViews = (preferences: Preferences) => {
     useLocation,
     useCustomInstructions,
     useCustomInstructionsEnabled,
+    useSandboxEnabled,
     customInstructionsSwitch,
+    sandboxSwitch,
     ThemeSetting,
     LocaleSetting,
     LocationSetting,

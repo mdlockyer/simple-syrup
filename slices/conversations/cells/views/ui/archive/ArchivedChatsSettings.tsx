@@ -11,6 +11,7 @@ import {
   IconCloseFill14,
   IconSearchOutline16,
   IconTrashOutline16,
+  SettingLinkRow,
   SettingRow,
   hoverGlideItem,
 } from '@simple-syrup/lib-ui'
@@ -368,20 +369,13 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
 
     return (
       <>
-        <SettingRow
+        <SettingLinkRow
+          ref={manageState.manageButtonRef}
           label={t('archivedChatsLabel')}
           description={description}
-          action={
-            <Button
-              ref={manageState.manageButtonRef}
-              variant="outlined"
-              size="m"
-              disabled={busy}
-              onClick={manageState.open}
-            >
-              {t('archivedChatsManage')}
-            </Button>
-          }
+          trailing={archivedCount > 0 ? String(archivedCount) : undefined}
+          disabled={busy}
+          onClick={manageState.open}
         />
         <SettingRow
           label={t('archiveAllSessions')}
@@ -389,7 +383,8 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
           action={
             <Button
               variant="outlined"
-              size="m"
+              size="s"
+              shape="rounded"
               disabled={busy || state.activeCount === 0}
               onClick={archiveAllState.open}
             >
@@ -475,16 +470,17 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
       manageState.close({ restoreFocus: true })
     }
 
-    const headerDescription =
-      countLabel || archivedCount >= 2 ? (
-        <span className={styles.viewDescRow}>
-          <span className={styles.viewCount}>{countLabel}</span>
-          {archivedCount >= 2 ? (
-            <Button variant="outlined" size="s" disabled={busy} onClick={unarchiveAllState.open}>
-              {t('unarchiveAllSessionsAction')}
-            </Button>
-          ) : null}
-        </span>
+    const headerAction =
+      archivedCount >= 2 ? (
+        <Button
+          variant="outlined"
+          size="s"
+          shape="rounded"
+          disabled={busy}
+          onClick={unarchiveAllState.open}
+        >
+          {t('unarchiveAllSessionsAction')}
+        </Button>
       ) : undefined
 
     return (
@@ -495,7 +491,8 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
           backDisabled={busy}
           onBack={() => manageState.close({ restoreFocus: true })}
           title={t('archivedChatsDialogTitle')}
-          description={headerDescription}
+          description={countLabel ?? undefined}
+          action={headerAction}
           focusHeading={!initialShowFilterRef.current}
         >
           <div className={styles.viewBody}>
@@ -566,6 +563,7 @@ export const createArchivedChatsViews = (port: ArchivedChatsSettingsPort) => {
                           <Button
                             variant="outlined"
                             size="s"
+                            shape="rounded"
                             loading={rowBusy}
                             disabled={busy || rowBusy}
                             aria-label={t('archivedChatsUnarchiveLabel', { title })}

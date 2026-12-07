@@ -16,6 +16,7 @@ import { createFallbackContextMenuHandler } from './contextMenu.js'
 import { useTranslate } from './i18n/index.js'
 import { RightPanel } from './rightPanel/RightPanel.js'
 import { useAppRuntime } from './RuntimeContext.js'
+import { SettingsDialog } from './settings/SettingsDialog.js'
 import { matchAppShortcut, type AppShortcutAction } from './shortcuts.js'
 import { SiderResizer } from './sider/SiderResizer.js'
 import { useRuntimeTheme } from './theme.js'
@@ -279,6 +280,7 @@ export const App = () => {
           <RightPanel />
         </div>
         <ChatSearchDialog />
+        <SettingsDialog />
         <ContextMenuHost />
         <ToastViewport />
       </MarkdownTheme>

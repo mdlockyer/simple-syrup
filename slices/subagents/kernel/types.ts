@@ -97,7 +97,7 @@ export type AgentRunState =
     }
   | {
       readonly status: 'stopped'
-      readonly reason: 'user' | 'lead' | 'interrupted' | 'roundLimit'
+      readonly reason: 'user' | 'lead' | 'interrupted'
     }
 
 export type AgentRun = {
@@ -163,6 +163,7 @@ export type SubagentsToolHost = {
     enabledCapabilities?: Readonly<Record<string, boolean>>
   ): string[]
   effectOf(name: string): ToolEffect
+  canAgentCall?(name: string): boolean
   agentProfile(name: string): AgentProfileSpec | null
   declareProfiles?(turn: {
     readonly questionText: string

@@ -39,15 +39,39 @@
     margin-bottom: var(--ui-space-4);
   }
 
+  .inlineColumn .backRow {
+    position: sticky;
+    top: calc(var(--ui-space-6) * -1);
+    z-index: var(--ui-z-base);
+    margin: calc(var(--ui-space-3-5) * -1) calc(var(--ui-space-4) * -1) var(--ui-space-2);
+    padding: var(--ui-space-3-5) var(--ui-space-4) var(--ui-space-2);
+    background-color: var(--ui-surface-sunken);
+  }
+
   .backButton {
     margin-inline-start: -10px;
   }
 
   .header {
     display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--ui-space-4);
+    margin-bottom: var(--ui-space-5);
+  }
+
+  .headerText {
+    display: flex;
     flex-direction: column;
     gap: var(--ui-space-1);
-    margin-bottom: var(--ui-space-6);
+    min-width: 0;
+  }
+
+  .headerAction {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: var(--ui-space-2);
   }
 
   .title {

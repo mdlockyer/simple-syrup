@@ -16,12 +16,12 @@
     transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
 
     @media (hover: hover) {
-      &:hover:not(:disabled) {
+      &:hover:not(:disabled, .bare) {
         background-color: var(--ui-interactive-hover);
       }
     }
 
-    &:active:not(:disabled) {
+    &:active:not(:disabled, .bare) {
       background-color: var(--ui-interactive-active);
     }
 

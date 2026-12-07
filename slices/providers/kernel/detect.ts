@@ -77,6 +77,36 @@ export type KeyDetection =
   | { readonly kind: 'exact'; readonly providerId: SetupProviderId }
   | { readonly kind: 'unclear' }
 
+const KNOWN_KEY_PREFIXES = [
+  'sk-svcacct-',
+  'sk-or-v1-',
+  'sk-proj-',
+  'sk-ant-',
+  'tgp_v1_',
+  'sk-or-',
+  'AIza',
+  'gsk_',
+  'xai-',
+  'sk-',
+  'fw_',
+] as const
+
+/**
+ * Redacts a raw API key into a non-secret display mask (`prefix + •••••••••• + last 4`).
+ * Short keys are masked completely so secret material is never exposed in UI state.
+ */
+export const maskProviderKey = (rawKey: string): string => {
+  const key = rawKey.trim()
+  if (key.length < 10) {
+    return '•'.repeat(Math.max(4, key.length))
+  }
+  const matchedPrefix = KNOWN_KEY_PREFIXES.find(
+    (prefix) => key.startsWith(prefix) && key.length >= prefix.length + 8
+  )
+  const prefix = matchedPrefix ?? key.slice(0, 2)
+  return `${prefix}${'•'.repeat(10)}${key.slice(-4)}`
+}
+
 /** What the key's prefix says for first-run setup. A bare `sk-` key is unclear and asks once. */
 export const detectSetupKey = (raw: string): KeyDetection => {
   if (!raw.trim()) {

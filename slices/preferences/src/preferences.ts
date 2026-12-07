@@ -9,11 +9,13 @@ const KEYS = {
   location: 'simple-syrup:location',
   customInstructions: 'simple-syrup:custom-instructions',
   customInstructionsEnabled: 'simple-syrup:custom-instructions-enabled',
+  sandboxEnabled: 'simple-syrup:sandbox',
 } as const
 
 export const MAX_CUSTOM_INSTRUCTIONS_CHARS = 2_000
 
 const parseCustomInstructionsEnabled = (raw: string | null | undefined): boolean => raw !== 'false'
+const parseSandboxEnabled = (raw: string | null | undefined): boolean => raw !== 'false'
 
 const normalizeCustomInstructions = (raw: string | null | undefined): string => {
   if (!raw) {
@@ -74,6 +76,7 @@ export const createPreferences = ({ store, browserLanguage, locale }: Preference
   let customInstructionsEnabled = parseCustomInstructionsEnabled(
     store.get(KEYS.customInstructionsEnabled)
   )
+  let sandboxEnabled = parseSandboxEnabled(store.get(KEYS.sandboxEnabled))
 
   const listeners = new Set<() => void>()
   const notify = () => {
@@ -127,6 +130,14 @@ export const createPreferences = ({ store, browserLanguage, locale }: Preference
           customInstructionsEnabled = next
           notify()
         }
+        return
+      }
+      if (key === KEYS.sandboxEnabled) {
+        const next = parseSandboxEnabled(store.get(KEYS.sandboxEnabled))
+        if (next !== sandboxEnabled) {
+          sandboxEnabled = next
+          notify()
+        }
       }
     }) ?? (() => {})
 
@@ -167,6 +178,14 @@ export const createPreferences = ({ store, browserLanguage, locale }: Preference
       }
     },
     getEffectiveCustomInstructions: () => (customInstructionsEnabled ? customInstructions : ''),
+    getSandboxEnabled: () => sandboxEnabled,
+    setSandboxEnabled: (enabled: boolean) => {
+      store.set(KEYS.sandboxEnabled, enabled ? null : 'false')
+      if (enabled !== sandboxEnabled) {
+        sandboxEnabled = enabled
+        notify()
+      }
+    },
     subscribe: (listener: () => void) => {
       listeners.add(listener)
       return () => {

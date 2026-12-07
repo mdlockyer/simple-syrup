@@ -7,7 +7,7 @@ export type ChatFile =
   | { readonly kind: 'delivered'; readonly file: DeliveredFileRef }
   | { readonly kind: 'upload'; readonly fileId: string }
 
-export type SettingsSection = 'general' | 'apiKey' | 'data'
+export type SettingsSection = 'general' | 'projects' | 'apiKey' | 'tools' | 'data'
 
 /**
  * Visual presence of the desktop session rail: absent when no sessions exist (no toolbar), or
@@ -35,11 +35,20 @@ export type ComposerActionSlot = {
   readonly Overlay?: ComponentType<{ readonly draft: ComposerDraftBridge }>
 }
 
-/** Domain-blind toggle switch contributed into the composer's Tools menu by an optional slice. */
+/** Optional quiet icon indicator shown on the closed run-menu pill. */
+export type ComposerPillIndicator = {
+  readonly icon: ReactNode
+  readonly label: string
+  readonly tone: 'success' | 'muted'
+}
+
+/** Domain-blind toggle switch contributed into the composer's run menu by an optional slice. */
 export type ComposerSwitchSlot = {
   readonly id: string
-  readonly icon: ReactNode
+  readonly icon?: ReactNode
   readonly label: (locale: Locale) => string
+  /** Optional quiet ambient indicator shown on the closed run-menu pill. */
+  readonly pillIndicator?: (locale: Locale) => ComposerPillIndicator | null
   readonly isVisible: () => boolean
   readonly isChecked: () => boolean
   readonly subscribe: (listener: () => void) => () => void
@@ -75,6 +84,29 @@ export type SlashCommandSource = {
   readonly onSelect: (item: SlashCommandItem, draft: ComposerDraftBridge) => void
 }
 
+/** Metadata for a host file or directory currently dragged over or dropped onto the window. */
+export type NativeDraggedFile = {
+  readonly path: string
+  readonly name: string
+  readonly size: number
+  readonly isDir: boolean
+}
+
+/** Native OS file drag lifecycle delivered by the desktop shell. */
+export type NativeFileDragEvent =
+  | { readonly kind: 'enter'; readonly entries: readonly NativeDraggedFile[] }
+  | { readonly kind: 'leave' }
+  | { readonly kind: 'drop'; readonly entries: readonly NativeDraggedFile[] }
+
+/** Desktop file-drop adapter injected by the app shell (omitted in pure web/test environments). */
+export type NativeFileDropPort = {
+  readonly subscribe: (handler: (event: NativeFileDragEvent) => void) => () => void
+  readonly readFile: (path: string, name: string) => Promise<File>
+  readonly getThumbnail?: (path: string, size: number) => Promise<string | null>
+  /** True when a single dropped folder is handled by the working-folder picker instead of attachments. */
+  readonly handlesFolderDrop?: () => boolean
+}
+
 /** What the chat UI needs from the app shell around it. Optional ports degrade cleanly when omitted. */
 export type ConversationsViewDeps = {
   /** Optional header toggle buttons contributed by mounted slices (e.g. files, browser). */
@@ -89,10 +121,14 @@ export type ConversationsViewDeps = {
   readonly useHasComposerDock?: (sessionId: string) => boolean
   /** Optional extra items rendered inside the composer's `+` menu. */
   readonly composerActions?: readonly ComposerActionSlot[]
+  /** Optional leading controls rendered beside `+` under the composer. */
+  readonly composerLeading?: readonly ComponentType<{ readonly sessionId: string | null }>[]
   /** Optional extra switches rendered inside the composer's Tools menu. */
   readonly composerSwitches?: readonly ComposerSwitchSlot[]
   /** Optional slash-command provider queried when a draft starts with `/`. */
   readonly slashCommands?: SlashCommandSource
+  /** Optional native file-drop bridge for live drag previews and desktop drops. */
+  readonly fileDrop?: NativeFileDropPort
   /** Optional preview opener for delivered/uploaded files; falls back to `saveFile` when absent. */
   readonly openFile?: (sessionId: string, file: ChatFile) => void
   readonly useIsFileShown?: (sessionId: string, file: ChatFile) => boolean

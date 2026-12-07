@@ -650,6 +650,96 @@ export const IconCodeOutline14 = () => (
   </svg>
 )
 
+export const IconFolderOutline14 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M1.75 4.25C1.75 3.42157 2.42157 2.75 3.25 2.75H5.18934C5.58716 2.75 5.9687 2.90804 6.25 3.18934L6.81066 3.75C7.09196 4.0313 7.4735 4.18934 7.87132 4.18934H10.75C11.5784 4.18934 12.25 4.86091 12.25 5.68934V9.75C12.25 10.5784 11.5784 11.25 10.75 11.25H3.25C2.42157 11.25 1.75 10.5784 1.75 9.75V4.25Z"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+/** Layered workspace glyph (14px) for named multi-folder projects in the composer picker. */
+export const IconProjectOutline14 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M7 1.75L1.75 4.5L7 7.25L12.25 4.5L7 1.75Z"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M1.75 7.25L7 10L12.25 7.25"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M1.75 9.75L7 12.5L12.25 9.75"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+/** Layered workspace glyph (16px) for the Settings Projects navigation tab. */
+export const IconProjectsOutline16 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M8 2L2 5.25L8 8.5L14 5.25L8 2Z"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M2 8.25L8 11.5L14 8.25"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M2 11.25L8 14.5L14 11.25"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
 export const IconLinkOutline16 = () => (
   <svg
     aria-hidden="true"
@@ -1116,6 +1206,54 @@ export const IconLockOutline12 = () => (
       stroke="currentColor"
       strokeWidth="1.15"
       strokeLinecap="round"
+    />
+  </svg>
+)
+
+export const IconLockFill14 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M4.6 6.2V4.2C4.6 2.87 5.67 1.8 7 1.8C8.33 1.8 9.4 2.87 9.4 4.2V6.2"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+    />
+    <rect x={3} y={6.1} width={8} height={6.1} rx={1.75} fill="currentColor" />
+  </svg>
+)
+
+export const IconLockOpenOutline14 = () => (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    width={14}
+    height={14}
+    viewBox="0 0 14 14"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M7.2 6.3V4.1C7.2 2.72 8.32 1.6 9.7 1.6C11.08 1.6 12.2 2.72 12.2 4.1V5.4"
+      stroke="currentColor"
+      strokeWidth={1.35}
+      strokeLinecap="round"
+    />
+    <rect
+      x={1.5}
+      y={6.3}
+      width={7.4}
+      height={5.8}
+      rx={1.6}
+      stroke="currentColor"
+      strokeWidth={1.35}
     />
   </svg>
 )

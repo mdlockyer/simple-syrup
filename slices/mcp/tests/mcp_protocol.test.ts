@@ -499,4 +499,83 @@ describe('MCP config imports, argv parsing, URL validation, and secret separatio
 
     slice.dispose()
   })
+
+  it('syncs active workspace roots to host.setRoots on hydrate, session change, and workspace updates, deduplicating unchanged lists', async () => {
+    const log = new EventLog()
+    const fake = createFakeMcpHost()
+    const pushedRoots: readonly (readonly { readonly path?: string; readonly name?: string }[])[] =
+      []
+    const hostWithRoots = {
+      ...fake.host,
+      setRoots: async (roots: readonly { readonly path?: string; readonly name?: string }[]) => {
+        ;(pushedRoots as { readonly path?: string; readonly name?: string }[][]).push([...roots])
+      },
+    }
+
+    let sandboxed = false
+    const bySession = new Map<
+      string | null,
+      readonly { readonly path?: string; readonly name?: string }[]
+    >([
+      [null, [{ path: '~' }]],
+      ['s1', [{ path: '/work/alpha', name: 'Alpha' }]],
+      ['s2', [{ path: '/work/beta' }, { path: '/work/gamma' }]],
+    ])
+    const listeners = new Set<() => void>()
+    const emitWorkspace = () => {
+      for (const listener of listeners) {
+        listener()
+      }
+    }
+
+    const slice = createMcpSlice({
+      log,
+      host: hostWithRoots,
+      store: memoryStore(),
+      panel: createMemoryPanelSlot().slot,
+      openExternal: async () => undefined,
+      roots: {
+        getRoots: (sessionId) => (sandboxed ? [] : (bySession.get(sessionId) ?? [{ path: '~' }])),
+        subscribe: (listener) => {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+      },
+      newId: () => 'roots-id',
+    })
+
+    await slice.hydrate()
+    assert.deepEqual(pushedRoots.at(-1), [{ path: '~' }])
+
+    // Switching active session pushes that session's roots.
+    log.publish({ type: 'ActiveSessionChanged', sessionId: 's1' })
+    assert.deepEqual(pushedRoots.at(-1), [{ path: '/work/alpha', name: 'Alpha' }])
+
+    // Re-emitting without a real change must not push a duplicate update.
+    const countAfterS1 = pushedRoots.length
+    emitWorkspace()
+    assert.equal(pushedRoots.length, countAfterS1)
+
+    // Updating the active session's workspace pushes new roots.
+    bySession.set('s1', [{ path: '/work/alpha-v2', name: 'Alpha' }])
+    emitWorkspace()
+    assert.deepEqual(pushedRoots.at(-1), [{ path: '/work/alpha-v2', name: 'Alpha' }])
+
+    // Toggling Sandbox ON clears advertised host roots to [].
+    sandboxed = true
+    emitWorkspace()
+    assert.deepEqual(pushedRoots.at(-1), [])
+
+    // Switching to another session while Sandbox is OFF pushes multi-folder roots.
+    sandboxed = false
+    log.publish({ type: 'ActiveSessionChanged', sessionId: 's2' })
+    assert.deepEqual(pushedRoots.at(-1), [{ path: '/work/beta' }, { path: '/work/gamma' }])
+
+    // Dispose unsubscribes cleanly.
+    const countBeforeDispose = pushedRoots.length
+    slice.dispose()
+    bySession.set('s2', [{ path: '/work/after-dispose' }])
+    emitWorkspace()
+    assert.equal(pushedRoots.length, countBeforeDispose)
+  })
 })

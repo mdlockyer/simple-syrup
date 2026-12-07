@@ -56,6 +56,25 @@ impl McpProtocolEra {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpRoot {
+    pub uri: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpRootInput {
+    #[serde(default)]
+    pub uri: Option<String>,
+    #[serde(default)]
+    pub path: Option<String>,
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(
     tag = "transport",
@@ -364,6 +383,9 @@ pub fn modern_client_meta(progress_token: Option<&str>) -> serde_json::Map<Strin
 
 pub fn client_capabilities_value() -> Value {
     serde_json::json!({
+        "roots": {
+            "listChanged": true
+        },
         "elicitation": {
             "form": {},
             "url": {}

@@ -86,6 +86,12 @@
       "path": "./slices/preferences/tsconfig.test.json"
     },
     {
+      "path": "./slices/projects"
+    },
+    {
+      "path": "./slices/projects/tsconfig.test.json"
+    },
+    {
       "path": "./slices/providers"
     },
     {

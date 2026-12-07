@@ -984,3 +984,146 @@ describe('slices/providers lifecycle, verify-before-save, and peer provider rout
     b.slice.dispose()
   })
 })
+
+describe('slices/providers keyHints and verifyProvider', () => {
+  it('exposes non-secret masked keyHints on hydrate/connect, clears on remove, and never writes them to KeyValueStore', async () => {
+    const store = memoryStore()
+    const secrets = memorySecrets({
+      deepseek: 'sk-deepseek-secret-body-4f2a',
+      groq: 'shortkey',
+    })
+    const fetchFn: HttpFetch = async (input) => {
+      const url = String(input)
+      if (url.includes('models.dev')) {
+        return new Response(null, { status: 304 })
+      }
+      return new Response(JSON.stringify({ data: [{ id: 'claude-sonnet-4-6' }] }), { status: 200 })
+    }
+
+    const slice = createProvidersSlice({ store, fetch: fetchFn, secrets })
+    await slice.hydrate()
+
+    assert.equal(slice.getState().keyHints.deepseek, 'sk-••••••••••4f2a')
+    assert.equal(slice.getState().keyHints.groq, '••••••••')
+    assert.ok(!slice.getState().keyHints.deepseek?.includes('secret-body'))
+
+    const res = await slice.verifyAndConnectProvider('anthropic', 'sk-ant-api03-supersecret-9988')
+    assert.equal(res.kind, 'valid')
+    assert.equal(slice.getState().keyHints.anthropic, 'sk-ant-••••••••••9988')
+
+    // Neither raw keys nor keyHints are persisted in KeyValueStore.
+    const serializedStore = [
+      store.get('simple-syrup:byok-config'),
+      store.get('simple-syrup:byok-active-model'),
+      store.get('simple-syrup:byok-catalog-cache'),
+    ].join('\n')
+    assert.ok(!serializedStore.includes('supersecret'))
+    assert.ok(!serializedStore.includes('sk-ant-••••••••••9988'))
+
+    await slice.removeProvider('anthropic')
+    assert.equal(slice.getState().keyHints.anthropic, undefined)
+
+    slice.dispose()
+  })
+
+  it('verifies a connected provider stored key against its effective base URL and returns invalid when disconnected', async () => {
+    const store = memoryStore()
+    const secrets = memorySecrets({ deepseek: 'sk-deepseek-stored-1234' })
+    const seen: { url: string; auth: string | null }[] = []
+    let nextStatus = 200
+    const fetchFn: HttpFetch = async (input, init) => {
+      const url = String(input)
+      if (url.includes('models.dev')) {
+        return new Response(null, { status: 304 })
+      }
+      const headers = new Headers(init?.headers)
+      seen.push({ url, auth: headers.get('Authorization') })
+      return new Response(JSON.stringify({ data: [{ id: 'deepseek-chat' }] }), {
+        status: nextStatus,
+      })
+    }
+
+    const slice = createProvidersSlice({ store, fetch: fetchFn, secrets })
+    await slice.hydrate()
+
+    // Unconnected provider returns invalid without making a network request.
+    assert.deepEqual(await slice.verifyProvider('anthropic'), { kind: 'invalid' })
+    assert.equal(seen.length, 0)
+
+    // Connected provider verifies against its default endpoint using the stored secret.
+    assert.equal((await slice.verifyProvider('deepseek')).kind, 'valid')
+    assert.equal(seen[0]?.url, 'https://api.deepseek.com/models')
+    assert.equal(seen[0]?.auth, 'Bearer sk-deepseek-stored-1234')
+
+    // Honors baseUrlOverride and surfaces invalid status on 401.
+    slice.setProviderBaseUrl('deepseek', 'https://proxy.example.com')
+    nextStatus = 401
+    assert.deepEqual(await slice.verifyProvider('deepseek'), { kind: 'invalid' })
+    assert.equal(seen[1]?.url, 'https://proxy.example.com/models')
+
+    slice.dispose()
+  })
+
+  it('routes activeModel to keyless custom endpoints using the anthropic wire format', async () => {
+    const store = memoryStore()
+    const secrets = memorySecrets({ anthropic: 'sk-ant-real-key' })
+    const seenHeaders: Array<{ url: string; apiKey: string | null }> = []
+
+    const fetchFn: HttpFetch = async (input, init) => {
+      const url = String(input)
+      if (url.includes('models.dev')) {
+        return new Response(null, { status: 304 })
+      }
+      const headers = new Headers(init?.headers)
+      seenHeaders.push({ url, apiKey: headers.get('x-api-key') })
+      return new Response(
+        'event: message_start\ndata: {"type":"message_start","message":{"id":"m1","type":"message","role":"assistant","content":[],"model":"qwen4-35b","stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1,"output_tokens":1}}}\n\nevent: message_stop\ndata: {"type":"message_stop"}\n\n',
+        { status: 200, headers: { 'content-type': 'text/event-stream' } }
+      )
+    }
+
+    const slice = createProvidersSlice({ store, fetch: fetchFn, secrets })
+    await slice.hydrate()
+    const router = slice.createRouter()
+
+    const endpoint = await slice.saveCustomEndpoint(
+      {
+        name: 'Slipstream',
+        baseUrl: 'http://127.0.0.1:8080',
+        wire: 'anthropic',
+        discoveredModels: ['Qwen4-35B-A3B'],
+        enabledModels: ['Qwen4-35B-A3B'],
+        allowEmptyKey: true,
+      },
+      null
+    )
+    const qualified = `${endpoint.id}/Qwen4-35B-A3B`
+    slice.setActiveModel(qualified)
+
+    assert.equal(slice.getState().activeModel, qualified)
+    assert.equal(router.isConfigured(), true)
+    assert.equal(router.defaultModel, qualified)
+    assert.equal(router.label, 'Slipstream')
+    assert.equal(router.modelSpec(router.defaultModel).label, 'Qwen4-35B-A3B')
+
+    const received: unknown[] = []
+    for await (const event of router.streamMessage(
+      {
+        model: qualified,
+        system: '',
+        tools: [],
+        messages: [{ role: 'user', content: 'hi' }],
+        max_tokens: 64,
+      },
+      new AbortController().signal
+    )) {
+      received.push(event)
+    }
+    assert.ok(received.length > 0)
+    assert.equal(seenHeaders.length, 1)
+    assert.equal(seenHeaders[0]?.url, 'http://127.0.0.1:8080/v1/messages')
+    assert.equal(seenHeaders[0]?.apiKey, null)
+
+    slice.dispose()
+  })
+})

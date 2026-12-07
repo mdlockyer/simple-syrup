@@ -243,8 +243,9 @@ describe('SSA Proof 1: Multi-instance isolation in the same process', () => {
     // Mutate locale, theme, thinking, toggles, and send a message ONLY in Runtime A.
     runtimeA.slices.preferences?.setLocale('zh-CN')
     runtimeA.slices.preferences?.setThemePreference('dark')
+    runtimeA.slices.preferences?.setSandboxEnabled(false)
     runtimeA.slices.conversations.setReasoningEffort(3)
-    runtimeA.tools.toggles.find((t) => t.id === 'web-research')?.setEnabled(true)
+    runtimeA.tools.toggles.find((t) => t.id === 'web-research')?.setEnabled(false)
     runtimeA.slices.conversations.commands.setDraft(null, 'Hello A')
     assert.equal(runtimeA.slices.conversations.commands.send(null), true)
     await runtimeA.slices.conversations.commands.whenIdle()
@@ -258,9 +259,11 @@ describe('SSA Proof 1: Multi-instance isolation in the same process', () => {
     assert.equal(runtimeB.slices.conversations.getState().sessions.length, 0)
     assert.equal(runtimeA.slices.conversations.getReasoningEffort(), 3)
     assert.equal(runtimeB.slices.conversations.getReasoningEffort(), 0)
+    assert.equal(runtimeA.slices.preferences?.getSandboxEnabled(), false)
+    assert.equal(runtimeB.slices.preferences?.getSandboxEnabled(), true)
     assert.equal(
       runtimeB.tools.toggles.find((t) => t.id === 'web-research')?.isEnabled(),
-      false,
+      true,
       'Runtime B web-research toggle was untouched by Runtime A'
     )
     assert.ok(runtimeA.log.history().some((e) => e.fact.type === 'ReplyLifecycleChanged'))
@@ -310,6 +313,7 @@ describe('SSA Proof 1: Multi-instance isolation in the same process', () => {
 describe('SSA Proof 2: Minimal boot & N-1 optional slice omission matrix', () => {
   const OPTIONAL_SLICE_KEYS: readonly (keyof EnabledSlices)[] = [
     'preferences',
+    'projects',
     'webResearch',
     'deepResearch',
     'python',
@@ -321,7 +325,7 @@ describe('SSA Proof 2: Minimal boot & N-1 optional slice omission matrix', () =>
     'historyBackup',
   ]
 
-  it('boots and completes a chat turn with ALL 10 optional slices disabled (bare 2-slice app)', async () => {
+  it('boots and completes a chat turn with ALL 11 optional slices disabled (bare 2-slice app)', async () => {
     const allOff = Object.fromEntries(OPTIONAL_SLICE_KEYS.map((k) => [k, false])) as EnabledSlices
     const api = makeSseFetch(() => ({ text: 'Bare chat works!' }))
     const runtime = createAppRuntime({
@@ -377,6 +381,40 @@ describe('SSA Proof 2: Minimal boot & N-1 optional slice omission matrix', () =>
       )
       runtime.dispose()
     }
+  })
+
+  it('injects selected multi-folder project into <environment_context> when Sandbox is off', async () => {
+    const api = makeSseFetch(() => ({ text: 'Saw project context' }))
+    const runtime = createAppRuntime({
+      store: memoryStore({
+        'simple-syrup:reasoning-effort': '0',
+        'simple-syrup:sandbox': 'false',
+      }),
+      desktop: { providerSecrets: memoryProviderSecrets({ deepseek: 'sk-proj' }) },
+      fetch: api.fetch,
+      autoTitle: false,
+    })
+
+    await runtime.hydrate()
+    const created = runtime.slices.projects?.create({
+      name: 'Simple Syrup',
+      dirs: ['/Users/dev/deepseek-chat', '/Users/dev/csa'],
+    })
+    assert.ok(created?.ok)
+    if (created?.ok) {
+      runtime.slices.python?.setProject(null, created.project.id)
+    }
+
+    runtime.slices.conversations.commands.setDraft(null, 'Where am I?')
+    assert.equal(runtime.slices.conversations.commands.send(null), true)
+    await runtime.slices.conversations.commands.whenIdle()
+
+    const firstBody = JSON.stringify(api.requests[0] ?? {})
+    assert.match(firstBody, /Project: Simple Syrup/)
+    assert.match(firstBody, /Working directory: \/Users\/dev\/deepseek-chat/)
+    assert.match(firstBody, /Additional project directories:/)
+    assert.match(firstBody, /- \/Users\/dev\/csa/)
+    runtime.dispose()
   })
 })
 

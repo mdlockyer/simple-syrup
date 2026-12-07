@@ -1,6 +1,7 @@
 import clsx from 'clsx'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { forwardRef, useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Button, type ButtonVariant } from './Button.js'
+import { IconChevronRightOutline14 } from './icons.js'
 import styles from './Layout.module.css'
 
 /** Status line beneath a setting label; `error` styles it in the danger token. */
@@ -8,6 +9,60 @@ export type SettingStatus = {
   readonly text: string
   readonly error?: boolean
 }
+
+export type SettingsPageHeaderProps = {
+  readonly title: ReactNode
+  readonly description?: ReactNode
+  readonly action?: ReactNode
+  readonly className?: string
+}
+
+/** Top-of-tab title header anchoring every top-level Settings pane. */
+export const SettingsPageHeader = ({
+  title,
+  description,
+  action,
+  className,
+}: SettingsPageHeaderProps) => (
+  <header className={clsx(styles.settingsHeader, className)}>
+    <div className={styles.settingsHeaderText}>
+      <h1 className={styles.settingsTitle}>{title}</h1>
+      {description ? <p className={styles.settingsDescription}>{description}</p> : null}
+    </div>
+    {action ? <div className={styles.settingsHeaderAction}>{action}</div> : null}
+  </header>
+)
+
+export type SettingSectionProps = {
+  readonly title?: ReactNode
+  readonly description?: ReactNode
+  readonly action?: ReactNode
+  /** Wraps children in a sunken bordered card with inset row padding and hairline dividers. */
+  readonly grouped?: boolean
+  readonly className?: string
+  readonly children?: ReactNode
+}
+
+/** Titled Settings section optionally grouping its rows inside an inset sunken card. */
+export const SettingSection = ({
+  title,
+  description,
+  action,
+  grouped = true,
+  className,
+  children,
+}: SettingSectionProps) => (
+  <section className={clsx(styles.settingSection, className)}>
+    {title || action ? (
+      <div className={styles.settingSectionHeader}>
+        {title ? <h2 className={styles.settingSectionTitle}>{title}</h2> : <span />}
+        {action ? <div className={styles.settingSectionAction}>{action}</div> : null}
+      </div>
+    ) : null}
+    {description ? <p className={styles.settingSectionDescription}>{description}</p> : null}
+    {grouped ? <div className={styles.settingCard}>{children}</div> : children}
+  </section>
+)
 
 export type SettingGroupProps = {
   className?: string
@@ -61,6 +116,37 @@ export const SettingRow = ({
   </div>
 )
 
+export type SettingLinkRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & {
+  readonly label: ReactNode
+  readonly description?: ReactNode
+  readonly trailing?: ReactNode
+}
+
+/** Full-row clickable Settings navigation/drill-in button with trailing chevron. */
+export const SettingLinkRow = forwardRef<HTMLButtonElement, SettingLinkRowProps>(
+  function SettingLinkRow({ label, description, trailing, className, ...props }, ref) {
+    return (
+      <button
+        ref={ref}
+        type="button"
+        className={clsx(styles.settingRow, styles.settingLinkRow, className)}
+        {...props}
+      >
+        <span className={styles.settingText}>
+          <span className={styles.settingLabel}>{label}</span>
+          {description ? <span className={styles.settingDescription}>{description}</span> : null}
+        </span>
+        <span className={styles.settingLinkTrailing}>
+          {trailing ? <span className={styles.settingLinkMeta}>{trailing}</span> : null}
+          <span className={styles.settingLinkChevron} aria-hidden="true">
+            <IconChevronRightOutline14 />
+          </span>
+        </span>
+      </button>
+    )
+  }
+)
+
 export type SettingInlineConfirmProps = {
   confirming: boolean
   triggerLabel: string
@@ -111,7 +197,8 @@ export const SettingInlineConfirm = ({
       <Button
         ref={triggerRef}
         variant={triggerVariant}
-        size="m"
+        size="s"
+        shape="rounded"
         disabled={disabled || busy}
         onClick={onOpen}
       >
@@ -121,12 +208,26 @@ export const SettingInlineConfirm = ({
   }
 
   const cancelButton = (
-    <Button ref={cancelRef} variant="outlined" size="m" disabled={busy} onClick={onCancel}>
+    <Button
+      ref={cancelRef}
+      variant="outlined"
+      size="s"
+      shape="rounded"
+      disabled={busy}
+      onClick={onCancel}
+    >
       {cancelLabel}
     </Button>
   )
   const confirmButton = (
-    <Button variant={confirmVariant} size="m" loading={busy} disabled={busy} onClick={onConfirm}>
+    <Button
+      variant={confirmVariant}
+      size="s"
+      shape="rounded"
+      loading={busy}
+      disabled={busy}
+      onClick={onConfirm}
+    >
       {confirmLabel}
     </Button>
   )

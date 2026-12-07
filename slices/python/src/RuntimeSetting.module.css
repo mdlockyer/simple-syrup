@@ -1,0 +1,6 @@
+@layer slice {
+  .hostDirActions {
+    display: flex;
+    gap: var(--ui-space-2);
+  }
+}

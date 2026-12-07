@@ -42,11 +42,16 @@ import {
 } from '../cells/tools/index.js'
 import {
   collectWorkspaceArtifacts,
+  createMemorySessionWorkspace,
   LIST_FILES_TOOL_NAME,
   makeArtifactKey,
   makeUploadPreviewKey,
+  PREVIEW_SCREENSHOT_TOOL_NAME,
   READ_FILE_TOOL_NAME,
+  WRITE_FILE_TOOL_NAME,
   type FileRecord,
+  type SessionWorkspaceHost,
+  type WorkspaceDiskEntry,
 } from '../kernel/index.js'
 
 export type {
@@ -56,15 +61,25 @@ export type {
   WorkspaceViews,
 } from '../cells/preview/index.js'
 export type { FileToolDefinition, PreviewToolRunResult } from '../cells/tools/index.js'
-export type { FileRecord } from '../kernel/index.js'
+export type {
+  FileRecord,
+  PreviewCaptureRequest,
+  PreviewCaptureResult,
+  SessionWorkspaceHost,
+  WorkspaceDiskEntry,
+} from '../kernel/index.js'
 
 export type WorkspaceFilesDeps = {
   readonly log: EventLog
   /** This slice's slot in the app's right-hand panel. */
   readonly panel: PanelSlot
-  /** Desktop isolated preview webview for HTML and PDF files. */
+  /** Desktop isolated preview webview for HTML and PDF files, plus offscreen capture. */
   readonly host: PreviewHost
-  /** Domain-blind blob store for reading and persisting file bytes. */
+  /** Per-session `outputs/` filesystem host (defaults to an instance-scoped in-memory workspace). */
+  readonly workspace?: SessionWorkspaceHost
+  /** Optional read-only provider of active host directories when Sandbox is off. */
+  readonly getHostDirs?: (sessionId: string) => readonly string[]
+  /** Domain-blind blob store for reading and persisting versioned file snapshots. */
   readonly blobs?: BlobStore
   /** Legacy read-only file loader (used when `blobs` is not supplied). */
   readonly loadFile?: (fileId: string) => Promise<Blob | undefined>
@@ -112,6 +127,7 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
   const notify = deps.notify ?? noopNoticePort
   const newId = deps.newId ?? (() => crypto.randomUUID())
   const blobs = deps.blobs
+  const workspace = deps.workspace ?? createMemorySessionWorkspace()
   const loadFile = blobs
     ? (fileId: string) => blobs.get(fileId)
     : (deps.loadFile ?? (async () => undefined))
@@ -119,6 +135,7 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
   const useFilesBySession = create<{ bySession: Record<string, readonly FileRecord[]> }>(() => ({
     bySession: {},
   }))
+  const hydratedSessions = new Set<string>()
 
   const getRecords = (sessionId: string): readonly FileRecord[] =>
     Object.hasOwn(useFilesBySession.getState().bySession, sessionId)
@@ -131,6 +148,31 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
         ? (current.bySession[sessionId] ?? EMPTY_FILE_RECORDS)
         : EMPTY_FILE_RECORDS
     )
+
+  /** Lazily hydrates latest presented blobs into `outputs/` for imported or pre-existing chats. */
+  const hydrateOutputs = async (sessionId: string): Promise<void> => {
+    if (hydratedSessions.has(sessionId)) {
+      return
+    }
+    hydratedSessions.add(sessionId)
+    const artifacts = collectWorkspaceArtifacts(getRecords(sessionId))
+    if (artifacts.length === 0) {
+      return
+    }
+    const existing = await workspace.list(sessionId).catch(() => [] as WorkspaceDiskEntry[])
+    const existingPaths = new Set(existing.map((entry) => entry.path.toLowerCase()))
+    for (const artifact of artifacts) {
+      if (existingPaths.has(artifact.path.toLowerCase())) {
+        continue
+      }
+      const blob = await loadFile(artifact.latest.fileId)
+      if (!blob) {
+        continue
+      }
+      const bytes = new Uint8Array(await blob.arrayBuffer())
+      await workspace.write(sessionId, artifact.path, bytes).catch(() => {})
+    }
+  }
 
   const unsubscribers = [
     deps.log.subscribe<SessionFilesChanged>(
@@ -149,6 +191,8 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
     }),
     deps.log.subscribe<SessionDeleted>('SessionDeleted', ({ fact }) => {
       state.disposeSessionPreview(fact.sessionId)
+      hydratedSessions.delete(fact.sessionId)
+      void workspace.deleteSession(fact.sessionId).catch(() => {})
       useFilesBySession.setState((current) => {
         if (!Object.hasOwn(current.bySession, fact.sessionId)) {
           return current
@@ -162,6 +206,8 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
     }),
     deps.log.subscribe<SessionHistoryReplaced>('SessionHistoryReplaced', () => {
       state.clearAllSessionPreviews()
+      hydratedSessions.clear()
+      void workspace.deleteSession().catch(() => {})
       useFilesBySession.setState({ bySession: {} })
     }),
   ]
@@ -230,12 +276,31 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
       return PREVIEW_TOOLS.find((tool) => tool.name === name) ?? null
     },
     handles: (name) => PREVIEW_TOOL_NAMES.has(name),
-    effectOf: (name) =>
-      name === READ_FILE_TOOL_NAME || name === LIST_FILES_TOOL_NAME ? 'read' : 'artifact',
+    effectOf: (name) => {
+      if (
+        name === READ_FILE_TOOL_NAME ||
+        name === LIST_FILES_TOOL_NAME ||
+        name === PREVIEW_SCREENSHOT_TOOL_NAME
+      ) {
+        return 'read'
+      }
+      if (name === WRITE_FILE_TOOL_NAME) {
+        return 'session'
+      }
+      return 'artifact'
+    },
     run: async (call, ctx) => {
+      if (call.name === PREVIEW_SCREENSHOT_TOOL_NAME) {
+        await hydrateOutputs(ctx.sessionId)
+      }
       const outcome = await runPreviewTool(call.name, call.input, {
         records: getRecords(ctx.sessionId),
         replyId: ctx.replyId,
+        sessionId: ctx.sessionId,
+        workspace,
+        hostDirs: deps.getHostDirs?.(ctx.sessionId),
+        capture: deps.host.capture,
+        renderMermaidSvg: deps.views.renderMermaidSvg,
         loadFile,
         newId,
         inputJson: ctx.inputJson ?? call.inputJson,
@@ -275,6 +340,8 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
         status: outcome.status,
         durationMs: outcome.durationMs,
         payload: outcome.fileAction,
+        ...(outcome.images ? { images: outcome.images } : {}),
+        ...(outcome.previewImages ? { previewImages: outcome.previewImages } : {}),
         ...(delivered ? { files: delivered } : {}),
       }
     },
@@ -283,13 +350,15 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
       entries: readonly ActivityStepEntry[]
     ): CompactionLedgerSection | null => {
       const saved = new Map<string, { path: string; title?: string; version?: number }>()
+      const drafts = new Map<string, { path: string }>()
       const failed = new Map<string, { path: string; tool: string; reason: string }>()
       for (const { call, result } of entries) {
         if (
           !result ||
           result.status === 'running' ||
           call.name === READ_FILE_TOOL_NAME ||
-          call.name === LIST_FILES_TOOL_NAME
+          call.name === LIST_FILES_TOOL_NAME ||
+          call.name === PREVIEW_SCREENSHOT_TOOL_NAME
         ) {
           continue
         }
@@ -302,8 +371,15 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
             const path = file.path ?? file.name
             const key = makeArtifactKey(path)
             saved.set(key, { path, title: file.title, version: file.version })
+            drafts.delete(key)
             failed.delete(key)
           }
+        } else if (result.status === 'ok' && inputPath) {
+          const key = makeArtifactKey(inputPath)
+          if (!saved.has(key)) {
+            drafts.set(key, { path: inputPath })
+          }
+          failed.delete(key)
         } else if (result.status === 'error' && inputPath) {
           const key = makeArtifactKey(inputPath)
           const firstLine = result.content.split('\n')[0]?.trim().slice(0, 160) || 'error'
@@ -316,10 +392,13 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
         const meta = file.title ? `${version}, ${file.title}` : version
         lines.push(`- \`${file.path}\` (${meta})`)
       }
+      for (const draft of drafts.values()) {
+        lines.push(`- \`${draft.path}\` (draft in outputs/)`)
+      }
       for (const err of failed.values()) {
         lines.push(`- \`${err.path}\` (${err.tool} failed: ${err.reason})`)
       }
-      if (saved.size > 0) {
+      if (saved.size > 0 || drafts.size > 0) {
         lines.push('Use `read_file` to inspect the full current content of any saved file.')
       }
       return lines.length > 0 ? { title: 'Workspace files', lines } : null
@@ -340,11 +419,16 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
     run: (
       toolName: string,
       input: unknown,
-      options: { records: readonly FileRecord[]; replyId: string }
+      options: { records: readonly FileRecord[]; replyId: string; sessionId?: string }
     ): Promise<PreviewToolRunResult> =>
       runPreviewTool(toolName, input, {
         records: options.records,
         replyId: options.replyId,
+        sessionId: options.sessionId,
+        workspace,
+        hostDirs: options.sessionId ? deps.getHostDirs?.(options.sessionId) : undefined,
+        capture: deps.host.capture,
+        renderMermaidSvg: deps.views.renderMermaidSvg,
         loadFile,
         newId,
       }),
@@ -381,6 +465,7 @@ export const createWorkspaceFilesSlice = (deps: WorkspaceFilesDeps) => {
       views: deps.views,
       useSessionFiles,
       loadFile,
+      hydrateOutputs,
       saveFile: deps.saveFile,
       copyText: deps.copyText,
       notify,

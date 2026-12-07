@@ -2,7 +2,7 @@
   .pill {
     display: inline-flex;
     align-items: center;
-    gap: var(--ui-space-2);
+    gap: var(--ui-space-1-5);
     flex-shrink: 1;
     min-width: 0;
     max-width: 100%;
@@ -30,9 +30,8 @@
       background-color: var(--ui-interactive-active);
     }
 
-    /* Coral like the focus rings in the menu it opens. */
     &:focus-visible {
-      outline: 2px solid var(--ui-brand-mark);
+      outline: 2px solid var(--ui-focus-ring);
       outline-offset: 2px;
     }
 
@@ -60,6 +59,21 @@
     white-space: nowrap;
   }
 
+  .pillIndicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .pillIndicatorSuccess {
+    color: var(--ui-success-text);
+  }
+
+  .pillIndicatorMuted {
+    color: var(--ui-text-muted);
+  }
+
   @container (max-width: 440px) {
     .model {
       max-width: 120px;
@@ -71,13 +85,6 @@
      default 16px. */
   .menu {
     --morph-menu-radius: calc(var(--ui-radius-lg) + var(--ui-space-1));
-    /* On states (switch track, checked tool icon, slider fill) and focus rings use the brand
-       coral, not blue. The coral clears 3:1 on the menu in both themes. */
-    --ui-focus-ring: var(--ui-brand-mark);
-    --switch-on: var(--ui-brand-mark);
-    --switch-on-icon: var(--ui-brand-mark);
-    --detent-slider-fill: var(--ui-brand-mark);
-
     width: 296px;
     padding: var(--ui-space-1-5);
   }
@@ -127,32 +134,8 @@
     padding: var(--ui-space-1-5) var(--ui-space-2-5) var(--ui-space-2);
   }
 
-  /* Label and value share one line, so the track below can run the menu's full width. */
-  .reasoningHead {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--ui-space-2);
-  }
-
   .reasoningTitle {
     font: var(--ui-type-caption-strong);
-    color: var(--ui-text-muted);
-  }
-
-  .reasoningValue {
-    font: var(--ui-type-label-strong);
-    font-variant-numeric: tabular-nums;
-    color: var(--ui-text-primary);
-  }
-
-  .reasoningOff .reasoningValue {
-    color: var(--ui-text-muted);
-  }
-
-  .reasoningHint {
-    margin: 0;
-    font: var(--ui-type-caption);
     color: var(--ui-text-muted);
   }
 

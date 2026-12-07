@@ -43,6 +43,11 @@
     user-select: none;
   }
 
+  :root[data-file-dragging='true'],
+  :root[data-file-dragging='true'] * {
+    cursor: copy !important;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

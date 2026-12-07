@@ -3,7 +3,7 @@ import type {
   CompactionLedgerSection,
   ToolCapability,
 } from '@simple-syrup/lib-tools'
-import { IconGlobeLanguageOutline14 } from '@simple-syrup/lib-ui'
+import { IconGlobeLanguageOutline14, SettingRow, Switch } from '@simple-syrup/lib-ui'
 import type { HttpFetch, KeyValueStore, SecretSlot } from '@simple-syrup/spine/ports'
 import { createElement, useSyncExternalStore, type ComponentType } from 'react'
 import {
@@ -116,6 +116,7 @@ export type WebResearchSlice = {
   setApiKey(apiKey: string | null): Promise<void>
   useKeyEditor(): KeyEditor
   KeySettings: ComponentType<{ editor: KeyEditor }>
+  ToolSetting: ComponentType
   dispose(): void
 }
 
@@ -476,7 +477,7 @@ export const createWebResearchSlice = (deps: WebResearchDeps): WebResearchSlice 
   const BoundKeySettings: ComponentType<{ editor: KeyEditor }> = ({ editor }) =>
     createElement(KeySettings, { editor })
 
-  let searchEnabled = deps.store.get(SEARCH_TOGGLE_KEY) === 'true'
+  let searchEnabled = deps.store.get(SEARCH_TOGGLE_KEY) !== 'false'
   const toggleListeners = new Set<() => void>()
   const setSearchEnabled = (next: boolean) => {
     if (searchEnabled === next) {
@@ -514,6 +515,7 @@ export const createWebResearchSlice = (deps: WebResearchDeps): WebResearchSlice 
           toggleListeners.delete(listener)
         }
       },
+      showInComposer: false,
     },
     declareTools: ({ questionText, enabledCapabilities }) =>
       declareTools({
@@ -670,6 +672,30 @@ export const createWebResearchSlice = (deps: WebResearchDeps): WebResearchSlice 
     },
   }
 
+  const subscribeToggle = (listener: () => void) => {
+    toggleListeners.add(listener)
+    return () => {
+      toggleListeners.delete(listener)
+    }
+  }
+  const ToolSetting = () => {
+    const t = webResearchMessages.useTranslate()
+    const enabled = useSyncExternalStore(
+      subscribeToggle,
+      () => searchEnabled,
+      () => searchEnabled
+    )
+    return createElement(SettingRow, {
+      label: t('webSearchToggleLabel'),
+      description: t('webSearchToolDescription'),
+      action: createElement(Switch, {
+        checked: enabled,
+        'aria-label': t('webSearchToggleLabel'),
+        onChange: setSearchEnabled,
+      }),
+    })
+  }
+
   return {
     toolNames,
     instructions: REPLY_WEB_INSTRUCTIONS,
@@ -694,30 +720,11 @@ export const createWebResearchSlice = (deps: WebResearchDeps): WebResearchSlice 
     setApiKey: keys.setApiKey,
     useKeyEditor: createUseKeyEditor(keys, client.verifyKey),
     KeySettings: BoundKeySettings,
+    ToolSetting,
     dispose: () => {
       replyScrapes.clear()
       toggleListeners.clear()
       keys.dispose()
     },
-  }
-}
-
-/** Standalone Firecrawl key settings controller for the native Settings window. */
-export const createFirecrawlKeySettings = (deps: {
-  readonly fetch: HttpFetch
-  readonly secret: SecretSlot
-  readonly params?: Partial<FirecrawlParams>
-  readonly openExternal?: (url: string) => void | Promise<void>
-}) => {
-  const params: FirecrawlParams = { ...DEFAULT_FIRECRAWL_PARAMS, ...deps.params }
-  const client = createFirecrawlClient(deps.fetch, params)
-  const keys = createKeyStore({ secret: deps.secret })
-  const BoundKeySettings: ComponentType<{ editor: KeyEditor }> = ({ editor }) =>
-    createElement(KeySettings, { editor, openExternal: deps.openExternal })
-  return {
-    hydrate: keys.hydrate,
-    useKeyEditor: createUseKeyEditor(keys, client.verifyKey),
-    KeySettings: BoundKeySettings,
-    dispose: keys.dispose,
   }
 }

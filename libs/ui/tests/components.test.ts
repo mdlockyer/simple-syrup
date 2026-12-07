@@ -204,6 +204,23 @@ describe('libs/ui accessibility and slip-prevention invariants', () => {
     assert.match(bare, /class="root fill disabled"/)
     assert.doesNotMatch(bare, /class="readout"/)
     assert.match(bare, /type="range"[^>]*disabled=""/)
+
+    // Always-on floor (`trackMin: 0`, `min: 1`) keeps the leading segment filled and thumb off 0%.
+    const floored = renderToStaticMarkup(
+      createElement(DetentSlider, {
+        trackMin: 0,
+        min: 1,
+        max: 4,
+        value: 1,
+        readout: false,
+        ariaLabel: 'Effort',
+        onChange: () => {},
+      })
+    )
+    assert.equal(floored.match(/class="segment( segmentFilled)?"/g)?.length, 4)
+    assert.equal(floored.match(/class="segment segmentFilled"/g)?.length, 1)
+    assert.match(floored, /class="thumb" style="left:25%"/)
+    assert.match(floored, /aria-valuemin="1"[^>]*aria-valuenow="1"/)
   })
 
   it('marks MenuRow buttons for row navigation and states the current choice', () => {

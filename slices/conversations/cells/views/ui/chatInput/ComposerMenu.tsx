@@ -12,12 +12,14 @@ import {
 import clsx from 'clsx'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslate } from '../../../../kernel/index.js'
+import type { ComposerPillIndicator } from '../../views.js'
 import styles from './ComposerMenu.module.css'
 
 export type ComposerToolSwitch = {
   key: string
   label: string
-  icon: ReactNode
+  pillIndicator?: ComposerPillIndicator | null
+  icon?: ReactNode
   checked: boolean
   onToggle: () => void
 }

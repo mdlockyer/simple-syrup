@@ -29,7 +29,7 @@ import { runAgent, type AgentOutcome, type RunAgentInput } from './runAgent.js'
 import { buildSubagentOrientation, createChildPostTool } from './tools.js'
 
 type StopReason = Extract<AgentRunState, { status: 'stopped' }>['reason']
-const STOP_REASONS: readonly StopReason[] = ['user', 'lead', 'interrupted', 'roundLimit']
+const STOP_REASONS: readonly StopReason[] = ['user', 'lead', 'interrupted']
 
 const stopReasonOf = (signal: AbortSignal): StopReason =>
   STOP_REASONS.find((reason) => reason === signal.reason) ?? 'user'
@@ -345,7 +345,10 @@ export const createReplySubagentRuntime = (options: {
       if (ctx.declaredToolNames && !ctx.declaredToolNames.has(name)) {
         continue
       }
-      if (tools.effectOf(name) !== 'read' || tools.agentProfile(name) !== null) {
+      const canCall = tools.canAgentCall
+        ? tools.canAgentCall(name)
+        : tools.effectOf(name) === 'read'
+      if (!canCall || tools.agentProfile(name) !== null) {
         continue
       }
       const described = tools.describe(name, 'agent')
@@ -519,15 +522,16 @@ export const createReplySubagentRuntime = (options: {
               }
           return
         }
+        const childEffect = tools.effectOf(childCall.name)
         if (
           !allowedToolNames.has(childCall.name) ||
-          tools.effectOf(childCall.name) !== 'read' ||
+          (childEffect !== 'read' && childEffect !== 'session') ||
           tools.agentProfile(childCall.name) !== null
         ) {
           results[index] = {
             type: 'tool_result',
             tool_use_id: childCall.id,
-            content: `Error: tool "${childCall.name}" is not allowed for subagent "${profileId}". Subagents may only use their assigned read-only tools${hasBoard ? ' and "post"' : ''}.`,
+            content: `Error: tool "${childCall.name}" is not allowed for subagent "${profileId}". Subagents may only use their assigned tools${hasBoard ? ' and "post"' : ''}.`,
             status: 'error',
           }
           return
@@ -536,7 +540,12 @@ export const createReplySubagentRuntime = (options: {
           sessionId: ctx.sessionId,
           replyId: ctx.replyId,
           signal,
-          caller: { kind: 'agent', profile: profileId, runId },
+          caller: {
+            kind: 'agent',
+            profile: profileId,
+            runId,
+            ...(profile.sandboxed !== undefined ? { sandboxed: profile.sandboxed } : {}),
+          },
           ...(childCall.inputJson !== undefined ? { inputJson: childCall.inputJson } : {}),
           citedUrls: new Map(),
           isActive: ctx.isActive,

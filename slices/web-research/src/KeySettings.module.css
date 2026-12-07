@@ -1,31 +1,4 @@
 @layer slice {
-  .section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ui-space-2-5);
-    margin-top: var(--ui-space-6);
-    padding-top: var(--ui-space-5);
-    border-top: 1px solid var(--ui-border-subtle);
-  }
-
-  .sectionHeader {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ui-space-2);
-    font: var(--ui-type-micro);
-    font-weight: 500;
-    color: var(--ui-text-muted);
-  }
-
-  .description {
-    margin: 0;
-    font: var(--ui-type-micro);
-    font-weight: 400;
-    line-height: var(--ui-leading-sm);
-    color: var(--ui-text-muted);
-  }
-
   .form {
     display: flex;
     flex-direction: column;
@@ -33,19 +6,15 @@
   }
 
   .caption {
-    font: var(--ui-type-caption);
+    font: var(--ui-type-micro);
+    font-weight: 400;
     color: var(--ui-text-muted);
-  }
-
-  .statusError {
-    font: var(--ui-type-caption);
-    color: var(--ui-danger-text);
   }
 
   .savedIdentity {
     display: inline-flex;
     align-items: center;
-    gap: var(--ui-space-2-5);
+    gap: var(--ui-space-2);
     min-width: 0;
   }
 
@@ -70,7 +39,6 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--ui-space-2);
-    padding-top: var(--ui-space-0-5);
+    gap: var(--ui-space-1-5);
   }
 }

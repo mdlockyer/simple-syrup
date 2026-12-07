@@ -8,8 +8,9 @@
     height: var(--ui-control-xs);
     padding: 0 var(--ui-space-2-5);
     border-radius: var(--ui-radius-sm);
-    border: 1px solid var(--ui-border-default);
-    background-color: var(--ui-surface-overlay);
+    border: none;
+    background-color: var(--ui-surface-input);
+    box-shadow: var(--ui-elevation-1);
     color: var(--ui-text-secondary);
     font: var(--ui-type-micro);
     font-variant-numeric: tabular-nums;
@@ -17,7 +18,6 @@
     cursor: pointer;
     transition:
       background-color var(--ui-duration-normal) var(--ui-ease-standard),
-      border-color var(--ui-duration-normal) var(--ui-ease-standard),
       color var(--ui-duration-normal) var(--ui-ease-standard);
 
     svg {
@@ -46,12 +46,13 @@
 
   .ghost {
     background-color: transparent;
+    box-shadow: none;
   }
 
   .active {
     color: var(--ui-accent-text);
-    border-color: var(--ui-accent-border);
     background-color: var(--ui-accent-subtle);
+    box-shadow: none;
     font-weight: 600;
 
     @media (hover: hover) {

@@ -28,11 +28,12 @@
   }
 
   .files {
+    --message-file-image-size: 120px;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: flex-end;
-    gap: var(--ui-space-2-5);
+    gap: var(--ui-space-2);
     max-width: 100%;
     margin-bottom: var(--ui-space-2);
   }

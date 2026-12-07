@@ -19,20 +19,6 @@
     border: 0;
   }
 
-  .viewDescRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ui-space-3);
-    min-width: 0;
-  }
-
-  .viewCount {
-    font: var(--ui-type-caption);
-    font-variant-numeric: tabular-nums;
-    color: var(--ui-text-muted);
-  }
-
   .viewBody {
     display: flex;
     flex-direction: column;
@@ -47,16 +33,27 @@
     gap: var(--ui-space-2);
     height: var(--ui-control-md);
     padding: 0 var(--ui-space-3);
-    border-radius: var(--ui-radius-md);
-    border: 1px solid var(--ui-border-control);
-    background-color: var(--ui-surface-sunken);
-    transition:
-      border-color var(--ui-duration-fast) var(--ui-ease-standard),
-      box-shadow var(--ui-duration-fast) var(--ui-ease-standard);
+    border-radius: var(--ui-radius-sm);
+    background-color: var(--ui-surface-input);
+    box-shadow: var(--ui-elevation-1);
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    transition: box-shadow var(--ui-duration-fast) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover:not(:focus-within) {
+        box-shadow:
+          0 0 0 1px var(--ui-border-strong),
+          var(--ui-elevation-1);
+      }
+    }
 
     &:focus-within {
-      border-color: var(--ui-focus-ring);
-      box-shadow: 0 0 0 1px var(--ui-focus-ring);
+      box-shadow:
+        0 0 0 1px var(--ui-focus-ring),
+        var(--ui-elevation-1);
+      outline: 2px solid transparent;
+      outline-offset: 0;
     }
   }
 

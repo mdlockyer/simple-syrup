@@ -28,27 +28,28 @@ with zero privileged fallback, zero BYOK on/off switch, and zero cross-slice acc
 
 `createProvidersSlice(deps)` returns:
 
-| Member                                                   | Meaning                                                                                                                  |
-| :------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- |
-| `getState()` / `subscribe` / `useState()`                | Snapshot: `ready`, `activeModel`, `connectedProviderIds`, `providers`, `customEndpoints`, `catalog`, `catalogUpdatedAt`. |
-| `hydrate()`                                              | Loads stored provider keys from `secrets`, reconciles newly migrated keys, and triggers 24h `models.dev` refresh.        |
-| `setActiveModel(qualifiedId)`                            | Selects the active model (`<providerId>/<modelId>`, or `null` when clearing).                                            |
-| `detectProviderFromKey(rawKey)`                          | Pure prefix detector returning a matched provider ID or candidate list for ambiguous `sk-` keys.                         |
-| `verifyAndConnectProvider(providerId, apiKey, options?)` | Verifies key at zero cost (`GET /models` or OpenRouter `GET /key`), saves key only if valid, auto-enables top models.    |
-| `removeProvider(providerId)`                             | Clears key and provider config, failing `activeModel` over to the next enabled model (or `null` if none remain).         |
-| `toggleModel(providerId, modelId, enabled)`              | Enables/disables one model in the composer picker and reconciles `activeModel` if the active model was disabled.         |
-| `setProviderBaseUrl(providerId, baseUrl)`                | Optional base URL override for any built-in provider (including DeepSeek).                                               |
-| `probeCustomEndpoint(params)`                            | Probes `<baseUrl>/models` (optionally using a stored key via `endpointId`) for Ollama/LM Studio/proxies.                 |
-| `saveCustomEndpoint(config, apiKey?)`                    | Adds or updates a custom Chat Completions, Responses, Anthropic, Gemini Interactions, Gemini, or DeepSeek endpoint.      |
-| `probeAndSaveCustomEndpoint(params)`                     | Probes and saves/edits a custom endpoint, preserving stored keys and `allowEmptyKey` when left blank.                    |
-| `removeCustomEndpoint(id)`                               | Deletes a custom endpoint and its key, reconciling `activeModel`.                                                        |
-| `refreshCatalog(force?)`                                 | Refreshes `models.dev` via `ETag` (respecting 24h TTL unless `force: true`).                                             |
-| `listEnabledModelOptions()`                              | All enabled models across connected built-in providers and configured custom endpoints, in featured order.               |
-| `createRouter()`                                         | Returns a `ModelProvider` router over all configured peers (explicit unconfigured state when none are configured).       |
-| `ProvidersSettings`                                      | Settings → API Keys unified providers view (always active, no BYOK toggle).                                              |
-| `hasModelChoice()`, `ModelList({ onPicked })`            | Whether the composer can offer a model choice (`>= 2` enabled models), and the grouped model picker list.                |
-| `FirstRun({ needsModel, chatOpen, children })`           | The first-run screen in place of a new chat while no model is set up; the children otherwise.                            |
-| `dispose()`                                              | Aborts in-flight catalog refreshes and first-run work, clears listeners and timers.                                      |
+| Member                                                   | Meaning                                                                                                                              |
+| :------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `getState()` / `subscribe` / `useState()`                | Snapshot: `ready`, `activeModel`, `connectedProviderIds`, `keyHints`, `providers`, `customEndpoints`, `catalog`, `catalogUpdatedAt`. |
+| `hydrate()`                                              | Loads stored provider keys from `secrets`, reconciles newly migrated keys, and triggers 24h `models.dev` refresh.                    |
+| `setActiveModel(qualifiedId)`                            | Selects the active model (`<providerId>/<modelId>`, or `null` when clearing).                                                        |
+| `detectProviderFromKey(rawKey)`                          | Pure prefix detector returning a matched provider ID or candidate list for ambiguous `sk-` keys.                                     |
+| `verifyAndConnectProvider(providerId, apiKey, options?)` | Verifies key at zero cost (`GET /models` or OpenRouter `GET /key`), saves key only if valid, auto-enables top models.                |
+| `verifyProvider(providerId, options?)`                   | Verifies a connected provider's stored key against its effective base URL without exposing the raw secret to callers.                |
+| `removeProvider(providerId)`                             | Clears key and provider config, failing `activeModel` over to the next enabled model (or `null` if none remain).                     |
+| `toggleModel(providerId, modelId, enabled)`              | Enables/disables one model in the composer picker and reconciles `activeModel` if the active model was disabled.                     |
+| `setProviderBaseUrl(providerId, baseUrl)`                | Optional base URL override for any built-in provider (including DeepSeek).                                                           |
+| `probeCustomEndpoint(params)`                            | Probes `<baseUrl>/models` (optionally using a stored key via `endpointId`) for Ollama/LM Studio/proxies.                             |
+| `saveCustomEndpoint(config, apiKey?)`                    | Adds or updates a custom Chat Completions, Responses, Anthropic, Gemini Interactions, Gemini, or DeepSeek endpoint.                  |
+| `probeAndSaveCustomEndpoint(params)`                     | Probes and saves/edits a custom endpoint, preserving stored keys and `allowEmptyKey` when left blank.                                |
+| `removeCustomEndpoint(id)`                               | Deletes a custom endpoint and its key, reconciling `activeModel`.                                                                    |
+| `refreshCatalog(force?)`                                 | Refreshes `models.dev` via `ETag` (respecting 24h TTL unless `force: true`).                                                         |
+| `listEnabledModelOptions()`                              | All enabled models across connected built-in providers and configured custom endpoints, in featured order.                           |
+| `createRouter()`                                         | Returns a `ModelProvider` router over all configured peers (explicit unconfigured state when none are configured).                   |
+| `ProvidersSettings`                                      | Settings → API Keys unified providers view (always active, no BYOK toggle).                                                          |
+| `hasModelChoice()`, `ModelList({ onPicked })`            | Whether the composer can offer a model choice (`>= 2` enabled models), and the grouped model picker list.                            |
+| `FirstRun({ needsModel, chatOpen, children })`           | The first-run screen in place of a new chat while no model is set up; the children otherwise.                                        |
+| `dispose()`                                              | Aborts in-flight catalog refreshes and first-run work, clears listeners and timers.                                                  |
 
 `deps` accepts optional `setupHost` (`signInWithOpenRouter`, `listEnvKeyNames`, `readEnvKey`).
 
@@ -59,8 +60,10 @@ with zero privileged fallback, zero BYOK on/off switch, and zero cross-slice acc
    When no model is configured, `createRouter()` reports `isConfigured() === false` and rejects
    streams with a 401 `ApiError` rather than falling back to a hardcoded provider.
 2. **Verify before saving.** `verifyAndConnectProvider` never persists an unverified key.
-3. **Zero secrets in `KeyValueStore`.** Provider keys live exclusively in `0600` files via the
-   required `ProviderSecretStore` port, never in `simple-syrup:byok-config` or `KeyValueStore`.
+3. **Zero secrets in `KeyValueStore` or UI state.** Provider keys live exclusively in `0600` files via
+   the required `ProviderSecretStore` port, never in `simple-syrup:byok-config` or `KeyValueStore`.
+   `keyHints` exposes only redacted non-secret display masks (prefix + bullets + last 4 chars for
+   sufficiently long keys, or all bullets for short keys).
 4. **Silent migration & active-model reconciliation.** On `hydrate()`, any connected built-in
    provider key in `secrets` without a matching `providers[id]` record (such as a migrated legacy
    `api-key` → `provider-keys/deepseek`) auto-enables its curated default models. Whenever

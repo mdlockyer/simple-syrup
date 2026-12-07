@@ -1,0 +1,248 @@
+@layer slice {
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-1-5);
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+    height: var(--ui-control-md);
+    padding: 0 var(--ui-space-2-5);
+    border: none;
+    border-radius: var(--ui-radius-pill);
+    background-color: transparent;
+    color: var(--ui-text-secondary);
+    font: var(--ui-type-label-strong);
+    cursor: pointer;
+    outline: none;
+    transition:
+      background-color var(--ui-duration-normal) var(--ui-ease-standard),
+      color var(--ui-duration-normal) var(--ui-ease-standard),
+      box-shadow var(--ui-duration-normal) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background-color: var(--ui-interactive-hover);
+        color: var(--ui-text-primary);
+      }
+    }
+
+    &:active:not(:disabled) {
+      background-color: var(--ui-interactive-active);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      color: var(--ui-text-disabled);
+      cursor: not-allowed;
+    }
+
+    @media (pointer: coarse) {
+      height: var(--ui-control-xl);
+    }
+  }
+
+  .pillOpen {
+    background-color: var(--ui-interactive-active);
+    color: var(--ui-text-primary);
+  }
+
+  .pillDropPreview {
+    background-color: var(--ui-accent-subtle);
+    color: var(--ui-accent-text);
+    box-shadow:
+      0 0 0 1px var(--ui-accent-border),
+      var(--ui-elevation-1);
+  }
+
+  .pillIcon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .folderName {
+    min-width: 0;
+    max-width: 168px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @container (max-width: 440px) {
+    .folderName {
+      max-width: 104px;
+    }
+  }
+
+  /* Matches RunMenu + ModelList geometry and typography. */
+  .menu {
+    --morph-menu-radius: calc(var(--ui-radius-lg) + var(--ui-space-1));
+    width: 296px;
+    padding: var(--ui-space-1-5);
+  }
+
+  .sectionLabel {
+    padding: var(--ui-space-2) var(--ui-space-2-5) var(--ui-space-1);
+    font: var(--ui-type-caption-strong);
+    color: var(--ui-text-muted);
+  }
+
+  .filter {
+    margin: var(--ui-space-1) var(--ui-space-1) var(--ui-space-1-5);
+  }
+
+  .glideSurface {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: min(360px, 50vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Concentric inner radius (outer 20px minus 6px menu padding = 14px). */
+  .row {
+    border-radius: calc(var(--morph-menu-radius) - var(--ui-space-1-5));
+  }
+
+  /* A folder row's path (WorkingDirPicker.tsx: PathLabel). The leading folders give way first,
+     so a long path keeps its last folder whole; they never shrink below an ellipsis, so a path
+     whose last folder fills the row still shows that folders come before it. */
+  .path {
+    display: flex;
+    min-width: 0;
+  }
+
+  .pathHead {
+    flex: 0 1 auto;
+    min-width: 2ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pathLeaf {
+    flex: 0 0 auto;
+    max-width: calc(100% - 2ch);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rowWrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border-radius: calc(var(--morph-menu-radius) - var(--ui-space-1-5));
+
+    @media (hover: hover) {
+      &:hover .row {
+        background-color: var(--ui-interactive-hover);
+      }
+
+      [data-hover-glide-surface='active'] &:hover .row:not(:active) {
+        background-color: transparent;
+      }
+
+      &:hover .removeButton {
+        opacity: 1;
+      }
+    }
+
+    &:focus-within .removeButton {
+      opacity: 1;
+    }
+  }
+
+  /* Room for the remove button (32px with its inset in a 38px row) plus an 8px gap. */
+  .removableRow {
+    padding-right: calc(var(--ui-space-8) + var(--ui-space-2));
+  }
+
+  /*
+   * Remove button: a squircle inset 6px from the row's top, bottom and right edges, so its
+   * corners sit concentric with the row's 14px ones (26px in a 38px row). The fill is a masked
+   * layer behind the glyph because WebKit (Safari 27.2) has no `corner-shape`; the mask is the
+   * superellipse |x|^4 + |y|^4 = 1. The button keeps an 8px radius for its focus outline.
+   */
+  .removeButton {
+    position: absolute;
+    top: var(--ui-space-1-5);
+    right: var(--ui-space-1-5);
+    bottom: var(--ui-space-1-5);
+    aspect-ratio: 1;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-text-muted);
+    cursor: pointer;
+    opacity: 0;
+    outline: none;
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard);
+
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background-color: transparent;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M100 50L99.9 65.7L99.5 72.1L98.9 76.9L98.1 80.9L97 84.3L95.6 87.3L94 89.8L92 92L89.8 94L87.3 95.6L84.3 97L80.9 98.1L76.9 98.9L72.1 99.5L65.7 99.9L50 100L34.3 99.9L27.9 99.5L23.1 98.9L19.1 98.1L15.7 97L12.7 95.6L10.2 94L8 92L6 89.8L4.4 87.3L3 84.3L1.9 80.9L1.1 76.9L.5 72.1L.1 65.7L0 50L.1 34.3L.5 27.9L1.1 23.1L1.9 19.1L3 15.7L4.4 12.7L6 10.2L8 8L10.2 6L12.7 4.4L15.7 3L19.1 1.9L23.1 1.1L27.9 .5L34.3 .1L50 0L65.7 .1L72.1 .5L76.9 1.1L80.9 1.9L84.3 3L87.3 4.4L89.8 6L92 8L94 10.2L95.6 12.7L97 15.7L98.1 19.1L98.9 23.1L99.5 27.9L99.9 34.3Z'/%3E%3C/svg%3E")
+        center / 100% 100% no-repeat;
+      transition: background-color var(--ui-duration-fast) var(--ui-ease-standard);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--ui-text-primary);
+
+        &::before {
+          background-color: var(--ui-interactive-active);
+        }
+      }
+    }
+
+    &:focus-visible {
+      opacity: 1;
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: 1px;
+    }
+
+    @media (pointer: coarse) {
+      opacity: 1;
+    }
+  }
+
+  .empty {
+    margin: 0;
+    padding: var(--ui-space-2) var(--ui-space-2-5);
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+  }
+
+  .separator {
+    height: 1px;
+    margin: var(--ui-space-1-5) var(--ui-space-2-5);
+    background-color: var(--ui-border-subtle);
+  }
+}

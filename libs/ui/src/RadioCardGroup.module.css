@@ -16,18 +16,17 @@
     min-width: 128px;
     min-height: 82px;
     padding: var(--ui-space-4) var(--ui-space-6);
-    border: 1px solid var(--ui-border-default);
+    border: none;
     border-radius: var(--ui-radius-md);
-    background-color: transparent;
+    background-color: var(--ui-surface-input);
+    box-shadow: var(--ui-elevation-1);
     color: var(--ui-text-primary);
     font: var(--ui-type-label);
     text-align: center;
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
-    transition:
-      background-color var(--ui-duration-normal) var(--ui-ease-standard),
-      border-color var(--ui-duration-normal) var(--ui-ease-standard);
+    transition: background-color var(--ui-duration-normal) var(--ui-ease-standard);
 
     @media (hover: hover) {
       &:hover:not(:disabled) {
@@ -47,8 +46,8 @@
   }
 
   .selected {
-    border-color: var(--ui-accent-border);
     background-color: var(--ui-accent-subtle);
+    box-shadow: none;
 
     @media (hover: hover) {
       &:hover:not(:disabled) {

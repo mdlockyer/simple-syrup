@@ -27,8 +27,9 @@ use crate::mcp_types::{
     MAX_MCP_TOOL_OUTPUT_BYTES, MAX_MCP_UI_HTML_BYTES, McpCallOutcome, McpCompletionResult,
     McpConnectResult, McpDiagnostics, McpGetPromptResult, McpListChangedPayload,
     McpOAuthStartResult, McpPrimitivesSnapshot, McpProgressPayload, McpProtocolEra,
-    McpReadResourceResult, McpSecretPatch, McpSecretSummary, McpServerConfig, McpTaskOutcome,
-    parse_call_tool_outcome, parse_task_outcome, sanitize_server_id, truncate_utf8_bytes,
+    McpReadResourceResult, McpRoot, McpRootInput, McpSecretPatch, McpSecretSummary,
+    McpServerConfig, McpTaskOutcome, parse_call_tool_outcome, parse_task_outcome,
+    sanitize_server_id, truncate_utf8_bytes,
 };
 
 const MCP_PROGRESS_EVENT: &str = "mcp://progress";
@@ -61,6 +62,7 @@ pub struct McpState {
     oauth_cancels: Mutex<HashMap<String, oneshot::Sender<()>>>,
     last_stderr: Mutex<HashMap<String, String>>,
     staged_apps: Mutex<VecDeque<(String, StagedMcpApp)>>,
+    roots: Arc<Mutex<Vec<McpRoot>>>,
 }
 
 impl Default for McpState {
@@ -74,6 +76,7 @@ impl Default for McpState {
             oauth_cancels: Mutex::new(HashMap::new()),
             last_stderr: Mutex::new(HashMap::new()),
             staged_apps: Mutex::new(VecDeque::new()),
+            roots: Arc::new(Mutex::new(Vec::new())),
         }
     }
 }
@@ -444,6 +447,7 @@ pub async fn mcp_connect<R: tauri::Runtime>(
                 &args,
                 &merged_env,
                 cwd.as_deref(),
+                Arc::clone(&state.roots),
                 emitter,
             )
             .await
@@ -860,6 +864,85 @@ pub async fn mcp_task_action<R: tauri::Runtime>(
             Err(format!("MCP {method} failed ({code}): {message}"))
         }
     }
+}
+
+fn normalize_mcp_roots(inputs: Vec<McpRootInput>) -> Vec<McpRoot> {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for input in inputs {
+        let uri = if let Some(raw_uri) = input
+            .uri
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            if raw_uri.starts_with("file://") {
+                Some(raw_uri.to_string())
+            } else {
+                None
+            }
+        } else if let Some(raw_path) = input.path.as_deref().map(str::trim) {
+            let expanded = match raw_path {
+                "" | "~" => home.clone(),
+                p if p.starts_with("~/") => home.as_ref().map(|h| h.join(&p[2..])),
+                p => Some(PathBuf::from(p)),
+            };
+            expanded.and_then(|path| {
+                let resolved = std::fs::canonicalize(&path).unwrap_or(path);
+                url::Url::from_file_path(&resolved).ok().map(String::from)
+            })
+        } else {
+            None
+        };
+        let Some(uri) = uri else {
+            continue;
+        };
+        if !seen.insert(uri.clone()) {
+            continue;
+        }
+        let name = input
+            .name
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string);
+        out.push(McpRoot { uri, name });
+    }
+    out
+}
+
+#[tauri::command]
+pub async fn mcp_set_roots<R: tauri::Runtime>(
+    webview: Webview<R>,
+    state: State<'_, McpState>,
+    roots: Vec<McpRootInput>,
+) -> Result<(), String> {
+    ensure_main_webview(&webview)?;
+    let normalized = normalize_mcp_roots(roots);
+    let changed = {
+        let mut guard = state
+            .roots
+            .lock()
+            .map_err(|_| "MCP roots lock poisoned".to_string())?;
+        if *guard == normalized {
+            false
+        } else {
+            *guard = normalized;
+            true
+        }
+    };
+    if changed {
+        let handles: Vec<Arc<StdioServerHandle>> = state
+            .stdio_handles
+            .lock()
+            .map(|guard| guard.values().cloned().collect())
+            .unwrap_or_default();
+        for handle in handles {
+            let _ = handle.notify_roots_list_changed().await;
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -1489,6 +1572,7 @@ for line in sys.stdin:
             &args,
             &HashMap::new(),
             None,
+            Arc::new(Mutex::new(Vec::new())),
             emitter,
         )
         .await
@@ -1546,6 +1630,7 @@ for line in sys.stdin:
             &args,
             &HashMap::new(),
             None,
+            Arc::new(Mutex::new(Vec::new())),
             emitter,
         )
         .await
@@ -1658,5 +1743,156 @@ for line in sys.stdin:
         }
         assert_eq!(session.unwrap().session_id.as_deref(), Some("sess-py"));
         server_task.await.unwrap();
+    }
+
+    #[test]
+    fn resolve_stdio_cwd_defaults_to_home_expands_tilde_and_rejects_missing() {
+        use crate::mcp_stdio::resolve_stdio_cwd;
+
+        let default_cwd = resolve_stdio_cwd(None).expect("blank cwd should resolve");
+        if let Some(home) = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_dir())
+        {
+            assert_eq!(default_cwd, Some(home.clone()));
+            assert_eq!(resolve_stdio_cwd(Some("   ")).unwrap(), Some(home.clone()));
+            assert_eq!(resolve_stdio_cwd(Some("~")).unwrap(), Some(home));
+        }
+
+        let missing = std::env::temp_dir().join(format!(
+            "simple-syrup-mcp-missing-cwd-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&missing);
+        let err = resolve_stdio_cwd(Some(&missing.to_string_lossy())).unwrap_err();
+        assert!(
+            err.contains("Local MCP working directory does not exist"),
+            "unexpected error: {err}"
+        );
+    }
+
+    #[tokio::test]
+    async fn stdio_serves_roots_list_and_delivers_roots_list_changed() {
+        let dir_a =
+            std::env::temp_dir().join(format!("simple-syrup-mcp-root-a-{}", std::process::id()));
+        let dir_b =
+            std::env::temp_dir().join(format!("simple-syrup-mcp-root-b-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir_a);
+        let _ = std::fs::remove_dir_all(&dir_b);
+        std::fs::create_dir_all(&dir_a).unwrap();
+        std::fs::create_dir_all(&dir_b).unwrap();
+
+        let script = r#"
+import json, sys
+
+state = {"roots": [], "changed": 0}
+pending_tool_rpc = None
+
+def send(obj):
+    print(json.dumps(obj), flush=True)
+
+for line in sys.stdin:
+    msg = json.loads(line)
+    method = msg.get("method")
+    rpc_id = msg.get("id")
+    if method == "server/discover":
+        send({"jsonrpc": "2.0", "id": rpc_id, "error": {"code": -32601, "message": "not found"}})
+    elif method == "initialize":
+        caps = (msg.get("params") or {}).get("capabilities") or {}
+        assert (caps.get("roots") or {}).get("listChanged") is True
+        send({
+            "jsonrpc": "2.0",
+            "id": rpc_id,
+            "result": {
+                "protocolVersion": "2025-06-18",
+                "serverInfo": {"name": "RootsEcho", "version": "1.0.0"},
+                "capabilities": {"tools": {}}
+            }
+        })
+    elif method == "notifications/roots/list_changed":
+        state["changed"] += 1
+        send({"jsonrpc": "2.0", "id": 900 + state["changed"], "method": "roots/list", "params": {}})
+    elif method == "tools/call":
+        pending_tool_rpc = rpc_id
+        send({"jsonrpc": "2.0", "id": 777, "method": "roots/list", "params": {}})
+    elif rpc_id is not None and "result" in msg:
+        state["roots"] = (msg["result"] or {}).get("roots") or []
+        if rpc_id == 777 and pending_tool_rpc is not None:
+            send({
+                "jsonrpc": "2.0",
+                "id": pending_tool_rpc,
+                "result": {
+                    "content": [{"type": "text", "text": json.dumps(state)}]
+                }
+            })
+            pending_tool_rpc = None
+"#;
+
+        let roots_a = normalize_mcp_roots(vec![McpRootInput {
+            uri: None,
+            path: Some(dir_a.to_string_lossy().into_owned()),
+            name: Some("Alpha".to_string()),
+        }]);
+        assert_eq!(roots_a.len(), 1);
+        assert!(roots_a[0].uri.starts_with("file://"));
+
+        let shared_roots = Arc::new(Mutex::new(roots_a.clone()));
+        let emitter: StdioEventEmitter = Arc::new(|_| {});
+        let args = vec!["-u".to_string(), "-c".to_string(), script.to_string()];
+        let (handle, _) = StdioServerHandle::spawn_and_connect(
+            "roots_stdio".to_string(),
+            "python3",
+            &args,
+            &HashMap::new(),
+            None,
+            Arc::clone(&shared_roots),
+            emitter,
+        )
+        .await
+        .expect("roots server should connect");
+
+        // Initial roots/list triggered by tools/call returns dir_a.
+        let (_, rx1) = handle
+            .request_with_id(
+                "tools/call",
+                serde_json::json!({ "name": "inspect_roots", "arguments": {} }),
+                None,
+            )
+            .await
+            .unwrap();
+        let res1 = rx1.await.unwrap().unwrap();
+        let state1: Value =
+            serde_json::from_str(res1["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(state1["changed"], 0);
+        assert_eq!(state1["roots"][0]["uri"], roots_a[0].uri);
+        assert_eq!(state1["roots"][0]["name"], "Alpha");
+
+        // Update roots + notify_roots_list_changed -> server observes notification and new roots.
+        let roots_b = normalize_mcp_roots(vec![McpRootInput {
+            uri: None,
+            path: Some(dir_b.to_string_lossy().into_owned()),
+            name: Some("Beta".to_string()),
+        }]);
+        *shared_roots.lock().unwrap() = roots_b.clone();
+        handle.notify_roots_list_changed().await.unwrap();
+
+        let (_, rx2) = handle
+            .request_with_id(
+                "tools/call",
+                serde_json::json!({ "name": "inspect_roots", "arguments": {} }),
+                None,
+            )
+            .await
+            .unwrap();
+        let res2 = rx2.await.unwrap().unwrap();
+        let state2: Value =
+            serde_json::from_str(res2["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(state2["changed"], 1);
+        assert_eq!(state2["roots"][0]["uri"], roots_b[0].uri);
+        assert_eq!(state2["roots"][0]["name"], "Beta");
+
+        handle.shutdown().await;
+        let _ = std::fs::remove_dir_all(&dir_a);
+        let _ = std::fs::remove_dir_all(&dir_b);
     }
 }

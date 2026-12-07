@@ -14,6 +14,7 @@ import styles from './Field.module.css'
 
 export type TextFieldProps = {
   label?: string
+  labelAction?: ReactNode
   hint?: string
   error?: string | null
   leading?: ReactNode
@@ -32,6 +33,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
   {
     id,
     label,
+    labelAction,
     hint,
     error,
     leading,
@@ -54,10 +56,17 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
 
   return (
     <div className={clsx(styles.field, containerClassName)}>
-      {label ? (
-        <label htmlFor={inputId} className={styles.label}>
-          {label}
-        </label>
+      {label || labelAction ? (
+        <div className={styles.labelRow}>
+          {label ? (
+            <label htmlFor={inputId} className={styles.label}>
+              {label}
+            </label>
+          ) : (
+            <span />
+          )}
+          {labelAction ? <span className={styles.labelAction}>{labelAction}</span> : null}
+        </div>
       ) : null}
       {hint ? (
         <div id={hintId} className={styles.hint}>
@@ -149,6 +158,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
 
 export type TextAreaFieldProps = {
   label?: string
+  labelAction?: ReactNode
   hint?: string
   error?: string | null
   monospace?: boolean
@@ -165,6 +175,7 @@ export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>
     {
       id,
       label,
+      labelAction,
       hint,
       error,
       monospace = false,
@@ -185,10 +196,17 @@ export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>
 
     return (
       <div className={clsx(styles.field, containerClassName)}>
-        {label ? (
-          <label htmlFor={inputId} className={styles.label}>
-            {label}
-          </label>
+        {label || labelAction ? (
+          <div className={styles.labelRow}>
+            {label ? (
+              <label htmlFor={inputId} className={styles.label}>
+                {label}
+              </label>
+            ) : (
+              <span />
+            )}
+            {labelAction ? <span className={styles.labelAction}>{labelAction}</span> : null}
+          </div>
         ) : null}
         {hint ? (
           <div id={hintId} className={styles.hint}>

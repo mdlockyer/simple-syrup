@@ -559,15 +559,20 @@ describe('web-research: ToolCapability, toggle, and citation renumbering', () =>
 
     const toggle = web.capability.toggle
     assert.ok(toggle)
-    assert.equal(toggle.isEnabled(), false)
+    assert.equal(toggle.isEnabled(), true)
+    assert.equal(toggle.showInComposer, false)
     let notifications = 0
     toggle.subscribe(() => {
       notifications += 1
     })
+    toggle.setEnabled(false)
+    assert.equal(toggle.isEnabled(), false)
+    assert.equal(store.get('simple-syrup:search'), 'false')
+    assert.equal(notifications, 1)
     toggle.setEnabled(true)
     assert.equal(toggle.isEnabled(), true)
     assert.equal(store.get('simple-syrup:search'), 'true')
-    assert.equal(notifications, 1)
+    assert.equal(notifications, 2)
 
     assert.equal(web.capability.effectOf('web_search'), 'read')
     assert.equal(web.capability.effectOf('web_scrape'), 'read')

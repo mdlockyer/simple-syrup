@@ -153,6 +153,7 @@ export type DesktopMenuAction =
   | 'find-in-chat'
   | 'find-next'
   | 'find-previous'
+  | 'open-settings'
   | 'toggle-sidebar'
   | 'toggle-activity'
   | 'toggle-files'
@@ -163,50 +164,6 @@ export type DesktopMenuAction =
 /** 订阅桌面端原生菜单栏触发的应用级动作，返回取消订阅函数 */
 export const onMenuAction = (handler: (action: DesktopMenuAction) => void): (() => void) =>
   listenEvent<DesktopMenuAction>('app://menu-action', handler)
-
-/** 打开或聚焦桌面端原生设置窗口，可选切换到指定分组 */
-export const openDesktopSettingsWindow = (section?: string): Promise<void> =>
-  invoke<null>('open_settings_window', { section: section ?? null }).then(() => undefined)
-
-/** 设置窗口首帧渲染完成后显示并聚焦原生窗口 */
-export const showDesktopSettingsWindow = (): Promise<void> =>
-  invoke<null>('show_settings_window').then(() => undefined)
-
-/** 将主窗口取消最小化并置前聚焦（例如从设置窗口打开已归档对话时） */
-export const focusDesktopMainWindow = (): Promise<void> =>
-  invoke<null>('focus_main_window').then(() => undefined)
-
-/** 在主窗口与设置窗口之间定向转发一条同步消息 */
-export const sendDesktopSettingsBridgeMessage = (payload: unknown): Promise<void> =>
-  invoke<null>('settings_bridge_send', { payload }).then(() => undefined)
-
-/** 订阅来自对端窗口的设置同步消息；`ready` 在底层事件监听就绪后 resolve */
-export const subscribeDesktopSettingsBridge = <T = unknown>(
-  handler: (payload: T) => void
-): { readonly ready: Promise<void>; readonly dispose: () => void } => {
-  let cancelled = false
-  let unlisten: (() => void) | undefined
-  const ready = import('@tauri-apps/api/event')
-    .then(({ listen }) => listen<T>('settings://bridge', (event) => handler(event.payload)))
-    .then((dispose) => {
-      if (cancelled) {
-        dispose()
-      } else {
-        unlisten = dispose
-      }
-    })
-  return {
-    ready,
-    dispose: () => {
-      cancelled = true
-      unlisten?.()
-    },
-  }
-}
-
-/** 订阅主窗口发出的设置窗口分组切换通知 */
-export const onDesktopSettingsNavigate = (handler: (section: string) => void): (() => void) =>
-  listenEvent<string>('settings://navigate', handler)
 
 /**
  * 桌面 webview 不会为 target="_blank" 打开新窗口：回复里的链接、来源和充值链接都会失效。
@@ -354,15 +311,52 @@ export const browserClearData = (tabId: string): Promise<void> =>
 export const browserOpenDevtools = (tabId: string): Promise<void> =>
   invoke<null>('browser_open_devtools', { tabId }).then(() => undefined)
 
-// ---------- 文件预览原生子 Webview IPC（HTML / PDF） ----------
+// ---------- 文件预览原生子 Webview IPC（HTML / PDF + 离屏截图）与会话工作区 ----------
+
+export type PreviewCaptureRequest = {
+  readonly sessionId: string
+  readonly entryPath: string
+  readonly bytesBase64?: string
+  readonly mimeType: string
+  readonly width?: number
+  readonly height?: number
+  readonly scrollY?: number
+  readonly waitMs?: number
+  readonly maxWidth?: number
+}
+
+export type PreviewCaptureResult = {
+  readonly dataUrl: string
+  readonly width: number
+  readonly height: number
+  readonly pixelWidth?: number
+  readonly pixelHeight?: number
+  readonly scrollWidth?: number
+  readonly scrollHeight?: number
+  readonly consoleErrors: readonly string[]
+}
+
+export type WorkspaceDiskFile = {
+  readonly path: string
+  readonly size: number
+  readonly mimeType: string
+  readonly modifiedMs: number
+}
 
 export const previewSetContent = (
   bytes: Uint8Array,
-  mimeType: 'text/html' | 'application/pdf'
-): Promise<void> =>
-  invoke<null>('preview_set_content', bytes, {
-    headers: { 'x-mime-type': mimeType },
-  }).then(() => undefined)
+  mimeType: 'text/html' | 'application/pdf',
+  options?: { readonly sessionId?: string; readonly entryPath?: string }
+): Promise<void> => {
+  const headers: Record<string, string> = { 'x-mime-type': mimeType }
+  if (options?.sessionId) {
+    headers['x-session-id'] = encodeURIComponent(options.sessionId)
+  }
+  if (options?.entryPath) {
+    headers['x-entry-path'] = encodeURIComponent(options.entryPath)
+  }
+  return invoke<null>('preview_set_content', bytes, { headers }).then(() => undefined)
+}
 
 export const previewSetBounds = (bounds: BrowserBounds, zoom?: number): Promise<void> =>
   invoke<null>('preview_set_bounds', { bounds, zoom }).then(() => undefined)
@@ -376,8 +370,60 @@ export const previewReload = (): Promise<void> =>
 export const previewTakeSnapshot = (maxWidth = 1280): Promise<BrowserSnapshotResult> =>
   invoke<BrowserSnapshotResult>('preview_take_snapshot', { maxWidth })
 
+export const previewCapture = (request: PreviewCaptureRequest): Promise<PreviewCaptureResult> =>
+  invoke<PreviewCaptureResult>('preview_capture', {
+    sessionId: request.sessionId,
+    entryPath: request.entryPath,
+    bytesBase64: request.bytesBase64 ?? null,
+    mimeType: request.mimeType,
+    width: request.width ?? null,
+    height: request.height ?? null,
+    scrollY: request.scrollY ?? null,
+    waitMs: request.waitMs ?? null,
+    maxWidth: request.maxWidth ?? null,
+  })
+
 export const previewOpenDevtools = (): Promise<void> =>
   invoke<null>('preview_open_devtools').then(() => undefined)
+
+export const workspaceListFiles = (sessionId: string): Promise<WorkspaceDiskFile[]> =>
+  invoke<WorkspaceDiskFile[]>('workspace_list_files', { sessionId })
+
+export const workspaceReadFile = async (
+  sessionId: string,
+  path: string,
+  fallbackDirs?: readonly string[]
+): Promise<Uint8Array | null> => {
+  try {
+    const buffer = await invoke<ArrayBuffer>('workspace_read_file', {
+      sessionId,
+      path,
+      fallbackDirs: fallbackDirs && fallbackDirs.length > 0 ? [...fallbackDirs] : null,
+    })
+    return new Uint8Array(buffer)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    if (message.includes('not found')) {
+      return null
+    }
+    throw error
+  }
+}
+
+export const workspaceWriteFile = (
+  sessionId: string,
+  path: string,
+  bytes: Uint8Array
+): Promise<WorkspaceDiskFile> =>
+  invoke<WorkspaceDiskFile>('workspace_write_file', bytes, {
+    headers: {
+      'x-session-id': encodeURIComponent(sessionId),
+      'x-path': encodeURIComponent(path),
+    },
+  })
+
+export const workspaceDeleteSession = (sessionId?: string): Promise<void> =>
+  invoke<null>('workspace_delete_session', { sessionId: sessionId ?? null }).then(() => undefined)
 
 const listenEvent = <T>(eventName: string, handler: (payload: T) => void): (() => void) => {
   let cancelled = false
@@ -425,6 +471,12 @@ export type DesktopPresentedFile = {
   dataBase64: string
 }
 
+export type DesktopPythonGlobalSummary = {
+  name: string
+  typeName: string
+  preview: string
+}
+
 export type DesktopPythonRunResponse = {
   stdout: string
   result: string | null
@@ -434,36 +486,101 @@ export type DesktopPythonRunResponse = {
   images: string[]
   dropped: number
   files: DesktopPresentedFile[]
+  globals?: DesktopPythonGlobalSummary[]
 }
 
 export const pythonRun = (
   code: string,
   sessionId?: string,
-  timeoutMs?: number
+  timeoutMs?: number,
+  options?: {
+    workerId?: string
+    sandboxed?: boolean
+    workingDir?: string
+    projectDirs?: readonly string[]
+  }
 ): Promise<DesktopPythonRunResponse> =>
   invoke<DesktopPythonRunResponse>('python_run', {
     code,
     sessionId: sessionId ?? null,
     timeoutMs: timeoutMs ?? null,
+    workerId: options?.workerId ?? null,
+    sandboxed: options?.sandboxed ?? true,
+    workingDir: options?.workingDir ?? null,
+    projectDirs: options?.projectDirs ? [...options.projectDirs] : null,
   })
 
-export const pythonInterrupt = (): Promise<void> =>
-  invoke<null>('python_interrupt').then(() => undefined)
+export const pythonInterrupt = (workerId?: string): Promise<void> =>
+  invoke<null>('python_interrupt', { workerId: workerId ?? null }).then(() => undefined)
 
-export const pythonReset = (): Promise<void> => invoke<null>('python_reset').then(() => undefined)
+export const pythonReset = (options?: { workerId?: string; sessionId?: string }): Promise<void> =>
+  invoke<null>('python_reset', {
+    workerId: options?.workerId ?? null,
+    sessionId: options?.sessionId ?? null,
+  }).then(() => undefined)
 
 export const pythonStageUpload = (
   sessionId: string | undefined,
   fileId: string,
   name: string,
-  bytes: Uint8Array
+  bytes: Uint8Array,
+  logicalPath?: string
 ): Promise<string> =>
   invoke<string>('python_stage_upload', bytes, {
     headers: {
       ...(sessionId ? { 'x-session-id': encodeURIComponent(sessionId) } : {}),
       'x-file-id': encodeURIComponent(fileId),
       'x-file-name': encodeURIComponent(name),
+      ...(logicalPath ? { 'x-logical-path': encodeURIComponent(logicalPath) } : {}),
     },
+  })
+
+export type DesktopDraggedFile = {
+  readonly path: string
+  readonly name: string
+  readonly size: number
+  readonly isDir: boolean
+}
+
+export type DesktopFileDragEvent =
+  | { readonly kind: 'enter'; readonly entries: readonly DesktopDraggedFile[] }
+  | { readonly kind: 'leave' }
+  | { readonly kind: 'drop'; readonly entries: readonly DesktopDraggedFile[] }
+
+const singleDirectoryOf = (entries: readonly DesktopDraggedFile[]): string | null =>
+  entries.length === 1 && entries[0]?.isDir ? entries[0].path : null
+
+export const pickFolder = (defaultDir?: string): Promise<string | null> =>
+  invoke<string | null>('pick_folder', { defaultDir: defaultDir ?? null })
+
+export const onFileDrag = (handler: (event: DesktopFileDragEvent) => void): (() => void) =>
+  listenEvent<DesktopFileDragEvent>('app://file-drag', handler)
+
+export const readDroppedFile = async (path: string, name: string): Promise<File> => {
+  const buffer = await invoke<ArrayBuffer>('read_dropped_file', { path })
+  return new File([buffer], name)
+}
+
+export const getFileThumbnail = (path: string, size: number): Promise<string | null> =>
+  invoke<string | null>('file_thumbnail', { path, size })
+
+export const onFolderDropped = (handler: (path: string) => void): (() => void) =>
+  onFileDrag((event) => {
+    if (event.kind === 'drop') {
+      const dir = singleDirectoryOf(event.entries)
+      if (dir) {
+        handler(dir)
+      }
+    }
+  })
+
+export const onFolderDragPreview = (handler: (path: string | null) => void): (() => void) =>
+  onFileDrag((event) => {
+    if (event.kind === 'enter') {
+      handler(singleDirectoryOf(event.entries))
+    } else {
+      handler(null)
+    }
   })
 
 export type DesktopPythonPhase = 'installing' | 'starting' | 'running'
@@ -513,8 +630,17 @@ export const desktopPreviewHost = {
   setVisible: previewSetVisible,
   reload: previewReload,
   takeSnapshot: previewTakeSnapshot,
+  capture: previewCapture,
   openDevtools: previewOpenDevtools,
   onContextMenu: onPreviewContextMenu,
+}
+
+/** 桌面端每会话 outputs/ 工作区宿主接口（workspace-files slice 的 SessionWorkspaceHost） */
+export const desktopSessionWorkspace = {
+  list: workspaceListFiles,
+  read: workspaceReadFile,
+  write: workspaceWriteFile,
+  deleteSession: workspaceDeleteSession,
 }
 
 // ---------- 桌面端原生 MCP 客户端 IPC（2026-07-28 + 2025-* 双代兼容） ----------
@@ -799,6 +925,15 @@ export const mcpTaskAction = (params: {
     inputResponses: params.inputResponses ?? null,
   })
 
+export type DesktopMcpRoot = {
+  readonly uri?: string
+  readonly path?: string
+  readonly name?: string
+}
+
+export const mcpSetRoots = (roots: readonly DesktopMcpRoot[]): Promise<void> =>
+  invoke<null>('mcp_set_roots', { roots }).then(() => undefined)
+
 export const mcpRespondLegacyElicitation = (
   serverId: string,
   rpcId: unknown,
@@ -873,6 +1008,7 @@ export const desktopMcpHost = {
   complete: mcpComplete,
   taskAction: mcpTaskAction,
   respondLegacyElicitation: mcpRespondLegacyElicitation,
+  setRoots: mcpSetRoots,
   setSecrets: mcpSetSecrets,
   clearSecrets: mcpClearSecrets,
   startOAuth: mcpOAuthStart,

@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ComponentType } from 'react'
+import { useSyncExternalStore, type ComponentType, type ReactNode } from 'react'
 import {
   createFirstRunController,
   createFirstRunView,
@@ -13,7 +13,6 @@ import {
 import { createProvidersSettingsView } from '../cells/settings/index.js'
 import type { ProvidersState, SetupHost } from '../kernel/index.js'
 
-export { createProvidersSettingsView }
 export type { FirstRunProps }
 export type {
   CatalogModel,
@@ -41,7 +40,7 @@ export type ProvidersSliceDeps = ProvidersControllerDeps & {
 
 export type ProvidersSlice = ProvidersController & {
   readonly useState: () => ProvidersState
-  readonly ProvidersSettings: ComponentType
+  readonly ProvidersSettings: ComponentType<{ readonly footer?: ReactNode }>
   /** Whether the composer can offer a choice of model (at least two enabled models). */
   readonly hasModelChoice: () => boolean
   /** The composer run menu's model page list; calls `onPicked` after a pick. */
@@ -71,6 +70,7 @@ export const createProvidersSlice = (deps: ProvidersSliceDeps): ProvidersSlice =
     setActiveModel: controller.setActiveModel,
     detectProviderFromKey: controller.detectProviderFromKey,
     verifyAndConnectProvider: controller.verifyAndConnectProvider,
+    verifyProvider: controller.verifyProvider,
     removeProvider: controller.removeProvider,
     toggleModel: controller.toggleModel,
     setProviderBaseUrl: controller.setProviderBaseUrl,

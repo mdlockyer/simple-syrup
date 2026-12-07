@@ -22,6 +22,14 @@
       &:hover:not(:disabled) {
         background-color: var(--ui-interactive-hover);
       }
+
+      [data-hover-glide-surface='active']
+        &:hover:not(:active):not(:disabled)[data-hover-glide-item=''],
+      [data-hover-glide-surface='active']
+        [data-hover-glide-item='']
+        &:hover:not(:active):not(:disabled) {
+        background-color: transparent;
+      }
     }
 
     &:active:not(:disabled) {

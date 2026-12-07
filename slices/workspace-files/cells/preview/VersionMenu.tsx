@@ -30,11 +30,11 @@ export const VersionMenu = ({
       options={[...versions].reverse().map((item) => {
         const isLatest = item.fileId === latest?.fileId
         const versionText = t('previewVersionLabel', { version: item.version })
-        const suffix = isLatest ? ` · ${t('previewVersionLatest')}` : ''
         return {
           type: 'radio' as const,
           key: item.fileId,
-          label: `${versionText}${suffix} · ${formatSize(item.size)}`,
+          label: isLatest ? `${versionText} (${t('previewVersionLatest')})` : versionText,
+          detail: formatSize(item.size),
           checked: item.fileId === current.fileId,
           onSelect: () => onSelect(isLatest ? null : item.fileId),
         }

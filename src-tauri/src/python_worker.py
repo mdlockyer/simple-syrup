@@ -10,6 +10,7 @@ import os
 import shutil
 import signal
 import sys
+import time
 import traceback
 
 os.environ.setdefault("MPLBACKEND", "Agg")
@@ -22,12 +23,18 @@ MAX_IMAGES = 6
 MAX_FILES = 10
 MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_STDOUT_CHARS = 200_000
+MAX_REPR_CHARS = 32_000
+MAX_GLOBALS = 64
+MAX_GLOBAL_PREVIEW_CHARS = 120
+GLOBALS_TIME_BUDGET_SECS = 0.2
 RESULT_VAR = "__syrup_cell_result__"
 
 __main_ns = {"__name__": "__main__", "__builtins__": __builtins__}
 __shown = []
 __presented = []
-__presented_dir = os.path.join(os.getcwd(), ".deepseek_presented")
+__presented_dir = os.environ.get("SYRUP_STAGING_DIR") or os.path.join(
+    os.getcwd(), ".deepseek_presented"
+)
 
 
 class _CappedStringIO(io.StringIO):
@@ -120,7 +127,7 @@ def present_file(path, name=None, mime_type=None):
         raise ValueError("present_file: at most 10 files per call")
     display_name = name or os.path.basename(src) or "file"
     guessed = mime_type or mimetypes.guess_type(display_name)[0] or "application/octet-stream"
-    os.makedirs(__presented_dir, exist_ok=True)
+    os.makedirs(__presented_dir, mode=0o700, exist_ok=True)
     staged_name = f"{len(__presented):02d}_{os.path.basename(display_name)}"
     staged_path = os.path.join(__presented_dir, staged_name)
     shutil.copyfile(src, staged_path)
@@ -135,8 +142,103 @@ def present_file(path, name=None, mime_type=None):
     return f"{display_name} ({st.st_size} bytes) is ready for the user to download"
 
 
+def uploads_dir():
+    """Return the read-only directory where chat attachments are mounted."""
+    return os.environ.get("SYRUP_UPLOADS_DIR") or os.path.join(os.getcwd(), "uploads")
+
+
+def outputs_dir():
+    """Return the per-session outputs directory shared with file tools and File Preview."""
+    return os.environ.get("SYRUP_OUTPUTS_DIR") or os.path.join(os.getcwd(), "outputs")
+
+
+def project_dirs():
+    """Return the active project directories (or [cwd] when no project is selected)."""
+    raw = os.environ.get("SYRUP_PROJECT_DIRS")
+    if raw:
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, list) and parsed:
+                return [str(p) for p in parsed]
+        except Exception:
+            pass
+    return [os.getcwd()]
+
+
 __main_ns["show"] = show
 __main_ns["present_file"] = present_file
+__main_ns["uploads_dir"] = uploads_dir
+__main_ns["outputs_dir"] = outputs_dir
+__main_ns["project_dirs"] = project_dirs
+
+__PREBOUND_HELPERS = {
+    "show": show,
+    "present_file": present_file,
+    "uploads_dir": uploads_dir,
+    "outputs_dir": outputs_dir,
+    "project_dirs": project_dirs,
+}
+
+
+def __one_line(text, limit=MAX_GLOBAL_PREVIEW_CHARS):
+    flat = " ".join(str(text).split())
+    if len(flat) > limit:
+        return flat[: max(1, limit - 1)] + "…"
+    return flat
+
+
+def __preview_value(val):
+    cls = type(val)
+    mod = getattr(cls, "__module__", "")
+    tname = cls.__name__
+    try:
+        if mod.startswith("pandas") and tname == "DataFrame":
+            cols = [str(c) for c in list(val.columns)[:8]]
+            suffix = ", …" if len(val.columns) > 8 else ""
+            return __one_line(f"({len(val)}x{len(val.columns)}, cols={cols}{suffix})")
+        if mod.startswith("pandas") and tname == "Series":
+            return __one_line(f"(len={len(val)}, dtype={val.dtype})")
+        if hasattr(val, "shape") and hasattr(val, "dtype"):
+            return __one_line(f"(shape={val.shape}, dtype={val.dtype})")
+        if isinstance(val, dict):
+            keys = list(val.keys())[:6]
+            return __one_line(f"len={len(val)}, keys={keys!r}")
+        if isinstance(val, (list, tuple, set, frozenset)):
+            return f"len={len(val)}"
+        if isinstance(val, (str, bytes, bytearray)):
+            if len(val) > 60:
+                return __one_line(f"len={len(val)} {val[:48]!r}")
+            return __one_line(repr(val))
+        if tname == "module":
+            return __one_line(getattr(val, "__name__", repr(val)))
+        if tname in ("function", "builtin_function_or_method", "type"):
+            return __one_line(getattr(val, "__qualname__", getattr(val, "__name__", tname)))
+        return __one_line(repr(val))
+    except Exception:
+        return f"<{tname}>"
+
+
+def __summarize_globals():
+    deadline = time.monotonic() + GLOBALS_TIME_BUDGET_SECS
+    items = []
+    for k in sorted(k for k in __main_ns.keys() if isinstance(k, str)):
+        if len(items) >= MAX_GLOBALS or time.monotonic() > deadline:
+            break
+        if k in ("_", RESULT_VAR):
+            continue
+        if k.startswith("__") and k.endswith("__") and len(k) >= 4:
+            continue
+        val = __main_ns.get(k)
+        if k in __PREBOUND_HELPERS and val is __PREBOUND_HELPERS[k]:
+            continue
+        items.append(
+            {
+                "name": k,
+                "typeName": type(val).__name__,
+                "preview": __preview_value(val),
+            }
+        )
+    return items
 
 
 def __collect_figures():
@@ -175,11 +277,27 @@ def __compile_cell(code):
     return compiled, has_trailing_expr
 
 
+def __clear_presented_dir():
+    if not os.path.isdir(__presented_dir):
+        return
+    try:
+        with os.scandir(__presented_dir) as it:
+            for entry in it:
+                try:
+                    if entry.is_dir(follow_symlinks=False):
+                        shutil.rmtree(entry.path, ignore_errors=True)
+                    else:
+                        os.unlink(entry.path)
+                except OSError:
+                    pass
+    except OSError:
+        pass
+
+
 def __run_cell(code, loop):
     __shown.clear()
     __presented.clear()
-    if os.path.isdir(__presented_dir):
-        shutil.rmtree(__presented_dir, ignore_errors=True)
+    __clear_presented_dir()
     __main_ns.pop(RESULT_VAR, None)
 
     out_buf = _CappedStringIO(MAX_STDOUT_CHARS)
@@ -197,7 +315,11 @@ def __run_cell(code, loop):
             value = __main_ns.pop(RESULT_VAR)
             if value is not None:
                 __main_ns["_"] = value
-                result = repr(value)
+                raw_repr = repr(value)
+                if len(raw_repr) > MAX_REPR_CHARS:
+                    result = raw_repr[:MAX_REPR_CHARS] + "\n… [repr truncated]"
+                else:
+                    result = raw_repr
     except KeyboardInterrupt as e:
         interrupted = True
         error = __fmt_error(e)
@@ -224,6 +346,7 @@ def __run_cell(code, loop):
         "images": images[:MAX_IMAGES],
         "dropped": dropped,
         "files": list(__presented),
+        "globals": __summarize_globals(),
     }
 
 

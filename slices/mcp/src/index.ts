@@ -11,7 +11,12 @@ import {
 } from '../cells/apps/index.js'
 import { createMcpClient } from '../cells/client/index.js'
 import { createMcpToolsCell } from '../cells/tools/index.js'
-import { createMcpDock, createMcpSettings, createPickerOverlay } from '../cells/views/index.js'
+import {
+  createMcpDock,
+  createMcpSettings,
+  createPickerOverlay,
+  type McpSettingsProps,
+} from '../cells/views/index.js'
 import type {
   McpAppCspSpec,
   McpAppEmbedData,
@@ -35,6 +40,8 @@ import type {
   McpProgressPayload,
   McpProtocolEra,
   McpReadResourceResult,
+  McpRoot,
+  McpRootsPort,
   McpSecretPatch,
   McpSecretSummary,
   McpServerRecord,
@@ -67,10 +74,17 @@ export type McpSlashCommandSource = {
   readonly onSelect: (item: McpSlashCommandItem, draft: McpDraftBridge) => void
 }
 
+export type McpSandboxPort = {
+  readonly get: () => boolean
+  readonly subscribe: (listener: () => void) => () => void
+}
+
 export type CreateMcpSliceDeps = {
   readonly log: EventLog
   readonly host: McpHost
   readonly store: KeyValueStore
+  readonly sandbox?: McpSandboxPort
+  readonly roots?: McpRootsPort
   readonly blobs?: BlobStore
   readonly panel: PanelSlot
   readonly openExternal: (url: string) => Promise<void>
@@ -83,7 +97,7 @@ export type McpAppBridgeHandle = ReturnType<typeof createMcpAppBridge>
 
 export type McpSlice = {
   readonly capability: ToolCapability
-  readonly Settings: ComponentType
+  readonly Settings: ComponentType<McpSettingsProps>
   readonly settingsPort: McpSettingsPort
   readonly ComposerDock: ComponentType<{
     readonly sessionId: string
@@ -122,6 +136,7 @@ export const createMcpSlice = (deps: CreateMcpSliceDeps): McpSlice => {
   const tools = createMcpToolsCell({
     client: client.port,
     InlineAppCard: apps.InlineAppCard,
+    sandbox: deps.sandbox,
   })
   const dock = createMcpDock(client.port)
   const Settings = createMcpSettings(client.port)
@@ -156,8 +171,6 @@ export const createMcpSlice = (deps: CreateMcpSliceDeps): McpSlice => {
   }
 }
 
-export { createMcpSettings }
-
 export type {
   McpAppBridgeCallbacks,
   McpAppCspSpec,
@@ -182,6 +195,8 @@ export type {
   McpProgressPayload,
   McpProtocolEra,
   McpReadResourceResult,
+  McpRoot,
+  McpRootsPort,
   McpSecretPatch,
   McpSecretSummary,
   McpServerRecord,

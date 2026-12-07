@@ -24,6 +24,9 @@ export const preferencesMessages = defineMessages({
     customInstructionsSaved: '已保存',
     customInstructionsCleared: '已清空',
     customInstructionsCount: '{count} / {limit}',
+    sandboxLabel: '沙箱隔离',
+    sandboxOnStatus: '沙箱已开启',
+    sandboxOffStatus: '沙箱已关闭',
   },
   'en-US': {
     themeLabel: 'Theme',
@@ -50,5 +53,8 @@ export const preferencesMessages = defineMessages({
     customInstructionsSaved: 'Saved',
     customInstructionsCleared: 'Cleared',
     customInstructionsCount: '{count} / {limit}',
+    sandboxLabel: 'Sandbox',
+    sandboxOnStatus: 'Sandbox on',
+    sandboxOffStatus: 'Sandbox off',
   },
 })

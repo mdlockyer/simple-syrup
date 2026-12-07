@@ -13,6 +13,7 @@
 //!   through `tauri-plugin-opener`; the webview ignores them.
 
 mod browser;
+mod file_drop;
 mod mcp;
 mod mcp_http;
 mod mcp_oauth;
@@ -26,7 +27,7 @@ mod python;
 mod python_runtime;
 mod python_sandbox;
 mod scraper;
-mod settings_window;
+mod session_workspace;
 #[cfg(target_os = "macos")]
 mod updater;
 
@@ -81,7 +82,6 @@ fn parse_menu_action_id(id: &str) -> Option<&'static str> {
 
 pub const MAIN_WEBVIEW_LABEL: &str = browser::MAIN_WEBVIEW_LABEL;
 pub const PREVIEW_WEBVIEW_LABEL: &str = preview::PREVIEW_WEBVIEW_LABEL;
-pub const SETTINGS_WEBVIEW_LABEL: &str = settings_window::SETTINGS_WEBVIEW_LABEL;
 
 #[cfg(target_os = "macos")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -263,16 +263,12 @@ fn parse_window_theme(theme: &str) -> Result<Option<tauri::Theme>, String> {
 /// `WKWebView.underPageBackgroundColor` matched to the active canvas during fast resizes.
 #[tauri::command]
 fn set_window_appearance<R: tauri::Runtime>(
-    app: tauri::AppHandle<R>,
     webview: tauri::Webview<R>,
     theme: String,
     background_color: Option<[u8; 4]>,
 ) -> Result<(), String> {
     browser::ensure_main_webview(&webview)?;
     let parsed_theme = parse_window_theme(&theme)?;
-    if let Some(state) = app.try_state::<settings_window::WindowAppearanceState>() {
-        state.update(parsed_theme, background_color);
-    }
     let window = webview.window();
     window.set_theme(parsed_theme).map_err(|e| e.to_string())?;
     if let Some([r, g, b, a]) = background_color {
@@ -284,7 +280,6 @@ fn set_window_appearance<R: tauri::Runtime>(
             .set_background_color(Some(color))
             .map_err(|e| e.to_string())?;
     }
-    settings_window::apply_appearance(&app, parsed_theme, background_color);
     Ok(())
 }
 
@@ -338,7 +333,7 @@ fn parse_edit_action(action: &str) -> Result<&'static str, String> {
 /// to the currently focused control in a trusted UI webview. Returns `true` when handled natively.
 #[tauri::command]
 fn edit_action(webview: tauri::Webview, action: String) -> Result<bool, String> {
-    settings_window::ensure_trusted_ui_webview(&webview)?;
+    browser::ensure_main_webview(&webview)?;
     let action = parse_edit_action(&action)?;
     #[cfg(target_os = "macos")]
     {
@@ -410,6 +405,36 @@ async fn save_file(
         let path = path.into_path().map_err(|e| e.to_string())?;
         std::fs::write(&path, &bytes).map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(true)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Opens a native folder picker dialog and returns the selected absolute path (or `None` if cancelled).
+#[tauri::command]
+async fn pick_folder(
+    app: tauri::AppHandle,
+    webview: tauri::Webview,
+    default_dir: Option<String>,
+) -> Result<Option<String>, String> {
+    browser::ensure_main_webview(&webview)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut dialog = app.dialog().file();
+        if let Some(dir) = default_dir
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            let path = PathBuf::from(dir);
+            if path.is_dir() {
+                dialog = dialog.set_directory(path);
+            }
+        }
+        let Some(picked) = dialog.blocking_pick_folder() else {
+            return Ok(None);
+        };
+        let path = picked.into_path().map_err(|e| e.to_string())?;
+        Ok(Some(path.to_string_lossy().into_owned()))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -587,10 +612,7 @@ pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
         edit_action,
         set_window_appearance,
         save_file,
-        settings_window::open_settings_window,
-        settings_window::show_settings_window,
-        settings_window::settings_bridge_send,
-        settings_window::focus_main_window,
+        pick_folder,
         browser::browser_set_options,
         browser::browser_create_tab,
         browser::browser_close_tab,
@@ -610,7 +632,12 @@ pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
         preview::preview_set_visible,
         preview::preview_reload,
         preview::preview_take_snapshot,
+        preview::preview_capture,
         preview::preview_open_devtools,
+        session_workspace::workspace_list_files,
+        session_workspace::workspace_read_file,
+        session_workspace::workspace_write_file,
+        session_workspace::workspace_delete_session,
         python::python_run,
         python::python_interrupt,
         python::python_reset,
@@ -629,12 +656,15 @@ pub fn handle_app_ipc(invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool {
         mcp::mcp_complete,
         mcp::mcp_task_action,
         mcp::mcp_respond_legacy_elicitation,
+        mcp::mcp_set_roots,
         mcp::mcp_set_secrets,
         mcp::mcp_clear_secrets,
         mcp::mcp_oauth_start,
         mcp::mcp_oauth_cancel,
         mcp::mcp_get_diagnostics,
-        mcp::mcp_stage_app_html
+        mcp::mcp_stage_app_html,
+        file_drop::read_dropped_file,
+        file_drop::file_thumbnail
     ];
     handler(invoke)
 }
@@ -653,27 +683,42 @@ pub fn configure_app_builder(
         python::PythonState::default()
     };
 
+    let workspace_state = if smoke_mode {
+        session_workspace::SessionWorkspaceState::with_root(
+            std::env::temp_dir().join(format!("simple-syrup-smoke-sessions-{}", std::process::id())),
+        )
+    } else {
+        session_workspace::SessionWorkspaceState::default()
+    };
+
     let builder = builder
         .manage(browser::BrowserState::default())
+        .manage(file_drop::FileDropState::default())
         .manage(mcp::McpState::default())
         .manage(preview::PreviewState::default())
         .manage(provider_setup::ProviderSetupState::default())
         .manage(python_state)
         .manage(scraper::ScraperState::default())
-        .manage(settings_window::WindowAppearanceState::default())
+        .manage(workspace_state)
         .register_uri_scheme_protocol("syrup-preview", preview::handle_protocol)
         .register_uri_scheme_protocol("syrup-mcp-app", mcp::handle_app_protocol)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .on_window_event(|window, event| {
-            if window.label() == MAIN_WEBVIEW_LABEL
-                && matches!(event, tauri::WindowEvent::Destroyed)
-                && let Some(settings) = window
-                    .app_handle()
-                    .get_webview_window(SETTINGS_WEBVIEW_LABEL)
+            if let tauri::WindowEvent::DragDrop(drag_event) = event {
+                file_drop::handle_drag_drop_event(window, drag_event);
+            } else if matches!(
+                event,
+                tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed
+            ) && window.label() == MAIN_WEBVIEW_LABEL
             {
-                let _ = settings.close();
+                preview::destroy_capture_window(window.app_handle());
+            }
+        })
+        .on_webview_event(|webview, event| {
+            if let tauri::WebviewEvent::DragDrop(drag_event) = event {
+                file_drop::handle_webview_drag_drop_event(webview, drag_event);
             }
         });
 
@@ -681,7 +726,7 @@ pub fn configure_app_builder(
     let builder = builder.menu(build_macos_menu).on_menu_event(|app, event| {
         let id = event.id().as_ref();
         if id == SETTINGS_MENU_ID {
-            let _ = settings_window::open_or_focus_wry(app, None);
+            let _ = app.emit_to(MAIN_WEBVIEW_LABEL, MENU_ACTION_EVENT, "open-settings");
         } else if id == CHECK_FOR_UPDATES_MENU_ID {
             updater::check_for_updates(app);
         } else if let Some(action) = parse_menu_action_id(id) {
@@ -724,6 +769,7 @@ pub fn run() {
         .expect("error while building the Simple Syrup app");
     app.run(|handle, event| {
         if matches!(event, tauri::RunEvent::Exit) {
+            preview::destroy_capture_window(handle);
             handle.state::<mcp::McpState>().shutdown_all();
         }
     });
@@ -885,10 +931,16 @@ mod ipc_tests {
     }
 
     fn build_mock_app() -> tauri::App<tauri::test::MockRuntime> {
+        let mock_sessions_root = std::env::temp_dir().join(format!(
+            "simple-syrup-mock-sessions-{}",
+            std::process::id()
+        ));
         mock_builder()
             .manage(python::PythonState::without_managed_download())
             .manage(mcp::McpState::default())
-            .manage(settings_window::WindowAppearanceState::default())
+            .manage(session_workspace::SessionWorkspaceState::with_root(
+                mock_sessions_root,
+            ))
             .invoke_handler(tauri::generate_handler![
                 get_firecrawl_api_key,
                 set_firecrawl_api_key,
@@ -896,15 +948,16 @@ mod ipc_tests {
                 set_provider_api_key,
                 list_provider_api_key_ids,
                 set_window_appearance,
-                settings_window::show_settings_window,
-                settings_window::settings_bridge_send,
-                settings_window::focus_main_window,
                 python::python_run,
                 python::python_interrupt,
                 python::python_reset,
                 python::python_stage_upload,
                 python::python_runtime_status,
                 python::python_runtime_reset,
+                session_workspace::workspace_list_files,
+                session_workspace::workspace_read_file,
+                session_workspace::workspace_write_file,
+                session_workspace::workspace_delete_session,
                 mcp::mcp_connect,
                 mcp::mcp_disconnect,
                 mcp::mcp_list_primitives,
@@ -915,6 +968,7 @@ mod ipc_tests {
                 mcp::mcp_complete,
                 mcp::mcp_task_action,
                 mcp::mcp_respond_legacy_elicitation,
+                mcp::mcp_set_roots,
                 mcp::mcp_set_secrets,
                 mcp::mcp_clear_secrets,
                 mcp::mcp_oauth_start,
@@ -994,12 +1048,6 @@ mod ipc_tests {
                     "set_window_appearance",
                     serde_json::json!({ "theme": "dark", "backgroundColor": null }),
                 ),
-                json_request("show_settings_window", serde_json::json!({})),
-                json_request(
-                    "settings_bridge_send",
-                    serde_json::json!({ "payload": { "kind": "hello" } }),
-                ),
-                json_request("focus_main_window", serde_json::json!({})),
                 json_request(
                     "python_run",
                     serde_json::json!({ "code": "1+1", "sessionId": "s1", "timeoutMs": 5000 }),
@@ -1090,6 +1138,7 @@ mod ipc_tests {
                     "mcp_respond_legacy_elicitation",
                     serde_json::json!({ "serverId": "srv_1", "rpcId": 1, "response": {} }),
                 ),
+                json_request("mcp_set_roots", serde_json::json!({ "roots": [] })),
                 json_request(
                     "mcp_set_secrets",
                     serde_json::json!({
@@ -1123,6 +1172,23 @@ mod ipc_tests {
                 json_request(
                     "mcp_stage_app_html",
                     serde_json::json!({ "html": "<p>hi</p>", "csp": "default-src 'none'" }),
+                ),
+                json_request(
+                    "workspace_list_files",
+                    serde_json::json!({ "sessionId": "s1" }),
+                ),
+                json_request(
+                    "workspace_read_file",
+                    serde_json::json!({ "sessionId": "s1", "path": "a.txt" }),
+                ),
+                raw_request(
+                    "workspace_write_file",
+                    b"evil".to_vec(),
+                    &[("x-session-id", "s1"), ("x-path", "a.txt")],
+                ),
+                json_request(
+                    "workspace_delete_session",
+                    serde_json::json!({ "sessionId": "s1" }),
                 ),
             ] {
                 let err = get_ipc_response(webview, req)
@@ -1216,119 +1282,67 @@ mod ipc_tests {
         assert_eq!(files.len(), 1);
         assert_eq!(files[0]["name"], "out.txt");
 
+        // Cells that do not call `present_file()` must succeed without failing on staging dir cleanup,
+        // in both Sandboxed and Host execution modes.
+        let plain_sandbox_body = get_ipc_response(
+            &main,
+            json_request(
+                "python_run",
+                serde_json::json!({
+                    "code": "import os\nprint(os.path.isdir(os.environ['SYRUP_STAGING_DIR']))\n1 + 1",
+                    "sessionId": "ipc-test-session",
+                    "sandboxed": true,
+                    "timeoutMs": 30000
+                }),
+            ),
+        )
+        .expect("sandboxed python_run without present_file should succeed");
+        let plain_sandbox_json: serde_json::Value = plain_sandbox_body.deserialize().unwrap();
+        assert_eq!(plain_sandbox_json["error"], serde_json::Value::Null);
+        assert_eq!(plain_sandbox_json["stdout"], "True\n");
+        assert_eq!(plain_sandbox_json["result"], "2");
+        assert_eq!(
+            plain_sandbox_json["files"]
+                .as_array()
+                .expect("files array")
+                .len(),
+            0
+        );
+
+        let host_dir =
+            std::env::temp_dir().join(format!("simple-syrup-ipc-host-py-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&host_dir);
+        std::fs::create_dir_all(&host_dir).unwrap();
+        let plain_host_body = get_ipc_response(
+            &main,
+            json_request(
+                "python_run",
+                serde_json::json!({
+                    "code": "import os\nprint(os.path.isdir(os.environ['SYRUP_STAGING_DIR']))\n3 * 7",
+                    "sessionId": "ipc-test-session",
+                    "sandboxed": false,
+                    "workingDir": host_dir.to_string_lossy(),
+                    "timeoutMs": 30000
+                }),
+            ),
+        )
+        .expect("host python_run without present_file should succeed");
+        let plain_host_json: serde_json::Value = plain_host_body.deserialize().unwrap();
+        assert_eq!(plain_host_json["error"], serde_json::Value::Null);
+        assert_eq!(plain_host_json["stdout"], "True\n");
+        assert_eq!(plain_host_json["result"], "21");
+        assert_eq!(
+            plain_host_json["files"]
+                .as_array()
+                .expect("files array")
+                .len(),
+            0
+        );
+        let _ = std::fs::remove_dir_all(&host_dir);
+
         // Reset clears session state cleanly.
         assert!(
             get_ipc_response(&main, json_request("python_reset", serde_json::json!({}))).is_ok()
         );
-    }
-
-    #[test]
-    fn settings_window_is_isolated_from_privileged_commands_and_syncs_appearance() {
-        let app = build_mock_app();
-        let main = tauri::WebviewWindowBuilder::new(&app, MAIN_WEBVIEW_LABEL, Default::default())
-            .build()
-            .unwrap();
-
-        // Main cannot call show_settings_window.
-        let main_show_err = get_ipc_response(
-            &main,
-            json_request("show_settings_window", serde_json::json!({})),
-        )
-        .expect_err("main must not be allowed to invoke show_settings_window");
-        assert!(
-            main_show_err
-                .as_str()
-                .is_some_and(|msg| msg.contains("Unauthorized webview caller"))
-        );
-
-        // Updating appearance on main caches theme + background for newly created settings windows.
-        assert!(
-            get_ipc_response(
-                &main,
-                json_request(
-                    "set_window_appearance",
-                    serde_json::json!({ "theme": "dark", "backgroundColor": [24, 24, 28, 255] }),
-                ),
-            )
-            .is_ok()
-        );
-        let (cached_theme, cached_bg) = app
-            .state::<settings_window::WindowAppearanceState>()
-            .snapshot();
-        assert_eq!(cached_theme, Some(tauri::Theme::Dark));
-        assert_eq!(cached_bg, Some([24, 24, 28, 255]));
-
-        // Opening Settings creates the dedicated "settings" window; re-opening focuses it cleanly.
-        settings_window::open_or_focus(app.handle(), Some("apiKey"))
-            .expect("open_or_focus should create the settings window");
-        let settings = app
-            .get_webview_window(SETTINGS_WEBVIEW_LABEL)
-            .expect("settings window should exist");
-        settings_window::open_or_focus(app.handle(), Some("mcp"))
-            .expect("re-opening settings should focus and navigate without error");
-
-        // Settings may reveal itself and exchange bridge messages, while privileged commands stay denied.
-        assert!(
-            get_ipc_response(
-                &settings,
-                json_request("show_settings_window", serde_json::json!({})),
-            )
-            .is_ok()
-        );
-        assert!(
-            get_ipc_response(
-                &settings,
-                json_request(
-                    "settings_bridge_send",
-                    serde_json::json!({ "payload": { "kind": "hello" } }),
-                ),
-            )
-            .is_ok()
-        );
-        assert!(
-            get_ipc_response(
-                &main,
-                json_request(
-                    "settings_bridge_send",
-                    serde_json::json!({ "payload": { "kind": "history-state", "state": { "replacing": false, "empty": true } } }),
-                ),
-            )
-            .is_ok()
-        );
-        assert!(
-            get_ipc_response(
-                &settings,
-                json_request("focus_main_window", serde_json::json!({}))
-            )
-            .is_ok()
-        );
-
-        for req in [
-            json_request(
-                "get_provider_api_key",
-                serde_json::json!({ "providerId": "anthropic" }),
-            ),
-            json_request(
-                "set_provider_api_key",
-                serde_json::json!({ "providerId": "anthropic", "key": "sk-denied" }),
-            ),
-            json_request(
-                "set_window_appearance",
-                serde_json::json!({ "theme": "light", "backgroundColor": null }),
-            ),
-            json_request(
-                "python_run",
-                serde_json::json!({ "code": "1+1", "sessionId": "s1", "timeoutMs": 5000 }),
-            ),
-            json_request("mcp_disconnect", serde_json::json!({ "serverId": "srv_1" })),
-        ] {
-            let err = get_ipc_response(&settings, req)
-                .expect_err("settings webview must not access main-only privileged IPC");
-            assert!(
-                err.as_str()
-                    .is_some_and(|msg| msg.contains("Unauthorized webview caller")),
-                "unexpected error for settings webview: {err}"
-            );
-        }
     }
 }

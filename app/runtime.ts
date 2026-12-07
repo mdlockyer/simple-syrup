@@ -28,6 +28,7 @@ import {
   createConversationsSlice,
   type ChatFile,
   type ConversationsSlice,
+  type NativeFileDropPort,
   type SessionStore,
   type SettingsSection,
   type StreamTrace,
@@ -39,6 +40,7 @@ import {
 } from '@simple-syrup/slice-history-backup'
 import { createMcpSlice, type McpHost, type McpSlice } from '@simple-syrup/slice-mcp'
 import { createPreferencesSlice, type PreferencesSlice } from '@simple-syrup/slice-preferences'
+import { createProjectsSlice, type ProjectsSlice } from '@simple-syrup/slice-projects'
 import {
   createProvidersSlice,
   type ProviderSecretStore,
@@ -59,22 +61,24 @@ import {
 import {
   createWorkspaceFilesSlice,
   type PreviewHost,
+  type SessionWorkspaceHost,
   type WorkspaceFilesSlice,
 } from '@simple-syrup/slice-workspace-files'
 import { createLocaleStore, type LocaleStore } from '@simple-syrup/spine/i18n'
 import type { BlobStore, HttpFetch, KeyValueStore, SecretSlot } from '@simple-syrup/spine/ports'
 import { EventLog } from '@simple-syrup/spine/runtime'
-import { createElement, type ComponentType } from 'react'
+import { createElement, useSyncExternalStore, type ComponentType } from 'react'
 import { createSiderLayoutController, type SiderLayoutController } from './layout.js'
 import type { DesktopMenuAction } from './platform/desktop.js'
 import { createRightPanelController, type RightPanelController } from './rightPanel/state.js'
 import { createId } from './utils/id.js'
 import { workspaceViews } from './workspaceViews.js'
 
-export type AppSettingsSection = SettingsSection | 'mcp'
+export type AppSettingsSection = SettingsSection
 
 export type EnabledSlices = {
   readonly preferences?: boolean
+  readonly projects?: boolean
   readonly webResearch?: boolean
   readonly deepResearch?: boolean
   readonly python?: boolean
@@ -89,6 +93,7 @@ export type EnabledSlices = {
 export type DesktopHostAdapters = {
   readonly browserHost: BrowserHost
   readonly previewHost: PreviewHost
+  readonly sessionWorkspace?: SessionWorkspaceHost
   readonly mcpHost: McpHost
   readonly pythonNative: NativePythonHost
   readonly localScrape: LocalScraper
@@ -98,8 +103,8 @@ export type DesktopHostAdapters = {
   readonly providerSetup?: SetupHost
   readonly openExternal: (url: string) => Promise<void>
   readonly editAction?: EditActionHandler | null
-  readonly openSettingsWindow: (section?: AppSettingsSection) => Promise<void>
   readonly onMenuAction?: (handler: (action: DesktopMenuAction) => void) => () => void
+  readonly fileDrop?: Omit<NativeFileDropPort, 'handlesFolderDrop'>
 }
 
 export type AppRuntimeConfig = {
@@ -142,58 +147,59 @@ export const COMPOSITION_PROMPT_NOTES: readonly CompositionPromptNote[] = [
   {
     requires: ['python', 'workspace-files'],
     audience: 'reply',
-    text: 'Python and Workspace Files: user attachments and the latest version of files created with `present_file` or `edit_file` are mounted read-only under `uploads/` in the Python sandbox. Files saved through `show()` in Python are delivered into the chat and open in the File Preview panel automatically.',
+    text: 'Python and Workspace Files: both share this chat’s per-session `outputs/` directory (`outputs_dir()` in Python, plus an `outputs/` symlink when Sandbox is on), while user attachments are mounted read-only under `uploads_dir()`. Python can save charts, CSVs, JSON, or images directly into `outputs/`, HTML files in `outputs/` can reference them by relative path (such as `<img src="chart.png">`), and you can visually inspect them with `preview_screenshot` before calling `present_file` (or call Python’s `present_file()` directly).',
   },
   {
     requires: ['browser', 'workspace-files'],
     audience: 'reply',
-    text: 'Local deliverables vs Built-in Browser: never point `browser_navigate` at `file://` or `data:` URLs to preview HTML, Markdown, SVG, or charts you generated. Deliver local documents with `present_file` and update them with `edit_file` so they open in the dedicated File Preview panel.',
+    text: 'Local deliverables vs Built-in Browser: never point `browser_navigate` at `file://` or `data:` URLs to preview HTML, Markdown, SVG, or charts you generated. Write drafts into `outputs/`, inspect them visually with `preview_screenshot`, and deliver finished local documents with `present_file` so they open in the dedicated File Preview panel.',
   },
   {
     requires: ['subagents', 'workspace-files'],
     audience: 'reply',
-    text: 'Subagents and Workspace Files: clean-context subagents can discover and inspect UTF-8 text attachments and workspace artifacts with `list_files` and `read_file`. Name the exact file paths in `task` whenever you know them. For binary PDFs or image attachments, use `context: "fork"` so the subagent sees the conversation attachments directly.',
+    text: 'Subagents and Workspace Files: clean-context subagents have read-only access to `outputs/` and attachments via `list_files`, `read_file`, and `preview_screenshot`. Name the exact file paths in `task` whenever you know them. For binary PDFs or image attachments when spawning a subagent, either let the subagent call `preview_screenshot` or use `context: "fork"` so it sees the conversation attachments directly.',
   },
   {
     requires: ['deep-research', 'ask-user'],
     audience: 'reply',
-    text: 'Deep Research scope clarification: before fanning out on a Deep Research investigation, use `ask_user` only when the prompt has genuine scope ambiguity (such as unclear audience, timeframe, or evaluation criteria). Skip `ask_user` when the request is already specific.',
+    text: 'Research scope clarification: before fanning out on a multi-source `research` investigation, use `ask_user` only when the prompt has genuine scope ambiguity (such as unclear audience, timeframe, or evaluation criteria). Skip `ask_user` when the request is already specific.',
   },
   {
     requires: ['deep-research', 'subagents'],
     audience: 'reply',
-    text: 'Deep Research delegation: when running a Deep Research investigation, spawn 3 to 5 concurrent `subagent` runs with `profile: "research"` (1 to 2 for narrow topics), giving each a concise `title`, distinct `boundaries`, and an 8 to 12 call budget (`effort: "standard"` or `"thorough"`). Collect findings incrementally with `wait({ until: "any" })`, cancel a stalled straggler with `stop_subagent` once the other tracks finish, and spawn one clean-context verification `subagent` (`profile: "general"`) on high-stakes or data-heavy reports to audit key numbers and contradictions.',
+    text: 'Research delegation: when a question warrants a multi-source investigation, spawn 3 to 5 concurrent `subagent` runs with `profile: "research"` (1 to 2 for narrow topics), giving each a concise `title`, distinct `boundaries`, and an 8 to 12 call budget (`effort: "standard"` or `"thorough"`). Collect findings incrementally with `wait({ until: "any" })`, cancel a stalled straggler with `stop_subagent` once the other tracks finish, and spawn one clean-context verification `subagent` (`profile: "general"`) on high-stakes or data-heavy reports to audit key numbers and contradictions.',
   },
   {
     requires: ['deep-research', 'workspace-files'],
     audience: 'reply',
-    text: 'Deep Research report delivery: when completing a Deep Research investigation, deliver the complete standalone report with `present_file` (opening with a 2-sentence top-line summary, using clickable Markdown links `[Source](url)`, and ending with a brief Unresolved section for conflicting or missing data). Keep the chat reply to a concise executive takeaway (citing top sources with `[ref:N]` so the Sources panel populates) plus a pointer to the report in File Preview.',
+    text: 'Research report delivery: when completing a multi-source `research` investigation, deliver the complete standalone report with `present_file` (opening with a 2-sentence top-line summary, using clickable Markdown links `[Source](url)`, and ending with a brief Unresolved section for conflicting or missing data). Keep the chat reply to a concise executive takeaway (citing top sources with `[ref:N]` so the Sources panel populates) plus a pointer to the report in File Preview.',
   },
   {
     requires: ['deep-research', 'browser'],
     audience: 'reply',
-    text: 'Deep Research with the Built-in Browser: during a Deep Research investigation, if one research sub-question requires an interactive, login-gated, or live-rendered page that headless `web_scrape` cannot read, investigate that specific thread directly with the Built-in Browser from the lead while parallel subagents cover public sources.',
+    text: 'Research with the Built-in Browser: during a multi-source `research` investigation, if one sub-question requires an interactive, login-gated, or live-rendered page that headless `web_scrape` cannot read, investigate that specific thread directly with the Built-in Browser from the lead while parallel `research` subagents cover public sources.',
   },
   {
     requires: ['mcp', 'workspace-files'],
     audience: 'reply',
-    text: "Workspace Files vs External MCP Tools: `present_file`, `edit_file`, `read_file`, and `list_files` operate only on the chat app's local preview store (rendered in the File Preview side panel and saved inside this conversation). External `mcp__*` tools operate on whatever real files, repositories, or services the user's MCP servers expose. Never assume a file written through an MCP server appears in `list_files`, or that `present_file` writes to disk.",
+    text: "Workspace Files vs External MCP Tools: `write_file`, `edit_file`, `read_file`, `list_files`, `preview_screenshot`, and `present_file` operate on this chat session's private `outputs/` workspace and File Preview panel. External `mcp__*` tools operate on whatever external files, repositories, or services the user's MCP servers expose. Never assume a file written through an MCP server appears in `list_files`, or that `write_file` modifies an external MCP repository.",
   },
   {
     requires: ['mcp', 'python'],
     audience: 'reply',
-    text: "Python Sandbox vs External MCP Tools: the built-in `python` tool runs in an isolated per-session scratch sandbox with no host filesystem or shell access, whereas local MCP servers run directly on the user's machine or external services. Files created or inspected through `mcp__*` tools are not mounted inside Python's sandbox (and vice versa), so keep work on host files in the MCP server's tools and reserve `python` for isolated computation, plotting, or analyzing uploaded chat files.",
+    text: "Python vs External MCP Tools: when Sandbox is on, `python` runs in an isolated scratch directory with no host filesystem or network access, so keep work on external services or host files in `mcp__*` tools and reserve `python` for isolated computation, plotting, or analyzing uploaded chat files. When Sandbox is off, `python` runs directly on the user's machine and can inspect local files and run local CLI tools alongside `mcp__*` tools.",
   },
   {
     requires: ['mcp', 'subagents'],
     audience: 'reply',
-    text: 'Subagents and External MCP Tools: child subagents only inherit MCP tools that declare `readOnlyHint: true` (and only when their server is not set to `Ask every time`), because background workers cannot open approval prompts in the composer dock. Pass exact read-only `mcp__*` tool names in `tools: [...]` when you want a subagent to call them immediately without a search round, or omit `tools` so the child can discover read-only deferred tools via `tool_search`. Run any mutating, shell, or unannotated `mcp__*` tools directly from the lead.',
+    text: 'Subagents and External MCP Tools: child subagents only inherit MCP tools that declare `readOnlyHint: true` (unless Sandbox is off or the server runs without prompts), because background workers cannot open approval prompts in the composer dock. Pass exact read-only `mcp__*` tool names in `tools: [...]` when you want a subagent to call them immediately without a search round, or omit `tools` so the child can discover eligible deferred tools via `tool_search`. Run any mutating, shell, or unannotated `mcp__*` tools directly from the lead.',
   },
 ]
 
 export const createAppRuntime = (config: AppRuntimeConfig) => {
   const enabled: Required<EnabledSlices> = {
     preferences: config.enabledSlices?.preferences ?? true,
+    projects: config.enabledSlices?.projects ?? true,
     webResearch: config.enabledSlices?.webResearch ?? true,
     deepResearch: config.enabledSlices?.deepResearch ?? true,
     python: config.enabledSlices?.python ?? true,
@@ -219,11 +225,43 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
   const contextMenu = createContextMenuCoordinator()
   const rightPanel: RightPanelController = createRightPanelController(store, log)
 
+  let settingsState: { readonly open: boolean; readonly section: AppSettingsSection } = {
+    open: false,
+    section: 'general',
+  }
+  const settingsListeners = new Set<() => void>()
+  const emitSettings = () => {
+    for (const listener of settingsListeners) {
+      listener()
+    }
+  }
+  const subscribeSettings = (listener: () => void) => {
+    settingsListeners.add(listener)
+    return () => {
+      settingsListeners.delete(listener)
+    }
+  }
+  const getSettingsState = () => settingsState
+  const useSettingsStore = <T>(selector: (state: typeof settingsState) => T): T =>
+    useSyncExternalStore(
+      subscribeSettings,
+      () => selector(settingsState),
+      () => selector(settingsState)
+    )
   const openSettings = (section: AppSettingsSection = 'general') => {
-    void desktop.openSettingsWindow(section).catch(() => undefined)
+    settingsState = { open: true, section }
+    emitSettings()
   }
   const openSettingsFromShortcut = () => {
-    void desktop.openSettingsWindow().catch(() => undefined)
+    settingsState = { open: true, section: settingsState.section }
+    emitSettings()
+  }
+  const closeSettings = () => {
+    if (!settingsState.open) {
+      return
+    }
+    settingsState = { ...settingsState, open: false }
+    emitSettings()
   }
 
   let releaseUiOverlay: (() => void) | null = null
@@ -259,6 +297,13 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
 
   const provider: ModelProvider = config.provider ?? providers.createRouter()
 
+  const sandboxPort = preferences
+    ? {
+        get: () => preferences.getSandboxEnabled(),
+        subscribe: preferences.subscribe,
+      }
+    : undefined
+
   const webResearch: WebResearchSlice | null = enabled.webResearch
     ? createWebResearchSlice({
         fetch: httpFetch,
@@ -269,7 +314,15 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     : null
 
   const deepResearch: DeepResearchSlice | null = enabled.deepResearch
-    ? createDeepResearchSlice({ store })
+    ? createDeepResearchSlice()
+    : null
+
+  const projects: ProjectsSlice | null = enabled.projects
+    ? createProjectsSlice({
+        store,
+        pickFolder: desktop.pythonNative.pickFolder,
+        newId: createId,
+      })
     : null
 
   const python: PythonSlice | null = enabled.python
@@ -278,16 +331,39 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         native: desktop.pythonNative,
         store,
         blobs,
+        sandbox: sandboxPort,
+        projects: projects
+          ? {
+              list: projects.list,
+              get: projects.get,
+              subscribe: projects.subscribe,
+            }
+          : undefined,
         notify: notices,
         newId: createId,
       })
     : null
+
+  const workspaceHostDirs = python
+    ? (sessionId: string): readonly string[] => {
+        if (sandboxPort?.get() ?? true) {
+          return []
+        }
+        const ws = python.workspace(sessionId)
+        if (ws.kind === 'project') {
+          return ws.dirs
+        }
+        return ws.dir ? [ws.dir] : []
+      }
+    : undefined
 
   const workspaceFiles: WorkspaceFilesSlice | null = enabled.workspaceFiles
     ? createWorkspaceFilesSlice({
         log,
         panel: rightPanel.createSlot('preview'),
         host: desktop.previewHost,
+        workspace: desktop.sessionWorkspace,
+        getHostDirs: workspaceHostDirs,
         blobs,
         saveFile,
         copyText: copy,
@@ -303,6 +379,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         host: desktop.browserHost,
         panel: rightPanel.createSlot('browser'),
         store,
+        sandbox: sandboxPort,
         openExternal,
         notify: notices,
         newId: createId,
@@ -311,6 +388,32 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
 
   const askUser: AskUserSlice | null = enabled.askUser ? createAskUserSlice({ log }) : null
 
+  const mcpRootsPort = python
+    ? {
+        getRoots: (sessionId: string | null) => {
+          if (sandboxPort?.get() ?? true) {
+            return []
+          }
+          const ws = python.workspace(sessionId)
+          if (ws.kind === 'project') {
+            return ws.dirs.map((dir) => ({
+              path: dir,
+              ...(ws.dirs.length === 1 ? { name: ws.projectName } : {}),
+            }))
+          }
+          return [{ path: ws.dir || '~' }]
+        },
+        subscribe: (listener: () => void) => {
+          const unsubWs = python.subscribeWorkspace(listener)
+          const unsubSb = sandboxPort?.subscribe(listener) ?? (() => {})
+          return () => {
+            unsubWs()
+            unsubSb()
+          }
+        },
+      }
+    : undefined
+
   const mcp: McpSlice | null = enabled.mcp
     ? createMcpSlice({
         log,
@@ -318,6 +421,8 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         store,
         blobs,
         panel: rightPanel.createSlot('mcp-app'),
+        sandbox: sandboxPort,
+        roots: mcpRootsPort,
         openExternal,
         sendFollowUp: (sessionId, text) => {
           conversations.commands.setDraft(sessionId, text)
@@ -411,6 +516,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     tools: toolRegistry,
     activityPanel: rightPanel.createSlot('activity'),
     getLocationLabel: (locale) => preferences?.getLocationLabel(locale) ?? '',
+    getEnvironmentDetails: python ? python.environmentDetails : undefined,
     getCustomInstructions: () => preferences?.getEffectiveCustomInstructions() ?? '',
     onStreamTrace: config.onStreamTrace,
     autoTitle: config.autoTitle,
@@ -426,8 +532,15 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
         List: providers.ModelList,
       },
       composerActions: mcp?.composerActions,
-      composerSwitches: preferences ? [preferences.customInstructionsSwitch] : undefined,
+      composerLeading: python ? [python.WorkingDirPicker] : undefined,
+      composerSwitches: preferences ? [preferences.sandboxSwitch] : undefined,
       slashCommands: mcp?.slashCommands,
+      fileDrop: desktop.fileDrop
+        ? {
+            ...desktop.fileDrop,
+            handlesFolderDrop: python ? python.acceptsFolderDrop : undefined,
+          }
+        : undefined,
       openFile: workspaceFiles
         ? (sessionId: string, file: ChatFile) => {
             if (file.kind === 'delivered') {
@@ -509,6 +622,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     browser?.dispose()
     workspaceFiles?.dispose()
     python?.dispose()
+    projects?.dispose()
     deepResearch?.dispose()
     webResearch?.dispose()
     providers.dispose()
@@ -542,8 +656,11 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
       setSiderResizing: layout.setSiderResizing,
     },
     settings: {
+      useStore: useSettingsStore,
+      getState: getSettingsState,
       open: openSettings,
       openFromShortcut: openSettingsFromShortcut,
+      close: closeSettings,
       ensureApiKey: () => {
         if (provider.isConfigured()) {
           return true
@@ -554,6 +671,7 @@ export const createAppRuntime = (config: AppRuntimeConfig) => {
     },
     slices: {
       preferences,
+      projects,
       providers,
       webResearch,
       deepResearch,

@@ -1,38 +1,26 @@
 import {
-  ActionKeyField,
   Badge,
   Button,
   DrillInPage,
-  GroupedList,
-  GroupedRow,
   IconChevronRightOutline14,
   IconPlusOutline14,
   IconRefreshOutline16,
   IconServerOutline24,
-  InlineLink,
+  KeyField,
   PasswordField,
   SegmentedControl,
   Select,
   SettingInlineConfirm,
-  Switch,
+  SettingSection,
+  SettingsPageHeader,
   TextField,
   TileButton,
   TileGrid,
-  boxOf,
-  flyNode,
   useEnterOnChange,
-  type ActionKeyFieldPhase,
-  type ElementBox,
+  type KeyFieldPhase,
 } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
-import {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type MouseEvent,
-} from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   FEATURED_PROVIDER_ORDER,
   KNOWN_PROVIDERS,
@@ -46,18 +34,13 @@ import {
   type ProvidersSettingsPort,
   type WireFormat,
 } from '../../kernel/index.js'
+import { ProviderDetail } from './ProviderDetail.js'
 import styles from './ProvidersSettings.module.css'
 
 type DrillView =
   | { readonly kind: 'list' }
   | { readonly kind: 'provider'; readonly providerId: string }
   | { readonly kind: 'custom'; readonly endpointId: string | null }
-
-type PendingMarkFlight = {
-  readonly targetSelector: string
-  readonly svg: SVGElement
-  readonly from: ElementBox
-}
 
 const SettingsProviderMark = ({ id }: { readonly id: string }) => {
   const mark = getProviderMark(id)
@@ -80,29 +63,20 @@ const SettingsProviderMark = ({ id }: { readonly id: string }) => {
 }
 
 export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
-  const ProvidersSettings = () => {
+  const ProvidersSettings = ({ footer }: { readonly footer?: ReactNode } = {}) => {
     const t = providersMessages.useTranslate()
     const state = useSyncExternalStore(port.subscribe, port.getState, port.getState)
-    const rootRef = useRef<HTMLDivElement>(null)
-    const flightLayerRef = useRef<HTMLDivElement>(null)
     const feedbackRef = useRef<HTMLDivElement>(null)
-    const pendingFlightRef = useRef<PendingMarkFlight | null>(null)
 
     const [view, setView] = useState<DrillView>({ kind: 'list' })
     const [quickKey, setQuickKey] = useState('')
     const [chosenProviderId, setChosenProviderId] = useState<string>('')
-    const [quickPhase, setQuickPhase] = useState<ActionKeyFieldPhase>('idle')
+    const [quickPhase, setQuickPhase] = useState<KeyFieldPhase>('idle')
     const [feedback, setFeedback] = useState<{ text: string; error: boolean } | null>(null)
     const [refreshingCatalog, setRefreshingCatalog] = useState(false)
 
-    // Drill-in states
-    const [modelSearch, setModelSearch] = useState('')
-    const [replaceKeyInput, setReplaceKeyInput] = useState('')
-    const [replacePhase, setReplacePhase] = useState<ActionKeyFieldPhase>('idle')
-    const [baseUrlInput, setBaseUrlInput] = useState('')
-    const [confirmRemove, setConfirmRemove] = useState(false)
-
     // Custom endpoint editor states
+    const [confirmRemove, setConfirmRemove] = useState(false)
     const [customPreset, setCustomPreset] = useState<LocalPreset>('ollama')
     const [customName, setCustomName] = useState('')
     const [customUrl, setCustomUrl] = useState('')
@@ -119,7 +93,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
       if (detection.kind === 'ambiguous') {
         return chosenProviderId && detection.candidates.includes(chosenProviderId)
           ? chosenProviderId
-          : (detection.candidates[0] ?? 'openai')
+          : (detection.candidates[0] ?? '')
       }
       return chosenProviderId
     }, [detection, chosenProviderId])
@@ -130,54 +104,6 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
     )
 
     useEnterOnChange(feedbackRef, feedback ? `${feedback.error}:${feedback.text}` : '')
-
-    // Runs any queued shared-element mark flight after the destination view paints.
-    useLayoutEffect(() => {
-      const pending = pendingFlightRef.current
-      const root = rootRef.current
-      const layer = flightLayerRef.current
-      if (!pending || !root || !layer) {
-        return
-      }
-      pendingFlightRef.current = null
-      const target = root.querySelector<HTMLElement>(pending.targetSelector)
-      if (!target) {
-        return
-      }
-      const to = boxOf(target, root)
-      target.style.visibility = 'hidden'
-      const { animation } = flyNode(layer, pending.svg, pending.from, to, {
-        duration: 360,
-        className: styles.flightMark,
-        autoRemove: true,
-      })
-      if (!animation) {
-        target.style.visibility = ''
-        return
-      }
-      const reveal = () => {
-        target.style.visibility = ''
-      }
-      animation.addEventListener('finish', reveal, { once: true })
-      animation.addEventListener('cancel', reveal, { once: true })
-      return () => {
-        animation.cancel()
-        target.style.visibility = ''
-      }
-    }, [view, state.connectedProviderIds.length])
-
-    const queueFlightFromElement = (sourceEl: Element | null, targetSelector: string) => {
-      const root = rootRef.current
-      const svg = sourceEl?.querySelector('svg')
-      if (!root || !svg) {
-        return
-      }
-      pendingFlightRef.current = {
-        targetSelector,
-        svg,
-        from: boxOf(svg, root),
-      }
-    }
 
     const describeVerifyError = (result: ProviderVerifyResult): string => {
       if (result.kind === 'invalid') {
@@ -192,6 +118,9 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
       return ''
     }
 
+    const formatModelsCount = (count: number): string =>
+      count === 1 ? t('modelsCountOne') : t('modelsCountMany', { count })
+
     const handleQuickConnect = async () => {
       const key = quickKey.trim()
       if (!key || !effectiveProviderId || quickPhase !== 'idle') {
@@ -205,11 +134,12 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
           const updated = port.getState()
           const count = updated.providers[effectiveProviderId]?.enabledModels.length ?? 0
           const providerName = KNOWN_PROVIDERS[effectiveProviderId]?.name ?? effectiveProviderId
-          const leadingMark = rootRef.current?.querySelector('[data-quick-mark]') ?? null
-          queueFlightFromElement(leadingMark, `[data-connected-mark="${effectiveProviderId}"]`)
           setQuickPhase('done')
           setFeedback({
-            text: t('quickAddConnected', { provider: providerName, count }),
+            text:
+              count === 1
+                ? t('quickAddConnectedOne', { provider: providerName })
+                : t('quickAddConnectedMany', { provider: providerName, count }),
             error: false,
           })
           window.setTimeout(() => {
@@ -226,15 +156,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
       }
     }
 
-    const openProviderDrill = (providerId: string, event?: MouseEvent<HTMLElement>) => {
-      if (event) {
-        queueFlightFromElement(event.currentTarget, '[data-drill-mark]')
-      }
-      setModelSearch('')
-      setReplaceKeyInput('')
-      setReplacePhase('idle')
-      setBaseUrlInput(state.providers[providerId]?.baseUrlOverride ?? '')
-      setConfirmRemove(false)
+    const openProviderDrill = (providerId: string) => {
       setFeedback(null)
       setView({ kind: 'provider', providerId })
     }
@@ -261,185 +183,17 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
     ]
 
     if (view.kind === 'provider') {
-      const providerId = view.providerId
-      const meta = KNOWN_PROVIDERS[providerId]
-      const catalogProvider = state.catalog.providers[providerId]
-      const providerName = meta?.name ?? catalogProvider?.name ?? providerId
-      const isConnected = connectedSet.has(providerId)
-      const configured = state.providers[providerId]
-      const enabledSet = new Set(configured?.enabledModels ?? [])
-      const q = modelSearch.trim().toLowerCase()
-      const catalogModels = (catalogProvider?.models ?? []).filter((m) =>
-        q ? m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q) : true
-      )
-
       return (
-        <div ref={rootRef} className={styles.root}>
-          <DrillInPage
-            variant="inline"
-            backLabel={t('back')}
-            onBack={() => setView({ kind: 'list' })}
-            title={
-              <span className={styles.drillTitle}>
-                <span className={styles.drillMark} data-drill-mark="">
-                  <SettingsProviderMark id={providerId} />
-                </span>
-                <span>{providerName}</span>
-              </span>
-            }
-            description={
-              meta?.keyUrl ? (
-                <span className={styles.drillDescRow}>
-                  <span>
-                    {isConnected ? t('modelsCount', { count: enabledSet.size }) : t('notConnected')}
-                  </span>
-                  <InlineLink
-                    tone="accent"
-                    external
-                    onClick={() => {
-                      void port.openExternal(meta.keyUrl)
-                    }}
-                  >
-                    {t('getKey')}
-                  </InlineLink>
-                </span>
-              ) : isConnected ? (
-                t('modelsCount', { count: enabledSet.size })
-              ) : (
-                t('notConnected')
-              )
-            }
-          >
-            <div className={styles.formStack}>
-              <form
-                noValidate
-                onSubmit={async (event) => {
-                  event.preventDefault()
-                  if (!replaceKeyInput.trim() || replacePhase !== 'idle') {
-                    return
-                  }
-                  setReplacePhase('busy')
-                  setFeedback(null)
-                  try {
-                    const res = await port.verifyAndConnectProvider(providerId, replaceKeyInput, {
-                      baseUrlOverride: baseUrlInput,
-                    })
-                    if (res.kind === 'valid') {
-                      const count = port.getState().providers[providerId]?.enabledModels.length ?? 0
-                      setReplacePhase('done')
-                      setFeedback({
-                        text: t('quickAddConnected', { provider: providerName, count }),
-                        error: false,
-                      })
-                      window.setTimeout(() => {
-                        setReplaceKeyInput('')
-                        setReplacePhase('idle')
-                      }, 700)
-                    } else {
-                      setReplacePhase('idle')
-                      setFeedback({ text: describeVerifyError(res), error: true })
-                    }
-                  } catch {
-                    setReplacePhase('idle')
-                  }
-                }}
-              >
-                <ActionKeyField
-                  value={replaceKeyInput}
-                  onChange={(next) => {
-                    setReplaceKeyInput(next)
-                    setFeedback(null)
-                  }}
-                  phase={replacePhase}
-                  error={Boolean(feedback?.error)}
-                  locked={replacePhase !== 'idle'}
-                  submitDisabled={!replaceKeyInput.trim() || replacePhase !== 'idle'}
-                  submitLabel={replacePhase === 'busy' ? t('quickAddConnecting') : t('save')}
-                  placeholder={isConnected ? t('replaceKey') : t('quickAddPlaceholder')}
-                />
-              </form>
-
-              <div ref={feedbackRef} className={styles.feedbackSlot}>
-                {feedback ? (
-                  <div className={feedback.error ? styles.statusError : styles.statusOk}>
-                    {feedback.text}
-                  </div>
-                ) : null}
-              </div>
-
-              <div className={styles.inlineRow}>
-                <TextField
-                  containerClassName={styles.inlineField}
-                  label={t('baseUrlLabel')}
-                  compact
-                  monospace
-                  value={baseUrlInput}
-                  onChange={(e) => setBaseUrlInput(e.target.value)}
-                  placeholder={meta?.baseUrl ?? t('baseUrlPlaceholder')}
-                />
-                <Button
-                  variant="secondary"
-                  size="s"
-                  onClick={() => port.setProviderBaseUrl(providerId, baseUrlInput)}
-                >
-                  {t('save')}
-                </Button>
-              </div>
-
-              {isConnected ? (
-                <>
-                  <TextField
-                    compact
-                    value={modelSearch}
-                    onChange={(e) => setModelSearch(e.target.value)}
-                    placeholder={t('searchModelsPlaceholder')}
-                  />
-                  <GroupedList className={styles.modelList}>
-                    {catalogModels.length === 0 ? (
-                      <div className={styles.emptyModels}>{t('noModelsFound')}</div>
-                    ) : (
-                      catalogModels.slice(0, 80).map((m) => {
-                        const checked = enabledSet.has(m.id)
-                        return (
-                          <GroupedRow
-                            key={m.id}
-                            title={m.name}
-                            meta={m.id}
-                            action={
-                              <Switch
-                                checked={checked}
-                                onChange={(next) => port.toggleModel(providerId, m.id, next)}
-                                aria-label={m.name}
-                              />
-                            }
-                          />
-                        )
-                      })
-                    )}
-                  </GroupedList>
-
-                  <div className={styles.actionRow}>
-                    <SettingInlineConfirm
-                      confirming={confirmRemove}
-                      triggerLabel={t('removeProvider')}
-                      confirmLabel={t('removeProviderConfirm')}
-                      cancelLabel={t('cancel')}
-                      triggerVariant="dangerOutlined"
-                      align="start"
-                      onOpen={() => setConfirmRemove(true)}
-                      onCancel={() => setConfirmRemove(false)}
-                      onConfirm={async () => {
-                        await port.removeProvider(providerId)
-                        setView({ kind: 'list' })
-                      }}
-                    />
-                  </div>
-                </>
-              ) : null}
-            </div>
-          </DrillInPage>
-          <div ref={flightLayerRef} className={styles.flightLayer} aria-hidden="true" />
-        </div>
+        <ProviderDetail
+          key={view.providerId}
+          providerId={view.providerId}
+          state={state}
+          port={port}
+          mark={<SettingsProviderMark id={view.providerId} />}
+          onBack={() => setView({ kind: 'list' })}
+          describeVerifyError={describeVerifyError}
+          formatModelsCount={formatModelsCount}
+        />
       )
     }
 
@@ -451,15 +205,15 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
       const isCustomPreset = Boolean(existing) || customPreset === 'custom'
 
       return (
-        <div ref={rootRef} className={styles.root}>
+        <div className={styles.root}>
           <DrillInPage
             variant="inline"
-            backLabel={t('back')}
+            backLabel={t('providersHeading')}
             backDisabled={customProbing}
             onBack={() => setView({ kind: 'list' })}
             title={existing ? existing.name : t('addCustomButton')}
           >
-            <div className={styles.formStack}>
+            <div className={styles.customForm}>
               {!existing ? (
                 <SegmentedControl<LocalPreset>
                   ariaLabel={t('customHeading')}
@@ -491,7 +245,6 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
               {isCustomPreset ? (
                 <TextField
                   label={t('customNameLabel')}
-                  compact
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
                   placeholder={t('customNamePlaceholder')}
@@ -501,7 +254,6 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
               <TextField
                 label={t('customUrlLabel')}
                 type="url"
-                compact
                 monospace
                 value={customUrl}
                 onChange={(e) => setCustomUrl(e.target.value)}
@@ -534,7 +286,6 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
 
               <TextField
                 label={t('customModelsManual')}
-                compact
                 monospace
                 value={customManualModels}
                 onChange={(e) => setCustomManualModels(e.target.value)}
@@ -553,6 +304,7 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
                 <Button
                   variant="primary"
                   size="s"
+                  shape="rounded"
                   disabled={!customUrl.trim() || customProbing}
                   loading={customProbing}
                   onClick={async () => {
@@ -609,7 +361,6 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
               </div>
             </div>
           </DrillInPage>
-          <div ref={flightLayerRef} className={styles.flightLayer} aria-hidden="true" />
         </div>
       )
     }
@@ -618,85 +369,16 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
     const availableFeatured = FEATURED_PROVIDER_ORDER.filter((id) => !connectedSet.has(id))
 
     return (
-      <div ref={rootRef} className={styles.root}>
-        <form
-          className={styles.quickAddForm}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            void handleQuickConnect()
-          }}
-        >
-          <ActionKeyField
-            value={quickKey}
-            onChange={(next) => {
-              setQuickKey(next)
-              setFeedback(null)
-            }}
-            phase={quickPhase}
-            error={Boolean(feedback?.error)}
-            locked={quickPhase !== 'idle'}
-            submitDisabled={!quickKey.trim() || !effectiveProviderId || quickPhase !== 'idle'}
-            submitLabel={quickPhase === 'busy' ? t('quickAddConnecting') : t('quickAddConnect')}
-            placeholder={t('quickAddPlaceholder')}
-            leading={
-              quickKey.trim() && effectiveProviderId ? (
-                <span className={styles.leadingMark} data-quick-mark="">
-                  <SettingsProviderMark id={effectiveProviderId} />
-                </span>
-              ) : undefined
-            }
-          />
-
-          {detection.kind === 'exact' ? (
-            <div className={styles.detectedRow}>
-              <Badge tone="accent">
-                {t('quickAddDetected', {
-                  provider: KNOWN_PROVIDERS[detection.providerId]?.name ?? detection.providerId,
-                })}
-              </Badge>
-            </div>
-          ) : quickKey.trim() ? (
-            <div className={styles.detectedRow}>
-              <span>{t('quickAddPickProvider')}</span>
-              {(detection.kind === 'ambiguous'
-                ? detection.candidates
-                : FEATURED_PROVIDER_ORDER
-              ).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={clsx(
-                    styles.candidateChip,
-                    effectiveProviderId === id && styles.candidateChipActive
-                  )}
-                  onClick={() => setChosenProviderId(id)}
-                >
-                  <span className={styles.chipMark}>
-                    <SettingsProviderMark id={id} />
-                  </span>
-                  <span>{KNOWN_PROVIDERS[id]?.name ?? id}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          <div ref={feedbackRef} className={styles.feedbackSlot}>
-            {feedback ? (
-              <div className={feedback.error ? styles.statusError : styles.statusOk}>
-                {feedback.text}
-              </div>
-            ) : null}
-          </div>
-        </form>
-
-        {connectedFeatured.length > 0 ? (
-          <section className={styles.section}>
-            <div className={styles.sectionHeader}>
-              <span>{t('connectedHeading')}</span>
+      <div className={styles.root}>
+        <SettingsPageHeader
+          title={t('providersHeading')}
+          description={t('providersDescription')}
+          action={
+            connectedFeatured.length > 0 ? (
               <Button
                 variant="ghost"
                 size="s"
+                shape="rounded"
                 icon={<IconRefreshOutline16 />}
                 disabled={refreshingCatalog}
                 onClick={async () => {
@@ -710,8 +392,83 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
               >
                 {refreshingCatalog ? t('refreshingCatalog') : t('refreshCatalog')}
               </Button>
+            ) : undefined
+          }
+        />
+
+        <div className={styles.sectionsStack}>
+          <form
+            className={styles.quickAddForm}
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault()
+              void handleQuickConnect()
+            }}
+          >
+            <KeyField
+              value={quickKey}
+              onChange={(next) => {
+                setQuickKey(next)
+                setFeedback(null)
+              }}
+              phase={quickPhase}
+              error={feedback?.error ? feedback.text : null}
+              locked={quickPhase !== 'idle'}
+              submitDisabled={!quickKey.trim() || !effectiveProviderId || quickPhase !== 'idle'}
+              actionLabel={t('connectAction')}
+              busyLabel={t('quickAddConnecting')}
+              placeholder={t('quickAddPlaceholder')}
+              leading={
+                quickKey.trim() && effectiveProviderId ? (
+                  <span className={styles.leadingMark}>
+                    <SettingsProviderMark id={effectiveProviderId} />
+                  </span>
+                ) : undefined
+              }
+            />
+
+            {detection.kind === 'exact' ? (
+              <div className={styles.detectedRow}>
+                <Badge tone="accent">
+                  {t('quickAddDetected', {
+                    provider: KNOWN_PROVIDERS[detection.providerId]?.name ?? detection.providerId,
+                  })}
+                </Badge>
+              </div>
+            ) : quickKey.trim() ? (
+              <div className={styles.detectedRow}>
+                <span>{t('quickAddPickProvider')}</span>
+                {(detection.kind === 'ambiguous'
+                  ? detection.candidates
+                  : FEATURED_PROVIDER_ORDER
+                ).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={clsx(
+                      styles.candidateChip,
+                      effectiveProviderId === id && styles.candidateChipActive
+                    )}
+                    onClick={() => setChosenProviderId(id)}
+                  >
+                    <span className={styles.chipMark}>
+                      <SettingsProviderMark id={id} />
+                    </span>
+                    <span>{KNOWN_PROVIDERS[id]?.name ?? id}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            <div ref={feedbackRef} className={styles.feedbackSlot}>
+              {feedback && !feedback.error ? (
+                <div className={styles.statusOk}>{feedback.text}</div>
+              ) : null}
             </div>
-            <GroupedList>
+          </form>
+
+          {connectedFeatured.length > 0 ? (
+            <SettingSection title={t('connectedHeading')}>
               {connectedFeatured.map((id) => {
                 const count = state.providers[id]?.enabledModels.length ?? 0
                 return (
@@ -719,17 +476,17 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
                     key={id}
                     type="button"
                     className={styles.providerRowButton}
-                    onClick={(event) => openProviderDrill(id, event)}
+                    onClick={() => openProviderDrill(id)}
                   >
                     <span className={styles.providerRowMain}>
-                      <span className={styles.rowMark} data-connected-mark={id}>
+                      <span className={styles.rowMark}>
                         <SettingsProviderMark id={id} />
                       </span>
                       <span className={styles.providerMeta}>
                         <span className={styles.providerName}>
                           {KNOWN_PROVIDERS[id]?.name ?? id}
                         </span>
-                        <span className={styles.providerSub}>{t('modelsCount', { count })}</span>
+                        <span className={styles.providerSub}>{formatModelsCount(count)}</span>
                       </span>
                     </span>
                     <span className={styles.providerTrailing}>
@@ -738,72 +495,68 @@ export const createProvidersSettingsView = (port: ProvidersSettingsPort) => {
                   </button>
                 )
               })}
-            </GroupedList>
-          </section>
-        ) : null}
-
-        {availableFeatured.length > 0 ? (
-          <section className={styles.section}>
-            <div className={styles.sectionHeader}>
-              <span>{t('availableHeading')}</span>
-            </div>
-            <TileGrid className={styles.availableGrid}>
-              {availableFeatured.map((id) => (
-                <TileButton
-                  key={id}
-                  icon={<SettingsProviderMark id={id} />}
-                  label={KNOWN_PROVIDERS[id]?.name ?? id}
-                  onClick={(event) => openProviderDrill(id, event)}
-                />
-              ))}
-            </TileGrid>
-          </section>
-        ) : null}
-
-        <section className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <span>{t('customHeading')}</span>
-          </div>
-          {state.customEndpoints.length > 0 ? (
-            <GroupedList>
-              {state.customEndpoints.map((ep) => (
-                <button
-                  key={ep.id}
-                  type="button"
-                  className={styles.providerRowButton}
-                  onClick={() => openCustomDrill(ep)}
-                >
-                  <span className={styles.providerRowMain}>
-                    <span className={styles.rowMark}>
-                      <IconServerOutline24 />
-                    </span>
-                    <span className={styles.providerMeta}>
-                      <span className={styles.providerName}>{ep.name}</span>
-                      <span className={styles.providerSub}>
-                        {t('modelsCount', { count: ep.enabledModels.length })}
-                      </span>
-                    </span>
-                  </span>
-                  <span className={styles.providerTrailing}>
-                    <IconChevronRightOutline14 />
-                  </span>
-                </button>
-              ))}
-            </GroupedList>
+            </SettingSection>
           ) : null}
-          <div className={styles.actionRow}>
-            <Button
-              variant="secondary"
-              size="s"
-              icon={<IconPlusOutline14 />}
-              onClick={() => openCustomDrill(null)}
-            >
-              {t('addCustomButton')}
-            </Button>
-          </div>
-        </section>
 
-        <div ref={flightLayerRef} className={styles.flightLayer} aria-hidden="true" />
+          {availableFeatured.length > 0 ? (
+            <SettingSection title={t('availableHeading')}>
+              <div className={styles.tileCardBody}>
+                <TileGrid className={styles.availableGrid}>
+                  {availableFeatured.map((id) => (
+                    <TileButton
+                      key={id}
+                      icon={<SettingsProviderMark id={id} />}
+                      label={KNOWN_PROVIDERS[id]?.name ?? id}
+                      onClick={() => openProviderDrill(id)}
+                    />
+                  ))}
+                </TileGrid>
+              </div>
+            </SettingSection>
+          ) : null}
+
+          <SettingSection
+            title={t('customHeading')}
+            grouped={state.customEndpoints.length > 0}
+            action={
+              <Button
+                variant="ghost"
+                size="s"
+                shape="rounded"
+                icon={<IconPlusOutline14 />}
+                onClick={() => openCustomDrill(null)}
+              >
+                {t('addCustomButton')}
+              </Button>
+            }
+          >
+            {state.customEndpoints.map((ep) => (
+              <button
+                key={ep.id}
+                type="button"
+                className={styles.providerRowButton}
+                onClick={() => openCustomDrill(ep)}
+              >
+                <span className={styles.providerRowMain}>
+                  <span className={styles.rowMark}>
+                    <IconServerOutline24 />
+                  </span>
+                  <span className={styles.providerMeta}>
+                    <span className={styles.providerName}>{ep.name}</span>
+                    <span className={styles.providerSub}>
+                      {formatModelsCount(ep.enabledModels.length)}
+                    </span>
+                  </span>
+                </span>
+                <span className={styles.providerTrailing}>
+                  <IconChevronRightOutline14 />
+                </span>
+              </button>
+            ))}
+          </SettingSection>
+
+          {footer}
+        </div>
       </div>
     )
   }

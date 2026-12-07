@@ -1,0 +1,377 @@
+@layer slice {
+  .root {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .sectionsStack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-5);
+    min-width: 0;
+  }
+
+  .emptyStage {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    padding: var(--ui-space-12) var(--ui-space-4);
+  }
+
+  .projectRow {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+
+    & + &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: var(--ui-space-4);
+      left: var(--ui-space-4);
+      height: 1px;
+      background-color: var(--ui-border-subtle);
+      pointer-events: none;
+    }
+  }
+
+  .projectRowTrigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2-5);
+    width: 100%;
+    min-width: 0;
+    min-height: 56px;
+    padding: var(--ui-space-2-5) var(--ui-space-4);
+    border: none;
+    background: transparent;
+    color: var(--ui-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--ui-duration-fast) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--ui-interactive-hover);
+      }
+    }
+
+    &:active {
+      background-color: var(--ui-interactive-active);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .projectRowText {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-0-5);
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .projectName {
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .projectSecondary {
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rowChevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--ui-text-muted);
+  }
+
+  .form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-5);
+    min-width: 0;
+  }
+
+  .foldersField {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1-5);
+    min-width: 0;
+  }
+
+  .foldersLabelGroup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-1);
+    min-width: 0;
+  }
+
+  .foldersLabel {
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-primary);
+  }
+
+  .foldersHint {
+    margin: 0;
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    line-height: var(--ui-leading-sm);
+    color: var(--ui-text-muted);
+  }
+
+  /* Matches GroupedList / SettingSection elevated card surface. */
+  .foldersList {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--ui-radius-md);
+    background-color: var(--ui-surface-canvas);
+    box-shadow: var(--ui-elevation-1);
+    overflow: hidden;
+  }
+
+  .foldersListError {
+    box-shadow:
+      0 0 0 1px var(--ui-danger-border),
+      var(--ui-elevation-1);
+  }
+
+  .foldersEmpty {
+    margin: 0;
+    padding: var(--ui-space-3-5) var(--ui-space-4);
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+  }
+
+  .folderRow {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2-5);
+    min-height: 56px;
+    padding: var(--ui-space-2-5) var(--ui-space-3) var(--ui-space-2-5) var(--ui-space-4);
+    min-width: 0;
+
+    & + &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: var(--ui-space-4);
+      left: var(--ui-space-4);
+      height: 1px;
+      background-color: var(--ui-border-subtle);
+      pointer-events: none;
+    }
+  }
+
+  .folderIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--ui-text-secondary);
+  }
+
+  .folderText {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-0-5);
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .folderName {
+    font: var(--ui-type-label-strong);
+    color: var(--ui-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .folderPath {
+    font: var(--ui-type-caption);
+    color: var(--ui-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .folderActions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-1-5);
+    flex-shrink: 0;
+  }
+
+  .primaryTag {
+    font: var(--ui-type-micro);
+    font-weight: 500;
+    color: var(--ui-text-muted);
+    padding: 0 var(--ui-space-1);
+    white-space: nowrap;
+  }
+
+  .removeButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ui-control-sm);
+    height: var(--ui-control-sm);
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-pill);
+    background: transparent;
+    color: var(--ui-text-muted);
+    cursor: pointer;
+    outline: none;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--ui-interactive-hover);
+        color: var(--ui-text-primary);
+      }
+    }
+
+    &:active {
+      background-color: var(--ui-interactive-active);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: 1px;
+    }
+
+    @media (pointer: coarse) {
+      width: var(--ui-control-xl);
+      height: var(--ui-control-xl);
+    }
+  }
+
+  .addFolderRow {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2-5);
+    width: 100%;
+    min-height: 44px;
+    padding: var(--ui-space-2-5) var(--ui-space-4);
+    border: none;
+    background: transparent;
+    color: var(--ui-text-secondary);
+    font: var(--ui-type-label-strong);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-standard),
+      color var(--ui-duration-fast) var(--ui-ease-standard);
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background-color: var(--ui-interactive-hover);
+        color: var(--ui-text-primary);
+      }
+    }
+
+    &:active:not(:disabled) {
+      background-color: var(--ui-interactive-active);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus-ring);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      color: var(--ui-text-disabled);
+      cursor: not-allowed;
+    }
+  }
+
+  .addFolderRowDivided::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: var(--ui-space-4);
+    left: var(--ui-space-4);
+    height: 1px;
+    background-color: var(--ui-border-subtle);
+    pointer-events: none;
+  }
+
+  .addFolderIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .statusText {
+    margin: 0;
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    line-height: var(--ui-leading-sm);
+    color: var(--ui-text-muted);
+  }
+
+  .errorText {
+    margin: 0;
+    font: var(--ui-type-micro);
+    font-weight: 400;
+    line-height: var(--ui-leading-sm);
+    color: var(--ui-danger-text);
+  }
+
+  .discardBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-3);
+    padding: var(--ui-space-2-5) var(--ui-space-3-5);
+    border-radius: var(--ui-radius-md);
+    background-color: var(--ui-surface-canvas);
+    box-shadow: var(--ui-elevation-1);
+  }
+
+  .discardText {
+    margin: 0;
+    font: var(--ui-type-label);
+    color: var(--ui-text-primary);
+  }
+
+  .discardActions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    flex-shrink: 0;
+  }
+
+  .formActions {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+  }
+
+  .dangerSection {
+    margin-top: var(--ui-space-5);
+  }
+}

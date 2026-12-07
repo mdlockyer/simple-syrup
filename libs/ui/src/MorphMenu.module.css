@@ -6,11 +6,20 @@
    */
   /* A menu can set --morph-menu-radius on its className to change its corners. */
   .surface[data-ui-floating] {
+    display: flex;
+    flex-direction: column;
     border-radius: var(--morph-menu-radius, var(--ui-radius-lg));
     background-color: transparent;
     box-shadow: none;
     overflow: visible;
     outline: none;
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
   }
 
   .surface[data-ui-floating][data-state] {
@@ -33,21 +42,6 @@
     background-color: var(--ui-surface-overlay);
     box-shadow: var(--ui-elevation-2);
     pointer-events: none;
-  }
-
-  /* A shared icon in flight between the trigger and the menu (MorphMenu.tsx: flyIcons). */
-  .flyer {
-    position: fixed;
-    z-index: calc(var(--ui-z-popover) + 1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-
-    > svg {
-      width: 100%;
-      height: 100%;
-    }
   }
 
   /* The outgoing page during a page change (MorphMenu.tsx: runPageMorph): a static copy placed

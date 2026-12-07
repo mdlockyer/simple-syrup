@@ -1463,6 +1463,114 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
       doc: 'https://openrouter.ai/models',
       models: [
         {
+          id: 'qwen/qwen4-35b-a3b',
+          name: 'Qwen4 35B-A3B',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+              wire: 'none',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: false,
+          context: 1048576,
+          output: 65536,
+          releaseDate: '2026-12-04',
+          cost: {
+            input: 0.06,
+            output: 0.36,
+            cacheRead: 0.003,
+          },
+        },
+        {
+          id: 'stealth/tinsel-alpha',
+          name: 'Tinsel Alpha',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: true,
+          context: 1048576,
+          output: 943718,
+          releaseDate: '2026-12-04',
+          cost: {
+            input: 0,
+            output: 0,
+          },
+        },
+        {
+          id: 'minimax/minimax-m4',
+          name: 'MiniMax-M4',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: false,
+          context: 1000000,
+          output: 524288,
+          releaseDate: '2026-12-03',
+          cost: {
+            input: 0.8,
+            output: 3.1,
+            cacheRead: 0.05,
+          },
+        },
+        {
+          id: 'recursive/flint-v1.1:free',
+          name: 'Flint 1.1 (free)',
+          reasoning: true,
+          toolCall: true,
+          vision: false,
+          documents: false,
+          context: 262144,
+          output: 235929,
+          releaseDate: '2026-12-02',
+          cost: {
+            input: 0,
+            output: 0,
+          },
+        },
+        {
           id: 'amazon/ergo-1.0',
           name: 'Ergo 1.0',
           reasoning: true,
@@ -1529,8 +1637,8 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           toolCall: true,
           vision: true,
           documents: false,
-          context: 1000000,
-          output: 64000,
+          context: 1048576,
+          output: 65536,
           releaseDate: '2026-12-01',
           cost: {
             input: 1,
@@ -1712,7 +1820,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
         },
         {
           id: 'upstage/solar-mini-4-5',
-          name: 'Solar Mini 4.5 (Preview)',
+          name: 'Solar Mini 4.5',
           reasoning: true,
           reasoningLevels: [
             {
@@ -2533,9 +2641,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 65536,
           releaseDate: '2026-11-04',
           cost: {
-            input: 0.417,
-            output: 1.2505,
-            cacheRead: 0.021,
+            input: 0.834,
+            output: 2.501,
+            cacheRead: 0.042,
           },
         },
         {
@@ -2551,16 +2659,16 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
               kind: 'on',
             },
           ],
-          toolCall: true,
+          toolCall: false,
           vision: false,
           documents: false,
-          context: 1048576,
-          output: 131072,
+          context: 131072,
+          output: 117964,
           releaseDate: '2026-11-04',
           cost: {
-            input: 0.1,
-            output: 0.3,
-            cacheRead: 0.025,
+            input: 0.2,
+            output: 0.6,
+            cacheRead: 0.02,
           },
         },
         {
@@ -2656,12 +2764,57 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: true,
           documents: false,
           context: 1048576,
-          output: 943718,
+          output: 131072,
           releaseDate: '2026-10-28',
           cost: {
             input: 0.07,
             output: 0.5,
             cacheRead: 0.03,
+          },
+        },
+        {
+          id: 'particle-ai/particle-1:free',
+          name: 'Particle-1 (free)',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+              wire: 'none',
+            },
+            {
+              kind: 'effort',
+              value: 'minimal',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: false,
+          context: 1048576,
+          output: 131072,
+          releaseDate: '2026-10-28',
+          cost: {
+            input: 0,
+            output: 0,
           },
         },
         {
@@ -2774,23 +2927,8 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           releaseDate: '2026-10-23',
           cost: {
             input: 0.253,
-            output: 8.8,
+            output: 8.1,
             cacheRead: 0.18,
-          },
-        },
-        {
-          id: 'recursive/flint-v1.0:free',
-          name: 'Flint (free)',
-          reasoning: true,
-          toolCall: true,
-          vision: false,
-          documents: false,
-          context: 262144,
-          output: 235929,
-          releaseDate: '2026-10-21',
-          cost: {
-            input: 0,
-            output: 0,
           },
         },
         {
@@ -2823,12 +2961,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: true,
           documents: false,
           context: 1048576,
-          output: 131072,
+          output: 524288,
           releaseDate: '2026-10-19',
           cost: {
-            input: 0.11,
-            output: 0.44,
-            cacheRead: 0.011,
+            input: 0.075,
+            output: 0.3,
+            cacheRead: 0.0075,
           },
         },
         {
@@ -2863,6 +3001,40 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
             input: 0.02,
             output: 0.2,
             cacheRead: 0.001,
+          },
+        },
+        {
+          id: 'deepseek/deepseek-v4.1-flash-1017:tee',
+          name: 'DeepSeek V4.1 Flash 1017 (TEE)',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+              wire: 'none',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: false,
+          context: 1048576,
+          output: 384000,
+          releaseDate: '2026-10-17',
+          cost: {
+            input: 0.3,
+            output: 1.2,
+            cacheRead: 0.006,
           },
         },
         {
@@ -3220,9 +3392,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 131072,
           releaseDate: '2026-10-05',
           cost: {
-            input: 0.25,
+            input: 0.3,
             output: 1,
-            cacheRead: 0.05,
+            cacheRead: 0.04,
           },
         },
         {
@@ -3351,9 +3523,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 262144,
           releaseDate: '2026-09-29',
           cost: {
-            input: 0.075,
-            output: 0.225,
-            cacheRead: 0.015,
+            input: 0.3,
+            output: 0.9,
+            cacheRead: 0.06,
           },
         },
         {
@@ -4032,36 +4204,6 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           },
         },
         {
-          id: 'stepfun/step-5-preview',
-          name: 'Step 5 Preview',
-          reasoning: true,
-          reasoningLevels: [
-            {
-              kind: 'effort',
-              value: 'low',
-            },
-            {
-              kind: 'effort',
-              value: 'medium',
-            },
-            {
-              kind: 'effort',
-              value: 'high',
-            },
-          ],
-          toolCall: true,
-          vision: true,
-          documents: false,
-          context: 262144,
-          output: 32768,
-          releaseDate: '2026-09-16',
-          cost: {
-            input: 1,
-            output: 2.7,
-            cacheRead: 0.1,
-          },
-        },
-        {
           id: '~deepseek/deepseek-flash-latest',
           name: 'DeepSeek Flash Latest',
           reasoning: true,
@@ -4096,6 +4238,40 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           },
         },
         {
+          id: '~deepseek/deepseek-flash-latest:tee',
+          name: 'DeepSeek Flash Latest (TEE)',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+              wire: 'none',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: false,
+          context: 1048576,
+          output: 943718,
+          releaseDate: '2026-09-14',
+          cost: {
+            input: 0.3,
+            output: 1.2,
+            cacheRead: 0.006,
+          },
+        },
+        {
           id: '~deepseek/deepseek-pro-latest',
           name: 'DeepSeek Pro Latest',
           reasoning: true,
@@ -4124,9 +4300,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 393216,
           releaseDate: '2026-09-14',
           cost: {
-            input: 0.2131,
+            input: 0.1307,
             output: 4.4,
-            cacheRead: 0.21,
+            cacheRead: 0.13,
           },
         },
         {
@@ -4378,7 +4554,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 384000,
           releaseDate: '2026-09-10',
           cost: {
-            input: 0.051,
+            input: 0.0503,
             output: 0.48,
             cacheRead: 0.018,
           },
@@ -4760,6 +4936,66 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           },
         },
         {
+          id: '~z-ai/glm-flash-latest:tee',
+          name: 'GLM Flash Latest (TEE)',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: false,
+          context: 1048576,
+          output: 943718,
+          releaseDate: '2026-08-27',
+          cost: {
+            input: 0.08,
+            output: 0.5,
+            cacheRead: 0.012,
+          },
+        },
+        {
+          id: 'z-ai/glm-5.3-flash:tee',
+          name: 'GLM 5.3 Flash (TEE)',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: false,
+          context: 1048576,
+          output: 131072,
+          releaseDate: '2026-08-26',
+          cost: {
+            input: 0.08,
+            output: 0.5,
+            cacheRead: 0.012,
+          },
+        },
+        {
           id: 'z-ai/glm-5.3-flash',
           name: 'GLM-5.3-Flash',
           reasoning: true,
@@ -4956,7 +5192,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           cost: {
             input: 1.2,
             output: 4,
-            cacheRead: 0.1,
+            cacheRead: 0.22,
           },
         },
         {
@@ -5049,12 +5285,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: false,
           documents: false,
           context: 1048576,
-          output: 384000,
+          output: 393216,
           releaseDate: '2026-08-13',
           cost: {
-            input: 0.275,
-            output: 4.3,
-            cacheRead: 0.274,
+            input: 0.1307,
+            output: 4.4,
+            cacheRead: 0.13,
           },
         },
         {
@@ -5191,13 +5427,13 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           toolCall: true,
           vision: false,
           documents: false,
-          context: 1048576,
-          output: 262144,
+          context: 262144,
+          output: 32768,
           releaseDate: '2026-08-11',
           cost: {
-            input: 0.05,
+            input: 0.06,
             output: 0.16,
-            cacheRead: 0.01,
+            cacheRead: 0.03,
           },
         },
         {
@@ -5226,12 +5462,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: true,
           documents: false,
           context: 131072,
-          output: 131072,
+          output: 16384,
           releaseDate: '2026-08-10',
           cost: {
-            input: 0.25,
-            output: 1.1,
-            cacheRead: 0.03,
+            input: 0.3,
+            output: 1.2,
+            cacheRead: 0.04,
           },
         },
         {
@@ -5339,9 +5575,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 65536,
           releaseDate: '2026-08-03',
           cost: {
-            input: 0.95,
-            output: 4,
-            cacheRead: 0.15,
+            input: 1.9,
+            output: 6,
+            cacheRead: 0.3,
           },
         },
         {
@@ -5370,12 +5606,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: false,
           documents: false,
           context: 1048576,
-          output: 131072,
+          output: 943718,
           releaseDate: '2026-08-01',
           cost: {
-            input: 0.04532,
-            output: 0.13596,
-            cacheRead: 0.001442,
+            input: 0.0458,
+            output: 0.27,
+            cacheRead: 0.035,
           },
         },
         {
@@ -5407,9 +5643,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 384000,
           releaseDate: '2026-07-31',
           cost: {
-            input: 0.0456,
-            output: 0.27,
-            cacheRead: 0.035,
+            input: 0.06,
+            output: 0.18,
+            cacheRead: 0.015,
           },
         },
         {
@@ -5619,7 +5855,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           releaseDate: '2026-07-16',
           cost: {
             input: 0.192,
-            output: 16,
+            output: 15.9,
             cacheRead: 0.182,
           },
         },
@@ -6408,12 +6644,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: true,
           documents: false,
           context: 1048576,
-          output: 262144,
+          output: 512000,
           releaseDate: '2026-06-01',
           cost: {
-            input: 0.23,
-            output: 0.96,
-            cacheRead: 0.05,
+            input: 0.3,
+            output: 1.2,
+            cacheRead: 0.06,
           },
         },
         {
@@ -7095,12 +7331,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: false,
           documents: false,
           context: 1048576,
-          output: 384000,
+          output: 393216,
           releaseDate: '2026-04-24',
           cost: {
-            input: 0.12,
-            output: 0.17,
-            cacheRead: 0.024,
+            input: 0.09,
+            output: 0.18,
+            cacheRead: 0.018,
           },
         },
         {
@@ -7128,9 +7364,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 393216,
           releaseDate: '2026-04-24',
           cost: {
-            input: 0.7336,
-            output: 1.5181,
-            cacheRead: 0.21,
+            input: 0.89,
+            output: 1.5069,
+            cacheRead: 0.2,
           },
         },
         {
@@ -7217,11 +7453,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: true,
           documents: false,
           context: 262144,
-          output: 81920,
+          output: 65536,
           releaseDate: '2026-04-22',
           cost: {
-            input: 0.32,
-            output: 3.2,
+            input: 0.25,
+            output: 2,
+            cacheRead: 0.025,
           },
         },
         {
@@ -7331,9 +7568,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 262144,
           releaseDate: '2026-04-20',
           cost: {
-            input: 0.65,
-            output: 3.41,
-            cacheRead: 0.15,
+            input: 0.95,
+            output: 4,
+            cacheRead: 0.16,
           },
         },
         {
@@ -7390,9 +7627,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 65536,
           releaseDate: '2026-04-17',
           cost: {
-            input: 0.117,
-            output: 0.875,
-            cacheRead: 0.105,
+            input: 0.12,
+            output: 0.9,
+            cacheRead: 0.108,
           },
         },
         {
@@ -7576,9 +7813,9 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 32768,
           releaseDate: '2026-04-02',
           cost: {
-            input: 0.09,
-            output: 0.3,
-            cacheRead: 0.05,
+            input: 0.0675,
+            output: 0.225,
+            cacheRead: 0.0375,
           },
         },
         {
@@ -8570,11 +8807,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: true,
           documents: false,
           context: 262144,
-          output: 131072,
+          output: 262144,
           releaseDate: '2026-01-27',
           cost: {
-            input: 0.6,
-            output: 3,
+            input: 0.5,
+            output: 2.5,
+            cacheRead: 0.15,
           },
         },
         {
@@ -8807,22 +9045,6 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           },
         },
         {
-          id: 'mistralai/devstral-2512',
-          name: 'Devstral 2',
-          reasoning: false,
-          toolCall: true,
-          vision: false,
-          documents: true,
-          context: 262144,
-          output: 209715,
-          releaseDate: '2025-12-09',
-          cost: {
-            input: 0.4,
-            output: 2,
-            cacheRead: 0.04,
-          },
-        },
-        {
           id: 'z-ai/glm-4.6v',
           name: 'GLM-4.6V',
           reasoning: true,
@@ -8946,8 +9168,8 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 65535,
           releaseDate: '2025-12-02',
           cost: {
-            input: 0.3,
-            output: 2.5,
+            input: 0.33,
+            output: 2.75,
           },
         },
         {
@@ -8958,11 +9180,11 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: false,
           documents: false,
           context: 163840,
-          output: 16000,
+          output: 16384,
           releaseDate: '2025-12-01',
           cost: {
-            input: 0.2574,
-            output: 1.0287,
+            input: 0.32,
+            output: 0.89,
           },
         },
         {
@@ -8982,12 +9204,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: false,
           documents: false,
           context: 163840,
-          output: 64000,
+          output: 65536,
           releaseDate: '2025-12-01',
           cost: {
-            input: 0.26,
-            output: 0.38,
-            cacheRead: 0.13,
+            input: 0.28,
+            output: 0.42,
+            cacheRead: 0.028,
           },
         },
         {
@@ -9567,9 +9789,8 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           output: 131072,
           releaseDate: '2025-08-05',
           cost: {
-            input: 0.03,
-            output: 0.187,
-            cacheRead: 0.03,
+            input: 0.09,
+            output: 0.36,
           },
         },
         {
@@ -9594,12 +9815,12 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: false,
           documents: false,
           context: 131072,
-          output: 65536,
+          output: 131072,
           releaseDate: '2025-08-05',
           cost: {
-            input: 0.17,
-            output: 0.36,
-            cacheRead: 0.09,
+            input: 0.03,
+            output: 0.13,
+            cacheRead: 0.03,
           },
         },
         {
@@ -10262,22 +10483,6 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           },
         },
         {
-          id: 'mistralai/mistral-saba',
-          name: 'Saba',
-          reasoning: false,
-          toolCall: true,
-          vision: false,
-          documents: true,
-          context: 32768,
-          output: 26214,
-          releaseDate: '2025-02-17',
-          cost: {
-            input: 0.2,
-            output: 0.6,
-            cacheRead: 0.02,
-          },
-        },
-        {
           id: 'aion-labs/aion-rp-llama-3.1-8b',
           name: 'Aion-RP 1.0 (8B)',
           reasoning: false,
@@ -10461,22 +10666,6 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           },
         },
         {
-          id: 'anthracite-org/magnum-v4-72b',
-          name: 'Magnum v4 72B',
-          reasoning: false,
-          toolCall: false,
-          vision: false,
-          documents: false,
-          context: 32768,
-          output: 4096,
-          releaseDate: '2024-10-22',
-          cost: {
-            input: 2.5,
-            output: 5,
-            cacheRead: 2.5,
-          },
-        },
-        {
           id: 'meta-llama/llama-3.2-3b-instruct',
           name: 'Llama 3.2 3B Instruct',
           reasoning: false,
@@ -10550,22 +10739,6 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
             input: 2.5,
             output: 10,
             cacheRead: 1.25,
-          },
-        },
-        {
-          id: 'mistralai/mistral-large-2407',
-          name: 'Mistral Large 2407',
-          reasoning: false,
-          toolCall: true,
-          vision: false,
-          documents: true,
-          context: 131072,
-          output: 104857,
-          releaseDate: '2024-07-24',
-          cost: {
-            input: 2,
-            output: 6,
-            cacheRead: 0.2,
           },
         },
         {
@@ -10693,53 +10866,6 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           },
         },
         {
-          id: 'mistralai/mixtral-8x22b-instruct',
-          name: 'Mixtral 8x22B Instruct',
-          reasoning: false,
-          toolCall: true,
-          vision: false,
-          documents: true,
-          context: 65536,
-          output: 52428,
-          releaseDate: '2024-04-17',
-          cost: {
-            input: 2,
-            output: 6,
-            cacheRead: 0.2,
-          },
-        },
-        {
-          id: 'mistralai/mistral-large',
-          name: 'Mistral Large',
-          reasoning: false,
-          toolCall: true,
-          vision: false,
-          documents: true,
-          context: 128000,
-          output: 102400,
-          releaseDate: '2024-02-26',
-          cost: {
-            input: 2,
-            output: 6,
-            cacheRead: 0.2,
-          },
-        },
-        {
-          id: 'openai/gpt-3.5-turbo-0613',
-          name: 'GPT-3.5 Turbo (older v0613)',
-          reasoning: false,
-          toolCall: true,
-          vision: false,
-          documents: false,
-          context: 4095,
-          output: 3685,
-          releaseDate: '2024-01-25',
-          cost: {
-            input: 1,
-            output: 2,
-          },
-        },
-        {
           id: 'qwen/qwen-plus',
           name: 'Qwen Plus',
           reasoning: false,
@@ -10767,81 +10893,18 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           releaseDate: '2023-11-08',
         },
         {
-          id: 'openai/gpt-4',
-          name: 'GPT-4',
-          reasoning: false,
-          toolCall: true,
-          vision: false,
-          documents: false,
-          context: 8191,
-          output: 4096,
-          releaseDate: '2023-11-06',
-          cost: {
-            input: 30,
-            output: 60,
-          },
-        },
-        {
-          id: 'openai/gpt-3.5-turbo-16k',
-          name: 'GPT-3.5 Turbo 16k',
-          reasoning: false,
-          toolCall: true,
-          vision: false,
-          documents: false,
-          context: 16385,
-          output: 4096,
-          releaseDate: '2023-08-28',
-          cost: {
-            input: 3,
-            output: 4,
-          },
-        },
-        {
           id: 'gryphe/mythomax-l2-13b',
           name: 'MythoMax L2 13B',
           reasoning: false,
           toolCall: false,
           vision: false,
           documents: false,
-          context: 8192,
+          context: 4096,
           output: 3200,
           releaseDate: '2023-08-10',
           cost: {
-            input: 0.3,
-            output: 0.5,
-            cacheRead: 0.2,
-          },
-        },
-        {
-          id: 'mancer/weaver',
-          name: 'Weaver (alpha)',
-          reasoning: false,
-          toolCall: false,
-          vision: false,
-          documents: false,
-          context: 8000,
-          output: 6000,
-          releaseDate: '2023-08-02',
-          cost: {
-            input: 0.3,
-            output: 0.5,
-            cacheRead: 0.3,
-          },
-        },
-        {
-          id: 'undi95/remm-slerp-l2-13b',
-          name: 'ReMM SLERP 13B',
-          reasoning: false,
-          toolCall: false,
-          vision: false,
-          documents: false,
-          context: 6144,
-          output: 5529,
-          releaseDate: '2023-07-22',
-          cost: {
-            input: 0.3,
-            output: 0.5,
-            cacheRead: 0.2,
+            input: 0.08,
+            output: 0.11,
           },
         },
       ],
@@ -10944,36 +11007,6 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           context: 1048576,
           output: 32768,
           releaseDate: '2026-11-10',
-          cost: {
-            input: 4,
-            output: 20,
-            cacheRead: 0.2,
-          },
-        },
-        {
-          id: 'gemini-4-argon',
-          name: 'Gemini 4 Argon',
-          reasoning: true,
-          reasoningLevels: [
-            {
-              kind: 'effort',
-              value: 'low',
-            },
-            {
-              kind: 'effort',
-              value: 'medium',
-            },
-            {
-              kind: 'effort',
-              value: 'high',
-            },
-          ],
-          toolCall: true,
-          vision: true,
-          documents: true,
-          context: 1048576,
-          output: 32768,
-          releaseDate: '2026-10-13',
           cost: {
             input: 4,
             output: 20,
@@ -11521,6 +11554,83 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
         },
       ],
     },
+    deepseek: {
+      id: 'deepseek',
+      name: 'DeepSeek',
+      api: 'https://api.deepseek.com',
+      npm: '@ai-sdk/openai-compatible',
+      doc: 'https://api-docs.deepseek.com/quick_start/pricing',
+      models: [
+        {
+          id: 'deepseek-flash',
+          name: 'DeepSeek V4.1 Flash 1017',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+              wire: 'toggle',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: false,
+          context: 1048576,
+          output: 393216,
+          releaseDate: '2026-10-17',
+          cost: {
+            input: 0.15,
+            output: 0.6,
+            cacheRead: 0.003,
+          },
+        },
+        {
+          id: 'deepseek-v4-pro',
+          name: 'DeepSeek V4 Pro',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'off',
+              wire: 'toggle',
+            },
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: false,
+          documents: false,
+          context: 1048576,
+          output: 393216,
+          releaseDate: '2026-08-13',
+          cost: {
+            input: 0.66,
+            output: 1.98,
+            cacheRead: 0.022,
+          },
+        },
+      ],
+    },
     xai: {
       id: 'xai',
       name: 'xAI',
@@ -11962,7 +12072,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
             },
           ],
           toolCall: true,
-          vision: false,
+          vision: true,
           documents: false,
           context: 1048576,
           output: 128000,
@@ -12330,6 +12440,44 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
       doc: 'https://docs.together.ai/docs/serverless-models',
       models: [
         {
+          id: 'stepfun-ai/Step-5',
+          name: 'Step 5',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'medium',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'xhigh',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: false,
+          context: 1048576,
+          output: 65536,
+          releaseDate: '2026-12-01',
+          cost: {
+            input: 1,
+            output: 2.7,
+            cacheRead: 0.1,
+          },
+        },
+        {
           id: 'Qwen/Qwen4-Max',
           name: 'Qwen4 Max',
           reasoning: true,
@@ -12493,7 +12641,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: true,
           documents: false,
           context: 1048576,
-          output: 512000,
+          output: 524288,
           releaseDate: '2026-10-19',
           cost: {
             input: 0.15,
@@ -12664,48 +12812,6 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
             input: 0.15,
             output: 0.5,
             cacheRead: 0.02,
-          },
-        },
-        {
-          id: 'reflection/Beam-1.0-501B-A23B',
-          name: 'Beam 1.0 501B A23B',
-          reasoning: true,
-          reasoningLevels: [
-            {
-              kind: 'effort',
-              value: 'minimal',
-            },
-            {
-              kind: 'effort',
-              value: 'low',
-            },
-            {
-              kind: 'effort',
-              value: 'medium',
-            },
-            {
-              kind: 'effort',
-              value: 'high',
-            },
-            {
-              kind: 'effort',
-              value: 'xhigh',
-            },
-            {
-              kind: 'effort',
-              value: 'max',
-            },
-          ],
-          toolCall: true,
-          vision: false,
-          documents: false,
-          context: 1048576,
-          output: 131072,
-          releaseDate: '2026-10-05',
-          cost: {
-            input: 0.4,
-            output: 1.2,
-            cacheRead: 0.04,
           },
         },
         {
@@ -13390,7 +13496,7 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
           vision: true,
           documents: false,
           context: 1048576,
-          output: 512000,
+          output: 524288,
           releaseDate: '2026-10-19',
           cost: {
             input: 0.15,
@@ -13804,6 +13910,36 @@ export const MODELS_DEV_SNAPSHOT: CatalogSnapshot = {
             input: 0.15,
             output: 0.5,
             cacheRead: 0.03,
+          },
+        },
+        {
+          id: 'accounts/fireworks/routers/glm-5p3-flash-us',
+          name: 'GLM 5.3 Flash (US)',
+          reasoning: true,
+          reasoningLevels: [
+            {
+              kind: 'effort',
+              value: 'low',
+            },
+            {
+              kind: 'effort',
+              value: 'high',
+            },
+            {
+              kind: 'effort',
+              value: 'max',
+            },
+          ],
+          toolCall: true,
+          vision: true,
+          documents: false,
+          context: 1048573,
+          output: 131072,
+          releaseDate: '2026-08-26',
+          cost: {
+            input: 0.225,
+            output: 0.75,
+            cacheRead: 0.045,
           },
         },
         {
