@@ -94,13 +94,15 @@ IndexedDB `simple-syrup-sessions`), optional `tools` (`ToolRegistry`), optional 
    target the composer itself (glowing on drag enter, pre-warming macOS Quick Look thumbnails via
    optional `ui.fileDrop`, and inserting tiles on drop rather than showing a full-screen overlay),
    and draft and sent attachments share unified 64px square/wide tiles with delayed (300ms) upload
-   spinners. A draft image or PDF tile opens the attachment preview on click, Enter or Space,
-   including while it uploads; a failed tile keeps click-to-retry and every other draft tile stays
-   closed. The preview has no text and no controls: a modal `<dialog>` named by the file, the
-   scrim, and the file grown out of its tile, fitted inside the window margin (images never past
-   their natural size; PDFs in a `blob:` frame up to the PDF width). Escape, Space, or a click
-   outside a PDF shrinks it back into its tile, or fades it in place when the tile has scrolled
-   out of the tray; Left and Right step through the draft's previewable attachments in order.
+   spinners. A draft image, PDF, or Markdown (`.md`, `.markdown`, up to the Markdown preview
+   size) tile opens the attachment preview on click, Enter or Space, including while it uploads; a
+   failed tile keeps click-to-retry and every other draft tile stays closed. The preview has no
+   text and no controls of its own: a modal `<dialog>` named by the file, the scrim, and the file
+   grown out of its tile, fitted inside the window margin (images never past their natural size;
+   PDFs in a `blob:` frame and Markdown rendered with links as plain text, both on a sheet up to
+   the sheet width). Escape, Space, or a click outside a PDF or Markdown sheet shrinks it back
+   into its tile, or fades it in place when the tile has scrolled out of the tray; Left and Right
+   step through the draft's previewable attachments in order.
 7. **Branches.** Messages form a tree: send appends to the visible leaf; edit/regenerate create
    sibling branches; switching versions updates `selectedChildId` and re-publishes
    `SessionFilesChanged`.
@@ -197,6 +199,7 @@ IndexedDB `simple-syrup-sessions`), optional `tools` (`ToolRegistry`), optional 
 | Compaction line / verbatim retention                   | `70%` / `20K` (`<=200K`) → `50%` / `40K` (`>=1M`) |
 | Narration hold / stall "Working…" delay                | `280 chars` or `1.2 s` / `1.5 s`                  |
 | Inline trace preview cap                               | `6` steps                                         |
-| Attachment preview window margin / PDF width           | `48 px` / `720 px`                                |
+| Attachment preview window margin / sheet width         | `48 px` / `720 px`                                |
+| Markdown preview size                                  | `1 MB` (1,048,576 bytes)                          |
 | Reading settle / jump offset / return span             | `100 ms` / `24 px` / `1.2` viewports              |
 | Activity scroll window / live bottom lock              | `250 ms` / `48 px`                                |

@@ -1,3 +1,4 @@
+import { Markdown } from '@simple-syrup/lib-markdown'
 import { readDurationMs, readMotionToken, useOverlayLock } from '@simple-syrup/lib-ui'
 import clsx from 'clsx'
 import {
@@ -26,7 +27,7 @@ export type PreviewItem = {
   readonly name: string
   readonly kind: DraftPreviewKind
   readonly file: File
-  /** The image itself for an image; page one's Quick Look thumbnail, if any, for a PDF. */
+  /** The image itself for an image; page one's Quick Look thumbnail, if any, for a PDF; null for Markdown. */
   readonly url: string | null
 }
 
@@ -121,7 +122,12 @@ const PdfSheet = ({
 }) => {
   const url = usePdfUrl(item.file)
   return (
-    <div ref={contentRef} className={styles.sheet} style={{ width: box.width, height: box.height }}>
+    <div
+      ref={contentRef}
+      className={styles.sheet}
+      data-sheet=""
+      style={{ width: box.width, height: box.height }}
+    >
       {url ? (
         <iframe
           className={styles.pdf}
@@ -148,6 +154,39 @@ const PdfSheet = ({
     </div>
   )
 }
+
+/**
+ * A Markdown file rendered the way replies are (GFM, math, code, diagrams) on a scrolling sheet.
+ * Links render as plain text: following one from inside a modal preview would lose the draft's
+ * place, and the preview is for reading, not navigating.
+ */
+const MarkdownSheet = ({
+  item,
+  text,
+  box,
+  contentRef,
+}: {
+  item: PreviewItem
+  text: string
+  box: Box
+  contentRef: ((element: HTMLElement | null) => void) | undefined
+}) => (
+  <div
+    ref={contentRef}
+    className={styles.document}
+    data-sheet=""
+    style={{ width: box.width, height: box.height }}
+  >
+    <div className={styles.documentBody}>
+      <Markdown
+        content={text}
+        loading={false}
+        cacheKey={`attachment-preview-${item.id}`}
+        disableLink
+      />
+    </div>
+  </div>
+)
 
 const PreviewFrame = ({
   shown,
@@ -178,6 +217,13 @@ const PreviewFrame = ({
         draggable={false}
         style={{ width: box.width, height: box.height }}
       />
+    ) : shown.content.kind === 'markdown' ? (
+      <MarkdownSheet
+        item={shown.item}
+        text={shown.content.text}
+        box={box}
+        contentRef={contentRef}
+      />
     ) : (
       <PdfSheet
         item={shown.item}
@@ -192,7 +238,7 @@ const PreviewFrame = ({
 
 /**
  * The attachment preview: a chrome-free modal dialog in which a draft tile grows into its whole
- * image or PDF and shrinks back on Escape, Space or a click. Left and Right step through the other
+ * image, PDF or Markdown and shrinks back on Escape, Space or a click. Left and Right step through the other
  * previewable attachments. All motion reads the app's motion tokens, so reduced motion applies.
  */
 export const AttachmentPreview = ({
@@ -262,7 +308,9 @@ export const AttachmentPreview = ({
     const measured: Promise<PreviewContent> =
       item.kind === 'image' && item.url
         ? naturalSizeOf(item.url, tileOf(item.id)).then((natural) => ({ kind: 'image', natural }))
-        : Promise.resolve({ kind: 'pdf' })
+        : item.kind === 'markdown'
+          ? item.file.text().then((text) => ({ kind: 'markdown', text }))
+          : Promise.resolve({ kind: 'pdf' })
     void measured.then(
       (content) => {
         if (!live) {
@@ -277,7 +325,7 @@ export const AttachmentPreview = ({
           return { current: { item, content, key }, leaving: previous.current }
         })
       },
-      // An image that cannot be decoded has nothing to show.
+      // An image that cannot be decoded, or a file that cannot be read, has nothing to show.
       () => {
         if (live) {
           onClosed()
@@ -449,6 +497,10 @@ export const AttachmentPreview = ({
       }}
       onClick={(event) => {
         event.stopPropagation()
+        // Clicks on a document sheet select text and scroll; only clicks outside it close.
+        if (event.target instanceof Element && event.target.closest('[data-sheet]')) {
+          return
+        }
         requestClose('pointer')
       }}
       onKeyDown={onKeyDown}

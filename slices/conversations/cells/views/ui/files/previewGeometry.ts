@@ -11,16 +11,20 @@ export type Box = Size & { readonly left: number; readonly top: number }
 export type PreviewContent =
   | { readonly kind: 'image'; readonly natural: Size }
   | { readonly kind: 'pdf' }
+  | { readonly kind: 'markdown'; readonly text: string }
 
 /** Space kept clear between the preview and every window edge, in px (`--ui-space-12`). */
 export const PREVIEW_MARGIN = 48
 
-/** The widest a PDF sheet grows, in px: about one letter page at reading size. */
-export const PREVIEW_PDF_WIDTH = 720
+/**
+ * The widest a document sheet (PDF or Markdown) grows, in px: about one letter page at reading
+ * size, and a comfortable measure for 16px body text.
+ */
+export const PREVIEW_SHEET_WIDTH = 720
 
 /**
  * The open preview's box in the window. Images fit inside the margin and never grow past their
- * natural size; a PDF sheet takes the full height and up to `PREVIEW_PDF_WIDTH` of the width.
+ * natural size; a document sheet takes the full height and up to `PREVIEW_SHEET_WIDTH` of the width.
  */
 export const fitPreview = (viewport: Size, content: PreviewContent): Box => {
   const roomWidth = Math.max(1, viewport.width - PREVIEW_MARGIN * 2)
@@ -37,7 +41,7 @@ export const fitPreview = (viewport: Size, content: PreviewContent): Box => {
     width = Math.max(1, Math.round(natural.width * scale))
     height = Math.max(1, Math.round(natural.height * scale))
   } else {
-    width = Math.min(roomWidth, PREVIEW_PDF_WIDTH)
+    width = Math.min(roomWidth, PREVIEW_SHEET_WIDTH)
     height = roomHeight
   }
   return {
